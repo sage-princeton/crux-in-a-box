@@ -15,7 +15,7 @@ Codex/Claude harness directories are empty placeholders. From this directory:
 ```
 
 Follow the printed start/observation instructions for the selected Scaffold.
-Before teardown, preserve the Run's results, then follow the teardown command in
+To preserve a Run, [archive and verify it](archival/README.md) before invoking the teardown command in
 [operations.md](operations.md#teardown-a-workspace). SDK Run software declarations
 are documented in [provisioning.md](provisioning.md).
 
