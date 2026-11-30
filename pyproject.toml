@@ -5,9 +5,12 @@ include = ["pyproject.toml", "devops/**/*.py", "monitoring/service/**/*.py", "mo
 src = ["monitoring/service", "scaffolds/sdk", "devops/ec2-workspaces", "devops/ec2-workspaces/tests"]
 
 [tool.pytest.ini_options]
-addopts = ["--import-mode=importlib"]
-testpaths = ["scaffolds/sdk/tests", "devops/ec2-workspaces/tests"]
+addopts = ["--import-mode=importlib", "--ignore=monitoring/service"]
+testpaths = ["."]
 pythonpath = [
     "scaffolds/sdk",
     "scaffolds/sdk/tests",
+    "scaffolds/sdk/run-harness/web-cms-product-change/workspace/site",
+    "experimental/tabpfn-antigravity",
+    "scaffolds/sdk/run-harness/tabpfn-full",
 ]

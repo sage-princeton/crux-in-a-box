@@ -30,8 +30,7 @@ After installing the [shared check tools](../../README.md#development), run from
 the repository root:
 
 ```sh
-python -m pytest -q devops/ec2-workspaces/tests
-python -m unittest discover -s devops/ec2-workspaces -p 'test_*.py'
+python -m pytest -q devops/ec2-workspaces
 shellcheck -x -e SC2029,SC2088 devops/ec2-workspaces/*.sh devops/ec2-workspaces/scaffolds/*.sh
 ```
 

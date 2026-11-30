@@ -159,12 +159,13 @@ provider key has credit.
    the workspace and state to a separate `crux-agent` account, and the run then
    executes as that account. [network-proxy.md](../../../../devops/ec2-workspaces/network-proxy.md)
    describes what it installs and how to roll it back. From the repository root on
-   your laptop, copy the installer, the proxy and the policy into the operator's
+   your laptop, copy the installer, proxy, dependency pin and policy into the operator's
    home on the box, which the agent account cannot read:
 
 ```bash
 ssh forecasting-<unique-suffix> 'install -d -m 700 ~/network'
 scp devops/ec2-workspaces/install-network-proxy.sh devops/ec2-workspaces/network_proxy.py \
+  devops/ec2-workspaces/requirements-network-proxy.txt \
   devops/ec2-workspaces/network-policies/inductive-forecasting.toml forecasting-<unique-suffix>:network/
 ```
 

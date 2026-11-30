@@ -55,8 +55,10 @@ inspected.
 
 ## Install on the run box
 
-Copy `install-network-proxy.sh`, `network_proxy.py` and the chosen policy to
-operator-controlled locations on the box, then run:
+Copy `install-network-proxy.sh`, `network_proxy.py`, and
+[`requirements-network-proxy.txt`](requirements-network-proxy.txt) into the same
+operator-controlled directory on the box. Copy the chosen policy to the box and
+pass its path to the installer:
 
 ```sh
 sudo bash /operator/install-network-proxy.sh [--allow-direct-tcp] /operator/network-policy.toml
@@ -70,7 +72,7 @@ go through the proxy. A GPU pod has unfiltered internet access, so with this fla
 the blacklist guards against accidental fetches from the run box, not against an
 agent that deliberately reaches a blocked page another way.
 
-The installer refuses to modify an active run. It installs mitmproxy 12.3.1,
+The installer refuses to modify an active run. It installs the pinned mitmproxy release,
 creates separate `crux-agent` and `crux-proxy` accounts, and installs:
 
 - `/etc/crux-network.toml`: root-owned policy, readable only by the proxy group.

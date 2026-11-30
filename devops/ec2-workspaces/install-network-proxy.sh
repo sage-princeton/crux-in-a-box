@@ -18,7 +18,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3-venv nftables ca-certificates >/dev/null
 python3 -m venv /opt/crux-network-proxy
-/opt/crux-network-proxy/bin/pip install --quiet mitmproxy==12.3.1
+/opt/crux-network-proxy/bin/pip install --quiet -r "$SCRIPT_DIR/requirements-network-proxy.txt"
 for account in crux-agent crux-proxy; do
     id "$account" >/dev/null 2>&1 || useradd --system --user-group --create-home \
         --home-dir "/var/lib/$account" --shell /usr/sbin/nologin "$account"

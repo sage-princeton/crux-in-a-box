@@ -67,11 +67,7 @@ Review changed contracts against the developer guide when updating scaffold beha
 
 - For live provider smoke tests, load shared Langfuse settings from AWS SSM `/crux/system/env` in `us-east-1` and verify that the keys resolve to the `CRUX` project before any model call. Keep fetched credentials in process memory. The local `run-system-secrets.json` is not the source for these tests.
 - Write the test first. Tests never call a model or the network. Use the doubles listed in `docs/extending.md`, such as scripted models, the scripted coding agent, the fake runtime and the fake Slack MCP server, before writing new ones.
-- Run the full CI (`.github/workflows/quality.yml` and `.github/workflows/tests.yml`) before pushing:
-
-  ```bash
-  cd scaffolds/sdk
-  .venv/bin/ruff check . && .venv/bin/python -m pytest -q tests
-  .venv/bin/python -m unittest discover -s run-harness/web-cms-product-change/workspace/site
-  ```
+- Run the repository Quality and Tests workflows' checks before pushing. The
+  [root development instructions](../../README.md#development) cover test dependencies
+  and the pytest command. Run it from the repository root to include the demo site.
 - If you change the demo drop-in (`run-harness/web-cms-product-change/`), keep `tests/test_demo.py` passing and update its `OPERATOR_GUIDE.md`.
