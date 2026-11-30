@@ -4,7 +4,7 @@ okf_version: "0.2"
 
 # Files
 
-- [Quickstart: choose SDK or ACP and get a first local success](quickstart.md) - Choose the CRUX route to start with and run the SDK scaffold's local check path without cloud provisioning. Includes prerequisites, exact working directory, command, and the observable assembly result.
+- [Choose a scaffold and try the SDK](quickstart.md) - Assemble the smoke-test drop-in locally, then choose the guide for your next task.
 
 # Directories
 

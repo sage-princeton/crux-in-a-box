@@ -1,5 +1,5 @@
 # Files
 
-- [Deploy a Run box from the Invoker](deploy.md) - How to prepare an ACP or SDK Run box from the Invoker, including base placeholders, secrets, AWS provisioning, staging, and the point where deployment stops before operator work begins.
-- [Observe and recover a stalled Run](observe-and-recover.md) - Where to look first when a CRUX Run stalls, with scaffold-specific systemd units, logs, trace destinations, persisted state, and safe recovery actions for SDK and ACP boxes.
-- [Tear down one Run without losing shared state](teardown.md) - How to preserve Run results, distinguish Run-owned resources from shared CRUX infrastructure, and run the AWS workspace teardown safely.
+- [Deploy a Run box from the Invoker](deploy.md) - Prepare an ACP or SDK Run box from the Invoker, including preflight, per-run config and secrets, staging, and the handoff between readiness and starting work.
+- [Observe and recover a stalled Run](observe-and-recover.md) - First diagnostics and safe recovery branches for CRUX SDK and ACP Runs, covering service units, logs, trace destinations, persisted state, and passive monitoring limits.
+- [Tear down one Run without losing shared state](teardown.md) - Preserve Run results, identify Run-owned versus shared CRUX resources, and safely remove one AWS workspace without deleting controller or AgentRQ state.

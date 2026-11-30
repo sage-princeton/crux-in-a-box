@@ -1,12 +1,18 @@
 ---
 type: operations task
 title: Tear down one Run without losing shared state
-description: How to preserve Run results, distinguish Run-owned resources from shared CRUX infrastructure, and run the AWS workspace teardown safely.
+description: Preserve Run results, identify Run-owned versus shared CRUX resources, and safely remove one AWS workspace without deleting controller or AgentRQ state.
 tags: [operations, teardown, run-box, aws]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T22:14:59.752Z
+    at: 2026-11-30T22:36:15.080Z
 sources:
+  - id: openwiki-source-381e1cb6a5e12e69f35713bb
+    resource: repo://devops/ec2-control/configure-control.sh
+  - id: openwiki-source-ce11b7adf4ee712c861d04d9
+    resource: repo://devops/ec2-control/make-control-box.sh
+  - id: openwiki-source-d38f57e40113a320798f27f4
+    resource: repo://devops/ec2-control/placeholders-control.txt.example
   - id: openwiki-source-f62bb0aa9948d38257978d1b
     resource: repo://devops/ec2-workspaces/placeholders-base.txt.example
   - id: openwiki-source-752ec192b90fbecd5bf0c4d2
@@ -19,43 +25,40 @@ sources:
     resource: repo://monitoring/service/workspace_copy.py
   - id: openwiki-source-30bb6c7975163c79345b4c31
     resource: repo://scaffolds/sdk/crux_scaffold/loop.py
-generated: { by: "openwiki/0.9.0", at: "2026-11-30T22:14:59.752Z" }
+generated: { by: "codex", at: "2026-11-30T22:36:15.080Z" }
 ---
 
 # Tear down one Run without losing shared state
 
-**Reader question:** How do I preserve results, identify what belongs to this Run, and tear down one Box without deleting shared state?
+Preserve results first, then tear down only the Run box. For SDK Runs, copy or verify `/srv/crux-run/run-harness/workspace` and `/srv/crux-run/state/state.json`; if review depends on monitoring, confirm the workspace/archive collection has already uploaded the private S3 archive. The root EBS volume is created with `DeleteOnTermination=true`, so terminating the instance removes local state permanently.
 
-**Direct answer:** Preserve any needed workspace/state first, then run the teardown script with the Run config. It terminates only the Run Box and its per-Run attachments; it deliberately keeps the controller, shared AWS plumbing, system secrets, and AgentRQ workspace state.
-
-## Command
-
-From `devops/ec2-workspaces` on the Invoker:
+From `devops/ec2-workspaces` on the Invoker, run the current [teardown script](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-workspaces/teardown-workspace-aws-resources.sh):
 
 ```bash
 ./teardown-workspace-aws-resources.sh CONFIG_FILE [--yes]
 ```
 
-`CONFIG_FILE` must set `AWS_REGION` and `RUN_SLUG`; `AWS_PROFILE` is optional. Without `--yes` or `-y`, the script prints the planned deletes and keeps, then requires you to type the slug exactly. A mismatch exits before deletion.
-
-Before teardown, copy or verify archival of results you still need. For SDK Runs, the loop persists progress in `/srv/crux-run/state/state.json` and uses `/srv/crux-run/run-harness/workspace`; monitoring workspace collection archives `/srv/crux-run` when present, including dotfiles and binaries, to private S3 before deriving bounded excerpts. Once the instance is terminated, that collection path is gone.
+Use the per-Run config with the intended `AWS_REGION`, `RUN_SLUG` and explicit `AWS_PROFILE`. Without `--yes` or `-y`, the script prints what it will delete and what it will keep, then requires you to type the slug exactly. A mismatch exits before deletion.
 
 ```mermaid
 flowchart TD
-  A["run teardown with config"] --> B["show instance, Elastic IP, SSH alias, kept shared resources"]
-  B --> C{"--yes or typed slug matches"}
-  C -->|no| D["exit without deletion"]
-  C -->|yes| E["terminate Run instance"]
-  E --> F["root volume deleted by DeleteOnTermination"]
+  A["preserve workspace and state"] --> B["run teardown with config"]
+  B --> C{"yes flag or slug confirmed"}
+  C -->|"no"| D["exit without deletion"]
+  C -->|"yes"| E["terminate Run instance"]
+  E --> F["delete root volume"]
   F --> G{"Elastic IP override set"}
-  G -->|yes| H["keep allocated Elastic IP"]
-  G -->|no| I["release Run-tagged Elastic IP"]
-  H --> J["delete legacy SSM param and SSH alias"]
+  G -->|"yes"| H["keep override allocation"]
+  G -->|"no"| I["release Run tagged allocation"]
+  H --> J["remove legacy SSM and SSH alias"]
   I --> J
 ```
 
-This teardown decision tree is implemented by `teardown-workspace-aws-resources.sh`.
 
-**Removed when present:** the EC2 instance tagged `Name=$RUN_SLUG`, its root EBS volume, a Run-tagged Elastic IP allocation, `~/.ssh/config` host block for the slug, and legacy `/crux/run/<slug>/env` SSM parameters from pre-scp-secrets boxes.
+Teardown removes the EC2 instance tagged `Name=$RUN_SLUG`, its root volume, a non-override Run-tagged Elastic IP, the local `~/.ssh/config` Host block, and legacy `/crux/run/<slug>/env` SSM parameters from pre-scp-secrets boxes. If `ELASTIC_IP_ADDRESS` is set, teardown leaves that allocation in place for reuse and relies on instance termination to disassociate it.
 
-**Intentionally kept:** `crux-run-sg`, the shared key pair, `crux-system-role`/profile, `/crux/system/env`, the AgentRQ control box, and any AgentRQ workspace/controller data. If `ELASTIC_IP_ADDRESS` is set in the config, teardown only relies on instance termination to disassociate that address and never releases the allocation, because it is treated as reusable across workspaces.
+The shared security group, key pair, IAM profile, system secret and AgentRQ controller and workspaces survive teardown.
+
+## Back up the shared controller before an upgrade
+
+Drain the gateways between turns and stop the controller before taking its backup. Save the running image and systemd unit together with a snapshot of the private AgentRQ volume. Rollback requires that matching image and database, including its credentials and certificates. See the [controller configuration](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-control/placeholders-control.txt.example#L22-L27). See [deploy](deploy.md) and [observe and recover](observe-and-recover.md) for surrounding operations.

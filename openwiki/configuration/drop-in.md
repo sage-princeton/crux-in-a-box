@@ -1,14 +1,16 @@
 ---
 type: configuration guide
 title: Prepare an SDK drop-in
-description: How to package a real SDK scaffold.toml, prompts, personas, context, placeholders, extensions, and provider credentials so CRUX can assemble the scaffold before inference.
+description: How to package and validate an SDK scaffold.toml, prompts, personas, context, placeholders, provider credentials, and EC2 staging inputs before inference.
 tags: [sdk, drop-in, configuration, scaffold]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T22:14:59.752Z
+    at: 2026-11-30T22:36:15.080Z
 sources:
   - id: openwiki-source-f422e000d6a2f6114e8cec89
     resource: repo://devops/ec2-workspaces/agent-config.sh
+  - id: openwiki-source-752ec192b90fbecd5bf0c4d2
+    resource: repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh
   - id: openwiki-source-45d733062d0013507a628e31
     resource: repo://devops/ec2-workspaces/scaffolds/sdk.sh
   - id: openwiki-source-ad9a7c2c18785a104eb497c7
@@ -35,40 +37,19 @@ sources:
     resource: repo://scaffolds/sdk/tests/test_cli.py
   - id: openwiki-source-d984190c0642c5c2e7ab0b12
     resource: repo://scaffolds/sdk/tests/test_drop_in.py
-generated: { by: "openwiki/0.9.0", at: "2026-11-30T22:14:59.752Z" }
+generated: { by: "codex", at: "2026-11-30T22:36:15.080Z" }
 ---
 
-# Prepare an SDK drop-in before launch
+# Prepare an SDK drop-in
 
-**Reader question:** How do I prepare a real SDK drop-in so the scaffold can assemble it before inference?
+Build a drop-in folder with `scaffold.toml`, prompt files, personas, declared context, optional extensions, and a `workspace/`, then run `python -m crux_scaffold check --drop-in <folder> --state-dir <state>`. The local CLI accepts a private folder.
 
-**Direct answer:** commit a drop-in with `scaffold.toml`, prompt files, personas, declared context, optional extensions, and `workspace/`; resolve scanned placeholders; then run `python -m crux_scaffold check --drop-in ... --state-dir ...` before starting the Run service.
+Use the smoke test as the complete shape: [`scaffold.toml`](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml) declares the `researcher` orchestrator, an `openai-agents` runtime, a phased `smoke` loop, `PROMPT.md`, a `note_written` command gate, `personas/researcher.md`, `workspace/AGENTS.md`, the `write_file` tool, and a reviewer delegate. `DropInDirectory.load` parses the TOML, scans placeholders, checks the configured workspace, and imports extension modules before `Scaffold` wires runtime, loop, gates, tools, resources, coding agents, and instructions.
 
-Use the smoke test as the complete working configuration: [`scaffold.toml`](../../scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml). Core shape:
+Prompts are read from files and stripped only at the edges. Agent instructions combine the persona with standing context; `workspace_context` is re-read from inside the workspace on applicable calls, bounded, timestamped, and tolerant of not-yet-created files. Paths are resolved against their declared root, so absolute paths, `..`, and symlink escapes fail.
 
-```toml
-orchestrator = "researcher"
+Placeholder scanning rejects unresolved `{{UPPER_SNAKE}}` or `{{NAME|hint}}` in scanned Markdown/TOML before inference, with file and line locations. Ordinary workspace notes are skipped unless declared as inputs.
 
-[loop]
-type = "phased"
+`check` assembles the same `Scaffold` as `run`, prints the assembly, and makes no model call. Use the reported file, line or component name to fix an assembly error and repeat the check.
 
-[[loop.phases]]
-name = "smoke"
-prompt = "PROMPT.md"
-continue_prompt = "PROMPT.md"
-gates = ["note_written"]
-
-[agents.researcher]
-persona = "personas/researcher.md"
-context = ["workspace/AGENTS.md"]
-tools = ["write_file"]
-delegates = ["reviewer"]
-```
-
-`DropInDirectory.load` parses [`scaffold.toml`](../../scaffolds/sdk/crux_scaffold/config.py), checks placeholders, verifies `workspace/`, and imports extension modules. Prompts are sent verbatim from files such as [`PROMPT.md`](../../scaffolds/sdk/run-harness/google-argon-smoke-test/PROMPT.md); each agent receives its persona plus standing context, while `workspace_context` is re-read from inside the workspace on applicable calls. Path checks prevent declared context from escaping the drop-in or workspace.
-
-Placeholder handling is pre-inference: `{{UPPER_SNAKE}}` and `{{NAME|hint}}` in scanned Markdown/TOML stop `check` or `run` with file and line locations. `OPERATOR_GUIDE.md`, `README.md`, and ordinary unlisted workspace notes are not enforcement targets, so use the guide to tell the operator what to replace.
-
-For EC2 SDK Runs, set `AGENT_PLATFORM=openai-agents`: provisioning stages the committed drop-in at `/srv/crux-run/run-harness`, scaffold code at `/opt/crux-sdk-scaffold`, and state at `/srv/crux-run/state`. Unlike ACP runs, SDK provider credentials come from `[runtime.model_provider]`; `api_key_env` selects which secret is copied into the Run process, and OpenRouter requires a committed OpenRouter-compatible provider.
-
-`check` assembles the same `Scaffold` as `run` and prints runtime, orchestrator, phases, gates, coding agents, resources, and steering without model calls. It fails first on invalid schema references, unresolved placeholders, missing context/workspace/extensions, unsafe context paths, undefined components, missing provider environment variables, and invalid gate/tool wiring. See [`check` tests](../../scaffolds/sdk/tests/test_cli.py) and [`test_drop_in.py`](../../scaffolds/sdk/tests/test_drop_in.py); add custom components via [Extend the SDK scaffold](extend.md).
+For EC2 SDK runs, set `AGENT_PLATFORM=openai-agents`, but treat staging differently from the local CLI: `DROP_IN_PATH` must be a repo-relative, committed template staged from `HEAD` to `/srv/crux-run/run-harness`; optional `WORKSPACE_DIR` can overlay private local workspace inputs afterward. Do not commit secrets or private workspace data. Provider credentials come from `[runtime.model_provider].api_key_env`; OpenRouter provisioning requires a committed OpenRouter-compatible provider. Add custom components through [Extend the SDK scaffold](extend.md).

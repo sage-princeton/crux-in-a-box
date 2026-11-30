@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:40bdb1958908ac4bd9e1477e6645f97e8e8ccf7e4fa839ea4cf16217460217ba",
+  "pageVersion": "sha256:de150a26e9133360c8856c1c3c111bd43f09b1f8bd276d9c71e7b38d9b06d149",
   "claims": [
     {
       "id": "claim_d12797a5c0924c8b9f24d48dff38c73d",
@@ -149,10 +149,32 @@
           "version": "repo-lines-v1:sha256:ffc1e7d6b14db0a7d4d32b1addda25043916e11e21b4b756e7f026cf62ecdb40:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMDgxY2RhYjc5NDUzYTc1ZDYzMWFjOWZiN2ViOTAzZjgwOWE2YzI1YmUxZmJiM2Q5OTlmY2FhMGM4MTg5M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjODc2YjBmMWQ4MmM4NDFlODNmYjA4OWNlZWY3NGZkZTg0ZWJiZGU4MjQyNjBiZDY4MmJjYzcxMzViYTRlOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZjM3NTQxOTVhYzVlNTdhNTZkMjUzZWI0ZmZjNjg4OTVhMWU0ZmYyNzY5NDI5M2UyMmVmZDc5ODdjNDZiOTAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6ca95572704645948689ff62f9293ecb",
+      "statement": "The shared AgentRQ control plane is configured as durable controller state under /srv/agentrq, uses SQLite at /_storage/agentrq.db, and currently runs the pinned image agentrq/agentrq:0.13.4@sha256:da4dd7cd017d15a1bceb158bceb238856c638aea826fc2121b530a26b39c2736; rollback guidance pairs the image/unit with the matching private AgentRQ data volume or database snapshot, credentials, and certificates.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-control/configure-control.sh#L22-L27",
+          "version": "repo-lines-v1:sha256:b8c880f1a7455b73768c366d87247fa20908a716ed2c695675855b9bb8e3368d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVhZGVlODg4NWVmOWVmMWRiYTBhNTc4Njg5ZWQ5NTliNjk1NTkzZjRmNWZiNWU2N2MwNGY5OTMyMmRmZjk1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDk4ZTBmNmQ1ZDhiNzUzM2MzMDY4Mzc5YTliNzJiMDIwNTgxZTMzY2U1MTRmYWUzYzQ1ZWZkNGQ5MzkzMDU2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FkY2U4YzdjMTJlMGRjNDQ4M2NjYjJhNzliMzlhMTM1MjA0MDJhYjQyMjc4OTRhZWQ2MmIwOWRhZDQ4Mzc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjA2M2FkNzQwYzRiZmMyNTdmODE3YzVjODRhZDA3M2JjN2RmMzk3NjBjYzhhMzE5ZjMzZTUwYjcwNmM1OWY2NCJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-control/configure-control.sh#L50-L71",
+          "version": "repo-lines-v1:sha256:c938287132ebd7cd402a8ef7a5536d175de0f6fb862fd012debefd3649a911d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYWNlMGFmNTc5NTljYmJmNDU0NTgzMDhiNDI1NDJmZmQyYzAwNmI5OWVhNDcxMjk5ZjQ1Y2ExNzA3OGNkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzMxZTkwNDk5MjBlMWNmZjg1OGRiMWQ5NTI4NjcwNTI5M2U1Y2NhZGZjYWUwODMxNjdlZTBmOTY4OGZlZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiMTQzM2MyNjlkMjIzNzQzNzBjODYxOGFlNDM3NGVkZWZkNDI1ODRmMDYyODVjMzQ5NjBhMjg2ZDE4YTkxYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNDUzNTljODU3OTNjZTE1MjUwYTVjODY3N2JhOGYzYzg5ODNlOWQwMTY2N2IwNWRhNTliZDBlODNjYTYwZDAifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-control/configure-control.sh#L91-L113",
+          "version": "repo-lines-v1:sha256:6b91bbe212bdbd3f040d30aa3dbc11d9147a98ff5de3b97ac767e0d2008da11f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhYjc1MmE1NTNlZWQ5OThjNGEzYzlkOTQzNzBjNzU4MTM0N2RmMzVkMGY4MmFkYzk0MjAyMGYxZTExNWZlZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ODBiYTBmYThmNjhkODllMGRkNjc0YTcxMWJiYmVlYTA3ZjkzNDc2NmZjZjEwN2IyZjZmNThhZTJjYjYzMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxOWZjMjdhMWQ3OTAzMTU3NmVkMjFiZTA3OTQwMjE3NTVhYjA1NzA3YTY2OGVmNmQ2MDA0YWQxZGFlN2Y0OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjOTYxMjg4ZjI3YWE4ODRhYWJmMGM4NmQxMjlhYmEwYWNmMTFlZjZiZDNiOWMxYzVmNjEwMmEwM2MwMzdkZTQifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-control/placeholders-control.txt.example#L19-L27",
+          "version": "repo-lines-v1:sha256:8a2607ec9c1099f62ac777931c9ab120c8103106e6fb3f2102b7631575a51644:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU5YTRkNDJkM2ZlYjdjZjYxODFjYjY2MTMwYTE5MjU4NTQwY2MzMWZkNjllYWNhZjA2NTMxOGI0YTQ0NGFmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI0YTdjZTY1NjAxY2FhMDUwYmI0Y2E5NDZhNTQ1YTk0MTgwYjU0YjU1Y2RlZmU4MDBhZTkyNzdjNzY4NGQwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzA4ZGY2MDdmODllZWM2OTM3YTRlYzdiMjQ2NjMzZGIwNjlhNjg5ZGI2NjYwZTE4MDllNDczNDIzNjY1ZWYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk1NjM3ZmViNzkzODRiODc1NjQ0MmU4NTFhMzdlNmZkNDE3NjUwODRiNDUyNGJhNTMyNDM4Y2JmNjdiMjYzMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:14:59.752Z"
+    "at": "2026-11-30T22:36:45.953Z"
   }
 }

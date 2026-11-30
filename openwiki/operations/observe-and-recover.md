@@ -1,11 +1,11 @@
 ---
 type: operations task
 title: Observe and recover a stalled Run
-description: Where to look first when a CRUX Run stalls, with scaffold-specific systemd units, logs, trace destinations, persisted state, and safe recovery actions for SDK and ACP boxes.
+description: First diagnostics and safe recovery branches for CRUX SDK and ACP Runs, covering service units, logs, trace destinations, persisted state, and passive monitoring limits.
 tags: [operations, recovery, observability, sdk, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T22:14:59.752Z
+    at: 2026-11-30T22:36:15.080Z
 sources:
   - id: openwiki-source-812445dbf5d79c01a7fca15b
     resource: repo://devops/ec2-workspaces/install-run.sh
@@ -31,18 +31,16 @@ sources:
     resource: repo://scaffolds/sdk/crux_scaffold/telemetry.py
   - id: openwiki-source-83c2187a3a31bece4feba4d2
     resource: repo://scaffolds/sdk/tests/test_cli.py
-generated: { by: "openwiki/0.9.0", at: "2026-11-30T22:14:59.752Z" }
+generated: { by: "codex", at: "2026-11-30T22:36:15.080Z" }
 ---
 
 # Observe and recover a stalled Run
 
-**Reader question:** Where do I look first when a Run stalls, and what recovery action is safe for each scaffold?
+Start on the Box. For an SDK Run, look for a completed iteration in the saved loop state. For ACP, look up the assigned task on the controller. An active gateway can still be waiting for work. See the [Run lifecycle](../architecture/run-lifecycle.md).
 
-**Direct answer:** Start on the Box with the scaffold’s real unit and persisted workspace, but treat readiness checks as plumbing only. SDK `check`, `probe`, and service installation prove configuration, model, sandbox, and Langfuse access; they do not prove the loop advanced. ACP `crux-acp-gateway.service` being active means the gateway can receive AgentRQ tasks; it does not prove the task made progress.
+## SDK (`openai-agents`)
 
-## First diagnostic and safe recovery
-
-**SDK (`openai-agents`).** Inspect the run unit and loop state:
+Inspect the unit, persisted loop state, and workspace before restarting:
 
 ```bash
 sudo systemctl status crux-sdk-run
@@ -51,15 +49,19 @@ sudo ls -la /srv/crux-run/state /srv/crux-run/run-harness/workspace
 sudo cat /srv/crux-run/state/state.json
 ```
 
-Traces go to Langfuse with environment `RUN_SLUG` lowercased; the service runs `python -m crux_scaffold run --drop-in /srv/crux-run/run-harness --state-dir /srv/crux-run/state`. A clean stop preserves usage and causes the unfinished iteration to rerun on restart, while completed iterations are saved in `state.json`. Safe recovery is therefore to preserve `/srv/crux-run/state` and the workspace, fix any configuration or input error shown in the journal, then resume with:
+The service runs `python -m crux_scaffold run --drop-in /srv/crux-run/run-harness --state-dir /srv/crux-run/state` from the workspace and logs to journald ([service definition](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-workspaces/scaffolds/sdk.sh#L123-L152)). Langfuse uses `RUN_SLUG` lowercased as the environment. A clean interruption preserves usage and reruns the unfinished iteration on restart; completed iterations are in `/srv/crux-run/state/state.json`.
+
+Preserve `/srv/crux-run/state` and `/srv/crux-run/run-harness/workspace`, fix any journal-reported config, provider, prompt, or context-limit error, then run:
 
 ```bash
 sudo systemctl restart crux-sdk-run
 ```
 
-**Failure branch:** if the journal reports a configuration/model request/context-limit error, do not keep restarting; repair the drop-in, prompt, provider, or context issue first because systemd intentionally avoids retrying those exits.
+Do not loop restarts after exit 2 or 3; systemd intentionally prevents retries for configuration errors and early loop-stop exits.
 
-**ACP (`codex` or `claude`).** Inspect the gateway before touching it:
+## ACP (`codex` or `claude`)
+
+Inspect the gateway and run root first:
 
 ```bash
 sudo systemctl status crux-acp-gateway
@@ -67,11 +69,8 @@ sudo journalctl -u crux-acp-gateway -n 200 --no-pager
 sudo ls -la /srv/crux-run
 ```
 
-For Codex live tracing also check:
+If Codex live tracing is configured, also inspect `crux-codex-live-trace`. ACP stores the controller MCP URL and token in `/srv/crux-run/.mcp.json` and runs `acp-gateway` from `/srv/crux-run` ([gateway setup](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-workspaces/scaffolds/acp.sh#L145-L158)). Codex tracing state is under `/home/ubuntu/.codex`, with sessions in `/home/ubuntu/.codex/sessions`; Claude uses `/home/ubuntu/.claude/hooks/langfuse_hook.py` and `/srv/crux-run/.claude/state`.
 
-```bash
-sudo systemctl status crux-codex-live-trace
-sudo journalctl -u crux-codex-live-trace -n 100 --no-pager
-```
+Restart a stopped gateway with `sudo systemctl restart crux-acp-gateway`. For an active gateway, check the controller task and recent Langfuse observations before restarting. A restart can interrupt in-flight work.
 
-The gateway works in `/srv/crux-run` and reads `.mcp.json` for the AgentRQ controller workspace. Codex traces use `/home/ubuntu/.codex/langfuse.json`, sessions under `/home/ubuntu/.codex/sessions`, and optionally `crux-codex-live-trace`; Claude traces use the standalone Stop hook and `/srv/crux-run/.claude/state`. If the gateway is down, restart it. If it is active but the Run appears stalled, first inspect AgentRQ/controller task state and Langfuse recency or coverage gaps; restarting an active ACP gateway can cut off an in-flight task, so only restart after the controller task is recovered, requeued, or known idle.
+If monitoring shows an empty trace window, check the Box journal and controller directly.

@@ -1,11 +1,16 @@
 ---
-type: "Reference"
-title: "Run lifecycle: control, execution, state, and observations"
-openwiki_generated: true
+type: architecture
+title: Run lifecycle
+description: Where a Run executes, where its state persists, and how monitoring observes it.
+tags: [architecture, sdk, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T22:14:59.752Z
+    at: 2026-11-30T22:36:45.953Z
 sources:
+  - id: openwiki-source-381e1cb6a5e12e69f35713bb
+    resource: repo://devops/ec2-control/configure-control.sh
+  - id: openwiki-source-d38f57e40113a320798f27f4
+    resource: repo://devops/ec2-control/placeholders-control.txt.example
   - id: openwiki-source-f422e000d6a2f6114e8cec89
     resource: repo://devops/ec2-workspaces/agent-config.sh
   - id: openwiki-source-595942567f0e4a3e821dfdce
@@ -32,36 +37,30 @@ sources:
     resource: repo://scaffolds/sdk/crux_scaffold/loop.py
   - id: openwiki-source-fec63acf3b2e077a2f8bd729
     resource: repo://scaffolds/sdk/crux_scaffold/scaffold.py
-generated: { by: "openwiki/0.9.0", at: "2026-11-30T22:14:59.752Z" }
+generated: { by: "codex", at: "2026-11-30T22:36:15.080Z" }
 ---
 
 
-# Run lifecycle: control, execution, state, and observations
-
-**Reader question:** Who owns control, execution, durable state, and observations across SDK and ACP Runs?
-
-**Direct answer:** The Invoker provisions one selected Box; ACP also uses a shared AgentRQ controller workspace, while SDK owns its loop state in the Box-local `--state-dir` and resumes from `state.json`.
+A Run executes on one Box. The Invoker provisions it. ACP also needs a shared AgentRQ controller to deliver work. The SDK runs its task directly on the Box.
 
 ```mermaid
 flowchart TD
-  Invoker["Invoker"] --> Provision["make-new-workspace and provision"]
-  Provision --> Controller["shared AgentRQ controller"]
-  Provision --> Box["selected Run Box"]
+  Invoker["Invoker scripts"] --> Box["selected Run Box"]
+  Invoker --> Controller["shared AgentRQ controller"]
   Box --> DropIn["/srv/crux-run/run-harness"]
-  Box --> ACP["ACP gateway service"]
-  Box --> SDK["SDK scaffold service"]
-  ACP --> Controller
-  SDK --> State["/srv/crux-run/state/state.json"]
-  Box --> Langfuse["Langfuse environment named by slug"]
-  Monitor["monitoring worker"] --> Box
-  Monitor --> Langfuse
-  Monitor --> Archive["whole workspace archive"]
+  Box --> SDK["crux-sdk-run.service"]
+  Box --> Gateway["crux-acp-gateway.service"]
+  Gateway --> Controller
+  SDK --> State["/srv/crux-run/state"]
+  Box --> Langfuse["Langfuse environment equals run slug"]
+  Monitor["monitoring worker"] --> Langfuse
+  Monitor --> Archive["private workspace archive"]
 ```
 
-The Invoker’s deployment scripts choose the platform in `agent-config.sh`: Codex and Claude compose the `acp` scaffold and require `agentrq`, while `openai-agents` composes the `sdk` scaffold and needs no AgentRQ workspace. For ACP, `make-new-workspace.sh` mints an AgentRQ workspace on the shared control box before provisioning the EC2 Run box; the ACP scaffold writes `.mcp.json` with that workspace URL and starts `crux-acp-gateway.service`. For SDK, provisioning stages the drop-in at `/srv/crux-run/run-harness`, stages the root-owned scaffold at `/opt/crux-sdk-scaffold`, installs `crux-sdk-run.service`, and leaves it stopped until the operator resolves drop-in placeholders and starts it.
+[Agent configuration](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-workspaces/agent-config.sh) selects the scaffold: Codex and Claude use ACP and require AgentRQ; `openai-agents` uses the SDK scaffold and needs no AgentRQ workspace. For ACP, [`make-new-workspace.sh`](https://github.com/sage-princeton/crux-in-a-box/blob/40bbbd1ec11bd3291fdc766a65c512b29814c576/devops/ec2-workspaces/make-new-workspace.sh) creates an AgentRQ workspace on the control box before provisioning the Run Box. The ACP scaffold writes `/srv/crux-run/.mcp.json`, stores the workspace token there, and launches `crux-acp-gateway.service` from `/srv/crux-run`, so ACP recovery includes the gateway, workspace credentials, and controller reachability.
 
-Inside the SDK service, `python -m crux_scaffold run --drop-in ... --state-dir /srv/crux-run/state` builds runtime, tools, gates, loop, resources, and coding agents from registries. Its loop persists `state.json` after each iteration and reloads it on restart, so an interrupted iteration may rerun but completed loop state survives service restarts.
+The controller retains its SQLite database on the private volume mounted at `/srv/agentrq`. One Run can end while the controller continues serving the others. See [controller backup and rollback](../operations/teardown.md).
 
-Observation is passive and separate from execution. Run boxes publish traces to Langfuse using the Run slug as environment; the monitoring worker inventories EC2, maps unique EC2 `Name` tags to Langfuse environments, collects Langfuse observations, and asks SSM to upload a whole `/srv/crux-run` archive to private S3. Teardown is per Run: it terminates the selected Box and releases its owned Elastic IP, but keeps the controller, AgentRQ workspace, shared security group, key pair, IAM profile, and `/crux/system/env`. For commands, continue with [deploy](../operations/deploy.md), [observe and recover](../operations/observe-and-recover.md), or [teardown](../operations/teardown.md).
+For SDK, provisioning stages `/srv/crux-run/run-harness` and root-owned `/opt/crux-sdk-scaffold`, installs but does not start `crux-sdk-run.service`, then the service runs `python -m crux_scaffold run --drop-in /srv/crux-run/run-harness --state-dir /srv/crux-run/state`. The SDK composition root builds runtime, tools, gates, resources, coding agents, and loop from registries; the loop saves `state.json` after each completed iteration, so a killed iteration reruns but saved loop state survives restart.
 
-_The diagram shows control, execution, state, and observation ownership for one Run._
+Langfuse uses the run slug as environment. Monitoring inventories EC2, maps unique EC2 `Name` tags to Langfuse environments, collects observations, and asks SSM to upload a whole `/srv/crux-run` archive to private S3; it never controls execution. Teardown is per Run Box: terminate the instance and release its owned Elastic IP, while keeping the controller, AgentRQ workspace, shared security group, key pair, IAM profile, and `/crux/system/env`. Continue with [deploy](../operations/deploy.md), [observe and recover](../operations/observe-and-recover.md), or [teardown](../operations/teardown.md).
