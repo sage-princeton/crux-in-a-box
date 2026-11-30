@@ -50,4 +50,4 @@ Every PR should have a precise scope and add a testable unit of functionality. K
 
 ## Using live run boxes
 
-Running instances are in `~/.ssh/config` (e.g. `tabpfn2`, `personas2`). Treat them read-only unless asked: operator messages and config changes are interventions the run logs. 
+Running instances are in `~/.ssh/config` (e.g. `tabpfn2`, `personas2`). Treat them read-only unless asked: operator messages and config changes are interventions the run logs.
