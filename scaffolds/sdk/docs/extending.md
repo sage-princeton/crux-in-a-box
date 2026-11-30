@@ -444,8 +444,6 @@ A new component needs tests for:
 - its behavior through the interface;
 - for a tool or gate, one run through `main(["run", ...])` or the runtime with a scripted model.
 
-`tests/test_docs.py` fails when a built-in type or extension point is missing from this guide.
-
 ## Durable Slack transport state
 
 `steering.py` provides the SDK-neutral `Steering` inbox/outbox used by the runtime's
