@@ -52,6 +52,19 @@ def context(number, repository, url):
     sha = pr["head"]["sha"]
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise ValueError("Invalid PR commit")
+    if os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
+        try:
+            # Fetch PR objects as data. The checked-out automation stays on its trusted revision.
+            subprocess.run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{number}/head"], check=True)
+            changed = subprocess.check_output(
+                ["bash", ".github/scripts/monitor-service-changed.sh", f"{pr['base']['sha']}...{sha}"], text=True
+            ).strip()
+        except subprocess.CalledProcessError:
+            status(repository, sha, "error", "Could not determine monitoring service changes", url)
+            raise
+        if changed == "false":
+            status(repository, sha, "success", "No monitoring service changes", url)
+            return {"number": str(number), "sha": sha, "eligible": "false"}
     allowed = eligible(pr, repository)
     status(
         repository,
