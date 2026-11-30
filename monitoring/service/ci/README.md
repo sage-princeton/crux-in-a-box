@@ -11,7 +11,7 @@ configured AWS OIDC roles, Terraform and Docker. Shared account settings live in
 3. Verify `/healthz` reports the merged revision, sign in, and inspect fleet coverage.
 4. Confirm workspace snapshots and intended Slack notifications after rollout.
 
-Unrelated changes skip monitoring checks, live plans and releases. To check a selected ref explicitly, dispatch the monitoring checks workflow. Select its deploy input to release after the checks pass. Dispatch **Monitor Terraform plan** with an eligible PR number for an explicit read-only plan.
+Service quality, tests, and security run in parallel. Unrelated changes skip monitoring checks, live plans and releases. To check a selected ref explicitly, dispatch **Monitoring service CI**. Select its deploy input to release after the checks pass. Dispatch **Monitor Terraform plan** with an eligible PR number for an explicit read-only plan.
 
 Read [design.md](design.md) before operating the one-time destructive SQL cutover.
 

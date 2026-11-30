@@ -1,0 +1,68 @@
+name: Monitoring service CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy this checked ref to the monitoring environment
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitoring-checks-${{ github.event.pull_request.number || github.ref }}
+  # A newer merge must not cancel a run that may already be applying Terraform.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scope:
+    name: Identify monitoring service changes
+    runs-on: ubuntu-24.04
+    outputs:
+      service: ${{ steps.changes.outputs.service }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changes
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          service=true
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            service=$(bash .github/scripts/monitor-service-changed.sh "$RANGE")
+          fi
+          echo "service=$service" >> "$GITHUB_OUTPUT"
+
+  quality:
+    needs: scope
+    if: needs.scope.outputs.service == 'true'
+    uses: ./.github/workflows/monitor-service-quality.yml
+
+  tests:
+    needs: scope
+    if: needs.scope.outputs.service == 'true'
+    uses: ./.github/workflows/monitor-service-tests.yml
+
+  security:
+    needs: scope
+    if: needs.scope.outputs.service == 'true'
+    uses: ./.github/workflows/monitoring-checks.yml
+
+  deploy:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+    needs: [quality, tests, security]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/monitor-service-deployment.yml

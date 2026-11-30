@@ -17,14 +17,7 @@ Apply these principles to all new code, including additions to existing files. E
 
 ### Continuous integration
 
-Group checks into four repository workflows, one per area. Use jobs within a workflow for language- or tool-specific checks, such as Python and Bash linting.
-
-| Workflow | What it checks |
-| --- | --- |
-| Code quality | Linting, docblocks, and cyclomatic complexity |
-| Tests | Automated test suites |
-| Security | Secret scrubbing and dependency scans |
-| Documentation | AI-generated documentation |
+Group checks by purpose in Quality, Tests, and Security. Monitoring service changes run their own quality, tests, and security workflows in parallel before deployment. Update documentation alongside the change it describes.
 
 ### Testing
 

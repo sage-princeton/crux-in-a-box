@@ -1,65 +1,14 @@
-name: Lint monitor
+name: Monitoring service security
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      deploy:
-        description: Deploy this checked ref to the monitoring environment
-        required: false
-        default: false
-        type: boolean
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: monitoring-checks-${{ github.event.pull_request.number || github.ref }}
-  # A newer merge must not cancel a run that may already be applying Terraform.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  scope:
-    name: Identify monitoring service changes
-    runs-on: ubuntu-24.04
-    outputs:
-      service: ${{ steps.changes.outputs.service }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: changes
-        env:
-          RANGE: ${{ github.event_name == 'pull_request' && format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
-        run: |
-          service=true
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
-            service=$(bash .github/scripts/monitor-service-changed.sh "$RANGE")
-          fi
-          echo "service=$service" >> "$GITHUB_OUTPUT"
-  python-lint:
-    needs: scope
-    if: needs.scope.outputs.service == 'true'
-    name: Python lint and formatting
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -r requirements-dev.txt
-      - run: python -m ruff check monitoring/service
-      - run: python -m ruff format --check monitoring/service
   monitoring:
-    name: Monitoring assets, images and security
-    needs: python-lint
+    name: Source and image scans
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -69,17 +18,6 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-      - name: Check incident-selection JavaScript
-        run: node --check monitoring/service/static/incidents.js
-      - name: Verify compiled Tailwind stylesheet
-        working-directory: monitoring/service
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build:css
-          git diff --exit-code -- static/app.css
       - name: Build app and HTTPS proxy images
         run: |
           docker build --platform linux/amd64 -t crux-monitoring:check monitoring/service
@@ -113,10 +51,9 @@ jobs:
           path: ${{ runner.temp }}/security/
           retention-days: 14
           if-no-files-found: ignore
+
   terraform:
-    needs: scope
-    if: needs.scope.outputs.service == 'true'
-    name: Monitoring Terraform
+    name: Terraform security
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -126,13 +63,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: '1.14.8'
-          terraform_wrapper: false
-      - run: terraform fmt -check
-      - run: terraform init -backend=false -lockfile=readonly
-      - run: terraform validate
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
@@ -152,12 +82,3 @@ jobs:
           path: ${{ runner.temp }}/checkov/
           retention-days: 14
           if-no-files-found: ignore
-  deploy:
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.deploy)
-    needs: [monitoring, terraform]
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/monitoring-deploy.yml

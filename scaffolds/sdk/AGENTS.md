@@ -61,13 +61,13 @@ Update design.md for architecture, configuration.md for configuration contracts,
 - the environment variables;
 - the tracing behavior.
 
-`tests/test_docs.py` fails when a registered built-in or extension point is missing from `docs/extending.md`. It cannot check that a contract is described correctly, so check that yourself: a PR that changes behavior and leaves the docs describing the old behavior is not done.
+Review changed contracts against the developer guide when updating scaffold behavior.
 
 ## Test and check
 
 - For live provider smoke tests, load shared Langfuse settings from AWS SSM `/crux/system/env` in `us-east-1` and verify that the keys resolve to the `CRUX` project before any model call. Keep fetched credentials in process memory. The local `run-system-secrets.json` is not the source for these tests.
 - Write the test first. Tests never call a model or the network. Use the doubles listed in `docs/extending.md`, such as scripted models, the scripted coding agent, the fake runtime and the fake Slack MCP server, before writing new ones.
-- Run the full CI (`.github/workflows/sdk-scaffold-checks.yml`) before pushing:
+- Run the full CI (`.github/workflows/quality.yml` and `.github/workflows/tests.yml`) before pushing:
 
   ```bash
   cd scaffolds/sdk
