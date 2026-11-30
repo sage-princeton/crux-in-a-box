@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:923629b226b41bbf3f3c32e2045dc380d886963df517bcedba4150f824eff16b",
+  "claims": [
+    {
+      "id": "claim_69462cbfc97742ea90bd55ee1bc70c96",
+      "statement": "The workspace teardown command is `./teardown-workspace-aws-resources.sh CONFIG_FILE [--yes]`; the config file must exist and provide `AWS_REGION` and `RUN_SLUG`, while `AWS_PROFILE` is optional.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L8-L31",
+          "version": "repo-lines-v1:sha256:a71d841be2177a7cdcf3b39631ed10209e8ec345bed858bb0014921433423e50:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMmZlMGE3MTU4NWQ4OGE5YTFmZGM1NGE5ZGZlYTNiMTBjYjJlNzc3YTdiYWMwMWM0ZDg0MjllYzcxOTU3MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMzk3ZDg2MjIyNmVmYjM4YzgwYzZlZDQyMWE1ZGVlZmUzMTk4MTIzNjhjZTA3MThiNDhiNDIyOGI2ZTdlMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmNmNhNjY0ZGUxZGQxZjdjYjhhMTc4NDY0MzI5MjBlM2U5OTIwMzhlYzEzODQ0NDQ3ZGUxMGYwMjNjZDdkYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjZjczNzE3NTE5NGNmZTc0ZmI5ZmM0ODE5ZWMxYTQ1NDI0YzI5MGRhMTI5NGY2MDVjZjJlMTBkOWRiOGRhNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b4a82c1658e4f5e8ca823aefd58f7cc",
+      "statement": "Unless `--yes` or `-y` is supplied, teardown prints the planned actions and shared resources to keep, then requires the operator to type the run slug exactly; a mismatch exits before deleting anything.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L49-L77",
+          "version": "repo-lines-v1:sha256:9ac065f319789cc734021a098747c6bd914add456d90c81c8a073267e69451ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzN2U3ZTdmNWU0ZTUyMDI0YjJjZWYwOGRjZTIyZjA5NjA5ZjJmMzExYTgwM2JkODliOGM1OGI4OWU2M2U3NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTRmYTY5NzE3MTY0ZDY5NjEyZmJjNDM0OTY5OGY2ZDQyN2RlOWM2Njg2OWFiMWMwYjUyNDM3OTUyYzhkMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNjdmZjVkNTk4YjQ5ZDI1YTA5ZDU5MDRhY2M2YTlhY2VlMzhiZmIwYmUyMGUxODU3MGNkMWRiODA4ZTFkODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2d42194e0a4540a59174bd76b975a950",
+      "statement": "Teardown finds a non-terminated EC2 instance by the `Name=$RUN_SLUG` tag, terminates it, waits for termination, and relies on the root volume's `DeleteOnTermination=true` setting so the root EBS volume is deleted with the instance.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L431-L438",
+          "version": "repo-lines-v1:sha256:acf50c56be00ce88c7b0a417a1003e4541c925fe9729eee2780ed39bf066f740:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVlMzU4NGUzMDgzYWFhMjlkODQxY2JmZmM3OGM5ZDhmZjg4MDk3ZjU4NGVhYWVkNzM4MzY0ZGRlZDJhODBhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJiYjc4NGRjYTRlYTUxMDAwNGFhYTQ0NmNmN2FhMzVlZGFkZjViY2I0NzZiNTM4YmEyZjc2ZWU3YThkMjM2NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTI1ZmFkYjgxMGEyZmE2MjFiM2Y0NjZhYzY4MjA3NTFiN2FhY2I0YWIzYmU5NGZhMWVjZjI2NzRhOGNiMjFlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjFjNGI4ODUyNzBkNzRiMWQ4ZTliZWQ3NGU1YTliMDgyYzMyZTBhZGVjNWQ0MWZhZjA4NDIzOGJlOTg0NWZiOSJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L38-L43",
+          "version": "repo-lines-v1:sha256:5dbc141be67bc13a502926ce9ba60ce382c5a71ad18b750dcf087bd3ece12b20:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU5ZjRhNzAxMjgzY2E1NGZjNWZlY2FhMTVjMDUyNzdjMWJkMmRiMjExMjYzMmRjYWNjODljNTg2NTA5MGQzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2QzNTg4Y2EyMzY4NmM4OGFhZGIzMDU5OTNlYzFkYjcyMDU1YzM0ZWI0NjJiMWRjM2E4OWU2Y2NhN2ZlOThlNSJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L79-L84",
+          "version": "repo-lines-v1:sha256:56a497a00f77cd775c6889fef04c06e07c8ba15e115e61284df0b9f29a867be8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNhZjMxYzNmOTM2NDNiMDYyZWRmM2FlZDEzZGRiYTI2YzAzZjBmYjM5ZmRlMWI2ZDI2MDM0NDVkNzVlNGJhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDlmOTRmYjAxMTgwODZlZDM2YzAyYTU0ZmM0NGVmODhjN2M4YjIyMWFmMWU4Mzk2NGU0MTMxNjE5YWQ2ZmQ4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDllNjVjN2ZhNzFkMDk0MzE4OThiNmVkZTNjYTcxMjA5YjQzNWZhYmE0OWM3ZTI3NmEwODQ4N2YxMTJjOTEyMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_93ccf279fc394a64aa74b639d175cf81",
+      "statement": "For Elastic IPs, teardown releases the Run-tagged allocation unless `ELASTIC_IP_ADDRESS` is set in the config; an override address is kept allocated and merely disassociated by instance termination for reuse by another workspace.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/placeholders-base.txt.example#L25-L32",
+          "version": "repo-lines-v1:sha256:3f657505bb775d9aafdfce68696594fbe950a1d999f7be6c4cc5e77328083cdd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg4ZDkzMGRhMjlkOTZlM2RjMjQ3OTlhMjExY2QyODc2M2E5NDE5ZjQ5ZDgzMzAzMzkwM2E2MWJhMzM0YjZiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3ZjAwZjQyNmNjZTQ1MDFhNzYzYTc0OThhODlhMDI5N2UyYzQ3N2FhYTFiNjc3ZDU1ZmZiZDdkYTAxMjQ5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTAyNjEyMWE4Y2VkNGViYzBhOGM4MzU3MzdiNzA0ZDk4ZmIzYTY1MjcwYjkzZDgzMTM3MzE4NGJkZDczNzY4MyJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L32-L64",
+          "version": "repo-lines-v1:sha256:e085a31c279337aa6dd85110f30163da942fe1e5b0eee8459168e472b7fd6645:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNGIwYjlmMmRjZjEyMWEwYzM5MmM4ZDczYWIyMGQ4ODg3MzVkYzg0NzE5ZGUxNDRjZmQ0NGZiODhkM2YxMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiY2VlOWVjNzc3MDczOGQzMjZiOGViNGQ2NGM1MjYzZjQxZDFlNjYyNTAxMWE1MzM4YTAyYWJiMmNkZGU0ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjBhM2RhYWJlYzVjNWM1Y2Q0MGJkMDAyZGFkMDViNjZiMzM4MjUzZDhjMzdiZjBlODg4ZWIyNGMzMDlkOGMifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L86-L98",
+          "version": "repo-lines-v1:sha256:e678ff87a90ec388078dba9437ef3d549d3bb9f08dc98b44e3fb5dc81f63abe6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZDRhZGVjZDI1MzI1ZjMyMTNmMTg1ZDM2NjQ0YjhhMjEwMWUwY2NiZGFlNzM1MzhlNDE2ZmJmMmU0Yjk5Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjNGZiZTgyZmM2NDFmYjQyY2Y2NzIxNTJlNTdlZmVmN2ZiYmI4NjViN2Y5ZjVhN2RjODY0OTQ4ZjMxN2I4MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3NGU5N2NlZTc0NzgwMDJlZTc1NDY0ZDMxYmM2YTI2MTUxNGU2M2ZjNGJmZDBjNzQ5NmNkNWQ0MGE3ZmY1MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2ODkzNjg5OTljMjZmOTFlN2FjZTI0MjQ1MjA3Y2Q5OTIyMjJjYTRlM2RlN2NhYTkwOTc3MWYwNzQ5NjQyODQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eff9f3ad911040e49ae5026ec2fa6746",
+      "statement": "Teardown removes the local `~/.ssh/config` Host block for the run slug and deletes a legacy `/crux/run/<slug>/env` SSM parameter if it exists, but it does not delete current shared SSM/IAM resources or per-run secrets because current provisioning scp's per-run secrets and deletes them on the box after configuration.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L12-L17",
+          "version": "repo-lines-v1:sha256:0a3564d398854c6f971d01fd57d3ff6a12ed2b486be5ac4dd87df7fc69745b3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIyNmI3MWQxYjAwOTk2M2UyYmRiM2E5MDg4NDBiZDFiM2RiNDBmNzI0NWU4YjZiYjRlMWQwZWU3ZWI0MDU1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQzNGI3MTA2YjY5NDIwY2VkNGU2Mzc1OTBlYjZmZjZiMGQ2ZDc2NzE1MjUxZjM5NGM0YjJlZjlhYTFiZGZhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE4ZGYyOTg0NDk2NjUwNzdhMzQzMDhkMTg5M2E2MGRkYTYyMDNmZTJkNzBhYzA0YjZkNmUzNTBlMzYwN2RiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxZWVkYjJjMWRmNmIxZDY3ZDRjNjFhYjc0ZDExZmE2MjJjNDMwNzMxYTVmMzU1ZmQyNWE5ZTQ4ODUwMDNkZiJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L620-L637",
+          "version": "repo-lines-v1:sha256:170e75af952a2b8477477309910d80e4f0559f1a9c23505ce53790d6fe7864dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NWU4ZjI0Y2QzM2E3MTUxODU1ZWQyYTNmMGQxN2VjZmRmOTZhY2VhY2UxMzgwMzkyMTcwZTIzMmM0Y2U2YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNDQ2ZjEwMWJiNTBmZDgwMzQwNjBlMjIxYzA5YWIyMGVlMDlkNDJjNjc3YmFlYTMzZjViYzEzNDc1OTQ4MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2MjUzZTU1NTFmNmMwZTBkMGE5NTA4YWMzNzVlZTA1NTQ2ZTc4MGUxMjk1YTYwMmY2YzQ2NDUwZDI0ZGJiNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllYmUxZWIzNDNlZjY2OGJhZjMxMzgyYmM2YTA3ZjQ1ZWNhMTAyZDhmMDU5NTVhOWNlYmU5NWRhYzY3ZTVkMDMifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L100-L114",
+          "version": "repo-lines-v1:sha256:f69021685e8bc23a163698f0033b6c54e4865583c77ebddfc49559caf3ac50ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ZTM4MGZmYTEzOWMzNzViOWMyZGZhNWVjNDBiYzM4YjIwYjE4MTk2NWJlYmZlNWJiM2NlN2YzMmI2MWUzYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkOWMxZWMxNWI2NmM1YzcyNDg1ZWFhYjNiMjMxMGNhNTEzNjAxYmU4Mjg5ZGZmMzdjMzZkOTg3Y2Q0ZGY2MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOWJkNTEzMTM2OWJlNzBhNTY3ZDRhMDkzZmQ0YTFiMzU3MmUzNzkzOGNiZjMyMGU4NzUwNGRiYmRiNjU5NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkY2UwZTIyMDQxZTE4OGIwZmU4YjU3NTI3NzVjODgxNjRmMmI3ZTA2ZjM4ZDQ1NDRiYzE2ZjljYTk0ZmFiY2YifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L65-L73",
+          "version": "repo-lines-v1:sha256:244aee3097f122705bb41e40a1f71323bc85e911c188378e81ef64b72708f066:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiZmQ0OTkyZDA1NTU0ODljYmQ1NjhmNzJhNDlmNDhkMjVkMzMxMWJjN2FhZmI1ZDAwOTg4MjI3MjhjODE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA0ZjBkMzdjOWYyOGE3ODRhZGQ0YmNiNjI5NzFkYzExNGQ4NmVkZGUyM2VhMTAzNDVkNGM5M2VjYTA3M2M1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU2NzQ1M2JiMTQ3ZjJkNmNlN2NkNWY3MWQ4ZGYzMGVmNGY0MWIwZDFmMDFmMWQ2NDVjMjc5ZWE2OWUwNWM5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiMDQ3NTEwMjFjNTcxNTc0MWM0ZTEyOGM0NmZkYjA4M2VmYTViMjg5ODRkNmFlZDVhMDU3ZWZhMjU4N2FhOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5d3616c6427540ec9c08e522d353b2a1",
+      "statement": "Run-owned teardown targets are the EC2 run box, its delete-on-termination root volume, any non-override Run-tagged Elastic IP, the local SSH alias, and legacy per-run SSM parameter; shared resources intentionally kept include `crux-run-sg`, the key pair, `crux-system-role`/profile, `/crux/system/env`, and the control box.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L3-L7",
+          "version": "repo-lines-v1:sha256:f69584412597222268a1eadff06a6681493f412af7a3d19bf1902be9a58a2007:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU2NDI3NjFkZmY4YTAxNTc2ZDU0YWZmZjc2ZjU4NzljMWIzYzQwZDJkZjQ4ZDA2MDMyOWY0MzJmZWFjYTllOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzI2OWZkZDg4MWYyYThmZmY4MDRhZWQ5ZDE4ZTQ0ODdjMjk3ODkxMjcyMDIwNDA0NWVhZDBhMGM1NDcyYjI1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk5OGM2MjczNmU2NmFiMDlhMjdhY2U1NTgzZmMzMDgxM2Y4MzExY2RkYTQ0ZDNkY2VlMTgyZjdlMjBjZjlmYiJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L65-L73",
+          "version": "repo-lines-v1:sha256:244aee3097f122705bb41e40a1f71323bc85e911c188378e81ef64b72708f066:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiZmQ0OTkyZDA1NTU0ODljYmQ1NjhmNzJhNDlmNDhkMjVkMzMxMWJjN2FhZmI1ZDAwOTg4MjI3MjhjODE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA0ZjBkMzdjOWYyOGE3ODRhZGQ0YmNiNjI5NzFkYzExNGQ4NmVkZGUyM2VhMTAzNDVkNGM5M2VjYTA3M2M1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU2NzQ1M2JiMTQ3ZjJkNmNlN2NkNWY3MWQ4ZGYzMGVmNGY0MWIwZDFmMDFmMWQ2NDVjMjc5ZWE2OWUwNWM5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiMDQ3NTEwMjFjNTcxNTc0MWM0ZTEyOGM0NmZkYjA4M2VmYTViMjg5ODRkNmFlZDVhMDU3ZWZhMjU4N2FhOSJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L79-L117",
+          "version": "repo-lines-v1:sha256:c510be2cd18795eb6af3ba7688f9dbbd5779e53df7779a4bdbb3381d844376b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjYWYzMWMzZjkzNjQzYjA2MmVkZjNhZWQxM2RkYmEyNmMwM2YwZmIzOWZkZTFiNmQyNjAzNDQ1ZDc1ZTRiYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YjBjNWExZTJiNzNiMDhmZDU0YzcyN2Y0NDU4NjQ5ZWQ5ZmUzYWQxYjZlOGFjOTQ2MGMwNzAxMTM1MDlhMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5Zjk0ZmIwMTE4MDg2ZWQzNmMwMmE1NGZjNDRlZjg4YzdjOGIyMjFhZjFlODM5NjRlNDEzMTYxOWFkNmZkODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjZmU4MjgwZTNjYjI0ZWE1YzBjODQyMGRmNDZhZTgxZGU3MDFjYTNkYmIwYWMxYWUyNGQ2ZDkyM2QwMjc0NDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e10449033f84bdbbfdb2b4cc88b7d95",
+      "statement": "SDK run progress is persisted under `/srv/crux-run/state/state.json`, and the loop saves state after each iteration so restarted scaffolds resume from saved state rather than losing completed iterations.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L1-L3",
+          "version": "repo-lines-v1:sha256:539f19bc926d360b00f295b52b8c21d7de866e75071312a4910fc9c2e30db6d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkyMzdlYWViNjVmNjliMTg2NjYzNDE0ZDVlNDhkMzVjNDAwMDI1OTg4MTgyMmY5Mjk1ZTNkODY1ZGNhNzE0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RiYWQ5ODY4NmVhM2JiMmI4M2NmYWEwZTA2ZDhjOTIxYjkwMTk1ODg5Nzg3YmJhZWVmODU0MDc4YTAyMmJhMiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L109-L145",
+          "version": "repo-lines-v1:sha256:199a02bbe7094cf310f6350c2ec50f2852bfada94fc4cbc4ef6930eff06cfbda:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxZDU3MDVkYTMwNDY2YzQwN2Y3MGFlNjIyNmMxY2QxZjBmNjY0MDk5OTg0MWI4NDk2MDM4OTZiYTBkNzI3MjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZWE0YmUxNmIzZDE2YTlmY2RhZDU2ZWYzZTUzMDA0MTU5MGU2ZmM1OTc5NjNkZTg0ZDIzM2JkMzg4MTJlOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5YjAwM2I4Y2FhNjQ5ZTE5M2M3ZTE4YjFjMWEyYmI2ZGM2ZmFmNjdlYTE5ZjVmYmIyNDMxYjcxNWY1ZWU0MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MzBkNDkyMmE1YzNiMGFmY2NmYTNjMDIxZGQwZmZhMWJlOTYzYTlmZjkzOTRiMWJiNDMzOGFiZmY2MmZjNjgifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L29-L51",
+          "version": "repo-lines-v1:sha256:dca1b71506997a512ecf471f55e8b10acbdce2a1a32627a7cffa41e583b51bad:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMGI0ODAzYWJlMGFiMTUyNDM5OThhNDc5ODJiNmI2NDUyNmViZTc2YWNhMTliNWM3YzUwZTk4NGQyMjg3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk5ZTgxMWUxYmY5MjE0M2Y2ZTFmM2JiNzUxNDgwNjBhZTUwMjA3Njk4NjBiOTdiNDQ1ZGNlYWQ3YjU0ZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d53be2d035ac4221bcca9fe9c35bed8d",
+      "statement": "Monitoring workspace collection archives the first available workspace root from `/srv/crux-run` or `/home/ubuntu/crux-in-a-box-harness/workspace`, includes dotfiles and binaries without path exclusions, uploads the archive to private S3, and only then derives bounded model-context excerpts.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/service/collection.py#L21-L73",
+          "version": "repo-lines-v1:sha256:80b24aea59e88df8882da995cea06928801688cd3c24cfa95a3540bf9bade457:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYTZiNGExOTYzMzBmMjg2YTVlN2Q0YTYxYjA5MjMxZGRlOWU1NGZmYTRjNmY3YmJiYTRkNzNhYjk2YzFhODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiOWU4Yzk4OThjMWJjMWE5Yjg4NTJmNGZjOGVlY2Y4NmI0YTNlNThlNzgwZDc5M2U2NzMyY2QyMmYyMzk3NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNDBmYTBlOTBlZTZjYTA1MmZhNDc0ZWFjOTFkYzQyYzFjNjlhMzk2ZjgzYWM1Y2E3OTFlYzk0N2M0Y2VlYTgifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/collection.py#L83-L132",
+          "version": "repo-lines-v1:sha256:1e7bfe377a0aa9eb8892765482777e3ec5560fa5c32777c27d6efc9e30895921:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5ZWE4OGJkNDhjNTM5NjJjMWQ2NGFiMjg4NGE4MmMwY2U0Y2FiOTUzMDQ5MWJiZmQ3ZWZkYTkxMDFiNDA4MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxODY1NGVkZTVlYTE1MzdhMDQyYjZhMzcyNDkwZTI4Yzc1YjU2MGVjNDY2ZjM1Yjk1MDhmN2MyZWU3YjI3ODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjZDE3ZjI5OWQ0MDJhNzM2NmQ3Mjc4NWVlYjc2OTZiMmU1MGY2MmEzMzMwM2IzNzg4ZWJjMjU4YWJiMmRhZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZDRiN2JlZjBmNTVlZTUxZmM1NzRlZDM0ZTQ2M2RjOTM1MmI3NTY4ZTcwNDUzOTM2ZjRiZDVhOTEyNjM2N2QifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/workspace_copy.py#L1-L19",
+          "version": "repo-lines-v1:sha256:8e2be2219769078aed7eef9012cba25ce29d211b13ad647a449e3a16496aeec1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMzI2ODUwMjA1NGJmODMwMWQyNmNjYzY0MTdkNThlNWRlMTIwNjliM2MzYjgzMWY2Mjk4YmZmZmYzYjJmNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYjE1Mjk2MWJjZmYzYzcyMDNiNWEwMmNiMzJjZWUwMGJhYWZhNjEzNGRlNTA3NzQxMjUzOTQ4N2Y4ZWY3N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwMmRhNGZhYTA4NzM0NTY2MmJjYzBlNDY4MDY5OTgxNWNjYmMzMjA5NzAzNmUwN2RiZDhkMzNkNTU4NDY1YzkifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/workspace_copy.py#L53-L91",
+          "version": "repo-lines-v1:sha256:0044123b6ce8b087da5b90ed6943d7250687626559a0f0531970fd026406e2bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyOTFkYjA5MWU1NmNiZTY4Y2ZmYmMxMDI2MTE1NzE4YzU1ZWIzNjFmMTM3ZmJmZTJjMWY2N2VhZjU4N2MxYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZTBiYTA2ODFiZmU1NzE0MzBhNTYzOTcxMTJiMDU0YzU5YmUyM2UwYmUzYjcyZTUxOGIzMjBiZWI0YmJhOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5NWVlZTdmZGVhY2FiMTBiMjExZDViYjM2OGQ4YTBjZjgxNjhkNmQwNmQ0MmQ4MTA3NDZjY2E3YWE0NzMyNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDMxODgyYWVlNDdkZWZhOWZhZGEyYzA3MGNlNDQyYzFjZDI1MGRkYjVlZTg4NGFhMTc2MmM1MmFhOTg3MzYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T22:14:59.752Z"
+  }
+}

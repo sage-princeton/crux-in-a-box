@@ -1,0 +1,8 @@
+{
+  "updatedAt": "2026-11-30T22:22:36.394Z",
+  "command": "init",
+  "gitHead": "2a845f15f9a677593e41515ffcd9dd1a0a97cd2c",
+  "model": "openai/gpt-5.5",
+  "status": "complete",
+  "language": "en"
+}

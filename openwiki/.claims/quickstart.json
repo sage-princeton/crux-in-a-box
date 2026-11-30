@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fa0a01533287cded97230d93c51691d9536703c3c4868f5b8b51311e25007218",
+  "claims": [
+    {
+      "id": "claim_1b973358019b4ec99ec0d7c8e6ec66bd",
+      "statement": "The SDK CLI defines a `check` subcommand that requires `--drop-in` and `--state-dir`, loads the drop-in into a `Scaffold`, prints `scaffold.describe()`, and returns success without invoking `Scaffold.run()`.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L36-L76",
+          "version": "repo-lines-v1:sha256:ff57cae38cce6c3fcce7ca19f34fa84a5b8cb37664cb20247d3807375c058dd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhODk3MTI1ZmI1ZWM0ZGExYzg5MDZlMjY0M2YzMDMwMDc3OWNjY2I5NDFiOWYxYjMxZWJkZDliZTFjZTZiZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOTkxYTMzYzNkYzkyNTMxZmI3MDlmNmQ4NjAxNWNhNTYzMTIzN2I5N2I5OTEwNzhiZjBjMDFhNDY5MGU2ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTU1ODQ0YWRmN2ZjYmE1NTRjMjVmNDU3NmZmNTM5Mjc1Y2MyMmQxYzM2NmMyMDk5YzVlYmQ3ZTMxZWNlNGEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L17-L27",
+          "version": "repo-lines-v1:sha256:921b8e9cf9bfc1ffe0b577cc7801067dbfd510b3b172f87125aac2d3293ecdfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzYzc4YjdlYjE2MTU1MWZiODFiZTM0YTQ1ODg1ZGQxZjQ0NzFhNDMwODdlZmY2OGIwYzhkNTE3ZjdlYzE3ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDBkODYyMWY3MWNlM2Q4ZjM0Zjk5NDZkOWYxMzA0NjU2ODMxNjdhNTI0MmY1MDY5NjFjOGJmMzdlM2QzN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MThiZDczMTRiMWZiNjJmNmMxNjg3ZWZiZDk3ZTAwMmRlOWI4MTc3MGJkYjgwYmY2OTYyOGJjZTJlMDZmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTdiYjgxYWQ1ZWE1NjcyMTA3MmZmOTA0MDk3YjhhZDA5MDBmZDY5OGU0MGRjOGIzMTcyZGRlYjcyOWYyNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8d9fec593b14718bb6fae8964514a97",
+      "statement": "The SDK `run` and `check` commands both require a state directory; the CLI help states that rerunning with the same directory resumes the run for commands that execute the loop.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L42-L47",
+          "version": "repo-lines-v1:sha256:c2053c99b4e759bb827aecf05767e4a36d09f1c8828d2291fa3d697271a66e51:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTliZTQwNTFlYTBkZTNkMjE0NjZhMmE1NDEwNGJhMmMxZmZmMDM0YzgzZjUyOThjNDMxYzk0MmQ1ZGU5ZWExMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjMjY4NzE0YWU2ZTJiNTA0MWM0YTZjODgyMWJmYmZjNjU2ODYwMmZhZTZhYjg1Nzc4NGNiZmQ0MzdjNjFjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc1NGI2NTQ1MWY1MWFmNGQ0MjFmNTNlOTJiZDgwYWYyZjViOGY2NmUyYWU4NzI3NjMwOWQ3YTQ0ZmQxMGU1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5YjA2OTA3ZjNhOTYyNWI5NDU3NTc3ODU1YTBhMGQ1MzdiYjI2NDYzODE0ODNkNmYyNjQ0ZjQwMDA2MmY1MyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L153-L159",
+          "version": "repo-lines-v1:sha256:da88db9dd8e0354ef0c36836c3133585a8cea3cc59b3952ffcf5e0ad7c180c1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE5OTE2Y2E4OTE0YTgwMzc1NzM0NmY4MmJmNzQxNGY4MzA2YjU2MTUzNWFhY2QxMzY3MDA4NDA0NGJmNDg4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQwMjc3MjM2MmNiOWRkYTVkZjQ3ZTRiZDM5NTQ2ZTBiOWFlYzE1ZGQwNmMzN2Y0NWE1MGQ4MjUwMjIxYjgyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM4ZjVmMmQ2MDQxYTJlZjUxMWJiZDI2NjE0MmY0OWM3NmYyZTY4YWM4MjkwYWExYTI5ODRjNjk1NDRjYjM4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWQ0NDAyYmEzOTU0MjMxYWYwZmY0ODAzYjMxNDA4MjM3NmJkNTFiNDA2YzgyNmZlOTVkYWIyZmU0YzhiNmQyZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c89da2756694f89b17a796f5963ff39",
+      "statement": "The google-argon smoke-test drop-in is configured with orchestrator `researcher`, the `openai-agents` runtime, an OpenRouter openai-compatible responses provider whose API key comes from `OPENROUTER_API_KEY`, a single `smoke` phase gated by `note_written`, and a command gate that runs `test -s SMOKE.md`.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L30",
+          "version": "repo-lines-v1:sha256:2b9b8903d8481124a510b79cb531b8bf4003df2f7d62faed7ce28a2b5aec0f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MWNmNDJmN2ZjZjc3NTVjMzIwZGYwZTNlOGY3YmYzNTMwZTg4MGU5NGFjNTE3ZGQ2NGIyNjQyMmU2NTViNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4NDRmMTQ0OTIzYTY3OWI0MzE4ZTFmOTM1YjlhM2MyYTY4ZjAzZmNmY2M0ZmFiMzIzMzA0ZmQ0NmRjM2M1NTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_508ed11422ca478c856936fc4c1af2f9",
+      "statement": "For the smoke-test drop-in, the SDK assembly description includes the runtime and orchestrator, model provider, agent tool/delegate wiring, phase gate list, and gate type because `Scaffold.describe()`, `OpenAIAgentsRuntime.describe()`, and `PhasedLoop.describe()` compose those lines from the loaded configuration.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L479-L491",
+          "version": "repo-lines-v1:sha256:8551a703ae7ced03f82cb3e6f4d8ee3ac401c52f4736b23f41e3cea081bd9fd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMDlhZmQ5ZGZlYjUwY2JiMGYzMmNiMTc0Y2ZlZWNjNTE2Mjk5MzhlMjcwZmI5MGNhNDMzMjI2MTI2YzZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYTk0MzA0MWMwZjQyMzcxYzI1NzgwYmNkMDg0MTQ5MTc4MzU0YmFjZWRkNjk0NDNhNTA1YmIyYmUzMDU3YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2OTBmYTIxNmQyNmU0YWE2MWVlYTY3NmU0YjhhMGQ3YmY1ODMyNjllNTg3N2Y5NTBkNTM5ZWM4NmRhMjQ2NTEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L153-L156",
+          "version": "repo-lines-v1:sha256:a23c88306c916e04f1854e009d6315852fa7f4c45f2dac8b747ebf4d3443577a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5NDQ2OGI4Njk4YTYwN2ZlMmQzMWMyYTE4OTk5NTA0YzRjYzc2NTI2ZDhkYzYwZTQzZmZkOGQ4YTRkMGY4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRkYmQ2NTM0M2FkMmRhNWIyYzYzNjFhMDE5MDIzMDc3MjcxMzZiNDhjYjY3YjQ3ZjIyNzBjNjEyNzUxZDdjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L362-L372",
+          "version": "repo-lines-v1:sha256:8f342a1b3f08259936d5fcd5b5b62f60f63b9e53954d254b346bec812c1cc064:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMDlhZmQ5ZGZlYjUwY2JiMGYzMmNiMTc0Y2ZlZWNjNTE2Mjk5MzhlMjcwZmI5MGNhNDMzMjI2MTI2YzZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YzEyZWQ2NWI1YWRmYWMwMDg5MzM1MTllNTAwYTlmZjkyYjhiODg1NDU0Y2NiZmJlMzMwODk1MzVjOGU3MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZGRhNmQ4YjNmYjMwZWUyMTA4YjBhOWM2MmM4Y2RhNzYzNmY5NDdjZDcxMDIxYWI0NDdiOGVjN2I1MmE3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L43",
+          "version": "repo-lines-v1:sha256:7b76a5c8b91f36f69ff222b81920e412ba01cad74e0d10d75b6d13a42703166e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YjEzMWViNmVkN2RmYzVlMzI0NjA1NTUwNTZlMTU3YTYzNmM2OTA0Y2VkMmJmZGI2NGNmMDE4ODhhN2QyNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a17303e3f7184f7bac27e9a571e2142e",
+      "statement": "The SDK model name is read from `CRUX_MODEL`, and an openai-compatible provider validates that the environment variable named by `api_key_env` is present before constructing its client.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L926-L939",
+          "version": "repo-lines-v1:sha256:dcac9f291895e31a2ac4362befd66dabe8bec778f8816638c655920d9e44de49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOTYwYWM1YzQ3NTNjZDhjYjFlNDFkZWI1YjFiODMwNmVlOTgyOTJlMjYwMzUzNGFkNmNmNzE3NzcyZjMxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViNmVhNWM2ZmZiNzM4ZThlM2I3MGI5MTZkZDkzNzRlYmFiYzJmZGE0YTljN2I0MzlmYjI4MDNjNWFiNjIwOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzZmFiMzQxYzE3OTg1OWUxM2Y0NzdiMzRjNGJmMjc1MTFlNDYwMzA3MzY5NjQ1NmMwMzAxYjAwY2NkYTY4OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ODVhY2JmNWQ5ZjRkNWVjYzllNzQzNjdjYThiMDIwM2QzZmJmMjY2MDY3YTBiMWM4ZjgxNjNmNjk4NTMzYzkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L281-L285",
+          "version": "repo-lines-v1:sha256:9cbb25235067f821adb4e15c3c2d3cf395cd985de7a083d29a5716be1f448b01:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc3ZWYzNGRjZmNkYjJlZjA1MzIxNDgwMDlmOGEyMTQ2M2EyZGQ3NzkyYWE4YTBiYjRlMDQ1N2U1MGQzZDg4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2YmMyOTFmN2YzOGE3ODBhZmQ3NTYzYTdlNGQyYWFjZDg5ZDdiZWJjMTc0MGI1Y2IxYjJlNzI2ZDlhMzA2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc1OGZhYTk0ZmFmNmE1MzI0NDFlN2I2YzFjYTFjY2Y3ZjNjY2E3ZDYzZmFlZjVlODFlNDQ1NDg5ZjQzYmM0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY1NmQxN2JkYTU1YTNkMDdiODRiYmZlMDE1ZjFlZWE3OTY0OWJmMWIwYzQ4YTBiNDgzYmU3ZjgzZGY2YmQyOCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L7-L12",
+          "version": "repo-lines-v1:sha256:c63742b4065119a1a51bfa9afb6cb7dd42d0aa3d828acdd0ec57ce0c0051d4cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY0MTFkYzg4OWJmNDliOTI5Njg2MzhjYzcwNjc4ZWY0NThmNmM5ZGUxMDU1NTE4Y2ZlMGQzZjYyN2NlNmExMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWMyZDRkMjBiYWE3MGZjNWEwMjZlYmYxMWYwMGJjZmZhYjI5ODVjMTFjM2YzZDExNDA5NGIwZWFiNzA3Y2EwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ZhODZlMmMxMzRjNzQ5MzU1NTY2MGZhMzQ1YjY4NmFiODU1ZDk2ZjkwYzY2MGI0MjU1MGNhMWM1ODc5NzdmYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb5c3e828e944dd6bea6d468ef7c7b3b",
+      "statement": "Installing the SDK scaffold's Python dependencies from `scaffolds/sdk/requirements.txt` installs the OpenAI Agents SDK, OpenAI client, MCP, Langfuse, OpenInference instrumentation, Codex, pypdfium2, and Pillow versions used by the local SDK scaffold command.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/requirements.txt#L1-L8",
+          "version": "repo-lines-v1:sha256:c7b0a9dccb34b6749de32a849dc8776ec202022502c2c95c70f7f966a1622428:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM5ZTVhYmFlZDFkZjg2MTkyOGU0MmVkZTgyZmIwNjVhYzg5YjNiMTdkYzM2NmU1MGVlM2QyMjIyZjZkMzQ0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVlZTIxMDExM2ZiYTRmYTU2NTk2MzNmNDczN2I3YTg5NDk1MTE0NTY5N2M1MDhmMzc5M2JhMTIyMTU0YTk1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T22:14:59.752Z"
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:2fe9f81ffb45a2fb76f66129b04f221ae1cdfa641393f3e63ea47d8bcfa832de",
+  "claims": [
+    {
+      "id": "claim_a4933cfa868443f7bb3f70bc175b38ed",
+      "statement": "The SDK scaffold installs a `crux-sdk-run.service` that runs `python -m crux_scaffold run --drop-in /srv/crux-run/run-harness --state-dir /srv/crux-run/state` from the drop-in workspace, leaves it stopped after configuration, writes logs to journald, and sets restart behavior that resumes after ordinary failures while preventing retries for configuration or early loop-stop exits.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L123-L152",
+          "version": "repo-lines-v1:sha256:379e9ede5070989b069ea7c11cedca2015f8e535ff6344c1f6c0f3e4b4fbd669:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MmRkNTM3NDkzNGY1N2QwZjAyYzQxM2QwN2FmMmVlMzNhMDk1Y2ZiN2Q4YTgyY2E0ODM3YzM3ZjllNTFkMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NTlkYzVhMWYzOWY4ZTBkMDRiMDVlYmM5Njg1YjBlOGQ1N2IwN2UxNGIyNDIwMDFiYjE4M2RmZDg4NWU4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_17b6e4119dcc478e91345b66d16156b6",
+      "statement": "SDK provisioning uses `/srv/crux-run/state` as the durable loop/session state directory and `/srv/crux-run/run-harness` as the drop-in directory, probes sandbox/model/Langfuse readiness before installing the run service, and warns that the probe is a readiness check rather than a started run.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L4-L13",
+          "version": "repo-lines-v1:sha256:2cc6e17432470b595136d191e8ea7777c9ba6bc2801078c7fd2036644db2b2a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2YxNDcyOTcwZThmMGMyZGI5OTZkNGRjYjM0YjViYTU2NDM1NmE4OTJjZjcxMGEzNTNlYjg5MDlmM2QzODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyOTFkN2Y5MDM1NWNhZWM1ZGFmNThkMzcxNDJiNmVmOTNmMDBmNDE1M2E5Y2UwNzI0YTFiNDVjYTFmMzk4NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmJjZTFlODExZmFhOWQ3ZTJiZDM3YmNjYWJhNzQyYWZhOWUyZDE4ZDhhNGM3NmIxNGU2ODI2MzZmNmVjZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4NjJkN2I5NGQzMzgxZWU3MjMzMDAwN2IwMDA1NGM3YmE3YmE0ZDZmZDA0ZmMzNWJhNWE4M2JhZjJkNzBmNzkifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L84-L121",
+          "version": "repo-lines-v1:sha256:f0416b9c5ce8767d8aacb2d975466914b53273c95ad1d26cb49e8add09db07e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYmEzOGUxOTM3YmZjNWFiYzFlNTliOTllODRjYWQ0YzY2N2RmNDdmMjZiZDRjYjk3NTQ1ZDdiNDliOWE4NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YmNkNjBiY2RiZTFmMTVhOTVlMzJjOGQ3OGFkYWJiNzM3MDVkMmZiNTdmNzU2ZTUzZTZkMDQ1OWRlNDM5N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNTQ1MDg4OWYxNzMyMzU5NjBmYzc4MWY2MGIwZGQyOWZkOGI1NjllNTI2NDQ3YWFlNDQyMGZjZDJmNjgxYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZDkwY2M3MDQ3NzE3MjBhYzFkNzc1NmQxZmJjZWM0N2MzNmViOGFkN2EwNWRlNmNkZjAyMTljZjQyODc1ZjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_11787ee7b8084bd896a0da4136958355",
+      "statement": "The SDK CLI `probe` command requires Langfuse credentials, checks Langfuse authorization, performs a traced model call and optional coding-agent turn, and reports the Langfuse environment derived from the run identity; this verifies observability readiness, not loop progress.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L118-L151",
+          "version": "repo-lines-v1:sha256:dd3231a3fe8b5d9cce176170e883adf55f803865e1a67e2c47b63f9726ae5024:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkNDBhNTgxMjA5Mjk1MTJhNmE5MjVkZmMyMGQ0MTg4NGNiYzFmYTA0YjRlNmI2ZGYyODI0ZWE1MzI1NDE4YjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlYjliYjA1MjI3ODBlZjY2NjJkZjM3ODI2NTM3ZWJmMzE0MjFkNzViZjk1Y2JiZjA5NjU2OTZjNTI1N2JhNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5ZDRmNmUyZDM3ODZmZDU1NGU3ZTQ4ZWZkN2U0YzhhNWI2OWZhY2Y4NGZlM2I5ZjIyZWEwNDYwOWIxOGRlM2YifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L28-L75",
+          "version": "repo-lines-v1:sha256:4d711a1c1dfa18dc05fb14f8d76e30046013c28f2797bb7d1ab89c3e020ce122:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZThkYTY1NGRmNmY5MGNhM2RhZjA0ODkxODQ0ZGFhYWZiZTllOTgwNmFhYWUwMDBhOGJlZDFmMWFhMmFkZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlNTI5NzMyOGI1ZWVjODBhMjAzM2Y0OWUwNjg5MzJiYzRhOGU1NTk2NjM2YjAyZTIxNmVlNDRiNTdkN2QyY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMmExNzg4OWFiNTJmY2ExMDhlNzZhNWIwMmM5ZDNhNjdmNGQxMTExMzljOWMxN2JkYzA0MjA4NTIwZTk2ODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4OTQxMDYwMTA4NThkYjk1MzAzOTI1NWFhMzBiOGZhYWNlYmIzMTFkNmNmZTBkNTA1YTIwMmNkMzZhYjEzMGYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L95-L133",
+          "version": "repo-lines-v1:sha256:a611682f414ecf1240a6901a10b05010c97a420aee0aa03f1a4c1ffd1bd37f61:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMDQyNGJkZTNhZDkxZmY4ZGFlYTgxYTRhYTUwNGIyZmU5ZDM3OTIzZjU5Mzc5MTUyZDU0M2Q3YjRkZWFmNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMzkyYTM4ZGU5OGE2NGUwOGVlN2QwNzI2MTFjN2JmZGI4Y2FmN2Y5MTUxMmRmZmMyZDYzMjJiNzdmYzRlYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2OGIwYmY4MGFhYjQzYTlmNTExYzBlNzBhOTgzNmM2ZGQxZmI0ZWRiMTNmNjExYWQ4N2JhNGNkNWZjOWEwYWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a03cbea5988410184364ea91a946b46",
+      "statement": "The SDK phased loop persists `state.json` in the supplied state directory after completed iterations, decrements the iteration counter when an iteration is interrupted, and resumes from saved state on restart; CLI signal handling reports that an unfinished iteration reruns when restarted.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L78-L107",
+          "version": "repo-lines-v1:sha256:1c1087a61e3e2d3e2b411c66651bca85820e395a79e2706d4f259337a5bb7486:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDIwM2I2ZDdiY2ZiNGJlMmM4OWU4MzcyZmQ0Mzc1MWU4NjhhODgwOTZjNGQzZjgzNzBkYTk4ODY3MTY3ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYWY5YTQyNmZhMzFhNjkyODA1ZmZmNGQwNWEzYWI2NGZiY2YwYzc1YTBmYzI2NjhhM2YxNjliOTQ3YjE0YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NDQyODMyY2NkMDRiZjUzN2VhNjUyYzFkMTE5YmM5Njc1YWNmYzE2NDYzYmFkYTk0MzljMjI5ODkyMWUxODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYjA2M2ExMTUxOTFkNjhiM2ZhNDFkMTUwMWZiZDVjM2U0ZmQzMzA0OGNmZDUyNGZjOThiMjVlNDQzNGZlMzUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L100-L131",
+          "version": "repo-lines-v1:sha256:ad07aaa385b60d419c49a75506188e73dea9cd7074c6d32bce894880ca77bcdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDE0NTRiMTU1YTgxMjk1MjE5ZDhiNDBkMWZmOWFiMDc2MzgzMTE4ZDhkZjFkMDBjYTU3NTMxYTJkYzMyYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzM2JhODhhY2I5NjExZjI1ZjMzZWRiNGI2MGRlNzNjNjAwNTE4ZjlmZjk5MGU0MTFhZTlmMDk4N2ZmZGMwNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmOWUyOWUzOTBjZmNmNDhkZDMyMjlhMWFlODk5ZDIwMTM0YjEyZjYxNzkwMDRmODA2OGU5MDhhMzUwOTYxYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2MjdmNjc0N2Y4MjNmOGQwYzM4ZjBjYWY4NWYyOGM2NGE5NDFjODZiZDEwOGRkYWVkMzgxYzI2OGQ3OWY3MDgifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L26-L54",
+          "version": "repo-lines-v1:sha256:493ffc6eee87eaf375589512a647cedc9cca79f00817e5ce97b62b6ec2214a42:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjNlOTc1Zjc1ODEwYTc4YzM3N2I0NjMyZjFlYmUyMzRmMDdlYjNmZTQ4YzcxMjEwM2YwZDU2N2RlODZjZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1Yzk2NWM4MTQwNzcxZjEyOTRlMDFiZDk4ZTIxYzA1OGQ3MWI3MzZjODIyYTY2YTliYzNmZmNhNWU2YmM4MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5MTA0YTRlZTg1OTA1MjFmZDc0ZWYzY2NkMmVjZTNhYTkwMmRkNDA5ZjVjNDM4ZWZhYTk2YzQ3ODIyN2FmMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjY1ZDdjYmFiNjFkODRiYjc3OTNjYTMwOTg4YmEyMjRiNjA3MDNmYmE4MDhhYWU2MzJmNzFjZmU3ZDc1MjcifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L82-L93",
+          "version": "repo-lines-v1:sha256:e3a5394575336184f296f8c78cf0e89b66457e931163d8ae0b050a6bdc781b41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZWVjMmZiMmNkZjZlOWVhYWNkNjUxMzZlZmYwNWEyMDBkNDk4N2MyZGRmYzg0NWJhNmEyY2FlMDljZTE0MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MWVkNTdjY2IwMGE0YzZjYjg3YjA4YzEwZGFiZmQ2ZDcwZjc4MTY1ZWExMTEyZGM2YzBmNGJmNzNhODBkMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzN2NlOTU3MGY0MGUwMzk5NzJlYmE0MjhlZTcyNzM3MmM5M2ZkZGYyMDQxOTdiMTBlODE4ZGUyNDc0YWZjODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmYTg3YTk4M2NiNzBiZDdjMmEzNWVmYWM0MTE0MTI1OWEwZDEwMGFhYjM2NTY0MzhkNDBhMzc2NGY0OWI2ZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_152a1b7832114e2a940b6b1b9870de09",
+      "statement": "The SDK scaffold records Langfuse telemetry using `RUN_SLUG` lowercased as the Langfuse environment, stores run metadata and tags including run slug, workspace id, platform, configured model and effort, and flushes stopped observations on orderly interruption.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L147-L160",
+          "version": "repo-lines-v1:sha256:abffad9a517f9140f4dc02f0859b5cf1ab5addedd82e68ed6f71c847c42d545f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzZjJlODg5MjQxODljMjQxMzljMzFiZGY4YWIxYjY0MWYzZjI5NGM3YzZkOTYwOTRmZGI1ZWVmYTM2MzM3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzMzllNmU3OTY3NDUyNjNkMGI3MzNmOTFlYTA3YTg5YWNkZTQ4YjBjOTUzNThlNzMzZjkwNzA0MmFiN2M2YTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3YmZiMmMyOTc3ZGYwNzliNTMwNzNjNTZlOWFhNWNhZWUzMzk0OTljZjQ0YmE1ZjdjNjViMTkwNGFiMzg4NzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L20-L43",
+          "version": "repo-lines-v1:sha256:36cd072a3d5e2e0b96d6220599e5947841deb329e52839f8e03b0b5887145821:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MDJkZDc0ZjAwMmNhOTE1NTU2YzQ1YmE4YTJhNTM1YmU2YmY2N2JlYWY1NGJhODI0YjIyODkzNTUwNmI1MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYzIyZmFhOWIyN2NhNzc4MzNmNzk4MjI5MmI2MmUzNTVkNWU4YjM1ZTc1ZDZkZmYzODM4NmZkMmRlNjk0NmMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L50-L68",
+          "version": "repo-lines-v1:sha256:c4e90234c8125210b0cd8554bb2c5af08d77c4f3efc0889dc7c352ec72011a15:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZjdmNmQxNTdiOWZjOWE5ZmQxYWZmNjU1NDIwY2M4YjFiZDNlMTU1MTIxNTVjNzZiMjhmOTMzNDhlNzRiOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5YjYyMjgwZGIzZWZiOGFjZmRiMGQwNTU5YmE4YjFjOTZlYjAzNWMyYzhlYmJkYjljYzNiZGNjMjBjMzNlZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0YTU2NDJhYzQzNDhjZTM3NjIzZDljZGZhN2RlYTVkNWE0MzA1NTQ2NzI5OGNjOWQwYTJhMTNiOGU1OWFiYzUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L93-L126",
+          "version": "repo-lines-v1:sha256:fc797ed9c14035b57dbacb985ff6794b116ee2c80f4ade5fc9d844baff858e5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxZjdiZGRiNTA1YmNjMzdjMTA1M2VmZjQzYWEyZDc0YjhkY2U3NzcwMjQxYzEzMGFmY2JlMjYwZDJkZWI1MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNGZmZTBiMzcyODFjMWE2OWY0YWNjOGM0ZGJiZTMzMjc1Y2M1NTAwYTJmMjg4NzI1MWI4ZGMxNTQ0MGM3Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ZjIyZWE4YmVjZGZkN2VjN2EyM2U0OWE0YTg0ZjRkNGY4NzBhZjJmYWFlMTBhOWJiNTcwNmQ2MzdjZjYzYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0YzhmNDAxYjA0NTNjOTJhYjhjNDA0ZDgxNGMwZjUzNDYwZDY5ZTdkOGFkNGI5OTEzYTVmY2Y1MWZjODJlZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_66d9ca8cb9974bde8f597af847c81c12",
+      "statement": "The ACP scaffold creates `/srv/crux-run/.mcp.json` containing the AgentRQ controller MCP URL and token, runs `crux-acp-gateway.service` from `/srv/crux-run`, enables and restarts that unit during configuration, and its health check only verifies that the gateway service remains active.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L145-L158",
+          "version": "repo-lines-v1:sha256:81f84b44415cda0a260044d9934d17a4971f2cc79dc962d3d3b1241663bb67b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMzJhYWI5YTRhNWQ4ZGRmMmFhODI4YjFjYmMzN2U4OGFkNjkwZmEwZGI0YjgxYjkyYmEyYzdlYzI4YTQ3YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMDA0MDdkYzFiODZhOTY5MjYyZGVkODBkNDllNzA1NzUzNzZiOGY3NGM4ZWFkMTcxMjAzNThhZGRhOTllMWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YzM0MzdlNzQ1ZjgyYmNkOWI5YzdkM2U4YmRjYzE4YzY0NDFlMWEyNDRiNTc3ZDAyMmZhOGJkMTY0ODM5OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmZDlkMDY2ZjkwN2Y5NGY4M2RkZjA4MDY5YmY1Y2Y3ZDE0YjBjNWQ4NjZlOWU1ZGIyMzY3MzhiNmNhMjk3MzQifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L461-L535",
+          "version": "repo-lines-v1:sha256:91f73930e5912d426096e927aa807abba4828390514b25de9d8b2613e26e7dcd:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNmM2M2NmZjMzYmNmYTNiNmEyZDZkMGM5ZGQxOTUyMWRlZGFhMzUxMTQ2YjFhNjQyZDJiZmM5Y2Y1YTFlMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMGVjNWY5OTlhZDRiMWQ1NzY2YzEyZDkzMzU2NTUxNDhmZjI5ZTk3OTFlNjY1Yjk4ZDgyMzE5ZTcyMjMwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bde31beefff14d3b8bc2415484038606",
+      "statement": "For ACP Codex, the scaffold configures Langfuse metadata under `/home/ubuntu/.codex/langfuse.json`, stores Codex sessions under `/home/ubuntu/.codex/sessions`, and in live trace mode installs `crux-codex-live-trace.service` to export running turns while the gateway start/stop hooks finalize traces.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L167-L187",
+          "version": "repo-lines-v1:sha256:77d8dce0315f4c32538afbb161a326ed450d59a3a25e3705070390666f832b6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0YmRiZTFlMzljODM0OGVkMjM1M2M5MTRkMTU4M2JkNTExNjkwZjUzN2Q3MmJjNjQ1MDFmNzYyYmFjMzJjMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ZTZhMjFjOWE0OWE0OGVhM2Q2NDcwOGEwYTM2OGYyNDRlMTI3MTJjOTg2MmNhYWIyMjU2OGJiNDBkMGNkNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1Yzc2OTcxNDE5MWFjMjk2Y2NkYzIyMDYwYTc5ZmUyMDE4YTM0NzA3MWI0MmQxYWE2YzBkMjcyMmY2YzQ3NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYTRjYTQ4NjU2MDc1ZDEyMjNjMDNhMTI1MWMyZDViYmI3ZTkzOTdjNDcxNzJiNWNjNjY3YzZlZjJiMTYxNDAifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L287-L300",
+          "version": "repo-lines-v1:sha256:bce645b955ae1c8810aa34b91dbc938722851b29ad006efb254afdf4a9332cab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkM2Q1MGQ1ZmY3MWE0MDg5ZjEyNjU3YjhiNWZiMzk3ZmQ4YWRkYmNhNDVlOWIzMTc1MTM0MGEwNGVlYmIzN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Zjg1NDVmNmMwOThhMGRkMzNmOWM5N2VmMTg4NjBkYWRiZDdiN2ZiYzY5YTZmZjQyOTViZjdmOWRlYmQxZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYjdhMmZiMjExYzVjNWE0YTZjOWIyMjRkOTMzMTFiM2Q2NmRjMjM5OWJjMTU1YTI0MTYzMWY1MDc3MzY3ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyNDUwZDQ1NTZjYTliYjdlNTc2NzIxNmJmZWUyNWYzNWRjNDU5NzY2NmM3ZjMwNzRmYzZiNmI2YTI4MjkzYTMifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L314-L341",
+          "version": "repo-lines-v1:sha256:f4c13fabb2d37e645c7f3e3920e4cb6d0dfc38e4453e934bfc683f51f9892de8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MzM3Y2RiMjA5MTlhMmM2Y2E0YWM0OWQxMjE3ZjI4ZjQ0Mjk3Y2U5NWNlOGM4Yzg3MjYxZmNlZThlYTAzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ZGM0ZDVlN2NiMTMyOWMxMzZiNDVhOWQ0NzlhMmQxZDBkYTA1NWYyOTBjN2NlZmU1MmZjOGY1YjdiMTE4NDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5YTVlNDY1OWRmYTNkOGE2YzJhZDA4NDU0ZjAxNDgyMjlmOTdkYTUwODY0MjE0ZmEzYmNlNmQyMGI2ZTljYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4NDZkMzdmMDgxNjVmNGU4YmQxZGJhNjRiOWU3NjJiMGM4YjQxMDY1ZDQzNjZhYjhlMWY5OGVkYTEyNWRjZmQifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L486-L518",
+          "version": "repo-lines-v1:sha256:3698e9798090ffa370f84bd3ea110b67c0dfc5fbb842f9c49698da6741f29328:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MGU0N2EzM2ZjOTMwMjlkODQ2NjYyZjI3NjQ3YTFiYWQ5M2MwYTNhZDE1Mjk4Yjg4OGI3NTVjMDJmZTY5ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NmZmNWY2ZDk1MmQwMjY3OTI4ZGJkNTM1NzM1N2RlYmRlNTBhZmIyMWE5MTI3MDI2ZjhkMWI2OTE3NjNiYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMTM5ZjIwNzc0MmYyYjdjMjRiNTFkNTdkNWM5NzI3ODNhMDJkZjA1MDc5NTE3MjZhNGJiOGY3Nzk2NzllNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNGY1NmUxM2FhOWVhZDM4NzM0NjlkMzVmN2ZmMGEwMjZjNDgzN2MxNzcwMzE5ZmMyOGY5MWE5ZWEzYmQ3N2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6a61dae60ff4d1b8ef8cf478d1ea158",
+      "statement": "For ACP Claude, the scaffold installs a standalone Langfuse Stop hook in `/home/ubuntu/.claude/hooks/langfuse_hook.py` and stores its hook state and log under `/srv/crux-run/.claude/state`; provisioning fails if the hook cannot process a real probe turn.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L390-L459",
+          "version": "repo-lines-v1:sha256:d2ab21d454b530c56095506d75ee5465b50244a783fe3d12099abdb8aba9da6b:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkNjE4NjVjZjhjYWE4Nzk3OThkODI4Mzg0Yzk2ZTBmOWY4MjFhNTc4NzAzNzFmNmFiOWZkMjdhNGE4NGFlYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZjY1MjQ1ODYxNjhhMGNiMTZkM2U4NzE1ZmFlNmRlYjRkMDQ2NDc3ZmFkOGQ1YzIyMTI3MzlkYTIzM2E1ZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYTMxMGZkM2FhMWIxODEwZTc0ZjNhMDQ2MzA0NzA1YmNmYjk0OTBlNDM4ZjU1YjIwYzI1MTNkNWUxMmZiODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkYmFiYWVlYjU2MWM5MzZiMGQxODlhOTEwNTY5YmYzM2JiOWY3Mjc4Njg2M2MxY2EyNDAxZDU2YTQ2ZDVhMjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c764e23bc8ea472e9623e5efb0f378cf",
+      "statement": "ACP installation deliberately excludes `crux-acp-gateway.service` from automatic needrestart restarts because a gateway restart can orphan an in-flight ACP task; SDK is also excluded because it resumes but reruns the interrupted iteration from its start.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/install-run.sh#L25-L43",
+          "version": "repo-lines-v1:sha256:82029927b83a7057528362642e0ff16d2083911c9d6932c11d6400bcf0f2f066:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZDA3MmQ0MTUxMWY1YTFiNzI2NTNkY2YyN2EwMzc4OGQ5OTY1Nzk3MzI2NDE5NWUxZjQyYTMzMDk2NWM4OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOTkxZWY0ZmQyMjAzNjEyMmQyZjdiYmRlZDQ4ZWM1OWY3N2QxMTk0ZGVhZWMxOGIwNWI3MmExYzdmN2Y1NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ODdiYmIzYWYyMWY2MTE3NjM2YWY3YzhmMTRhNTYzYmI1MzdmYTdiOTJkODdmZDAwMzI5MDFlNTMwYzc1MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzZTA4YmU3OWVmYzQ3MDVjY2Y4NGJhY2NkYjI2NzRhY2I1NTQyYzAyMTdkMzM5MDA1YzkzMzQ0NjU3YWJkZjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_71fd60a218ee4b4d8a3c1a5454a21367",
+      "statement": "The monitoring service discovers running EC2 boxes, maps a unique EC2 Name to a Langfuse environment, collects Langfuse observations for the configured environment or session, archives the whole workspace, and reports gaps such as empty or unavailable Langfuse data instead of treating service readiness as task progress.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/service/collection.py#L121-L225",
+          "version": "repo-lines-v1:sha256:355b94b29c670e5b9cc7043ef013aec31211504a2abecff37bd4552f00c02112:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjNTMyZWRjMzUwOTI0OTVlODI2MmExYWExMTkzOTg2YTQ2NjNhZDQyNDMzNDg1ZTNiMTg4NWUxZjMwY2ZhNGYwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwZWIxMzFiZDE3NmM1OTNhZjZiZWE2M2NkZTQ2MDNhOGYzOWNiMGFiNmUyY2EyNjQyMjBiZDQ5OWI5OTMwNjMxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0YjdiNjYwYTNhY2JiZmVjMzQ4NDdiOGFhODJlMmZmZTJmZDI0M2RkMTJhMjA4Zjc5MTZlMDk3YmQ4Y2Q4OWIxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MiwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3Zjg4MWVmYmJlM2Y2MTI5MGZjOGNkYjMxZGU2YTIzYTZjNTk5MDRhYzdkNWMwNjI0YTAxYWZiZmMyNTliM2ViIn0"
+        },
+        {
+          "resource": "repo://monitoring/service/fleet.py#L21-L57",
+          "version": "repo-lines-v1:sha256:1ba89bba692d55554492ecb6019acf493bd246db7d1affc9972f1e23be9ee78f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZjFiYjE3OGViYzdkMWE5OTZkNmQ2MmQzNTY3Yjk1Zjc1NzQxNjZhMmMyNWYwYWU2ZTQ0NTMxMDE5OTM2ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkODQwZDQxMmY5MjkzOTkwZGE3NjBlZjRlYWZmNGY5NDhlMjAxMDVkNGY4MTYyOTk0MjkxYmI0YzU3YzdjZDMifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/review.py#L152-L196",
+          "version": "repo-lines-v1:sha256:f147a99e22dd778e1f23a86b05ce9c06e8ed844164ef322766aadaaf67738331:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljYjA5MjgwZWUwNzgxOTQ1ZTQ4ZDQwNDFiZDJkZmFhZTY5MWFkMmVhYmY1ZDNjYmEwODQ2YzcyMTZjYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwYTI1NDgwOTk4NzkzNWZkZGY1ZTUyYjVmYWI0MGZmOGQyN2E2OTVlZDVhNDliMTc3NWIxYmJlNzU5MzQ3NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OTNiODZmZjcyYjYxNzIwODIxMTYwODBiNTIzNmRkMzY4ZGU4OTM0ZWZhMGYxYWM5ZjU5OGZiY2Q4YzBiMzkifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/worker.py#L118-L145",
+          "version": "repo-lines-v1:sha256:e0f57ce10e0485abb2e0dc95362a9fcc0decd5565aaf883fb8f730f230a048da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDZiNjVlNTUxOTExODI1NmI2NzFkZTBiZTA4Y2UxZWI5OTRmYmRmMmIxNTc5OGIxZmYxY2U1MzYzMzBiMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNjZhZGJjNWE1MDI1YjdiMzM0ZTQ4YzM5ZWNkNDVkNzkxMjY1ZmZjYWFlMGI5NDE4NWEzYTBlYTdlMDkwYTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzN2QzZDE3NWU3ZGQyNTZhMjU1NjNlZTMzN2E3ZTg3MGIyMDljMzliNDMxMTJmY2NlY2NkMGRlNjlhNTQ1NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZDQxNmJhMjFhZjg5Y2NlNjFmMWFmOWFkYTNhZDQyMWI3YjM4MzFmZDRiMGQ2NWM0NTYwNjJhZGI1YzZjYmIifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/workspace_copy.py#L1-L109",
+          "version": "repo-lines-v1:sha256:bd9af209b307a72cd0d2798be95be7e297086e659139fdaa077f2c23254bc9b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5ZTMyNjg1MDIwNTRiZjgzMDFkMjZjY2M2NDE3ZDU4ZTVkZTEyMDY5YjNjM2I4MzFmNjI5OGJmZmZmM2IyZjc4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhOWEzNGMwODlhN2M0ODE3MDI1NzM5NjcxY2RlNWQ3OTc4ZmJhNDJmZjMxZjkzY2ZlODE4ZGZlM2U5NGQ3YTUyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T22:14:59.752Z"
+  }
+}

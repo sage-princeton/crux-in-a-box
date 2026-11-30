@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:85b0eaec7f8b7d457e90375770c38bd4338b6207e35d20dc2452fe525acb1c70",
+  "claims": [
+    {
+      "id": "claim_47db331cddcd404cb0e808ceae24d1a0",
+      "statement": "The smoke-test drop-in declares a built-in command gate named note_written with command `test -s SMOKE.md`, and its `smoke` phase selects that gate by listing `gates = [\"note_written\"]`.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L14-L25",
+          "version": "repo-lines-v1:sha256:d6fe41ccd0fd4be9e35279514f370bcd302161a98204a84ee210777d5b3440ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMWFiMWNhOWZhYjE4OGRhZDJiOWNjYTg3ZjFkMWM4M2FmNjJkMjJkZTk0OTNkYmVjZjllYzk5ZTg5MjdmODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MjEzMTk0MjA0NDNlZmY3NzM3MjUxOGQ5NDY1Nzc4NGI3YjE0YTMyZDBhYzFkODRhZWE2MDE2MGVlNzYwM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNDFjNzI1ODMxNGUxMzY4NGZkZDZkYjBjMzg1ZDQ1YTU5NGFlNzE2YThlNmM0YzQyZGEwZjdkZmE5YzQ3MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3YTYxNzNkZmIzNzNhMTI5NzQ4OGVmZWVlMzhiZjAwYmY3NWUzZWZjYmM4NGIzMTkyYjViZmQzZTQxNzI2ZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e124914fb48d4783b2ae0af3f83c3a98",
+      "statement": "During SDK scaffold assembly, configured gates are created through the gate registry and supplied to the configured loop, and the phased loop raises an invalid drop-in error when a phase references an undefined gate.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L83-L96",
+          "version": "repo-lines-v1:sha256:a5a8c4fa52b0f9f4813a0201e84183245cb615854ae2a635c7e70ebf3bda3e0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGY3MGJiMzFkMzM1NDRiMDUzODVmNTZjNzdiNWU4MjQwMGIwMDFkNmZjNGU0ZjJjYjVkZDM3YzE5MDhiNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYjdiYmE2MzQxNzEyZWQ3NDg2OTJiMWZhZTEwYmQyZDkyNzdkMzg0MjJjOGQ4Nzg5NDQ0NDhkMjhmYjQwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmOWUyOWUzOTBjZmNmNDhkZDMyMjlhMWFlODk5ZDIwMTM0YjEyZjYxNzkwMDRmODA2OGU5MDhhMzUwOTYxYzEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L46-L49",
+          "version": "repo-lines-v1:sha256:11f9b00743e58b8d2e3f1b72d35a15180833dbd32ad6b5f751501639f60c975a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBkYzljMjVlY2YzNjJmZmEzYTc5OThkNWFmMTE0ZDg1YzhiMTA2YWE4Y2YyMmY3Y2IyYzM2YTI3NGZjODBiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyY2I3OWFmNjI0ODViNjRkMGQ3ODE3Yzk5ZjNlNmQ3MjllM2Q4NzI4OTZjMjY0ODkzOGZhNTg2NzMwOWRlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDNlNzUyMWJjYjc4MWQyMjJmNjE0NGU3YmRiNGE3MjU1MmZmMDM2MDZjOWI4MzM1ODA1MzcyNDI1MjJlMmJkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ3OTAyOTUwMDdlMGVjODRjMDFkZWVmYmViNjg1NzM3OWY1YWYxZDNkYzdjY2M5ZWEzOTY4NDYyYzI1Nzg5OSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L125-L133",
+          "version": "repo-lines-v1:sha256:203be66d3b6d61c76558db18a317dcabfc21e9d6aa194850b4e12ca9866a6ee9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI0NTQ4ZTk5YWE4Y2EwOTcwNWMyNmE3NTc3MzRhMjE3MjAzYzYyMjExZGE3ZWJlYmVmMzRlMTg3MTBlMWI5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMxZjlkZDFmM2NlMTY0YTdmYTQxMzk5ZDk4ZTU3ZTgxZWE4ZWFlNjE5YTI1YTYxYWQ2NzBlM2UwMmE3OGI0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTVmNGFmZDYwY2Y5NDcyM2JkMTg3NmExNjJlNjg2OGRmZjAwOGY4MDI5YmVmNzJlNjBiMzJlMDNiYTU4MjdjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA1ZWRkZWM3MjYwYzhjMzg5NDE5ZjdmYmZiMmVjN2IzNDFlNTMwMzdmYzBjODcxNjFkMTA1ODc3OWFlNDczYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2a48ace8a344f768bfc5b4be12dcf6c",
+      "statement": "After each completed orchestrator turn in the phased loop, selected phase gates are checked with a GateContext containing run context, drop-in, runtime, phase name, iteration, and final output; failing gates feed their feedback into the continue prompt, state is saved, and the loop continues until gates pass or limits stop it.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L98-L146",
+          "version": "repo-lines-v1:sha256:3076853e493f98f62e1e33d4a09f64fd9f0e16576657c452a8a58fb0ed65cbf0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkYzU5YzcwODMwNzBhZTM0YTA5MTRjOGFiZmQwYTNmNTJiNGRkODJlMjMzZjI2ZjY5MTVhM2E1ZGUzY2ZmNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMjc3MmY3NjI0N2Q0NzNlOGMwOTg5ZGVmMGY3Y2MxNzNkYjhkZDIwMjcyM2IyZWFjYzNiM2U1YTA2NWE5MmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyOTI3NmY4NDdhNzVkOGJhNGEwODAwYTViMDJmN2Y1NmJlNmFhZmExNWEwYjhhMjBmNTBhMmIxYzRiN2RmN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNTQwMGFmMDFlMjg2N2YzZTYxYTg3M2UwNzM4N2I2NzJlOWY3ZmMxOTM2ZGM1MzczYWUzMzZjOTk2MDA1ZDEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L104-L113",
+          "version": "repo-lines-v1:sha256:b040e80ed6d47919d0ba00d8c058a15060eccfbc2af18fa09f52e208d00ddf30:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDcxNTk2MWEzYTcxZTczZTViOTRjODA1ZWYwODY3NzUwMmIxMDlhNDFmNTY2MTk1NjBiNTdjN2NlMjVhNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkNTc5ZTQxZmE5MDIwNTdlYmJmOTZlMDZjMTMxNWU2YWYwMmY1MjNjMzIxMjc4YTdlY2Q4YTM2NjNiYTdiNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlYzMyOTY0YjcwZTE1YTg4NTU4NWYwZTY0NWE1MGQ5NTFiZWNiNzZjNzFmMmE5ZGZlYWRjNWIyMDU4ZjlkZjkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L53-L72",
+          "version": "repo-lines-v1:sha256:14f7ff17ad54cdaada2cce23c06168414a31c01f27049a79053311342b1cf905:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0Yzg1Y2M4YWIxOTA3NGZhZjZmODJkMmJlNzM3OTk2OTEyNmRmYmI1ZDgzYWNhYjMyNmZkZjQ2NDIzZGY4MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NzRjMTQ5MWFiNTAzZWU1ZjBmMTFkNGRkMTE1MTRmOWNhMTQ5MmRhOGEwMGM3NGY3M2E2ZGU1ZmI2MjAxMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMTc3M2I5ZGVlMjE3ODlhMDdiYjIwNWQ3N2Y0YTU3M2Q1NjIzZjkzN2I3ODJiMzc0NGE0ZmM5NGM1Y2MxYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1N2IyMGYzYTdiYWZmZjY1ZmMzZTI5Njc5ZjJmN2Q4Y2IzYzFiZTAxNzJiZmNmNTYxOGY3NmExMTYzYzBhNjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a68ea6ff52fd4ab1a970bf2a3eef1c58",
+      "statement": "A command gate runs its shell command in the workspace, passes only when the shell output begins with `exit_code=0`, and returns feedback containing the command and recent command output.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L72-L86",
+          "version": "repo-lines-v1:sha256:c4b7f0b56890c9eb5d20bcd441718ce32d5744227538fbe8485da5e0ca896e4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNWE0YTIzOWQ4M2Y0NWRmYzZiOTBjY2FhMzI3OTBjYzExNTk4ZGU0M2E0OTg5OGMwNjI1ZTY4NTI5MTE4MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2OTI4OTFiMGEyMTQ0NjM2MjA5YjBiYzM3OTk1NWZkY2JjNWUxNTc0Mjg1NzY3ZDU2MTVjNzdiNjc0Yjk3NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxZTgzMjUzODUyMDU1MDc2MTU0MTUwMzExYTA3MGYwN2EwMDNjMDY1NWJiYzI2Y2ZhZjIzYTliMDI4ZDQ2NzQifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_gates.py#L28-L41",
+          "version": "repo-lines-v1:sha256:3efe01241d54c6bb4bb2f597efba9a80c4e70d21cf687f8d1e117802199f9249:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YThiMTk4NTI4ZDUwNzBkNzQwODMzMGFjZmM1NWJkMGJlM2Y1ZjdhYWFhZWFmMzMzMmMzOTdlYWY3N2U3N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ODViMzM1YTk1OTU1MWQxYmMyMTg3OWY4NjY0YmI0MTNiMDI1ODgyMDg4ZmZhNmI3MGNiYWE2MzNiNjQ1YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0MjhkMmEwNzJmMzNlOGE2Y2NiOGI1MDkxOTY3YTVmMmVlZDM5NTJiODdiNTFjZjI1ZTJjZjU4NGNhZDE2NDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1af0a40634743b3816a0747ec49e5d1",
+      "statement": "Every gate check records telemetry named `gate:<gate name>` with evaluator kind, phase and iteration input, and the gate result output.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L42-L47",
+          "version": "repo-lines-v1:sha256:466e6b57781a05dce9d62d64f30df6a285aa3dd49daa95fb0d89d722af166d90:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QzMDk1MGFjMTY5MGU1NzJlMTlkM2VmMmY3OGVjMjEwYTMzYTViOGQxMGQ3ZDFjZWRhN2RhM2Q4NWMyOWQ2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI2ZjE3YjNmZGJhNjg2ZDFiOWNmZTg1MzU3ZWE5Y2FmZDc3OTQzODRmZmQ3M2E1MDhhYTJhYTc1MGZiNmY4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTFmZGVkMzliODRlODAzZWJlYjUyNTRmOWVmMTA3MDUxZTE4ZDMwMzMyZjViZjZhZmVkYWNiNjQwODk1OTFkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzA3YjZjNGZjNmIxYTYxNTFlODU2YzM0YjRhNjMwYWJhMDE5YTQxNDZlZjA1Njg0ZTJhYWUxMzNjZjhiYzQ1YyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_gates.py#L43-L50",
+          "version": "repo-lines-v1:sha256:af58dccdf1c53b8d301721c3a9efc91520b8d7b1c34fec199dfedc48efc7b366:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYzZTZmMDVjMzFmZmZiMjAzNWI0MzkyOWUwNzE3YzNhNGU2ZDJhMzg1Mzc5N2JlODQ4NDhhMmZmZDQwNDhhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmODlhMTBjZGRmMTBmOTZlMDU1ZWE0ZDJlOGVlOGJmNDkxODFlOGMxMjk1ZGUyZDQ2ZTFjYmE1ZTJmMDlmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjNhMDY2ZmFhNjgyNjNmNTllOTNmNWQ3Mzk0ZmM0MTFjNzdhNDdhZGQ2ZmE1YjFlM2U5MGQ0MDE1NzkxYmVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmEwMTA4ZDM4ODg1OTE2MDZmY2VjMDc5OTU4YzhhZWQyMWY4YWUwMzJhNDYwZTMxMmVlMmI3NGJkOGVjY2RlOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3786e2613b4e4e869250036e4f24d43b",
+      "statement": "The SDK extension mechanism imports Python modules listed in `extensions`; imported modules register component classes with registries, whose component options reject unknown keys and whose registry rejects conflicting type names.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/components.py#L14-L70",
+          "version": "repo-lines-v1:sha256:30aa508f4e7a44fbbf87a09ae66a22428b5f13831af49dbc69edc45ad646287d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczN2E4ZGQzZjcwYWI5MjY0MjI3NjcwMTFiMDAxNGY5ODNhYTNkZTUwNDZlMzllYzdkYTMyZmZiYzY1NDM1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxYWMyOTE3N2UyYTA4NGY5YjYzMDY3YWM4YmIxNzEzNThkYjIwYTNiMzNlZjE3ZGNkM2Q1ODQyM2JlOTExNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNGViNGQyMGY4MjllODMzMGY2MTdkNmY2NDMyMzUwZjJjZTMwOGU1MGY3Mzk2NmUxZWFhNzg3ZDBlYmE5N2IifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py#L126-L140",
+          "version": "repo-lines-v1:sha256:3dac714f8c1a7ee3c170db6b7c28ab43938fba098511b475c7814d5717234c6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZDdjNzM3NGFkZjBiMjE2OTYzMjNmZTljM2YwYjQ5YWQwMThmOGEyYzg2MjNhZGEzYWJiYTE0YTU2NWRhZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZmExODRlNTkxZWZhNmZlNGZjNDc1MGFiMDJhMDFiOTU1NzAyNmNmZTE3MGU2YzYzNTcxZGU4ZGFlMTViNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzN2U4M2ZkZjAzYzEyZmE0MDUyYjNjZGNlNGVlMjdkOWUzZWE5YTZlOGY5YTE0ZTBiODkyNDExNTUzMjBlZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxZjQ1ZTNjMjNmZWUyZGY5MDAyYmZiZDYwNTBiMWRiZGRjMGY4ODk1MjJlYThjOGYyMmZjOTUxZGI2M2I5MTcifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_drop_in.py#L48-L60",
+          "version": "repo-lines-v1:sha256:a9eabfc55c8fd076f188c44fdb5e318feed1921a01ad37d8d01851129b222170:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMjM3NjFjNzEyODdmZDljNDNhZjExMDYxNWQ0ZGVjZTdmNWNhMzM4ZjU1ZTNmMjAwNjU5OWMwNzdmMjUxYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMTJkZjI3MzUyN2MxNjE1Mzk0MGNhNzI2NWNmMzVlMTZjZjM3YTU3OWM5YThjNGJjNjE3ZWVlZmM1Mjg0MjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4Y2FmNzA0ZTIwZmFkZTU2YTk2OTM0ZDJhZDllMWMxODIyZmQwZGZjMWJiMTBjYzdkODc1NDgxZmRkZDNlYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MGY3OWIzOWMwNTkxMTNhYjViMGJjY2FkMDk4MzZmN2ZkYjExNTNiM2IwYjhkZjQ4NzU4NzYwMThlNGQyNmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a07e0fa294e4aeba47564e0a4aca185",
+      "statement": "Custom gate implementations plug in by subclassing the Gate component contract, implementing asynchronous `evaluate`, and returning a GateResult; the base check wrapper records telemetry around that evaluation.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L25-L60",
+          "version": "repo-lines-v1:sha256:896c06424b15a7fbfc4bc30fededf12a72efd9019898d949e4f3106c1a9e9c37:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1NmMxYTUwN2FhNTg3YzA3M2E5NmUwYTY4ZTlmOTQ5ZjY3M2I0MmE3NzY5YzM2YmI2NmYxZDYyMGViMGJkY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5Zjc4YWI1Njg5ZjdhMjI0M2U2YWRhNzkwNjJhYzQyZTA0ZDlhMGVjYzUzODNjYjRjOWY4ZDk2YTZjOGY4MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ODUxY2YyYWI1NTIxMmVjYzkwNTZiOGI5NDRlZTA0NzE3ZDBhNzA0YTRlZWM3ZTlhMmJkNzI5OThjZTZkZTMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T22:14:59.752Z"
+  }
+}
