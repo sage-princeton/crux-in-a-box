@@ -50,7 +50,7 @@ Validate locally (no downloads, model calls, or cloud resources):
 
 ```bash
 python3 devops/ec2-workspaces/run_provision.py validate --manifest path/to/drop-in/provision.json
-python3 -m unittest discover -s devops/ec2-workspaces/tests -v
+python3 -m pytest -q devops/ec2-workspaces/tests/test_run_provision.py
 ```
 
 For an existing box, stop the run between turns before reprovisioning. The
