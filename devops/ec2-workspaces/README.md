@@ -1,28 +1,6 @@
 # Run Box deployment
 
-Provision a Box and configure its selected Scaffold. Prerequisites are in the
-[parent runbook](../README.md); the account must already have the shared network,
-instance profile, SSH key and SSM settings described in [operations.md](operations.md).
-
-## Usage
-
-Prepare your Run inputs and set `DROP_IN_PATH` in the private configuration. The
-Codex/Claude harness directories are empty placeholders. From this directory:
-
-```sh
-./make-new-workspace.sh research --base-config /private/base.txt --base-secrets /private/secrets.json --dry-run
-./make-new-workspace.sh research --base-config /private/base.txt --base-secrets /private/secrets.json
-```
-
-Follow the printed start/observation instructions for the selected Scaffold.
-Before teardown, preserve the Run's results, then follow the teardown command in
-[operations.md](operations.md#teardown-a-workspace). SDK Run software declarations
-are documented in [provisioning.md](provisioning.md).
-
-For an SDK task that must avoid particular paper URLs, the optional
-[network proxy](network-proxy.md) loads a TOML blacklist and enforces agent
-egress through an HTTPS inspection proxy, which can also block search results
-that show the paper. Install it explicitly before launch.
+Use `make-new-workspace.sh` to prepare an SDK or ACP Box. The [deployment guide](../../openwiki/operations/deploy.md) covers inputs, shared resources and how to start a Run. Follow the [teardown guide](../../openwiki/operations/teardown.md) when the Run finishes.
 
 ## Development
 

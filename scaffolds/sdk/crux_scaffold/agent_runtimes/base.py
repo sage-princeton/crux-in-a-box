@@ -62,7 +62,7 @@ class _DelegateCall:
 
 class AgentRuntime(Component):
     """The agent SDK that runs the declared agents. It builds one SDK agent per `[agents.<name>]` from the
-    `Assembly` and runs the orchestrator's turns. See docs/extending.md for the contract."""
+    `Assembly` and runs the orchestrator's turns."""
 
     def __init__(self, name: str, options, *, assembly: Assembly) -> None:
         super().__init__(name, options)

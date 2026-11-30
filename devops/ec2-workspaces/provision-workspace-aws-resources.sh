@@ -646,7 +646,7 @@ ssh "$SLUG" "chmod +x /tmp/configure-run.sh && sudo AWS_REGION='$REGION' \
 if [ "$SCAFFOLD_MODULE" = sdk ]; then
   DIALS_DONE="nothing (no AgentRQ)"
   LOGS_CMD="ssh $SLUG 'journalctl -u crux-sdk-run -f'"
-  NEXT_STEP="Resolve the drop-in's placeholders (its OPERATOR_GUIDE.md), then start the run:
+  NEXT_STEP="Resolve the placeholders in the installed drop-in, then start the run:
   ssh $SLUG 'sudo systemctl start crux-sdk-run'"
 else
   DIALS_DONE="$CONTROL_MCP_BASE"

@@ -13,7 +13,7 @@ configured AWS OIDC roles, Terraform and Docker. Shared account settings live in
 
 Service quality, tests, and security run in parallel. Unrelated changes skip monitoring checks, live plans and releases. To check a selected ref explicitly, dispatch **Monitoring service CI**. Select its deploy input to release after the checks pass. Dispatch **Monitor Terraform plan** with an eligible PR number for an explicit read-only plan.
 
-Read [design.md](design.md) before operating the one-time destructive SQL cutover.
+The [cutover script](reset.py) defines the retired resources and checks their namespace before deletion.
 
 ## Development
 

@@ -48,7 +48,7 @@ class DropInDirectory:
         return path.read_text()
 
     def prompt(self, rel: str) -> str:
-        """A prompt file is sent verbatim; operator notes belong in OPERATOR_GUIDE.md."""
+        """Return the declared prompt text with surrounding whitespace stripped."""
         return self.read(rel).strip()
 
     def context_path(self, root: Path, rel: str) -> Path:
@@ -126,7 +126,7 @@ class DropInDirectory:
                       for number, line in enumerate(self.read(rel).splitlines(), 1)
                       for match in _PLACEHOLDER.finditer(line)]
         if unresolved:
-            raise InvalidDropInError("unresolved placeholders (see OPERATOR_GUIDE.md):\n  " + "\n  ".join(unresolved))
+            raise InvalidDropInError("unresolved placeholders in drop-in inputs:\n  " + "\n  ".join(unresolved))
 
     def import_extensions(self) -> None:
         """Import the drop-in's Python modules; they register their components with the scaffold's registries."""

@@ -47,37 +47,4 @@ checks. CI scans complete PR commit ranges with TruffleHog.
 | [experimental/](experimental/) | Testbed for quickly developed prototypes and vendor assessments before adoption as common patterns elsewhere in the codebase. |
 | [utilities/](utilities/README.md) | Support tools used independently of deployment. |
 
-## System design
-
-CRUX deploys a task to a remote execution environment and records its results.
-The Invoker runs on the developer's machine; task execution continues on the
-Box after the Invoker exits. See [Terminology](#terminology) for shared terms.
-
-```mermaid
-flowchart LR
-    Invoker[Developer / Invoker] --> DevOps[devops: deployment]
-    DevOps --> AWS[AWS infrastructure]
-    DevOps --> Box[Box: selected Scaffold and Agents]
-    Box --> Models[Model provider]
-    Box --> Observations[monitoring: traces and costs]
-    Box -->|ACP only| Controller[Shared AgentRQ controller]
-```
-
-`devops/` owns infrastructure and configuration; `scaffolds/` defines and
-orchestrates Agents using tools, context, prompts and steering interfaces;
-`monitoring/` owns observations; `utilities/` contains support tools. Each
-component owns its tests and dependencies.
-
-An AgentRQ controller has an independent lifecycle from its workspaces and Run
-Boxes. SDK Runs do not require it. Auxiliary resources can outlive a Run, so their
-ownership and deletion policy must be explicit rather than inferred from a Box name.
-
-## Terminology
-
-| Term | Meaning |
-| --- | --- |
-| Box | Remote execution environment, normally EC2. |
-| Run | Execution of a CRUX task on a Box. |
-| Scaffold | The "runtime" of the agent, including defining subagents, providing tools, context, and steering interfaces. E.g., Claude Code, Codex, Agent SDK |
-| Invoker | Environment from which deployment and Run are invoked. |
-| Harness | The combination of the aforementioned components and necessary inputs/configurations (prompts, context, tools) for a specific Run. |
+Read the [CRUX wiki](openwiki/quickstart.md) for Run lifecycles, SDK configuration and operator procedures.

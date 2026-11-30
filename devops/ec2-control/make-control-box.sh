@@ -495,5 +495,5 @@ If your address changes, both :22 and :443 are gated by it — reopen them with
   aws ec2 authorize-security-group-ingress --group-id $CONTROL_SG_ID \
     --protocol tcp --port 443 --cidr "\$(curl -s https://checkip.amazonaws.com)/32"
 
-Next: the auth hygiene — root login off, JWT secret rotated — see devops/ec2-control/README.md.
+Before admitting users, disable root login and rotate the controller JWT secret.
 DONE

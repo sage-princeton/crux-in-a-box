@@ -35,9 +35,9 @@ Group checks by purpose in Quality, Tests, and Security. Monitoring service chan
 
 ### OpenWiki
 
-Maintain the detailed guides with the [wiki brief](openwiki/INSTRUCTIONS.md). For a behavior change, check the affected page against the public interface and its tests, then refresh the wiki in the same PR. Keep operator decisions that require human knowledge in the brief only while they remain actionable. README and CONTRIBUTING direct humans to the wiki.
+Maintain the detailed guides with the [wiki brief](openwiki/INSTRUCTIONS.md). For a behavior change, check the affected page against the public interface and its tests, then refresh the wiki in the same PR. Record essential operator decisions beside the configuration they govern and point the brief to that source. README and CONTRIBUTING direct humans to the wiki.
 
-From the repository root, use Node 22.22 or newer and run `npm ci --prefix utilities/openwiki`. Run `utilities/openwiki/node_modules/.bin/openwiki --update` to refresh an existing wiki and `utilities/openwiki/node_modules/.bin/openwiki visualize openwiki` to read it locally. Generation requires a configured model provider. Reading the wiki requires no model call. Review the rendered change and its source evidence before committing.
+From the repository root, use Node 22.22 or newer and run `npm ci --prefix utilities/openwiki`. Run `utilities/openwiki/node_modules/.bin/openwiki --update` to refresh an existing wiki and `utilities/openwiki/node_modules/.bin/openwiki visualize openwiki` to read it locally. Generation requires a configured model provider. Reading the wiki requires no model call. Review the rendered change and its source evidence before committing. During the pilot, use a disposable checkout for an initial generation. The upstream init command also scaffolds a publishing workflow. Bring back the wiki and its managed agent guidance only.
 
 ### Secrets
 
