@@ -17,8 +17,7 @@ python -m venv .venv
 
 Prepare inputs using the [configuration reference](configuration.md) and the
 selected Run's operator guide. [design.md](design.md) explains composition;
-[docs/extending.md](docs/extending.md) defines extension contracts. The optional
-[Docker demo](docker/README.md) has its own dependencies and commands.
+[docs/extending.md](docs/extending.md) defines extension contracts.
 
 All SDK roles report completed model usage incrementally, including coding
 workers in both blocking and background mode. Worker usage reaches Langfuse and

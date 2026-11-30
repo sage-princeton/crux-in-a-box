@@ -73,7 +73,5 @@ Update design.md for architecture, configuration.md for configuration contracts,
   cd scaffolds/sdk
   .venv/bin/ruff check . && .venv/bin/python -m pytest -q tests
   .venv/bin/python -m unittest discover -s run-harness/web-cms-product-change/workspace/site
-  shellcheck docker/*.sh
-  docker build --tag crux-sdk-scaffold-demo --file docker/Dockerfile .   # when docker/ or dependencies change
   ```
 - If you change the demo drop-in (`run-harness/web-cms-product-change/`), keep `tests/test_demo.py` passing and update its `OPERATOR_GUIDE.md`.

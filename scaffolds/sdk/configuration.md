@@ -675,39 +675,6 @@ Qwen's Vertex attempt returned a 404 indicating that the GCP project could not a
 
 Astra and Sonnet used temporary provider restrictions of `only = ["openai"]` and `only = ["anthropic"]`, respectively, with `allow_fallbacks = false` and `CRUX_REASONING_EFFORT=low`. Both completed the probe and smoke workflow, and all six generation receipts per model confirmed the expected provider and model. These calls used OpenRouter billing (`is_byok = false`).
 
-## Run the demo in Docker
-
-`docker/demo.sh` builds an image holding the scaffold, the demo drop-in and the Slack MCP server, then runs it. The container stages the drop-in once in the volume `crux-sdk-scaffold-demo` at `/work/web-cms-product-change`, so a rerun resumes the run there.
-
-1. **Slack.** Create the app from [`run-harness/web-cms-product-change/slack-app-manifest.yaml`](run-harness/web-cms-product-change/slack-app-manifest.yaml), then install it, invite the bot to a channel and copy the channel ID. See the demo's [OPERATOR_GUIDE.md](run-harness/web-cms-product-change/OPERATOR_GUIDE.md), section 1.
-2. **Secrets.** Export them in the shell that runs `demo.sh`. `read -rs` keeps them off the screen and out of shell history:
-
-   ```bash
-   for name in OPENAI_API_KEY SLACK_BOT_TOKEN LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY; do
-     printf '%s: ' "$name"; read -rs "$name"; export "$name"; echo
-   done
-   export LANGFUSE_BASE_URL=https://us.cloud.langfuse.com CRUX_MODEL=<model> CRUX_REASONING_EFFORT=medium
-   export RUN_SLUG=local-<you> SLACK_CHANNEL_ID=C…
-   ```
-
-   The Langfuse keys are the CRUX project's, the same ones stored in SSM `/crux/system/env`. `demo.sh` passes each variable to the container by name (`--env NAME`), so no value appears on a command line.
-3. **Run.**
-
-   ```bash
-   cd scaffolds/sdk
-   docker/demo.sh probe   # one traced model call and one Codex turn
-   docker/demo.sh check   # stage the drop-in and print its assembly; no model calls
-   docker/demo.sh run
-   ```
-
-   Before `run`, post the request in the channel as yourself, as a top-level message: *"Can events show where they're happening?"* Then answer the agent's question in the thread. The demo's OPERATOR_GUIDE.md, sections 3 and 4, describes the run and what success looks like.
-4. **Inspect, stop, reset.**
-   - `docker/demo.sh bash` opens a shell in the volume. `REQUEST.md`, `LOG.md` and `site/` are in `/work/web-cms-product-change/workspace`, and the loop state is in `/work/web-cms-product-change/.state`.
-   - Ctrl-C or `docker stop` ends the run cleanly (exit 130 or 143). `docker/demo.sh run` resumes it.
-   - `docker/demo.sh reset` deletes the volume so the next run starts fresh.
-
-Inside the container, Codex runs with `sandbox = "full-access"` because its Linux sandbox (bubblewrap) cannot create namespaces in an unprivileged container. The container is the boundary instead: it runs as a non-root user, and the volume at `/work` is its only persistent storage. A run box keeps `workspace-write`.
-
 ## On a run box
 
 Set `AGENT_PLATFORM=openai-agents` and `DROP_IN_PATH=<drop-in directory>` in the workspace base config; see [`../../devops/ec2-workspaces/README.md`](../../devops/ec2-workspaces/README.md). Provisioning does four things, and creates no AgentRQ workspace:

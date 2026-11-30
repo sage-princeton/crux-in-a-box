@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   scaffold:
-    name: Scaffold lint, behavior and demo
+    name: Scaffold behavior and demo site
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -29,23 +29,3 @@ jobs:
       - run: python -m pytest -q scaffolds/sdk/tests
       - name: Demo site tests
         run: python -m unittest discover -s scaffolds/sdk/run-harness/web-cms-product-change/workspace/site
-      - name: Lint the demo's Docker scripts
-        run: shellcheck scaffolds/sdk/docker/*.sh
-
-  demo-image:
-    name: Demo image builds and checks the drop-in
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: scaffolds/sdk
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - run: docker build --tag crux-sdk-scaffold-demo --file docker/Dockerfile .
-      - name: Stage and check the demo in the container (no model calls)
-        run: >-
-          docker run --rm --init --network none
-          -e SLACK_CHANNEL_ID=C0000000000 -e SLACK_BOT_TOKEN=xoxb-ci -e CRUX_MODEL=ci -e OPENROUTER_API_KEY=unused
-          crux-sdk-scaffold-demo check
