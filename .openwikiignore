@@ -1,0 +1,27 @@
+# Local credentials, private run state, dependencies and generated outputs.
+.git/
+.claude/
+.codex/
+.direnv/
+.env*
+**/.env*
+**/placeholders*.txt
+**/*secrets*.json
+**/*.pem
+**/*.tfstate*
+**/*.tfvars
+**/node_modules/
+**/.venv/
+**/.terraform/
+**/__pycache__/
+**/*.jsonl
+**/*.log
+**/*.zip
+runs-export/
+reports/
+analysis/clean-room/
+**/package-lock.json
+# Build the wiki from current behavior. The smoke-test inputs are a public example.
+**/*.md
+!openwiki/**
+!scaffolds/sdk/run-harness/google-argon-smoke-test/**/*.md

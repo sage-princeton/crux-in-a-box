@@ -20,7 +20,10 @@ INSTANCE_TYPE=t3.small
 ROOT_DISK_GB=20
 
 # Separate EBS volume for AgentRQ state, mounted at /srv/agentrq so the
-# control plane survives instance replacement.
+# control plane survives instance replacement. Before an upgrade, drain the
+# gateways between turns and stop the controller. Back up the image, unit and
+# private volume together. A rollback restores the matching image and database
+# snapshot, including its credentials and certificates.
 DATA_DISK_GB=20
 
 # EC2 key pair. Created if absent; the private key lands in ~/.ssh/<name>.pem.
