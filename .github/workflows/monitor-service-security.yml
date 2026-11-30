@@ -29,12 +29,16 @@ jobs:
             c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f \
             "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Scan Python source and configuration
+      - name: Scan Python source with Bandit
         run: |
           mkdir -p "$RUNNER_TEMP/security"
           pip install bandit==1.9.4
           bandit -r monitoring/service --exit-zero -f json -o "$RUNNER_TEMP/security/bandit.json"
           bandit -r monitoring/service -ll
+      - name: Scan source and configuration with Trivy
+        if: ${{ !cancelled() && steps.trivy.outcome == 'success' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/security"
           trivy fs --scanners misconfig,secret --skip-dirs monitoring/service/node_modules --format json --output "$RUNNER_TEMP/security/source.json" monitoring/service
           trivy fs --scanners secret --skip-dirs monitoring/service/node_modules --exit-code 1 monitoring/service
       - name: Scan worker image

@@ -55,7 +55,7 @@ jobs:
   security:
     needs: scope
     if: needs.scope.outputs.service == 'true'
-    uses: ./.github/workflows/monitoring-checks.yml
+    uses: ./.github/workflows/monitor-service-security.yml
 
   deploy:
     if: >-
