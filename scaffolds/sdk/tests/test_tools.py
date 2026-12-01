@@ -181,3 +181,36 @@ def test_read_pdf_renders_a_compact_palette_png_that_keeps_text_and_colour(tmp_p
         assert rendered.size == (480, 480)  # a 240 pt page at the capped scale of 2
         red, green, blue = rendered.convert("RGB").getpixel((160, 320))  # type: ignore[misc]  # inside the blue square  # TODO(AE-399)
         assert blue > 200 and red < 60 and green < 60
+
+
+def test_command_tool_allows_other_async_work_to_finish(tmp_path: Path) -> None:
+    """Verify that another coroutine can release a waiting command.
+
+    :param tmp_path: Isolated workspace for the readiness file.
+    """
+    ctx = context(tmp_path, [])
+    tool = TOOLS.create(
+        "check",
+        {
+            "type": "command",
+            "description": "Wait for another task.",
+            "command": "while [ ! -f ready ]; do sleep 0.01; done; echo checked",
+            "timeout_seconds": 2,
+        },
+    )
+
+    async def make_ready() -> None:
+        """Release the subprocess after it has yielded control."""
+        await asyncio.sleep(0)
+        ctx.workspace.write_file("ready", "ready")
+
+    async def run() -> str:
+        """Run the tool and the task it depends on concurrently.
+
+        :returns: Captured command output.
+        """
+        output, _ = await asyncio.gather(tool.invoke(ctx, Arguments()), make_ready())
+        assert isinstance(output, str)
+        return output
+
+    assert asyncio.run(run()) == "exit_code=0\nchecked\n"

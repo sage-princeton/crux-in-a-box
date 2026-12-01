@@ -23,4 +23,4 @@ class Command(Tool):
 
     # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: Arguments) -> str:
-        return ctx.workspace.run_shell(self.options.command, self.options.timeout_seconds)  # type: ignore[attr-defined]  # TODO(AE-394)
+        return await ctx.workspace.run_shell_async(self.options.command, self.options.timeout_seconds)  # type: ignore[attr-defined]  # TODO(AE-394)
