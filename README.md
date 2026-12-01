@@ -1,5 +1,7 @@
 # CRUX in a box
 
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/sage-princeton/crux-in-a-box)
+
 Deploy autonomous agents to EC2, run tasks, and inspect their work. Supported
 Scaffolds are Agents SDK and AgentRQ/ACP with Codex or Claude.
 
