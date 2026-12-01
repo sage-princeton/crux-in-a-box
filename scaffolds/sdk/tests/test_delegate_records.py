@@ -4,6 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import cast
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
@@ -12,6 +13,24 @@ from crux_scaffold.delegate_event import DelegateEvent
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_task_record import DelegateTaskChanges, DelegateTaskRecord
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        DelegateTaskRecord(name="worker", brief="Inspect results"),
+        DelegateMessage(task_id="task-1", delegate="worker", recipient="pi", kind="question", text="Which baseline?"),
+        DelegateEvent(kind="sent", data={}),
+    ],
+)
+def test_generated_record_id_is_uuid7_hex(record: DelegateTaskRecord | DelegateMessage | DelegateEvent) -> None:
+    """Generate UUIDv7 identifiers using the existing lowercase hexadecimal string format.
+
+    :param record: Newly constructed task, message or event with its default ID.
+    """
+    identifier = UUID(hex=record.id)
+    assert identifier.version == 7
+    assert record.id == identifier.hex
 
 
 def test_message_round_trip_preserves_existing_fields() -> None:

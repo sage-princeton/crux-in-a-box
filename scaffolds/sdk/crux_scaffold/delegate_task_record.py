@@ -2,9 +2,9 @@
 
 from datetime import UTC, datetime
 from typing import Literal, Self, TypedDict, Unpack
-from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
+from uuid6 import uuid7
 
 TaskStatus = Literal["running", "interrupted", "failed", "completed"]
 
@@ -25,7 +25,7 @@ class DelegateTaskRecord(BaseModel):
     # Preserve stored metadata from other versions when rewriting known fields.
     model_config = ConfigDict(extra="allow", frozen=True)
 
-    id: str = Field(default_factory=lambda: uuid4().hex)
+    id: str = Field(default_factory=lambda: uuid7().hex)
     name: str
     brief: str
     status: TaskStatus = "running"

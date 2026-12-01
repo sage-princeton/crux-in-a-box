@@ -2,9 +2,9 @@
 
 from datetime import UTC, datetime
 from typing import Literal, Self
-from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from uuid6 import uuid7
 
 from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_task_record import DelegateTaskRecord, TaskStatus
@@ -17,7 +17,7 @@ class DelegateEvent(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    id: str = Field(default_factory=lambda: uuid4().hex)
+    id: str = Field(default_factory=lambda: uuid7().hex)
     kind: EventKind
     data: dict[str, JsonValue]
 

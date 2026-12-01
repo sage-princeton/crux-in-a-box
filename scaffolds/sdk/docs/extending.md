@@ -562,6 +562,11 @@ transaction. Record fields are frozen, and existing extra metadata survives
 serialization. SDK/MCP tool responses and telemetry explicitly serialize records
 to their existing JSON shapes.
 
+New task, message and event IDs are UUIDv7 values encoded as 32 lowercase
+hexadecimal characters. The pinned `uuid6` dependency provides generation on
+Python 3.12. Loading existing records preserves their supplied IDs; mailbox
+ordering continues to use SQLite insertion order.
+
 Task identity, brief, lifecycle state, timestamps, collection flag, result and
 native conversation ID are SQL columns. Message routing, kind, text, reply ID,
 creation time and delivery receipt are SQL columns too. `usage_json` stores
