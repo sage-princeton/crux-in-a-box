@@ -303,7 +303,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         # TODO(AE-318): move lifecycle decisions and status formatting into the coding-task abstraction.
         task = self._coding_tasks.get(name)
         if task is not None and wait and not task.done():
-            async with self.delegation_wait():
+            async with self._delegation.suspend_current():
                 # Never `await task`: cancelling this call would then cancel the brief too.
                 await asyncio.wait([task], timeout=timeout)
         if task is None or task.cancelled():
@@ -705,7 +705,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
         # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(context: ToolContext[Any], raw: str) -> str:
-            async with self.delegation_slot():
+            async with self._delegation.slot():
                 return await invoke_tool(context, raw)
 
         tool.on_invoke_tool = invoke
@@ -826,7 +826,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if name in self.assembly.coding_agents:
             if prompt != task["brief"] and not self.delegates.mailboxes.get(task["id"])["conversation_id"]:  # type: ignore[union-attr]  # TODO(AE-394)
                 prompt = task["brief"] + "\n\n" + prompt
-            async with self.delegation_slot(background=True):
+            async with self._delegation.slot(background=True):
                 result = await self.assembly.coding_agents[name].run(
                     prompt,
                     ctx,
@@ -842,7 +842,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         await session.add_items([{"role": "user", "content": prompt}])
         token = self._delegate_context.set((task["id"], []))
         try:
-            async with self.delegation_slot(background=True):
+            async with self._delegation.slot(background=True):
                 result = await Runner.run(  # type: ignore[assignment]  # TODO(AE-394)
                     self.agents[name],
                     [],
@@ -866,7 +866,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
             # docstr-coverage:excused `TODO(AE-392): document execute.`
             async def execute() -> CodingResult:
-                async with self.delegation_slot(background=self.options.background_coding):
+                async with self._delegation.slot(background=self.options.background_coding):
                     return await agent.run(brief, ctx)
 
             if self.options.background_coding:

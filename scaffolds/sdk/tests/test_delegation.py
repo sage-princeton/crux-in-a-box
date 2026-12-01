@@ -139,7 +139,7 @@ def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concu
 
         # docstr-coverage:excused `TODO(AE-397): document branch.`
         async def branch(depth):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            async with runtime.delegation_slot():
+            async with runtime._delegation.slot():
                 await step()
                 if depth:
                     await asyncio.gather(*(branch(depth - 1) for _ in range(3)))
@@ -163,10 +163,10 @@ def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assem
 
         # docstr-coverage:excused `TODO(AE-397): document queued.`
         async def queued(name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            async with runtime.delegation_slot():
+            async with runtime._delegation.slot():
                 entered.append(name)
 
-        async with runtime.delegation_slot():
+        async with runtime._delegation.slot():
             cancelled = asyncio.create_task(queued("cancelled"), context=Context())
             remaining = asyncio.create_task(queued("remaining"), context=Context())
             await asyncio.sleep(0)
@@ -346,7 +346,7 @@ def test_background_workers_share_capacity_with_their_waiting_parent(  # type: i
         assert (await scaffold.run()).status == "completed"
         assert sorted(finished) == ["engineer", "other_engineer"]
         assert peak == concurrent
-        assert active == scaffold.runtime._active_delegates == 0
+        assert active == scaffold.runtime._delegation._active == 0
 
     asyncio.run(asyncio.wait_for(exercise(), 2))
 
@@ -404,8 +404,8 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
                 await scaffold.run()
         assert len(calls) == 1
         assert not scaffold.runtime._coding_tasks
-        assert scaffold.runtime._active_delegates == 0
-        async with scaffold.runtime.delegation_slot():
-            assert scaffold.runtime._active_delegates == 1
+        assert scaffold.runtime._delegation._active == 0
+        async with scaffold.runtime._delegation.slot():
+            assert scaffold.runtime._delegation._active == 1
 
     asyncio.run(asyncio.wait_for(exercise(), 2))
