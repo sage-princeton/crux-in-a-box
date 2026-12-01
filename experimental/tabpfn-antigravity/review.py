@@ -21,13 +21,13 @@ from render import render
 from tabpfn_extensions import history_table, paper_problem, reviewer_scores
 from telemetry import Observation
 
-from crux_scaffold.agent_runtimes.base import Assembly, Verdict
-from crux_scaffold.agent_runtimes.openai_agents_sdk import OpenAIAgentsOptions, OpenAIAgentsRuntime
 from crux_scaffold.config import load_config
 from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import ToolError
 from crux_scaffold.gates import judge_panel
+from crux_scaffold.openai_agents_sdk.base import Assembly, Verdict
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsOptions, OpenAIAgentsRuntime
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.tools import TOOLS
 from crux_scaffold.usage import UsageLedger
