@@ -82,7 +82,7 @@ def test_carbon_provider_and_context_build_without_openai_credentials(scaffold):
     description = scaffold.runtime.describe()
     assert description[0] == "model provider openai-compatible (responses)"
     assert scaffold.strategy.type_name == "compaction"
-    assert scaffold.runtime.provider is not None
+    assert scaffold.runtime.connection.provider is not None
     workers = {f"worker_{letter}" for letter in "abcdefgh"}
     assistants = {"research_assistant", "research_assistant_b", "research_assistant_c"}
     assert set(scaffold.coding_agents) == workers
@@ -144,7 +144,7 @@ def script_panel(scaffold, *passed, rounds=1):  # type: ignore[no-untyped-def]  
         )
         turns = [call("read_pdf", {"path": "submission.pdf", "page": 1}, "pdf"), say(verdict.model_dump_json())]
         judges[model] = ScriptedModel(*turns * rounds)
-    scaffold.runtime.models.update(judges)
+    scaffold.runtime.connection.models.update(judges)
     return judges
 
 

@@ -110,7 +110,7 @@ def router(monkeypatch, drop_in_dir):  # type: ignore[no-untyped-def]  # TODO(AE
             http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),  # type: ignore[arg-type]  # TODO(AE-399)
         )
 
-    monkeypatch.setattr("crux_scaffold.openai_agents_sdk.openai_agents_runtime.AsyncOpenAI", client)
+    monkeypatch.setattr("crux_scaffold.openai_agents_sdk.model_connection.AsyncOpenAI", client)
     return requests, pending, configs
 
 
@@ -362,7 +362,7 @@ def test_invalid_provider_settings_are_rejected(router, drop_in_dir, assemble, o
 def test_a_vertex_only_route_never_falls_back(router, drop_in_dir, assemble, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     # An API error is retried on the same Vertex-only route, never through a direct or alternate provider.
-    monkeypatch.setattr("crux_scaffold.openai_agents_sdk.openai_agents_runtime.MODEL_RETRIES", 1)
+    monkeypatch.setattr("crux_scaffold.openai_agents_sdk.model_connection.MODEL_RETRIES", 1)
     monkeypatch.setattr("agents.run_internal.model_retry._sleep_for_retry", lambda delay: asyncio.sleep(0))
     pending.extend([{"error": {"message": "No eligible Vertex endpoint", "code": "provider_unavailable"}}] * 2)
     with pytest.raises(APIStatusError, match="No eligible Vertex endpoint"):

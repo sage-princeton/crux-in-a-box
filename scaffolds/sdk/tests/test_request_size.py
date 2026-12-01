@@ -14,7 +14,8 @@ from test_openrouter import say as response_text
 
 from crux_scaffold.context_strategies import Compaction
 from crux_scaffold.errors import ContextLimitExceededError, RequestSizeExceededError
-from crux_scaffold.openai_agents_sdk import openai_agents_runtime as sdk
+from crux_scaffold.openai_agents_sdk import model_connection as sdk
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.telemetry import NullTelemetry
 
 from drop_ins import edit
@@ -154,7 +155,7 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if caller == "probe":
-            return await sdk.OpenAIAgentsRuntime.probe(
+            return await OpenAIAgentsRuntime.probe(
                 scaffold.context.env, "probe", NullTelemetry(), options=scaffold.runtime.options
             )
         async with scaffold.runtime as runtime:
