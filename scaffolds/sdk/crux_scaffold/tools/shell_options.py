@@ -5,6 +5,7 @@ from __future__ import annotations
 from crux_scaffold.components import Options
 
 
-# docstr-coverage:excused `TODO(AE-392): document ShellOptions.`
 class ShellOptions(Options):
+    """The timeout policy for agent-supplied shell commands."""
+
     timeout_seconds: float = 600

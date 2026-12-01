@@ -287,6 +287,8 @@ in-flight work if it disables turn limits; `phased` only checks between iteratio
 | `CodingTasks` | Run, inspect, collect, drain and cancel background coding work. |
 | `OpenAIAgentsRuntime` | Run orchestrator turns and isolated judge panels, refresh model input and manage interactive delegate conversations. |
 
+Explore the [interactive architecture diagram](openai-agents-sdk.html) or [open the PNG](openai-agents-sdk.png).
+
 `scaffold.py` supplies stable `instructions(agent_name)` and refreshed `research_context(agent_name)` callbacks. Generated setup is scoped to each agent's capabilities. Current workflow, gate outcomes, remaining rest and bounded research files are refreshed at every model boundary, independently of conversation selection.
 
 `runtime_overrides={"models": ...}` supplies scripted test models through `ModelConnection`. The module-level `probe_model(env, prompt, telemetry, *, model_provider)` makes a traced provisioning call using the same provider configuration, without assembling a runtime. Provisioning ignores steering and unresolved operator placeholders; `check` and `run` require prepared inputs.
