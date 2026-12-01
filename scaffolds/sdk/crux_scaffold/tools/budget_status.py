@@ -9,8 +9,9 @@ from crux_scaffold.workspace import RunContext
 
 
 @TOOLS.register
-# docstr-coverage:excused `TODO(AE-392): document BudgetStatus.`
 class BudgetStatus(Tool):
+    """Refresh and report the run's budget and external resource measurements."""
+
     type_name = "budget_status"
     description = "Refresh the run's token, dollar, time and external resource usage against its budgets."
 

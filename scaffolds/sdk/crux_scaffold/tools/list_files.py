@@ -9,8 +9,9 @@ from crux_scaffold.workspace import RunContext
 
 
 @TOOLS.register
-# docstr-coverage:excused `TODO(AE-392): document ListFiles.`
 class ListFiles(Tool):
+    """List workspace files beneath a requested directory."""
+
     type_name = "list_files"
     description = "List files under a workspace directory, recursively."
     Arguments = PathArguments

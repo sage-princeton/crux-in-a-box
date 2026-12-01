@@ -7,8 +7,9 @@ from pydantic import Field
 from crux_scaffold.tools.arguments import Arguments
 
 
-# docstr-coverage:excused `TODO(AE-392): document RestartArguments.`
 class RestartArguments(Arguments):
+    """The orchestrator's handoff for a deliberate context restart."""
+
     handoff: str = Field(
         min_length=1,
         max_length=20_000,

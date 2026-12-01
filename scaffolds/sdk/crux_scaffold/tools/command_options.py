@@ -5,8 +5,9 @@ from __future__ import annotations
 from crux_scaffold.components import Options
 
 
-# docstr-coverage:excused `TODO(AE-392): document CommandOptions.`
 class CommandOptions(Options):
+    """The fixed command, model-facing description and timeout declared by a drop-in."""
+
     command: str
     description: str
     timeout_seconds: float = 600

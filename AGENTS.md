@@ -15,6 +15,14 @@ Apply these principles to all new code, including additions to existing files. E
 - Name functions for the domain decisions they express. A predicate such as `is_standing_context(item)` makes the rule visible at the call site. Use `is_…` or `has_…` for boolean methods and lead with a verb for side effects, as in `compact_history`.
 - Make infrastructure operations idempotent. Retrying after a partial failure should bring resources to the intended state without duplicating them.
 
+### Class organization and naming
+
+- Give each SDK collaborator a focused module whose name matches its class. Keep methods short and pass explicit dependencies.
+- Use the domain name of the value in variables and parameters. For example, `turn_outcomes: list[TurnOutcome]` describes the values a fake runtime will replay.
+- As review guidelines, aim for 100 lines per class, five lines per method and four parameters per method. Keep a cohesive operation together when splitting it would obscure its behavior.
+- Prefer early returns for rejected inputs and pure functions for transformations. Keep shell scripts focused on provisioning and command orchestration and use Python for structured parsing.
+- Update affected callers when renaming a class, option or environment variable. Explain constraints and deferred work where they affect the code.
+
 ### Continuous integration
 
 Group checks by purpose in Quality, Tests, and Security. Monitoring service changes run their own quality, tests, and security workflows in parallel before deployment. Update documentation alongside the change it describes.
@@ -22,6 +30,7 @@ Group checks by purpose in Quality, Tests, and Security. Monitoring service chan
 ### Testing
 
 - Exercise public interfaces, including methods and properties. Cover successful calls, rejected inputs, and boundary cases. Parameterize cases that share the same arrangement and assertion when the framework supports it.
+- Assert the result visible to the caller, including failure behavior. For changes to agent prompts or gates, provide representative inputs and resulting behavior in the PR.
 - Keep unit tests short and fast. Give each a concise, searchable name that identifies the behavior under test. Follow Arrange–Act–Assert and restore the environment in teardown, including when an assertion fails.
 - Use mocks or stubs to isolate the behavior under test from external APIs and network calls. Where practical, base fixtures on scrubbed production logs.
 - After unit tests pass, exercise the changed behavior in the local [ciab-devenv](https://github.com/sage-princeton/ciab-devenv). Coding agents can run these functional tests themselves. A human runs any functional test against the AWS account. The agent can supply commands and expected outcomes for that run.
