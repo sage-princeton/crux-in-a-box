@@ -18,7 +18,7 @@ def interactive(root):  # type: ignore[no-untyped-def]  # TODO(AE-398)
 
 # docstr-coverage:excused `TODO(AE-397): document tool.`
 def tool(runtime, agent, name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    return next(t for t in runtime.agents[agent].tools if t.name == name)
+    return next(t for t in runtime.builder.agents[agent].tools if t.name == name)
 
 
 # docstr-coverage:excused `TODO(AE-397): document invoke.`
@@ -45,7 +45,7 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
             await runtime.delegates.tasks[task_id]
             assert not any(
                 t.name in {"send_message", "interrupt_delegate", "request_progress"}
-                for t in runtime.agents["reviewer"].tools
+                for t in runtime.builder.agents["reviewer"].tools
             )
             inbox = await invoke(runtime, "delegate_inbox", wait_seconds=0)
             question = inbox["tasks"][0]["questions"][0]
@@ -300,7 +300,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 
             scaffold.coding_agents["engineer"].execute = slow
             reviewer.get_response, pm.get_response = review, pi  # type: ignore[method-assign]  # TODO(AE-399)
-            names = {t.name for t in runtime.agents["pm"].tools}
+            names = {t.name for t in runtime.builder.agents["pm"].tools}
             assert "delegate_inbox" in names
             assert not {"engineer_result", "reviewer_result"} & names
             outcome = await asyncio.wait_for(runtime.run("Coordinate", workflow="test"), 3)

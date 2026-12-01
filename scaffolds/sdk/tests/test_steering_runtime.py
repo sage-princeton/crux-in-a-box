@@ -5,6 +5,7 @@ import json
 from unittest.mock import AsyncMock
 
 import pytest
+from agents.items import TResponseInputItem
 from agents.run_config import CallModelData, ModelInputData
 from test_steering import Recorder
 
@@ -245,7 +246,7 @@ def test_transport_status_changes_only_the_trailing_context(drop_in_dir, assembl
     history = [{"role": "user", "content": "question"}, {"role": "assistant", "content": "answer"}]
     data = CallModelData(
         ModelInputData(input=history, instructions="fixed"),  # type: ignore[arg-type]  # TODO(AE-399)
-        scaffold.runtime.agents["pm"],
+        scaffold.runtime.builder.agents["pm"],
         scaffold.context,
     )
 
@@ -283,10 +284,16 @@ def test_compaction_cannot_hide_oversized_replayed_steering(drop_in_dir, assembl
     runtime.build()
     runtime.session = scaffold.strategy.session("pm", scaffold.context)
     scaffold.context.steering.poll = AsyncMock()
-    pinned = {"role": "user", "content": "Operator request: " + "x" * 24000}
+    pinned: TResponseInputItem = {"role": "user", "content": "Operator request: " + "x" * 24000}
     runtime._steering_items = [pinned]
-    history = [pinned, {"role": "assistant", "content": "Acknowledged"}, {"role": "user", "content": "Continue"}]
-    data = CallModelData(ModelInputData(input=history, instructions="fixed"), runtime.agents["pm"], scaffold.context)  # type: ignore[arg-type]  # TODO(AE-399)
+    history: list[TResponseInputItem] = [
+        pinned,
+        {"role": "assistant", "content": "Acknowledged"},
+        {"role": "user", "content": "Continue"},
+    ]
+    data = CallModelData(
+        ModelInputData(input=history, instructions="fixed"), runtime.builder.agents["pm"], scaffold.context
+    )
     with pytest.raises(RuntimeError, match="cannot fit"):
         asyncio.run(runtime._select_input(data))
     assert not pm.inputs
@@ -403,7 +410,7 @@ def test_missing_transport_tool_fails_before_model_and_records_actionable_status
     pm = ScriptedModel(say("must not be called"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     scaffold.runtime.build()
-    server = scaffold.runtime.resources.servers["slack"]
+    server = scaffold.runtime.builder.resources.servers["slack"]
     original = server.list_tools
 
     # docstr-coverage:excused `TODO(AE-397): document missing_history.`
@@ -606,7 +613,9 @@ def test_steering_reads_unfiltered_pages_while_agents_see_the_run_only(drop_in_d
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime:
             arguments = {"channel_id": "C123", "thread_ts": "0.500000"}
-            agent = await scaffold.runtime.resources.servers["slack"].call_tool("conversations_replies", arguments)
+            agent = await scaffold.runtime.builder.resources.servers["slack"].call_tool(
+                "conversations_replies", arguments
+            )
             steering = await scaffold.context.steering.transport.call_tool("conversations_replies", arguments)
             assert "Thread parent" not in agent.content[0].text and not agent.is_error
             assert "Thread parent" in steering.content[0].text

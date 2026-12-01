@@ -167,7 +167,7 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
             return await strategy._summarize(
                 [{"role": "user", "content": "history"}],
                 ctx=scaffold.context,
-                agent=runtime.agents["pm"],
+                agent=runtime.builder.agents["pm"],
                 model_provider=runtime.run_config.model_provider,
                 instructions="instructions",
                 prepare_input=lambda data: data,
@@ -197,7 +197,7 @@ def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, dr
             return await Compaction("context", Compaction.Options())._summarize(  # type: ignore[call-arg]  # TODO(AE-399)
                 history,
                 ctx=scaffold.context,
-                agent=runtime.agents["pm"],
+                agent=runtime.builder.agents["pm"],
                 model_provider=runtime.run_config.model_provider,
                 instructions="fixed",
                 prepare_input=lambda data: data,
