@@ -1,6 +1,7 @@
 {
   "name": "crux-wiki-tools",
   "private": true,
+  "scripts": { "postinstall": "node install-reader.mjs" },
   "engines": { "node": ">=22.22.0" },
   "dependencies": {
     "openwiki": "0.9.0",
