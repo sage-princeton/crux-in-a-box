@@ -15,7 +15,7 @@ from test_openrouter import say as response_text
 from crux_scaffold.context_strategies import Compaction
 from crux_scaffold.errors import ContextLimitExceededError, RequestSizeExceededError
 from crux_scaffold.openai_agents_sdk import model_connection as sdk
-from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import probe_model
 from crux_scaffold.telemetry import NullTelemetry
 
 from drop_ins import edit
@@ -75,7 +75,7 @@ def wire(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
 
 # docstr-coverage:excused `TODO(AE-397): document configure.`
 def configure(root, limit, *, direct=False):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    config = PROVIDER_CONFIG.replace('type = "openai-agents"', 'type = "openai-agents"\ninteractive_delegates = true')
+    config = PROVIDER_CONFIG.replace("[runtime]", "[runtime]\ninteractive_delegates = true")
     if direct:
         config = (
             config[: config.index("[runtime.model_provider]")]
@@ -94,7 +94,7 @@ api = "responses"
 # docstr-coverage:excused `TODO(AE-397): document test_limit_requires_a_positive_integer.`
 def test_limit_requires_a_positive_integer(value):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(ValidationError):
-        sdk.ModelProviderOptions(type="openai", api="responses", max_request_bytes=value)  # type: ignore[call-arg]  # TODO(AE-399)
+        sdk.ModelProvider(type="openai", api="responses", max_request_bytes=value)  # type: ignore[call-arg]  # TODO(AE-399)
 
 
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
@@ -122,7 +122,7 @@ def test_checks_serialized_bytes_before_transport(wire, api, headroom):  # type:
 
     # docstr-coverage:excused `TODO(AE-397): document invoke.`
     async def invoke(limit):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        settings = sdk.ModelProviderOptions(**options, max_request_bytes=limit)
+        settings = sdk.ModelProvider(**options, max_request_bytes=limit)
         async with sdk._validate_and_get_client(settings, {"OPENAI_API_KEY": "test-key"}) as client:
             if api == "responses":
                 return await client.responses.create(model="test", input=payload, tools=tools, extra_body=extra)  # type: ignore[arg-type]  # TODO(AE-399)
@@ -155,8 +155,8 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if caller == "probe":
-            return await OpenAIAgentsRuntime.probe(
-                scaffold.context.env, "probe", NullTelemetry(), options=scaffold.runtime.options
+            return await probe_model(
+                scaffold.context.env, "probe", NullTelemetry(), model_provider=scaffold.runtime.config.model_provider
             )
         async with scaffold.runtime as runtime:
             if caller == "pi":

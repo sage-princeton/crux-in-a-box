@@ -7,7 +7,8 @@ from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.gates import GATES
 from crux_scaffold.loop import LOOPS, RunState, StateFile
-from crux_scaffold.openai_agents_sdk.base import TurnOutcome, Verdict
+from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
+from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.usage import Budget
 from crux_scaffold.workspace import RunContext, Workspace

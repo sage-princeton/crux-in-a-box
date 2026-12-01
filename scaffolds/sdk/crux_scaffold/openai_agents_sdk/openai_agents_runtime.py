@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
 from contextvars import ContextVar
 from dataclasses import replace
@@ -25,7 +25,6 @@ from agents import (
     set_tracing_disabled,
 )
 from agents.exceptions import MaxTurnsExceeded
-from agents.models.interface import Model
 from agents.run_config import CallModelData, ModelInputData
 from agents.strict_schema import ensure_strict_json_schema
 from agents.tool_context import ToolContext
@@ -35,23 +34,24 @@ from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 from pydantic import ValidationError
 
 from crux_scaffold.components import count_limit
-from crux_scaffold.context_strategies import is_standing_context, since_restart
+from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
-from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
-from crux_scaffold.openai_agents_sdk.base import RUNTIMES, AgentRuntime, Assembly, TurnOutcome, Verdict
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
-from crux_scaffold.openai_agents_sdk.openai_agents_options import OpenAIAgentsOptions
-from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
+from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
+from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
 from crux_scaffold.openai_agents_sdk.send_arguments import SendArguments
 from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
+from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
+from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.steering import is_envelope
 from crux_scaffold.telemetry import Telemetry
 from crux_scaffold.tools import Arguments, validate_review_tools
@@ -60,49 +60,53 @@ from crux_scaffold.workspace import ReviewWorkspace
 JUDGE = "judge"
 
 
-@RUNTIMES.register
-class OpenAIAgentsRuntime(AgentRuntime):
+class OpenAIAgentsRuntime:
     """Agents are SDK Agents; delegates are tools, so each delegated call starts from a fresh context holding only
     its brief. The orchestrator's conversation lives in the context strategy's session."""
 
-    options: OpenAIAgentsOptions
-    type_name = "openai-agents"
-    Options = OpenAIAgentsOptions
-
-    # docstr-coverage:excused `TODO(AE-392): document __init__.`
-    def __init__(  # noqa: DOC101, DOC103  # TODO(AE-392)
-        self, name: str, options: OpenAIAgentsOptions, *, assembly: Assembly, models: Mapping[str, Model] | None = None
+    def __init__(
+        self,
+        builder: AgentBuilder,
+        context_strategy: ContextStrategy,
+        coding_tasks: CodingTasks,
+        delegation: DelegationLimiter,
+        config: RuntimeConfig,
+        research_context: Callable[[str], str],
     ) -> None:
-        super().__init__(name, options, assembly=assembly)
-        connection = ModelConnection(options.model_provider, assembly.context.env, models)
-        resources = SdkResources(assembly.drop_in, assembly.context, connection)
+        """Bind the collaborators assembled for this run.
+
+        :param builder: Factory for SDK agents and tools.
+        :param context_strategy: Persistent session and input selection strategy.
+        :param coding_tasks: Background coding task state.
+        :param delegation: Shared capacity limiter.
+        :param config: Validated runtime settings.
+        :param research_context: Callback for refreshed per-agent instructions.
+        """
+        self.builder = builder
+        self.context = builder.resources.context
+        self.drop_in = builder.resources.drop_in
+        self.context_strategy = context_strategy
+        self._coding_tasks = coding_tasks
+        self._delegation = delegation
+        self.config = config
+        self.research_context = research_context
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
-        self._coding_tasks = CodingTasks(
-            assembly.context,
-            self._delegation,
-            starts_in_background=options.background_coding,
-            wait_seconds=None
-            if options.coding_result_wait_seconds == "unlimited"
-            else options.coding_result_wait_seconds,
-        )
-        tools = AgentTools(assembly.tools, assembly.coding_agents, self._coding_tasks, self._delegation)
-        self.builder = AgentBuilder(resources, tools, assembly.instructions)
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
         self.delegates: DelegateTasks | None = None
         self._delegate_context: ContextVar[tuple[str, list[dict]] | None] = ContextVar("delegate_context", default=None)
-        if options.interactive_delegates:
+        if config.interactive_delegates:
             self.delegates = DelegateTasks(
-                DelegateMailboxes(assembly.context.state_dir / "delegates.sqlite"),
+                DelegateMailboxes(self.context.state_dir / "delegates.sqlite"),
                 self._run_delegate,
-                assembly.context.telemetry,
+                self.context.telemetry,
             )
 
     # docstr-coverage:excused `TODO(AE-392): document build.`
     def build(self) -> None:
         if self.builder.agents:
             return
-        config = self.assembly.drop_in.config
+        config = self.drop_in.config
         if self.delegates and any(
             spec.delegates for name, spec in config.agents.items() if name != config.orchestrator
         ):
@@ -110,7 +114,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self._restart_tools = {
             name
             for name in config.agents[config.orchestrator].tools
-            if self.assembly.tools[name].type_name == "restart_context"
+            if self.builder.tools[name].type_name == "restart_context"
         }
         self.builder.build(
             self.run_config,
@@ -120,19 +124,16 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
     async def __aenter__(self) -> Self:
-        # TODO(AE-247): let the AgentRuntime base class own telemetry setup for every runtime.
-        trace_agents_sdk(self.assembly.context.telemetry)
+        trace_agents_sdk(self.context.telemetry)
         self.build()
         if self.delegates:
             self.delegates.mailboxes.recover()
         try:
-            check_names = self.builder.check_result_names if self.options.background_coding or self.delegates else None
+            check_names = self.builder.check_result_names if self.config.background_coding or self.delegates else None
             await self.builder.resources.open(
-                check_names, escalate=any(tool.type_name == "escalate" for tool in self.assembly.tools.values())
+                check_names, escalate=any(tool.type_name == "escalate" for tool in self.builder.tools.values())
             )
-            self.session = self.assembly.context_strategy.session(
-                self.assembly.drop_in.config.orchestrator, self.assembly.context
-            )
+            self.session = self.context_strategy.session(self.drop_in.config.orchestrator, self.context)
         except BaseException as exc:
             await self.builder.resources.close()
             self.builder.resources.startup_failed(exc)
@@ -151,14 +152,14 @@ class OpenAIAgentsRuntime(AgentRuntime):
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
         self._steering_items = []
-        orchestrator = self.builder.agents[self.assembly.drop_in.config.orchestrator]
+        orchestrator = self.builder.agents[self.drop_in.config.orchestrator]
         try:
             try:
                 result = await Runner.run(
                     orchestrator,
                     await self._turn_input(prompt, workflow),
-                    context=self.assembly.context,
-                    max_turns=count_limit(self.options.max_turns),
+                    context=self.context,
+                    max_turns=count_limit(self.config.max_turns),
                     hooks=self.builder.hooks,
                     session=self.session,
                     run_config=replace(self.run_config, workflow_name=workflow),
@@ -197,8 +198,8 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
     def _pending_turn_path(self) -> Path:  # noqa: DOC201  # TODO(AE-392)
         """Locate the orchestrator's durable input-admission marker outside its workspace."""
-        name = self.assembly.drop_in.config.orchestrator
-        return self.assembly.context.state_dir / f"pending-turn-{hashlib.sha256(name.encode()).hexdigest()}.json"
+        name = self.drop_in.config.orchestrator
+        return self.context.state_dir / f"pending-turn-{hashlib.sha256(name.encode()).hexdigest()}.json"
 
     async def _turn_input(self, prompt: str, workflow: str) -> str | list:
         """Resume an interrupted turn without saving its task twice.
@@ -242,9 +243,9 @@ class OpenAIAgentsRuntime(AgentRuntime):
         review_workspace: ReviewWorkspace | None = None,
         model: str | None = None,
     ) -> Verdict:
-        ctx = self.assembly.context
+        ctx = self.context
         if review_workspace is not None:
-            validate_review_tools([self.assembly.tools[tool] for tool in tools])
+            validate_review_tools([self.builder.tools[tool] for tool in tools])
             ctx = replace(ctx, workspace=review_workspace)
         agent = Agent(
             name=JUDGE if review_workspace is not None else f"{JUDGE}:{name}",
@@ -284,38 +285,10 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self.build()
         return self.builder.describe()
 
-    @classmethod
-    # docstr-coverage:excused `TODO(AE-392): document probe.`
-    async def probe(
-        cls,
-        env: Mapping[str, str],
-        prompt: str,
-        telemetry: Telemetry,
-        *,
-        options: OpenAIAgentsOptions | None = None,  # type: ignore[override]  # TODO(AE-394)
-    ) -> str:
-        trace_agents_sdk(telemetry)
-        model = env.get("CRUX_MODEL")
-        if not model:
-            raise InvalidDropInError("CRUX_MODEL is not set")
-        provider_options = (options or OpenAIAgentsOptions()).model_provider
-        async with AsyncExitStack() as stack:
-            connection = ModelConnection(provider_options, env)
-            connection.prepare()
-            if connection.client:
-                await stack.enter_async_context(connection.client)
-            agent = Agent(
-                name="probe",
-                instructions="Reply with exactly the text you are asked for.",
-                model=connection.model("probe"),
-                model_settings=connection.settings(),
-            )
-            return str((await Runner.run(agent, prompt, max_turns=1)).final_output)
-
     # docstr-coverage:excused `TODO(AE-392): document _select_input.`
     async def _select_input(self, data: CallModelData[Any]) -> ModelInputData:
-        is_orchestrator = data.agent.name == self.assembly.drop_in.config.orchestrator
-        steering = self.assembly.context.steering
+        is_orchestrator = data.agent.name == self.drop_in.config.orchestrator
+        steering = self.context.steering
         annotations = []
         delegate_context = self._delegate_context.get()
         session_id = data.agent.name if is_orchestrator else None
@@ -338,7 +311,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                         "role": "user",
                         "content": "<pi_messages>\n" + json.dumps(messages) + "\n</pi_messages>",
                     }
-                    session = self.assembly.context_strategy.session(session_id, self.assembly.context)
+                    session = self.context_strategy.session(session_id, self.context)
                     await session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
                     pinned_mail.append(envelope)
                     boxes.delivered([m["id"] for m in messages])
@@ -372,7 +345,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if prompt_item is not None and is_envelope(prompt_item):
             prompt_item = None
         if pinned_mail:
-            session = self.assembly.context_strategy.session(session_id, self.assembly.context)  # type: ignore[arg-type]  # TODO(AE-394)
+            session = self.context_strategy.session(session_id, self.context)  # type: ignore[arg-type]  # TODO(AE-394)
             for index, item in enumerate(await session.get_items()):
                 if item in pinned_mail and item not in history:
                     history.insert(index, item)
@@ -384,9 +357,9 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if is_orchestrator:
             # After a deliberate restart the orchestrator continues from its handoff; the session keeps everything.
             history = since_restart(history, self._restart_tools)
-        strategy = self.assembly.context_strategy
-        ctx = self.assembly.context
-        research = self.assembly.research_context(data.agent.name)
+        strategy = self.context_strategy
+        ctx = self.context
+        research = self.research_context(data.agent.name)
         status = await ctx.budget_status()
         request_context = {
             "instructions": data.model_data.instructions,
@@ -421,13 +394,13 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 agent=data.agent,
                 model_provider=self.run_config.model_provider,
                 prepare_input=self._cache_input,
-                research_context=lambda: self.assembly.research_context(data.agent.name),
+                research_context=lambda: self.research_context(data.agent.name),
                 prepare_request=prepare_request,
             )
         )
         positions = {id(item): index for index, item in enumerate(history)}
         retained = [positions.get(id(item)) for item in items]
-        self.assembly.context.telemetry.record(
+        self.context.telemetry.record(
             "context:select",
             "span",
             {
@@ -490,12 +463,12 @@ class OpenAIAgentsRuntime(AgentRuntime):
         Mark stable instructions and retained conversation, never the replaced status tail.
         Normalize text consistently on every request and copy it so markers cannot enter sessions.
         """
-        provider = self.options.model_provider
+        provider = self.config.model_provider
         if (
             provider.type != "openai-compatible"
             or provider.base_url is None
             or provider.base_url.host != "openrouter.ai"
-            or not (model or self.assembly.context.model).removeprefix("~").startswith("anthropic/")
+            or not (model or self.context.model).removeprefix("~").startswith("anthropic/")
         ):
             return data
         selected = list(data.input)
@@ -554,9 +527,9 @@ class OpenAIAgentsRuntime(AgentRuntime):
         async def start(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
             return self.delegates.start(name, args.brief)  # type: ignore[union-attr]  # TODO(AE-394)
 
-        config = self.assembly.drop_in.config
+        config = self.drop_in.config
         description = (
-            config.agents[name].description if name in config.agents else self.assembly.coding_agents[name].description
+            config.agents[name].description if name in config.agents else self.builder.coding_agents[name].description
         )
         return self._json_tool(
             name, description + " Starts in the background; collect results with delegate_inbox.", BriefArguments, start
@@ -565,7 +538,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
     # TODO(AE-329): Move communication tool construction into a dedicated class.
     # docstr-coverage:excused `TODO(AE-392): document _communication_tools.`
     def _communication_tools(self, name: str) -> list[FunctionTool]:
-        config = self.assembly.drop_in.config
+        config = self.drop_in.config
         if name != config.orchestrator:
             # docstr-coverage:excused `TODO(AE-392): document report.`
             async def report(args, *, question):  # type: ignore[no-untyped-def]  # TODO(AE-393)
@@ -606,7 +579,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
         # docstr-coverage:excused `TODO(AE-392): document inbox.`
         async def inbox(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            limit = self.options.coding_result_wait_seconds
+            limit = self.config.coding_result_wait_seconds
             seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
             return await self.delegates.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
 
@@ -642,13 +615,13 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
     # docstr-coverage:excused `TODO(AE-392): document _run_delegate.`
     async def _run_delegate(self, task: dict, prompt: str) -> str:
-        ctx = self.assembly.context
+        ctx = self.context
         name = task["name"]
-        if name in self.assembly.coding_agents:
+        if name in self.builder.coding_agents:
             if prompt != task["brief"] and not self.delegates.mailboxes.get(task["id"])["conversation_id"]:  # type: ignore[union-attr]  # TODO(AE-394)
                 prompt = task["brief"] + "\n\n" + prompt
             async with self._delegation.slot(background=True):
-                result = await self.assembly.coding_agents[name].run(
+                result = await self.builder.coding_agents[name].run(
                     prompt,
                     ctx,
                     mailbox=self.delegates.mailboxes.delegate(task["id"]),  # type: ignore[union-attr]  # TODO(AE-394)
@@ -656,7 +629,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 if not result.completed:
                     raise RuntimeError(result.as_tool_output())
                 return result.as_tool_output()
-        session = self.assembly.context_strategy.session(task["id"], ctx)
+        session = self.context_strategy.session(task["id"], ctx)
         if prompt != task["brief"] and not await session.get_items():
             prompt = task["brief"] + "\n\n" + prompt
         # Persist the incoming turn before inference so injected mail retains its true chronological position.
@@ -670,7 +643,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                     context=ctx,
                     session=session,
                     hooks=self.builder.hooks,
-                    max_turns=count_limit(self.assembly.drop_in.config.agents[name].max_turns),
+                    max_turns=count_limit(self.drop_in.config.agents[name].max_turns),
                     run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task['id']}"),
                 )
                 return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
@@ -694,3 +667,33 @@ def instrument_agents_sdk() -> None:
     instrumentor = OpenAIAgentsInstrumentor()
     if not instrumentor.is_instrumented_by_opentelemetry:
         instrumentor.instrument(config=TraceConfig(hide_input_messages=True, hide_output_messages=True))
+
+
+async def probe_model(
+    env: Mapping[str, str], prompt: str, telemetry: Telemetry, *, model_provider: ModelProvider
+) -> str:
+    """Run a single traced model call through the configured provider.
+
+    :param env: Run environment containing model and credentials.
+    :param prompt: Probe request.
+    :param telemetry: Tracing backend for the probe.
+    :param model_provider: Validated endpoint settings.
+    :returns: Text produced by the model.
+    :raises InvalidDropInError: If the run does not declare a model.
+    """
+    trace_agents_sdk(telemetry)
+    model = env.get("CRUX_MODEL")
+    if not model:
+        raise InvalidDropInError("CRUX_MODEL is not set")
+    async with AsyncExitStack() as stack:
+        connection = ModelConnection(model_provider, env)
+        connection.prepare()
+        if connection.client:
+            await stack.enter_async_context(connection.client)
+        agent = Agent(
+            name="probe",
+            instructions="Reply with exactly the text you are asked for.",
+            model=connection.model("probe"),
+            model_settings=connection.settings(),
+        )
+        return str((await Runner.run(agent, prompt, max_turns=1)).final_output)

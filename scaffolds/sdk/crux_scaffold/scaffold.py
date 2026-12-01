@@ -11,15 +11,21 @@ from pathlib import Path
 from typing import Any
 
 import crux_scaffold.experiment_api  # registers experiment-credit provider
-import crux_scaffold.external_resources  # registers compute resource providers
-import crux_scaffold.openai_agents_sdk.openai_agents_runtime  # noqa: F401  registers the agent runtime
+import crux_scaffold.external_resources  # noqa: F401  registers compute resource providers
 from crux_scaffold.coding_agents import CODING_AGENTS, CodingAgent
 from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.gates import GATES, CommandGate, LlmJudgeGate
 from crux_scaffold.loop import LOOPS, LoopOutcome, PhasedLoop, StateFile
-from crux_scaffold.openai_agents_sdk.base import RUNTIMES, Assembly
+from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
+from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
+from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
+from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
+from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
 from crux_scaffold.resources import RESOURCE_PROVIDERS, ResourceMonitor
 from crux_scaffold.steering import Steering
 from crux_scaffold.telemetry import Telemetry
@@ -59,29 +65,48 @@ class Scaffold:
             "loop", config.loop, gates={name: GATES.create(name, table) for name, table in config.gates.items()}
         )
         self.coding_agents = self._coding_agents()
-        tools = self._tools()
+        self.tools = self._tools()
         for gate in self.loop.gates.values():
-            gate.validate_tools(tools)
+            gate.validate_tools(self.tools)
         others = {
             tool for name, agent in config.agents.items() if name != config.orchestrator for tool in agent.tools
         } | {tool for gate in self.loop.gates.values() for tool in gate.tools}
-        if any(tools[name].type_name == "restart_context" for name in others):
+        if any(self.tools[name].type_name == "restart_context" for name in others):
             raise InvalidDropInError(
                 "restart_context is for the orchestrator only: it clears the orchestrator's own conversation"
             )
         self._agent_instructions = {name: drop_in.instructions(name) for name in config.agents}
-        self.assembly = Assembly(
-            drop_in, self.context, tools, self.coding_agents, self.strategy, self._instructions, self._research_context
-        )
-        self.runtime = RUNTIMES.create("runtime", config.runtime, assembly=self.assembly, **(runtime_overrides or {}))
-        steering = getattr(self.runtime.options, "steering", None)
+        runtime_config = RuntimeConfig.from_config(config.runtime)
+        self.runtime = self._runtime(runtime_config, runtime_overrides)
+        steering = runtime_config.steering
         if steering:
             if steering.server not in config.mcp_servers:
                 raise InvalidDropInError(f"steering uses undefined MCP server '{steering.server}'")
             self.context.steering = Steering(steering, state_dir, None, telemetry, recipient=config.orchestrator)
-        elif any(tool.type_name == "escalate" for tool in self.assembly.tools.values()):
+        elif any(tool.type_name == "escalate" for tool in self.tools.values()):
             raise InvalidDropInError("escalate requires runtime.steering")
         self._compiled_instructions = {name: self._compose_instructions(name) for name in config.agents}
+
+    def _runtime(self, config: RuntimeConfig, overrides: Mapping[str, Any] | None) -> OpenAIAgentsRuntime:
+        """Construct the SDK runtime with run-scoped collaborators.
+
+        :param config: Validated runtime settings.
+        :param overrides: Optional SDK model overrides for scripted runs.
+        :returns: The assembled runtime.
+        """
+        delegation = DelegationLimiter(self.drop_in.config.delegation.max_concurrent)
+        wait = config.coding_result_wait_seconds
+        tasks = CodingTasks(
+            self.context,
+            delegation,
+            starts_in_background=config.background_coding,
+            wait_seconds=None if wait == "unlimited" else wait,
+        )
+        tools = AgentTools(self.tools, self.coding_agents, tasks, delegation)
+        connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
+        resources = SdkResources(self.drop_in, self.context, connection)
+        builder = AgentBuilder(resources, tools, self._instructions)
+        return OpenAIAgentsRuntime(builder, self.strategy, tasks, delegation, config, self._research_context)
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
@@ -123,7 +148,7 @@ class Scaffold:
                 f"MCP servers: {', '.join(spec.mcp_servers) or 'none'}.\n"
                 + "\n".join(self._delegate_instructions(name) + self._context_instructions(name))
             )
-            if getattr(self.runtime.options, "interactive_delegates", False):
+            if self.runtime.config.interactive_delegates:
                 setup = setup.replace("Each invocation starts fresh", "Each new brief starts fresh")
                 # TODO(AE-327): Generalize ask_pi and its guidance for non-PI orchestrators.
                 setup += (
@@ -151,7 +176,7 @@ class Scaffold:
         lines = [
             "# Scaffold setup",
             "",
-            f"You are `{config.orchestrator}`, the orchestrator in the `{self.runtime.type_name}` agent runtime.",
+            f"You are `{config.orchestrator}`, the orchestrator in the `openai-agents` agent runtime.",
             ("The scaffold sends you one prompt per loop iteration. Your persona follows this generated setup."),
             "",
             "## Loop and gates",
@@ -165,15 +190,15 @@ class Scaffold:
             "## Tools and MCP servers",
             "",
         ]
-        if turns := getattr(self.runtime.options, "max_turns", None):
+        if turns := self.runtime.config.max_turns:
             lines.append(
                 "The runtime has no model-turn limit per orchestrator iteration."
                 if turns == "unlimited"
                 else f"The runtime allows up to {turns} model turns per orchestrator iteration."
             )
-        lines += [f"- `{name}`: {self.assembly.tools[name].description}" for name in spec.tools]
+        lines += [f"- `{name}`: {self.tools[name].description}" for name in spec.tools]
         for name in spec.tools:
-            tool = self.assembly.tools[name]
+            tool = self.tools[name]
             if isinstance(tool, RunShell):
                 lines.append(
                     f"`{name}` command timeout {tool.options.timeout_seconds:g}s; each call starts in "  # type: ignore[attr-defined]  # TODO(AE-394)
@@ -248,14 +273,14 @@ class Scaffold:
             )
         ]
         coding = [name for name in names if name in self.coding_agents]
-        if getattr(self.runtime.options, "interactive_delegates", False):
+        if self.runtime.config.interactive_delegates:
             lines += [
                 (
                     "All delegates start in the background and keep a durable conversation per task ID. "
                     "Use `delegate_inbox(wait_seconds=0)` to inspect all tasks, messages and collect every ready result. "
                     "When waiting, make one `delegate_inbox(wait_seconds=...)` call: any new delegate message, "
                     "completion, failure or interruption releases it. Other delegates keep running. "
-                    f"Each requested wait is capped by coding_result_wait_seconds={self.runtime.options.coding_result_wait_seconds}. "  # type: ignore[attr-defined]  # TODO(AE-394)
+                    f"Each requested wait is capped by coding_result_wait_seconds={self.runtime.config.coding_result_wait_seconds}. "
                     "Collected results are not returned again unless that task is resumed and finishes again."
                 ),
                 (
@@ -276,11 +301,7 @@ class Scaffold:
                     "New briefs start fresh conversations. Task IDs prevent steering a superseded brief."
                 ),
             ]
-        if (
-            coding
-            and getattr(self.runtime.options, "background_coding", False)
-            and not getattr(self.runtime.options, "interactive_delegates", False)
-        ):
+        if coding and self.runtime.config.background_coding and not self.runtime.config.interactive_delegates:
             lines += ["Coding delegates start in the background with one outstanding task per name across callers."]
             for name in coding:
                 lines.append(
@@ -295,7 +316,7 @@ class Scaffold:
                     "restored after restart. SDK-agent delegates remain blocking unless interactive_delegates is enabled."
                 )
             ]
-        elif coding and not getattr(self.runtime.options, "interactive_delegates", False):
+        elif coding and not self.runtime.config.interactive_delegates:
             lines.append("Coding delegate calls block until completion without repeated orchestrator model calls.")
         return lines
 
@@ -326,7 +347,7 @@ class Scaffold:
                 f"Slack listings from MCP `{options.server}` show only messages posted after the run start "
                 f"(Slack ts {options.after_ts})."
             )
-        if any(self.assembly.tools[name].type_name == "escalate" for name in orchestrator.tools):
+        if any(self.tools[name].type_name == "escalate" for name in orchestrator.tools):
             lines.append(
                 "Use escalate for broken resources or operator action, reuse the same request_id on retries, "
                 "and continue independent work while awaiting the operator's reply."
@@ -373,7 +394,7 @@ class Scaffold:
                 "unknown, not zero. An outage alone does not stop the run. These are pacing controls."
             )
         for name in self.drop_in.config.agents[self.drop_in.config.orchestrator].tools:
-            tool = self.assembly.tools[name]
+            tool = self.tools[name]
             if isinstance(tool, Rest):
                 policy = tool.options
                 lines.append(
@@ -437,7 +458,7 @@ class Scaffold:
                 )
         tools = self.drop_in.config.agents[name].tools if name in self.drop_in.config.agents else []
         for tool_name in tools:
-            tool = self.assembly.tools[tool_name]
+            tool = self.tools[tool_name]
             if isinstance(tool, Rest):
                 parts.append(f"`{tool_name}`: {max(0, tool.options.total_seconds - tool.used_seconds):g}s remaining.")  # type: ignore[attr-defined]  # TODO(AE-394)
         if name == self.drop_in.config.orchestrator:
@@ -520,7 +541,7 @@ class Scaffold:
     def describe(self) -> list[str]:
         config = self.drop_in.config
         return [
-            f"drop-in {self.drop_in.root}; runtime {self.runtime.type_name}; orchestrator {config.orchestrator}",
+            f"drop-in {self.drop_in.root}; runtime openai-agents; orchestrator {config.orchestrator}",
             f"context {self.strategy.type_name}; budget {config.budget.model_dump(exclude_none=True)}",
             *(f"resource {name}: {table.get('type', name)}" for name, table in config.resources.items()),
             *(

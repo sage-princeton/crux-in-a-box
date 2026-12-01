@@ -26,8 +26,15 @@ from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import ToolError
 from crux_scaffold.gates import judge_panel
-from crux_scaffold.openai_agents_sdk.base import Assembly, Verdict
-from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsOptions, OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
+from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
+from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
+from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
+from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
+from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.tools import TOOLS
 from crux_scaffold.usage import UsageLedger
@@ -286,14 +293,11 @@ class BlindPanel:
         env = {"CRUX_REASONING_EFFORT": "high", "CRUX_MODEL": self.models[0]}
         ctx = RunContext(paper, self.state, env, UsageLedger(), self.drop.config.budget, NullTelemetry())
         tools = {name: TOOLS.create(name, {}) for name in self.gate["tools"]}
-        assembly = Assembly(
-            self.drop,
-            ctx,
-            tools,
-            {},
-            CONTEXT_STRATEGIES.create("context", {"type": "persistent"}),
-            lambda _: self.rubric,
-        )
+        config = RuntimeConfig.from_config({"model_provider": provider})
+        capacity = DelegationLimiter(self.drop.config.delegation.max_concurrent)
+        tasks = CodingTasks(ctx, capacity, starts_in_background=False, wait_seconds=None)
+        agent_tools = AgentTools(tools, {}, tasks, capacity)
+        strategy = CONTEXT_STRATEGIES.create("context", {"type": "persistent"})
         meter = Meter(budget, self.run, key)
         set_tracing_disabled(True)
         async with (
@@ -306,12 +310,11 @@ class BlindPanel:
             ) as client,
         ):
             upstream = OpenAIProvider(openai_client=client, use_responses=True)
-            runtime = OpenAIAgentsRuntime(
-                "blind-panel",
-                OpenAIAgentsOptions(model_provider=provider),
-                assembly=assembly,
-                models={name: upstream.get_model(name) for name in self.models},
+            connection = ModelConnection(
+                config.model_provider, env, {name: upstream.get_model(name) for name in self.models}
             )
+            builder = AgentBuilder(SdkResources(self.drop, ctx, connection), agent_tools, lambda _: self.rubric)
+            runtime = OpenAIAgentsRuntime(builder, strategy, tasks, capacity, config, lambda _: "")
             judges = CachedJudges(runtime, self.models, cache)
             return await judge_panel(
                 judges,  # type: ignore[arg-type]  # TODO(AE-385)

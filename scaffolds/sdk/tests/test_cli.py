@@ -1,12 +1,12 @@
 import errno  # noqa: D100  # TODO(AE-397)
 import json
 import signal
+from pathlib import Path
 
 import pytest
 
 from crux_scaffold import cli
 from crux_scaffold.cli import main
-from crux_scaffold.openai_agents_sdk.base import RUNTIMES
 from crux_scaffold.telemetry import LangfuseTelemetry, RunIdentity
 
 from drop_ins import edit
@@ -126,17 +126,16 @@ def probe_telemetry(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398
 
 # docstr-coverage:excused `TODO(AE-397): document test_probe_passes_only_when_every_probed_agent_answers.`
 def test_probe_passes_only_when_every_probed_agent_answers(monkeypatch, probe_telemetry, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    runtime = RUNTIMES.get("openai-agents")
 
     # docstr-coverage:excused `TODO(AE-397): document answer.`
-    async def answer(env, prompt, telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    async def answer(env, prompt, telemetry, *, model_provider):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return cli.PROBE_MARKER
 
     # docstr-coverage:excused `TODO(AE-397): document coding_answer.`
     async def coding_answer(type_name, env, telemetry, request):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return "something else"
 
-    monkeypatch.setattr(runtime, "probe", answer)
+    monkeypatch.setattr(cli, "probe_model", answer)
     assert main(["probe"], env={}, telemetry=probe_telemetry) == 0
     assert "SCAFFOLD-PROBE ok: openai-agents; traced to Langfuse environment=local" in capsys.readouterr().out
     monkeypatch.setattr(cli, "probe_coding_agent", coding_answer)
@@ -144,20 +143,20 @@ def test_probe_passes_only_when_every_probed_agent_answers(monkeypatch, probe_te
     assert "codex did not answer SCAFFOLD-PROBE" in capsys.readouterr().err
 
 
-# docstr-coverage:excused `TODO(AE-397): document test_probe_uses_the_drop_ins_runtime_options.`
-def test_probe_uses_the_drop_ins_runtime_options(drop_in_dir, monkeypatch, probe_telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+# docstr-coverage:excused `TODO(AE-397): document test_probe_uses_the_drop_ins_model_provider.`
+def test_probe_uses_the_drop_ins_model_provider(drop_in_dir, monkeypatch, probe_telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
-        config.write('\n[runtime]\ntype = "openai-agents"\nmax_turns = 17\n')
+        config.write("\n[runtime]\nmax_turns = 17\n")
     seen = []
 
     # docstr-coverage:excused `TODO(AE-397): document answer.`
-    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        seen.append(options.max_turns)
+    async def answer(env, prompt, telemetry, *, model_provider):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        seen.append(model_provider.type)
         return cli.PROBE_MARKER
 
-    monkeypatch.setattr(RUNTIMES.get("openai-agents"), "probe", answer)
+    monkeypatch.setattr(cli, "probe_model", answer)
     assert main(["probe", "--drop-in", str(drop_in_dir)], env={}, telemetry=probe_telemetry) == 0
-    assert seen == [17]
+    assert seen == ["openai"]
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_provisioning_probe_reads_provider_before_operator_preparation.`
@@ -165,7 +164,6 @@ def test_provisioning_probe_reads_provider_before_operator_preparation(drop_in_d
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write("""
 [runtime]
-type = "openai-agents"
 [runtime.model_provider]
 type = "openai-compatible"
 api = "responses"
@@ -180,12 +178,12 @@ after_ts = "{{SLACK_AFTER_TS}}"
     seen = []
 
     # docstr-coverage:excused `TODO(AE-397): document answer.`
-    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        seen.append(options.model_provider.api_key_env)
-        assert options.steering is None
+    async def answer(env, prompt, telemetry, *, model_provider):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        seen.append(model_provider.api_key_env)
+        assert not hasattr(model_provider, "steering")
         return cli.PROBE_MARKER
 
-    monkeypatch.setattr(RUNTIMES.get("openai-agents"), "probe", answer)
+    monkeypatch.setattr(cli, "probe_model", answer)
     assert main(["probe", "--drop-in", str(drop_in_dir)], env={}, telemetry=probe_telemetry) == 0
     assert seen == ["OPENROUTER_API_KEY"]
 
@@ -294,16 +292,56 @@ def test_probe_also_checks_every_judge_panel_model(drop_in_dir, monkeypatch, pro
     asked = []
 
     # docstr-coverage:excused `TODO(AE-397): document answer.`
-    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    async def answer(env, prompt, telemetry, *, model_provider):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         asked.append(env.get("CRUX_MODEL"))
         if env.get("CRUX_MODEL") == "vendor/b":
             raise RuntimeError("No endpoints found for vendor/b")
         return cli.PROBE_MARKER
 
-    monkeypatch.setattr(RUNTIMES.get("openai-agents"), "probe", answer)
+    monkeypatch.setattr(cli, "probe_model", answer)
     assert (
         main(["probe", "--drop-in", str(drop_in_dir)], env={"CRUX_MODEL": "run/model"}, telemetry=probe_telemetry)
         == cli.EXIT_PROBE_FAILED
     )
     assert asked == ["run/model", "vendor/a", "vendor/b"]
     assert "judge vendor/b did not answer SCAFFOLD-PROBE" in capsys.readouterr().err
+
+
+def test_runtime_settings_use_the_sdk_without_a_selector(
+    drop_in_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Run the configured SDK with an explicit turn limit.
+
+    :param drop_in_dir: Isolated scaffold input.
+    :param tmp_path: Temporary state directory.
+    :param capsys: Captured CLI output.
+    """
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
+        config.write("\n[runtime]\nmax_turns = 17\n")
+    pm = ScriptedModel(say("All done."))
+    assert run_cli(drop_in_dir, tmp_path, {"pm": pm}) == 0
+    assert "All done." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", ["check", "run", "probe"])
+@pytest.mark.parametrize("setting", ['type = "openai-agents"', "max_turns = 0", "max_truns = 17"])
+def test_invalid_runtime_fails_before_model_calls(
+    drop_in_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str, setting: str
+) -> None:
+    """Reject unsupported or invalid settings before contacting the provider.
+
+    :param drop_in_dir: Isolated scaffold input.
+    :param tmp_path: Temporary state directory.
+    :param capsys: Captured CLI output.
+    :param command: CLI entry point.
+    :param setting: Invalid runtime configuration entry.
+    """
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
+        config.write(f"\n[runtime]\n{setting}\n")
+    pm = ScriptedModel(say("should not run"))
+    args = [command, "--drop-in", str(drop_in_dir)]
+    if command != "probe":
+        args += ["--state-dir", str(tmp_path / "state")]
+    assert main(args, env={"CRUX_MODEL": "unscripted"}, runtime_overrides={"models": {"pm": pm}}) == 2
+    assert "runtime" in capsys.readouterr().err
+    assert pm.inputs == []

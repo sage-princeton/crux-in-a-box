@@ -15,8 +15,8 @@ class ConfigurationError(Exception):
 # docstr-coverage:excused `TODO(AE-380): document requirements.`
 def requirements(config: dict, model_provider: str, model: str) -> dict:
     runtime = config.get("runtime", {})
-    if runtime.get("type", "openai-agents") != "openai-agents":
-        raise ConfigurationError("EC2 SDK provisioning requires runtime.type=openai-agents")
+    if "type" in runtime:
+        raise ConfigurationError("Remove runtime.type from the SDK drop-in")
     provider = runtime.get("model_provider")
     key, base_url, api, extra_body = "OPENAI_API_KEY", None, "responses", {}
     if provider is not None:
