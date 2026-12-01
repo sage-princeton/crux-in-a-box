@@ -403,7 +403,7 @@ def test_missing_transport_tool_fails_before_model_and_records_actionable_status
     pm = ScriptedModel(say("must not be called"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     scaffold.runtime.build()
-    server = scaffold.runtime.servers["slack"]
+    server = scaffold.runtime.resources.servers["slack"]
     original = server.list_tools
 
     # docstr-coverage:excused `TODO(AE-397): document missing_history.`
@@ -606,7 +606,7 @@ def test_steering_reads_unfiltered_pages_while_agents_see_the_run_only(drop_in_d
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime:
             arguments = {"channel_id": "C123", "thread_ts": "0.500000"}
-            agent = await scaffold.runtime.servers["slack"].call_tool("conversations_replies", arguments)
+            agent = await scaffold.runtime.resources.servers["slack"].call_tool("conversations_replies", arguments)
             steering = await scaffold.context.steering.transport.call_tool("conversations_replies", arguments)
             assert "Thread parent" not in agent.content[0].text and not agent.is_error
             assert "Thread parent" in steering.content[0].text

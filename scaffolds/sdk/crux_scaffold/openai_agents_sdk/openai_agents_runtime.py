@@ -29,7 +29,6 @@ from agents import (
     set_tracing_disabled,
 )
 from agents.exceptions import MaxTurnsExceeded
-from agents.mcp import MCPServerStdio
 from agents.models.interface import Model
 from agents.run_config import CallModelData, ModelInputData
 from agents.strict_schema import ensure_strict_json_schema
@@ -42,13 +41,11 @@ from pydantic import ValidationError
 
 from crux_scaffold.coding_agents import CodingAgent, CodingResult
 from crux_scaffold.components import count_limit
-from crux_scaffold.config import McpServerConfig, delegation_order
+from crux_scaffold.config import delegation_order
 from crux_scaffold.context_strategies import is_standing_context, since_restart
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError, ToolError
-from crux_scaffold.openai_agents_sdk._steering_server import _SteeringServer
-from crux_scaffold.openai_agents_sdk._unfiltered_calls import _UnfilteredCalls
 from crux_scaffold.openai_agents_sdk.base import RUNTIMES, AgentRuntime, Assembly, TurnOutcome, Verdict
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_result_arguments import CodingResultArguments
@@ -56,6 +53,7 @@ from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_options import OpenAIAgentsOptions
+from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
 from crux_scaffold.openai_agents_sdk.send_arguments import SendArguments
 from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
@@ -72,6 +70,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
     """Agents are SDK Agents; delegates are tools, so each delegated call starts from a fresh context holding only
     its brief. The orchestrator's conversation lives in the context strategy's session."""
 
+    options: OpenAIAgentsOptions
     type_name = "openai-agents"
     Options = OpenAIAgentsOptions
 
@@ -80,16 +79,15 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self, name: str, options: OpenAIAgentsOptions, *, assembly: Assembly, models: Mapping[str, Model] | None = None
     ) -> None:
         super().__init__(name, options, assembly=assembly)
-        self.connection = ModelConnection(options.model_provider, assembly.context.env, models)
+        connection = ModelConnection(options.model_provider, assembly.context.env, models)
+        self.resources = SdkResources(assembly.drop_in, assembly.context, connection)
         self.hooks = UsageHooks(assembly.context.usage)
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
         self.agents: dict[str, Agent] = {}
-        self.servers: dict[str, MCPServerStdio] = {}
         # TODO(AE-318): consolidate task handles, timestamps and cancellation state into coding-task objects.
         self._coding_tasks: dict[str, asyncio.Task[CodingResult]] = {}
         self._coding_started: dict[str, datetime] = {}
         self._coding_cancelled: dict[str, tuple[datetime, datetime]] = {}  # started, cancelled; not yet reported
-        self._stack = AsyncExitStack()
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
         self.delegates: DelegateTasks | None = None
@@ -105,13 +103,13 @@ class OpenAIAgentsRuntime(AgentRuntime):
     def build(self) -> None:
         if self.agents:
             return
-        config, ctx = self.assembly.drop_in.config, self.assembly.context
-        self.connection.prepare()
+        config = self.assembly.drop_in.config
+        self.resources.prepare()
         if self.delegates and any(
             spec.delegates for name, spec in config.agents.items() if name != config.orchestrator
         ):
             raise InvalidDropInError("interactive_delegates supports direct PI delegates only")
-        if self.options.background_coding or self.delegates:  # type: ignore[attr-defined]  # TODO(AE-394)
+        if self.options.background_coding or self.delegates:
             declared = set(self.assembly.tools) | set(config.agents) | set(config.coding_agents)
             self._check_result_names(declared)
         self._restart_tools = {
@@ -119,25 +117,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
             for name in config.agents[config.orchestrator].tools
             if self.assembly.tools[name].type_name == "restart_context"
         }
-        used = {server for agent in config.agents.values() for server in agent.mcp_servers}
-        if self.options.steering:  # type: ignore[attr-defined]  # TODO(AE-394)
-            used.add(self.options.steering.server)  # type: ignore[attr-defined]  # TODO(AE-394)
-        used = sorted(used)  # type: ignore[assignment]  # TODO(AE-394)
-        steering = self.options.steering  # type: ignore[attr-defined]  # TODO(AE-394)
-        self.servers = {
-            name: _mcp_server(
-                name,
-                config.mcp_servers[name],
-                ctx.env,
-                after_ts=steering.after_ts if steering and name == steering.server else None,
-            )
-            for name in used
-        }
         for name in delegation_order(config.agents):
             spec = config.agents[name]
             tools = [self._function_tool(self.assembly.tools[tool]) for tool in spec.tools]
             tools += [self._delegate(delegate) for delegate in spec.delegates]
-            if self.options.background_coding and not self.delegates:  # type: ignore[attr-defined]  # TODO(AE-394)
+            if self.options.background_coding and not self.delegates:
                 tools += [
                     self._coding_result_tool(delegate)
                     for delegate in spec.delegates
@@ -149,9 +133,9 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 name=name,
                 instructions=self._instructions,
                 tools=tools,  # type: ignore[arg-type]  # TODO(AE-394)
-                mcp_servers=[self.servers[server] for server in spec.mcp_servers],
-                model=self.connection.model(name),
-                model_settings=self.connection.settings(),
+                mcp_servers=[self.resources.servers[server] for server in spec.mcp_servers],
+                model=self.resources.connection.model(name),
+                model_settings=self.resources.connection.settings(),
             )
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
@@ -159,40 +143,19 @@ class OpenAIAgentsRuntime(AgentRuntime):
         # TODO(AE-247): let the AgentRuntime base class own telemetry setup for every runtime.
         trace_agents_sdk(self.assembly.context.telemetry)
         self.build()
-        steering = self.assembly.context.steering
         if self.delegates:
             self.delegates.mailboxes.recover()
         try:
-            if self.connection.client:
-                await self._stack.enter_async_context(self.connection.client)
-            for server in self.servers.values():
-                await self._stack.enter_async_context(server)
-                if self.options.background_coding or self.delegates:  # type: ignore[attr-defined]  # TODO(AE-394)
-                    self._check_result_names({tool.name for tool in await server.list_tools()})
-            if steering:
-                server = self.servers[steering.options.server]
-                steering.transport = _UnfilteredCalls(server)
-                available = {tool.name for tool in await server.list_tools()}
-                required = {"conversations_replies" if steering.options.thread_ts else "conversations_history"}
-                if any(tool.type_name == "escalate" for tool in self.assembly.tools.values()):
-                    required.add("conversations_add_message")
-                if missing := required - available:
-                    raise InvalidDropInError(f"steering MCP server is missing tools: {', '.join(sorted(missing))}")
+            check_names = self._check_result_names if self.options.background_coding or self.delegates else None
+            await self.resources.open(
+                check_names, escalate=any(tool.type_name == "escalate" for tool in self.assembly.tools.values())
+            )
             self.session = self.assembly.context_strategy.session(
                 self.assembly.drop_in.config.orchestrator, self.assembly.context
             )
         except BaseException as exc:
-            await self._stack.aclose()
-            if steering and isinstance(exc, Exception):
-                status = (
-                    "startup_failed: check the steering MCP server, credentials, scopes and required tools; "
-                    "restart with the same state directory"
-                )
-                steering.state["status"] = status
-                steering.save()
-                steering.event("startup_failed", status=status)
-                if not isinstance(exc, InvalidDropInError):
-                    raise InvalidDropInError(status) from None
+            await self.resources.close()
+            self.resources.startup_failed(exc)
             raise
         return self
 
@@ -203,7 +166,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 await self.delegates.close()
             await self._cancel_coding()
         finally:
-            await self._stack.aclose()
+            await self.resources.close()
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
@@ -215,7 +178,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                     orchestrator,
                     await self._turn_input(prompt, workflow),
                     context=self.assembly.context,
-                    max_turns=count_limit(self.options.max_turns),  # type: ignore[attr-defined]  # TODO(AE-394)
+                    max_turns=count_limit(self.options.max_turns),
                     hooks=self.hooks,
                     session=self.session,
                     run_config=replace(self.run_config, workflow_name=workflow),
@@ -366,7 +329,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
     # docstr-coverage:excused `TODO(AE-392): document _coding_result_tool.`
     def _coding_result_tool(self, name: str) -> FunctionTool:
-        limit = self.options.coding_result_wait_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
+        limit = self.options.coding_result_wait_seconds
 
         # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(_: ToolContext[Any], raw: str) -> str:
@@ -403,8 +366,8 @@ class OpenAIAgentsRuntime(AgentRuntime):
             name=JUDGE if review_workspace is not None else f"{JUDGE}:{name}",
             instructions=rubric,
             output_type=Verdict,
-            model=self.connection.model(JUDGE, model),
-            model_settings=self.connection.settings(),
+            model=self.resources.connection.model(JUDGE, model),
+            model_settings=self.resources.connection.settings(),
             tools=[self._function_tool(self.assembly.tools[tool], ctx) for tool in tools],
         )
         try:
@@ -433,7 +396,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
     def describe(self) -> list[str]:
         self.build()
         config = self.assembly.drop_in.config
-        provider = self.options.model_provider  # type: ignore[attr-defined]  # TODO(AE-394)
+        provider = self.options.model_provider
         return [
             f"model provider {provider.type} ({provider.api})",
             *(
@@ -653,9 +616,10 @@ class OpenAIAgentsRuntime(AgentRuntime):
         Mark stable instructions and retained conversation, never the replaced status tail.
         Normalize text consistently on every request and copy it so markers cannot enter sessions.
         """
-        provider = self.options.model_provider  # type: ignore[attr-defined]  # TODO(AE-394)
+        provider = self.options.model_provider
         if (
             provider.type != "openai-compatible"
+            or provider.base_url is None
             or provider.base_url.host != "openrouter.ai"
             or not (model or self.assembly.context.model).removeprefix("~").startswith("anthropic/")
         ):
@@ -821,7 +785,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
         # docstr-coverage:excused `TODO(AE-392): document inbox.`
         async def inbox(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            limit = self.options.coding_result_wait_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
+            limit = self.options.coding_result_wait_seconds
             seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
             return await self.delegates.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
 
@@ -902,10 +866,10 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
             # docstr-coverage:excused `TODO(AE-392): document execute.`
             async def execute() -> CodingResult:
-                async with self.delegation_slot(background=self.options.background_coding):  # type: ignore[attr-defined]  # TODO(AE-394)
+                async with self.delegation_slot(background=self.options.background_coding):
                     return await agent.run(brief, ctx)
 
-            if self.options.background_coding:  # type: ignore[attr-defined]  # TODO(AE-394)
+            if self.options.background_coding:
                 if task := self._coding_tasks.get(agent.name):
                     if task.done():
                         return f"error: Collect {agent.name}_result before starting another brief for '{agent.name}'."
@@ -931,7 +895,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
             return (await execute()).as_tool_output()
 
         description = agent.description
-        if self.options.background_coding:  # type: ignore[attr-defined]  # TODO(AE-394)
+        if self.options.background_coding:
             description += f" Starts in the background; collect its result using {agent.name}_result."
         return FunctionTool(
             name=agent.name,
@@ -944,20 +908,6 @@ class OpenAIAgentsRuntime(AgentRuntime):
 # docstr-coverage:excused `TODO(AE-392): document _stamp.`
 def _stamp(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
-
-
-# docstr-coverage:excused `TODO(AE-392): document _mcp_server.`
-def _mcp_server(
-    name: str, config: McpServerConfig, env: Mapping[str, str], *, after_ts: str | None = None
-) -> MCPServerStdio:
-    options = {
-        "params": {"command": config.command, "args": config.args, "env": config.resolved_env(name, env)},
-        "name": name,
-        "cache_tools_list": True,
-        "client_session_timeout_seconds": config.timeout_seconds,
-        "max_retry_attempts": 0,
-    }
-    return MCPServerStdio(**options) if after_ts is None else _SteeringServer(after_ts=after_ts, **options)  # type: ignore[arg-type]  # TODO(AE-394)
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`
