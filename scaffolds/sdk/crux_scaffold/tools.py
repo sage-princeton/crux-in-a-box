@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import ClassVar
 
-import pypdfium2 as pdfium
+import pypdfium2 as pdfium  # type: ignore[import-untyped]  # TODO(AE-389)
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -42,61 +42,72 @@ class Tool(Component):
     Arguments: ClassVar[type[Arguments]] = Arguments
 
     @abstractmethod
-    async def invoke(self, ctx: RunContext, args: Arguments) -> ToolOutput:
+    async def invoke(self, ctx: RunContext, args: Arguments) -> ToolOutput:  # type: ignore[valid-type]  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392, AE-394)
         """Return text for the model. Raise ToolError for mistakes the model should correct."""
 
 
 TOOLS: Registry[Tool] = Registry("tool")
 
 
+# docstr-coverage:excused `TODO(AE-392): document PathArguments.`
 class PathArguments(Arguments):
     path: str = Field(description="Path relative to the workspace root; '.' is the root.")
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document ReadFile.`
 class ReadFile(Tool):
     type_name = "read_file"
     description = "Read a UTF-8 text file in the workspace."
     Arguments = PathArguments
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: PathArguments) -> str:
         return ctx.workspace.read_file(args.path)
 
 
+# docstr-coverage:excused `TODO(AE-392): document WriteArguments.`
 class WriteArguments(PathArguments):
     content: str = Field(description="The complete new file content.")
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document WriteFile.`
 class WriteFile(Tool):
     type_name = "write_file"
     description = "Create or overwrite a UTF-8 text file in the workspace, creating parent directories."
     Arguments = WriteArguments
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: WriteArguments) -> str:
         return ctx.workspace.write_file(args.path, args.content)
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document ListFiles.`
 class ListFiles(Tool):
     type_name = "list_files"
     description = "List files under a workspace directory, recursively."
     Arguments = PathArguments
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: PathArguments) -> str:
         return ctx.workspace.list_files(args.path)
 
 
+# docstr-coverage:excused `TODO(AE-392): document PdfArguments.`
 class PdfArguments(PathArguments):
     page: int = Field(ge=1, description="The PDF page to extract and render, starting at 1.")
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document ReadPdf.`
 class ReadPdf(Tool):
     type_name = "read_pdf"
     description = "Read one PDF page as extracted text and an image, including figures. Reports the page count."
     Arguments = PdfArguments
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: PdfArguments) -> ToolOutput:
         content = ctx.workspace.read_bytes(args.path)
         try:
@@ -125,11 +136,13 @@ class ReadPdf(Tool):
             raise ToolError("cannot read PDF page") from None
 
 
+# docstr-coverage:excused `TODO(AE-392): document validate_review_tools.`
 def validate_review_tools(tools: list[Tool]) -> None:
     if any(type(tool) not in (ReadFile, ListFiles, ReadPdf) for tool in tools):
         raise InvalidDropInError("blind review tools must be read_file, list_files or read_pdf implementations")
 
 
+# docstr-coverage:excused `TODO(AE-392): document ShellArguments.`
 class ShellArguments(Arguments):
     command: str = Field(description="A bash command line, run from the workspace root.")
     background: bool = Field(
@@ -141,30 +154,35 @@ class ShellArguments(Arguments):
     )
 
 
+# docstr-coverage:excused `TODO(AE-392): document ShellOptions.`
 class ShellOptions(Options):
     timeout_seconds: float = 600
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document RunShell.`
 class RunShell(Tool):
     type_name = "run_shell"
     Arguments = ShellArguments
     Options = ShellOptions
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document description.`
     def description(self) -> str:  # type: ignore[override]
         return (
             "Run a bash command in the workspace root. Returns the exit code and combined output. A command "
-            f"still running after {self.options.timeout_seconds:g}s is killed and returns its output so far; "
+            f"still running after {self.options.timeout_seconds:g}s is killed and returns its output so far; "  # type: ignore[attr-defined]  # TODO(AE-394)
             f"set background=true to run longer jobs detached, logging to a file under {JOBS_DIR}/."
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: ShellArguments) -> str:
         if args.background:
             return ctx.workspace.run_background(args.command)
-        return await ctx.workspace.run_shell_async(args.command, self.options.timeout_seconds)
+        return await ctx.workspace.run_shell_async(args.command, self.options.timeout_seconds)  # type: ignore[attr-defined]  # TODO(AE-394)
 
 
+# docstr-coverage:excused `TODO(AE-392): document CommandOptions.`
 class CommandOptions(Options):
     command: str
     description: str
@@ -179,18 +197,22 @@ class Command(Tool):
     Options = CommandOptions
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document description.`
     def description(self) -> str:  # type: ignore[override]
-        return self.options.description
+        return self.options.description  # type: ignore[attr-defined]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: Arguments) -> str:
-        return ctx.workspace.run_shell(self.options.command, self.options.timeout_seconds)
+        return ctx.workspace.run_shell(self.options.command, self.options.timeout_seconds)  # type: ignore[attr-defined]  # TODO(AE-394)
 
 
+# docstr-coverage:excused `TODO(AE-392): document RestArguments.`
 class RestArguments(Arguments):
     seconds: int = Field(description="How long you would like to wait.")
     reason: str = Field(description="What you are waiting for.")
 
 
+# docstr-coverage:excused `TODO(AE-392): document RestOptions.`
 class RestOptions(Options):
     min_seconds: float = Field(10, gt=0)
     max_seconds: float = Field(300, gt=0)
@@ -209,25 +231,27 @@ class Rest(Tool):
     Arguments = RestArguments
     Options = RestOptions
 
-    def __init__(self, name: str, options: RestOptions) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, name: str, options: RestOptions) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         super().__init__(name, options)
         self.used_seconds = 0.0
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: RestArguments) -> str:
         policy = self.options
-        remaining = policy.total_seconds - self.used_seconds
+        remaining = policy.total_seconds - self.used_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
         if remaining <= 0:
             return (
-                f"Rest budget exhausted ({self.used_seconds:g}s used of {policy.total_seconds:g}s). "
+                f"Rest budget exhausted ({self.used_seconds:g}s used of {policy.total_seconds:g}s). "  # type: ignore[attr-defined]  # TODO(AE-394)
                 "Do not wait any longer: continue with what you have and record any assumption you make."
             )
-        granted = min(max(args.seconds, policy.min_seconds), policy.max_seconds, remaining)
+        granted = min(max(args.seconds, policy.min_seconds), policy.max_seconds, remaining)  # type: ignore[attr-defined]  # TODO(AE-394)
         waited = await ctx.wait(granted)
         self.used_seconds += waited
         wake = " Woke early for operator steering." if waited < granted else ""
         return (
             f"Rested {waited:g}s ({args.reason}).{wake} "
-            f"Rest budget left: {policy.total_seconds - self.used_seconds:g}s."
+            f"Rest budget left: {policy.total_seconds - self.used_seconds:g}s."  # type: ignore[attr-defined]  # TODO(AE-394)
         )
 
 
@@ -235,6 +259,7 @@ class Rest(Tool):
 RESTARTED = "Context restarted."
 
 
+# docstr-coverage:excused `TODO(AE-392): document RestartArguments.`
 class RestartArguments(Arguments):
     handoff: str = Field(
         min_length=1,
@@ -259,6 +284,7 @@ class RestartContext(Tool):
     )
     Arguments = RestartArguments
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: RestartArguments) -> str:
         return (
             f"{RESTARTED} Your earlier conversation has left your context; the run's state keeps it. "
@@ -267,15 +293,18 @@ class RestartContext(Tool):
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document BudgetStatus.`
 class BudgetStatus(Tool):
     type_name = "budget_status"
     description = "Refresh the run's token, dollar, time and external resource usage against its budgets."
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: Arguments) -> str:
         return await ctx.budget_status(force=True)
 
 
 @TOOLS.register
+# docstr-coverage:excused `TODO(AE-392): document Escalate.`
 class Escalate(Tool):
     type_name = "escalate"
     description = (
@@ -283,8 +312,9 @@ class Escalate(Tool):
         "diagnosis, requested action and independent work you will continue. Reuse request_id "
         "for retries of the same request. Replies arrive through operator steering."
     )
-    Arguments = Escalation
+    Arguments = Escalation  # type: ignore[assignment]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document invoke.`
     async def invoke(self, ctx: RunContext, args: Escalation) -> str:
         if ctx.steering is None:
             raise ToolError("escalate requires runtime.steering")

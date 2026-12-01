@@ -1,4 +1,4 @@
-import pytest
+import pytest  # noqa: D100  # TODO(AE-397)
 
 from crux_scaffold.config import McpServerConfig, delegation_order, load_config
 from crux_scaffold.errors import InvalidDropInError
@@ -6,12 +6,14 @@ from crux_scaffold.errors import InvalidDropInError
 from drop_ins import SCAFFOLD_TOML
 
 
-def write_config(root, text):
+# docstr-coverage:excused `TODO(AE-397): document write_config.`
+def write_config(root, text):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (root / "scaffold.toml").write_text(text)
     return root
 
 
-def test_defaults(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_defaults.`
+def test_defaults(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = load_config(write_config(tmp_path, SCAFFOLD_TOML))
     assert config.runtime == {"type": "openai-agents"}
     assert config.context == {"type": "persistent"}
@@ -36,38 +38,44 @@ def test_defaults(tmp_path):
         "max_concurent = 2",
     ],
 )
-def test_delegation_options_are_strict(tmp_path, option):
+# docstr-coverage:excused `TODO(AE-397): document test_delegation_options_are_strict.`
+def test_delegation_options_are_strict(tmp_path, option):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="delegation"):
         load_config(write_config(tmp_path, SCAFFOLD_TOML + f"\n[delegation]\n{option}\n"))
 
 
 @pytest.mark.parametrize("depth", [0, 1])
-def test_depth_validation_includes_coding_workers_and_names_the_path(tmp_path, depth):
+# docstr-coverage:excused `TODO(AE-397): document test_depth_validation_includes_coding_workers_and_names_the_path.`
+def test_depth_validation_includes_coding_workers_and_names_the_path(tmp_path, depth):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     text = SCAFFOLD_TOML.replace("max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     text += f"\n[delegation]\nmax_depth = {depth}\n"
     with pytest.raises(InvalidDropInError, match=f"pm -> reviewer -> engineer.*depth 2.*max_depth={depth}"):
         load_config(write_config(tmp_path, text))
 
 
-def test_depth_boundary_allows_nested_delegation(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_depth_boundary_allows_nested_delegation.`
+def test_depth_boundary_allows_nested_delegation(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     text = SCAFFOLD_TOML.replace("max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     config = load_config(write_config(tmp_path, text + "\n[delegation]\nmax_depth = 2\nmax_concurrent = 1\n"))
     assert config.delegation.max_depth == 2
 
 
-def test_zero_depth_allows_agents_without_delegates(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_zero_depth_allows_agents_without_delegates.`
+def test_zero_depth_allows_agents_without_delegates(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     text = SCAFFOLD_TOML.replace('delegates = ["engineer", "reviewer"]', "delegates = []")
     assert load_config(write_config(tmp_path, text + "\n[delegation]\nmax_depth = 0\n"))
 
 
-def test_depth_validation_also_covers_unreachable_declared_agents(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_depth_validation_also_covers_unreachable_declared_agents.`
+def test_depth_validation_also_covers_unreachable_declared_agents(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     text = SCAFFOLD_TOML.replace('delegates = ["engineer", "reviewer"]', "delegates = []")
     text = text.replace("max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     with pytest.raises(InvalidDropInError, match="reviewer -> engineer.*max_depth=0"):
         load_config(write_config(tmp_path, text + "\n[delegation]\nmax_depth = 0\n"))
 
 
-def test_mutable_defaults_belong_to_each_config(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_mutable_defaults_belong_to_each_config.`
+def test_mutable_defaults_belong_to_each_config(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = load_config(write_config(tmp_path, SCAFFOLD_TOML))
     config.runtime["type"] = "custom"
     config.agents["reviewer"].context.append("notes.md")
@@ -79,12 +87,14 @@ def test_mutable_defaults_belong_to_each_config(tmp_path):
     assert defaults.mcp_servers == {}
 
 
-def test_delegation_order_puts_delegates_first(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_delegation_order_puts_delegates_first.`
+def test_delegation_order_puts_delegates_first(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     order = delegation_order(load_config(write_config(tmp_path, SCAFFOLD_TOML)).agents)
     assert order.index("reviewer") < order.index("pm")
 
 
-def test_missing_config_file_is_named(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_missing_config_file_is_named.`
+def test_missing_config_file_is_named(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="scaffold.toml not found"):
         load_config(tmp_path)
 
@@ -125,14 +135,16 @@ def test_missing_config_file_is_named(tmp_path):
         ),
     ],
 )
-def test_invalid_configs_name_the_problem(tmp_path, old, new, message):
+# docstr-coverage:excused `TODO(AE-397): document test_invalid_configs_name_the_problem.`
+def test_invalid_configs_name_the_problem(tmp_path, old, new, message):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert old in SCAFFOLD_TOML
     with pytest.raises(InvalidDropInError) as error:
         load_config(write_config(tmp_path, SCAFFOLD_TOML.replace(old, new, 1)))
     assert message in str(error.value)
 
 
-def test_mcp_env_is_filled_from_the_environment():
+# docstr-coverage:excused `TODO(AE-397): document test_mcp_env_is_filled_from_the_environment.`
+def test_mcp_env_is_filled_from_the_environment():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     server = McpServerConfig(
         command="npx", env={"TOKEN": "${SLACK_BOT_TOKEN}", "MODE": "bot"}, inherit_env=["MODE", "OPTIONAL"]
     )
@@ -142,7 +154,8 @@ def test_mcp_env_is_filled_from_the_environment():
     }
 
 
-def test_missing_mcp_env_names_the_variable_without_values():
+# docstr-coverage:excused `TODO(AE-397): document test_missing_mcp_env_names_the_variable_without_values.`
+def test_missing_mcp_env_names_the_variable_without_values():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     server = McpServerConfig(command="npx", env={"TOKEN": "${SLACK_BOT_TOKEN}", "LOG": "${LOG_PATH}"})
     with pytest.raises(InvalidDropInError) as error:
         server.resolved_env("slack", {"LOG_PATH": "/private/path"})

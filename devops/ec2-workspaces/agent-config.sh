@@ -5,6 +5,8 @@
 #   SCAFFOLD_MODULE  the box-side module in scaffolds/ that installs and configures it
 #   SCAFFOLD_NEEDS   environment features it needs from provisioning: agentrq (an
 #                    AgentRQ workspace and a route to the control box), or none
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock, bash-file-doc
 load_agent_config() {
   AGENT_PLATFORM="$(cfg AGENT_PLATFORM)"
   AGENT_PLATFORM="${AGENT_PLATFORM:-codex}"
@@ -104,6 +106,8 @@ load_agent_config() {
   esac
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 validate_agent_key() {
   # Never echo a rejected credential. In particular, reject structured JSON
   # values and embedded newlines before copying secrets to a box.
@@ -122,6 +126,8 @@ validate_agent_key() {
 # name a custom provider credential; exclude that selected key here as well.
 PROVIDER_KEY_NAMES="OPENAI_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 run_api_keys_json() {
   jq -c --arg reserved "$PROVIDER_KEY_NAMES ${API_KEY_NAME:-}" '
     with_entries(select(.key as $k |
@@ -129,6 +135,8 @@ run_api_keys_json() {
   ' "$1"
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 validate_run_api_keys() {
   # Names become env-file lines; values follow validate_agent_key's rules.
   # Report rejected names only, never values.
@@ -143,6 +151,8 @@ validate_run_api_keys() {
   [ -z "$bad" ] || die "Per-run API key(s) in $1 have an invalid name (want UPPER_SNAKE_CASE) or an empty, invalid, or placeholder value: $bad"
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 check_run_api_key_clashes() {
   # $1: per-run API keys JSON; $2: the agent env JSON configure-run.sh writes;
   # $3: the scaffold's extra KEY=VALUE env-file lines, if any.
@@ -155,12 +165,16 @@ check_run_api_key_clashes() {
   [ -z "$clash" ] || die "Per-run API key(s) would override the agent environment: $clash. Remove them from the base secrets file."
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_needs() {
   [[ " $SCAFFOLD_NEEDS " == *" $1 "* ]]
 }
 
 # For SDK runs the drop-in owns provider selection. Read exactly the config
 # that will be staged, before validating or copying its selected credential.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 load_sdk_config() {
   local config_script="${BASH_SOURCE[0]%/*}/sdk_config.py"
   SDK_CONFIG_JSON="$(python3 "$config_script" --model-provider "$MODEL_PROVIDER" --model "$MODEL")" ||
@@ -170,6 +184,8 @@ load_sdk_config() {
 
 # The drop-in directory staged at /srv/crux-run/run-harness. Provisioning
 # archives the committed HEAD, so validate against HEAD, not the working tree.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 load_drop_in_path() {
   DROP_IN_PATH="$(cfg DROP_IN_PATH)"
   DROP_IN_PATH="${DROP_IN_PATH:-scaffolds/$AGENT_PLATFORM/run-harness}"
@@ -189,6 +205,8 @@ load_drop_in_path() {
   fi
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 load_workspace_dir() {
   WORKSPACE_DIR="$(cfg WORKSPACE_DIR)"
   [ -n "$WORKSPACE_DIR" ] || return 0

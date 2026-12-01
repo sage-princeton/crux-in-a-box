@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Run the verifier prompt over the PDF dataset via the Claude API.
 
 Each paper's actual PDF is attached (figures included). The reviewer prompt is
@@ -34,7 +35,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import anthropic
+import anthropic  # type: ignore[import-not-found]  # TODO(AE-389)
 
 FILES_BETA = "files-api-2025-04-14"
 
@@ -50,7 +51,8 @@ REC_TO_SCORE = {
 }
 
 
-def parse_verdict(text):
+# docstr-coverage:excused `TODO(AE-377): document parse_verdict.`
+def parse_verdict(text):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     rec, score = None, None
     m = re.search(r"Recommendation:\s*\**\s*([A-Za-z ]+?)\s*\**\s*(?:\n|$)", text, re.IGNORECASE)
     if m:
@@ -81,14 +83,14 @@ def parse_verdict(text):
     return rec, score, overall
 
 
-def review_openai(client, model, file_id, prompt, max_tokens, effort):
+def review_openai(client, model, file_id, prompt, max_tokens, effort):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-377, AE-378)
     """One paper -> (text, usage, stop_reason, refusal_category), OpenAI Responses API.
 
     Streams: at xhigh the model reasons for minutes on a full paper, and reasoning
     tokens count against max_output_tokens, so both the wall-clock and the budget
     need headroom.
     """
-    kwargs = dict(
+    kwargs = dict(  # noqa: C408  # TODO(AE-410)
         model=model,
         max_output_tokens=max_tokens,
         input=[
@@ -121,9 +123,9 @@ def review_openai(client, model, file_id, prompt, max_tokens, effort):
     return text, usage, stop, refusal
 
 
-def review_anthropic(client, model, file_id, prompt, max_tokens, effort):
+def review_anthropic(client, model, file_id, prompt, max_tokens, effort):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-377, AE-378)
     """One paper -> (text, usage, stop_reason, refusal_category)."""
-    kwargs = dict(
+    kwargs = dict(  # noqa: C408  # TODO(AE-410)
         model=model,
         max_tokens=max_tokens,
         messages=[
@@ -159,7 +161,8 @@ REVIEWERS = {"anthropic": review_anthropic, "openai": review_openai}
 DEFAULT_MODEL = {"anthropic": "claude-fable-5", "openai": "gpt-5.6-sol"}
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="dataset.jsonl")
     ap.add_argument("--out", default="", help="default: results_<split>_<model>.jsonl")
@@ -186,8 +189,8 @@ def main():
     args = ap.parse_args()
     args.model = args.model or DEFAULT_MODEL[args.provider]
 
-    prompt = open(args.prompt_file).read()
-    rows = [json.loads(l) for l in open(args.dataset)]
+    prompt = open(args.prompt_file).read()  # noqa: SIM115  # TODO(AE-411)
+    rows = [json.loads(l) for l in open(args.dataset)]  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
     if args.split != "all":
         rows = [r for r in rows if r.get("split") == args.split]
     if args.limit:
@@ -211,11 +214,11 @@ def main():
     need = "ANTHROPIC_API_KEY" if args.provider == "anthropic" else "OPENAI_API_KEY"
     if not os.environ.get(need) and not (args.provider == "anthropic" and os.environ.get("ANTHROPIC_AUTH_TOKEN")):
         sys.exit(f"Set {need}.")
-    file_ids = json.load(open(file_ids_path)) if os.path.exists(file_ids_path) else {}
+    file_ids = json.load(open(file_ids_path)) if os.path.exists(file_ids_path) else {}  # noqa: SIM115  # TODO(AE-411)
     if not file_ids:
         sys.exit(f"no {file_ids_path} — run: upload_pdfs.py --provider {args.provider} --variant {args.pdfs}")
 
-    done = {json.loads(l)["id"] for l in open(out_path)} if os.path.exists(out_path) else set()
+    done = {json.loads(l)["id"] for l in open(out_path)} if os.path.exists(out_path) else set()  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
     todo = [r for r in rows if r["id"] not in done]
     if done:
         print(f"resuming: {len(done)} of {len(rows)} already done")
@@ -234,17 +237,18 @@ def main():
         client = openai.OpenAI(timeout=3600.0, max_retries=5)
     review = REVIEWERS[args.provider]
     lock = threading.Lock()
-    fout = open(out_path, "a")
+    fout = open(out_path, "a")  # noqa: SIM115  # TODO(AE-411)
     n_done = [0]
 
-    def work(row):
+    # docstr-coverage:excused `TODO(AE-377): document work.`
+    def work(row):  # type: ignore[no-untyped-def]  # TODO(AE-378)
         fid = file_ids.get(row["id"])
         if not fid:
             sys.stderr.write(f"id={row['id']} no file_id; run upload_pdfs.py\n")
             return
         try:
             text, usage, stop, refusal = review(client, args.model, fid, prompt, args.max_tokens, args.effort)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  # TODO(AE-405)
             sys.stderr.write(f"id={row['id']} FAILED: {type(e).__name__}: {e}\n")
             return
         rec, score, overall = parse_verdict(text)

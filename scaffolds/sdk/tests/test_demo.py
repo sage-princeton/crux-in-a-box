@@ -1,4 +1,4 @@
-import json
+import json  # noqa: D100  # TODO(AE-397)
 import shutil
 import sys
 from pathlib import Path
@@ -14,6 +14,7 @@ CHECK_ENV = {"CRUX_MODEL": "gpt-test", "SLACK_BOT_TOKEN": "xoxb-test", "OPENROUT
 THREAD = "1700000000.000100"
 
 
+# docstr-coverage:excused `TODO(AE-397): document resolved_copy.`
 def resolved_copy(tmp_path: Path) -> Path:
     root = tmp_path / "web-cms-product-change"
     shutil.copytree(DEMO, root)
@@ -23,14 +24,16 @@ def resolved_copy(tmp_path: Path) -> Path:
     return root
 
 
-def test_the_pristine_demo_lists_its_placeholders(tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_the_pristine_demo_lists_its_placeholders.`
+def test_the_pristine_demo_lists_its_placeholders(tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert main(["check", "--drop-in", str(DEMO), "--state-dir", str(tmp_path)], env=CHECK_ENV) == 2
     err = capsys.readouterr().err
     for location in ("PROMPT.md:1:", "scaffold.toml:", "workspace/AGENTS.md:"):
         assert location in err
 
 
-def test_the_resolved_demo_assembles(tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_the_resolved_demo_assembles.`
+def test_the_resolved_demo_assembles(tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert (
         main(
             ["check", "--drop-in", str(resolved_copy(tmp_path)), "--state-dir", str(tmp_path / "state")], env=CHECK_ENV
@@ -47,12 +50,14 @@ def test_the_resolved_demo_assembles(tmp_path, capsys):
     assert "phase implement: gates [site_tests_pass, verification_logged] max_iterations 3" in out
 
 
-def test_slack_posting_is_restricted_to_the_request_channel(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_slack_posting_is_restricted_to_the_request_channel.`
+def test_slack_posting_is_restricted_to_the_request_channel(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     slack = load_config(resolved_copy(tmp_path)).mcp_servers["slack"]
     assert slack.env == {"SLACK_MCP_XOXB_TOKEN": "${SLACK_BOT_TOKEN}", "SLACK_MCP_ADD_MESSAGE_TOOL": "C0DEMO"}
 
 
-def test_demo_declares_static_and_dynamic_standing_context(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_demo_declares_static_and_dynamic_standing_context.`
+def test_demo_declares_static_and_dynamic_standing_context(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = load_config(resolved_copy(tmp_path))
     pm, engineer = config.agents["product_manager"], config.coding_agents["engineer"]
     assert pm.context == ["workspace/AGENTS.md"]
@@ -60,7 +65,7 @@ def test_demo_declares_static_and_dynamic_standing_context(tmp_path):
     assert pm.workspace_context == engineer["workspace_context"] == ["REQUEST.md"]
 
 
-def use_fakes(root: Path) -> None:
+def use_fakes(root: Path) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
     """Swap the Slack MCP server and Codex for the test doubles; everything else runs as declared."""
     toml = root / "scaffold.toml"
     text = toml.read_text()
@@ -76,7 +81,8 @@ def use_fakes(root: Path) -> None:
     toml.write_text(text)
 
 
-def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_the_demo_runs_both_phases_through_its_gates.`
+def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     root = resolved_copy(tmp_path)
     use_fakes(root)
     log = tmp_path / "slack.jsonl"
@@ -103,7 +109,8 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):
     )
     slept = []
 
-    async def sleep(seconds):
+    # docstr-coverage:excused `TODO(AE-397): document sleep.`
+    async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         slept.append(seconds)
 
     rc = main(
@@ -131,7 +138,7 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):
     ]
 
 
-def test_the_slack_app_can_list_every_conversation_type_the_slack_mcp_server_caches_at_boot():
+def test_the_slack_app_can_list_every_conversation_type_the_slack_mcp_server_caches_at_boot():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     """slack-mcp-server 1.3.0 lists mpim, im, public and private channels in one call at startup; Slack rejects the
     call with missing_scope unless the bot can read every type, and the server then exits."""
     manifest = (DEMO / "slack-app-manifest.yaml").read_text()

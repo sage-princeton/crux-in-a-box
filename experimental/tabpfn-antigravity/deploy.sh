@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Launch or locate the tagged study host, then install the committed revision over verified SSH.
 # Required operator settings are checked before launching a billable instance.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 : "${AWS_PROFILE:?Set a named AWS profile}" "${RUN_SLUG:?Set the study slug}"

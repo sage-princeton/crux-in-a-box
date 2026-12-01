@@ -6,7 +6,7 @@ from pathlib import Path
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 
 
-def render(name: str, **values: object) -> str:
+def render(name: str, **values: object) -> str:  # noqa: DOC103, DOC502  # TODO(AE-383)
     """Substitute named fields once, preserving literal text supplied by an agent.
 
     :param name: Trusted template basename under the experiment's prompts directory.

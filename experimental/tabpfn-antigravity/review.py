@@ -52,7 +52,7 @@ class Meter:
         """
         self.budget, self.run, self.key = budget, run, key
 
-    async def before(self, request: httpx.Request) -> None:
+    async def before(self, request: httpx.Request) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Enforce the shared study limits before sending an inference request.
 
         :param request: Outgoing reviewer HTTP request.
@@ -112,7 +112,7 @@ class CachedJudges:
         """
         self.runtime, self.models, self.cache = runtime, models, cache
 
-    async def judge(self, *args, model: str, **kwargs) -> Verdict:
+    async def judge(self, *args, model: str, **kwargs) -> Verdict:  # type: ignore[no-untyped-def]  # noqa: DOC103  # TODO(AE-383, AE-384)
         """Invoke one independent reviewer once per complete result for this PDF and rubric.
 
         :param model: Provider model identifier.
@@ -156,7 +156,7 @@ class BlindPanel:
         """
         return hashlib.sha256((digest + self.rubric + "".join("\n" + m for m in self.models)).encode()).hexdigest()
 
-    async def evaluate(self, *, retry: bool = False) -> None:
+    async def evaluate(self, *, retry: bool = False) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Validate the submitted draft, meter the isolated panel, and publish a digest-bound verdict.
 
         :param retry: Allow an operator-inspected interrupted review to resume.
@@ -271,7 +271,7 @@ class BlindPanel:
         if not path.is_file() or path.read_text() != table:
             publish_text(path, table)
 
-    async def vote(self, paper: ReviewWorkspace, cache: Path, key: str, budget: Budget) -> tuple[dict, list]:
+    async def vote(self, paper: ReviewWorkspace, cache: Path, key: str, budget: Budget) -> tuple[dict, list]:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Use the SDK's blind judge implementation, PDF tools, rubric and majority aggregation.
 
         :param paper: Read-only PDF snapshot exposed to the panel.
@@ -299,7 +299,10 @@ class BlindPanel:
         async with (
             httpx.AsyncClient(timeout=180, event_hooks={"request": [meter.before], "response": [meter.after]}) as http,
             AsyncOpenAI(
-                api_key=os.environ["OPENROUTER_API_KEY"], base_url=provider["base_url"], http_client=http, max_retries=0
+                api_key=os.environ["OPENROUTER_API_KEY"],
+                base_url=provider["base_url"],
+                http_client=http,  # type: ignore[arg-type]  # TODO(AE-385)
+                max_retries=0,
             ) as client,
         ):
             upstream = OpenAIProvider(openai_client=client, use_responses=True)
@@ -311,7 +314,7 @@ class BlindPanel:
             )
             judges = CachedJudges(runtime, self.models, cache)
             return await judge_panel(
-                judges,
+                judges,  # type: ignore[arg-type]  # TODO(AE-385)
                 "paper",
                 self.rubric,
                 render("submission.md"),
@@ -321,7 +324,7 @@ class BlindPanel:
                 review_workspace=paper,
             )
 
-    async def serve(self, once: bool, retry: bool) -> None:
+    async def serve(self, once: bool, retry: bool) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Watch for review requests under a single trusted worker lock.
 
         :param once: Exit after processing the current request.

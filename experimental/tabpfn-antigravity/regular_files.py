@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 @contextlib.contextmanager
-def open_regular(root: Path, relative: str):
+def open_regular(root: Path, relative: str):  # type: ignore[no-untyped-def]  # noqa: DOC202, DOC402, DOC501, DOC503  # TODO(AE-383, AE-384)
     """Open a file through directory descriptors and reject devices, FIFOs and symlinks.
 
     :param root: Trusted starting directory.

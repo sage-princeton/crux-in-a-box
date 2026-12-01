@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Materialize the selected papers' PDFs.
 
 A full PeerRead checkout is ~1GB and the calibration needs 40 PDFs, so the
@@ -27,17 +28,19 @@ import sys
 MAX_PDF_BYTES = 28 * 1024 * 1024
 
 
-def git(repo, *args):
-    return subprocess.run(("git", "-C", repo) + args, capture_output=True)
+# docstr-coverage:excused `TODO(AE-377): document git.`
+def git(repo, *args):  # type: ignore[no-untyped-def]  # TODO(AE-378)
+    return subprocess.run(("git", "-C", repo) + args, capture_output=True)  # noqa: PLW1510  # TODO(AE-413)
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="dataset.jsonl")
     ap.add_argument("--rev", default="HEAD")
     args = ap.parse_args()
 
-    rows = [json.loads(l) for l in open(args.dataset)]
+    rows = [json.loads(l) for l in open(args.dataset)]  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
     todo = [r for r in rows if not os.path.exists(r["pdf_path"])]
     print(f"{len(rows)} papers; {len(rows) - len(todo)} PDFs already present, {len(todo)} to fetch")
 

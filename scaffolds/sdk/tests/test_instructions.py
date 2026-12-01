@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 from pathlib import Path
 
 import pytest
@@ -13,7 +13,8 @@ from scripted import ScriptedModel, call, say
 SNAPSHOT = Path(__file__).with_name("snapshots") / "demo_preamble.md"
 
 
-def test_the_model_gets_setup_before_its_persona_and_standing_context(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_model_gets_setup_before_its_persona_and_standing_context.`
+def test_the_model_gets_setup_before_its_persona_and_standing_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     asyncio.run(scaffold.run())
@@ -30,7 +31,8 @@ def test_the_model_gets_setup_before_its_persona_and_standing_context(drop_in_di
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_a_drop_in_can_append_guidance_and_disable_generation(drop_in_dir, assemble, enabled):
+# docstr-coverage:excused `TODO(AE-397): document test_a_drop_in_can_append_guidance_and_disable_generation.`
+def test_a_drop_in_can_append_guidance_and_disable_generation(drop_in_dir, assemble, enabled):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -50,7 +52,8 @@ def test_a_drop_in_can_append_guidance_and_disable_generation(drop_in_dir, assem
     assert ("# Scaffold setup" in scaffold.assembly.instructions("reviewer")) is enabled
 
 
-def test_disabling_the_preamble_preserves_the_original_instructions(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_disabling_the_preamble_preserves_the_original_instructions.`
+def test_disabling_the_preamble_preserves_the_original_instructions(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', 'orchestrator = "pm"\n[preamble]\nenabled = false')
     scaffold = assemble(drop_in_dir)
     assert scaffold.runtime.assembly.instructions("pm") == scaffold.drop_in.instructions("pm")
@@ -58,13 +61,15 @@ def test_disabling_the_preamble_preserves_the_original_instructions(drop_in_dir,
 
 
 @pytest.mark.parametrize("setting", ["enabeld = true", 'enabled = "sometimes"', 'append = ["file.md"]'])
-def test_preamble_options_are_strict(drop_in_dir, assemble, setting):
+# docstr-coverage:excused `TODO(AE-397): document test_preamble_options_are_strict.`
+def test_preamble_options_are_strict(drop_in_dir, assemble, setting):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', f'orchestrator = "pm"\n[preamble]\n{setting}')
     with pytest.raises(InvalidDropInError, match="preamble"):
         assemble(drop_in_dir)
 
 
-def test_append_placeholders_are_validated_before_a_model_call(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_append_placeholders_are_validated_before_a_model_call.`
+def test_append_placeholders_are_validated_before_a_model_call(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -75,7 +80,8 @@ def test_append_placeholders_are_validated_before_a_model_call(drop_in_dir, asse
         assemble(drop_in_dir)
 
 
-def test_setup_tracks_phases_iterations_and_saved_progress(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_setup_tracks_phases_iterations_and_saved_progress.`
+def test_setup_tracks_phases_iterations_and_saved_progress(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -125,7 +131,8 @@ max_total_tokens = 30""",
     assert "Current phase: `clarify`" not in resumed_pm.instructions[0]
 
 
-def test_setup_uses_declared_capabilities_without_leaking_server_configuration(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_setup_uses_declared_capabilities_without_leaking_server_configuration.`
+def test_setup_uses_declared_capabilities_without_leaking_server_configuration(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     add_fake_slack(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", "total_seconds = 90", "total_seconds = 123")
     with (drop_in_dir / "scaffold.toml").open("a") as config:
@@ -157,15 +164,19 @@ env = { TOKEN = "private-value" }
         assert hidden not in instructions
 
 
-def test_custom_loops_supply_their_own_summary(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_custom_loops_supply_their_own_summary.`
+def test_custom_loops_supply_their_own_summary(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     @LOOPS.register
+    # docstr-coverage:excused `TODO(AE-397): document DescribedLoop.`
     class DescribedLoop(Loop):
         type_name = "described"
 
-        async def run(self, *args):
+        # docstr-coverage:excused `TODO(AE-397): document run.`
+        async def run(self, *args):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             raise AssertionError("This test only assembles the scaffold")
 
-        def describe(self):
+        # docstr-coverage:excused `TODO(AE-397): document describe.`
+        def describe(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             return ["Waits for operator approval."]
 
     edit(
@@ -181,7 +192,8 @@ def test_custom_loops_supply_their_own_summary(drop_in_dir, assemble):
     assert "Current phase:" not in instructions
 
 
-def test_the_demo_preamble_matches_the_snapshot(tmp_path, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_demo_preamble_matches_the_snapshot.`
+def test_the_demo_preamble_matches_the_snapshot(tmp_path, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold = assemble(resolved_copy(tmp_path))
     instructions = scaffold.runtime.assembly.instructions("product_manager")
     preamble = instructions.split("\n\n---\n\n", 1)[0]
@@ -189,7 +201,8 @@ def test_the_demo_preamble_matches_the_snapshot(tmp_path, assemble):
 
 
 @pytest.mark.parametrize("configured", [False, True])
-def test_optional_limits_and_background_work_match_configuration(drop_in_dir, assemble, configured):
+# docstr-coverage:excused `TODO(AE-397): document test_optional_limits_and_background_work_match_configuration.`
+def test_optional_limits_and_background_work_match_configuration(drop_in_dir, assemble, configured):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     if configured:
         with (drop_in_dir / "scaffold.toml").open("a") as stream:
             stream.write("""
@@ -263,7 +276,8 @@ type = "runpod"
     "strategy,expected",
     [("persistent", "all history"), ("trim_recent", "max_items 17"), ("compaction", "trigger_tokens 19000")],
 )
-def test_context_guidance_follows_strategy_and_declared_sources(drop_in_dir, assemble, strategy, expected):
+# docstr-coverage:excused `TODO(AE-397): document test_context_guidance_follows_strategy_and_declared_sources.`
+def test_context_guidance_follows_strategy_and_declared_sources(drop_in_dir, assemble, strategy, expected):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     options = {"persistent": "", "trim_recent": "max_items = 17", "compaction": "trigger_tokens = 19000"}
     edit(
         drop_in_dir,
@@ -283,7 +297,8 @@ def test_context_guidance_follows_strategy_and_declared_sources(drop_in_dir, ass
     assert "outside conversation selection" not in text
 
 
-def test_steering_guidance_moves_into_setup_even_without_model_mcp_access(drop_in_dir, assemble, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_steering_guidance_moves_into_setup_even_without_model_mcp_access.`
+def test_steering_guidance_moves_into_setup_even_without_model_mcp_access(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from test_steering_runtime import configured
 
     env = configured(drop_in_dir, tmp_path)
@@ -311,7 +326,8 @@ def test_steering_guidance_moves_into_setup_even_without_model_mcp_access(drop_i
 
 
 @pytest.mark.parametrize("blind", [False, True])
-def test_judge_guidance_reports_isolation_and_evidence_policy(drop_in_dir, assemble, blind):
+# docstr-coverage:excused `TODO(AE-397): document test_judge_guidance_reports_isolation_and_evidence_policy.`
+def test_judge_guidance_reports_isolation_and_evidence_policy(drop_in_dir, assemble, blind):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as stream:
         stream.write(
             f"""
@@ -337,7 +353,8 @@ blind = {str(blind).lower()}
         assert "last output" in text
 
 
-def test_live_tool_allowance_updates_on_every_model_call(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_live_tool_allowance_updates_on_every_model_call.`
+def test_live_tool_allowance_updates_on_every_model_call(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -355,7 +372,8 @@ def test_live_tool_allowance_updates_on_every_model_call(drop_in_dir, assemble):
     assert all(str(items).count("<resource_status>") == 1 for items in pm.inputs)
 
 
-def test_orchestrator_turn_limit_comes_from_runtime_not_delegate_defaults(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_orchestrator_turn_limit_comes_from_runtime_not_delegate_defaults.`
+def test_orchestrator_turn_limit_comes_from_runtime_not_delegate_defaults(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as stream:
         stream.write('\n[runtime]\ntype = "openai-agents"\nmax_turns = 12\n')
     assert "up to 12 model turns" in assemble(drop_in_dir).assembly.instructions("pm")

@@ -40,7 +40,7 @@ class Launch:
     instance_type: str
     gib: int
 
-    def request(self, root_device: str) -> dict:
+    def request(self, root_device: str) -> dict:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Build the secret-free boto3 request; the study identifier is the idempotency key.
 
         :param root_device: Root volume device named by the selected AMI.
@@ -86,15 +86,15 @@ class Deployment:
         :param profile: Explicit authenticated AWS profile.
         :param region: Target AWS region.
         """
-        import boto3
-        from botocore.config import Config
+        import boto3  # type: ignore[import-not-found]  # TODO(AE-389)
+        from botocore.config import Config  # type: ignore[import-not-found]  # TODO(AE-389)
 
         self.session = boto3.Session(profile_name=profile, region_name=region)
         config = Config(retries={"mode": "standard", "total_max_attempts": 4})
         self.session.client("sts", config=config).get_caller_identity()
         self.ec2 = self.session.client("ec2", config=config)
 
-    def instance(self, slug: str) -> dict | None:
+    def instance(self, slug: str) -> dict | None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Resolve exactly one live or stopped box for this study, across all result pages.
 
         :param slug: Unique study and EC2 ownership tag.
@@ -114,12 +114,12 @@ class Deployment:
             raise ValueError("Multiple instances have the requested study tag")
         return rows[0] if rows else None
 
-    def launch(self, args) -> None:
+    def launch(self, args) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107, DOC501, DOC503  # TODO(AE-383, AE-384)
         """Resolve Canonical's image, verify permissions or submit the idempotent launch.
 
         :param args: Parsed command arguments.
         """
-        from botocore.exceptions import ClientError
+        from botocore.exceptions import ClientError  # type: ignore[import-not-found]  # TODO(AE-389)
 
         prior = self.instance(args.slug)
         if prior:
@@ -139,7 +139,7 @@ class Deployment:
         self.ec2.get_waiter("instance_status_ok").wait(InstanceIds=[instance])
         print(instance)
 
-    def configure(self, slug: str, key: Path, host: str | None, known_hosts: Path | None) -> None:
+    def configure(self, slug: str, key: Path, host: str | None, known_hosts: Path | None) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Install a clean Git archive and transfer scoped credentials inside the encrypted SSH channel.
 
         :param slug: Unique study and EC2 ownership tag.
@@ -166,7 +166,7 @@ class Deployment:
         self.install(address, key, slug, revision, archive, values, known_hosts)
 
     @staticmethod
-    def install(
+    def install(  # noqa: DOC104, DOC105, DOC501, DOC503  # TODO(AE-383)
         address: str, key: Path, slug: str, revision: str, archive: bytes, values: dict, known_hosts: Path | None = None
     ) -> None:
         """Upload a committed revision, install Linux services, then deliver the credentials on stdin.

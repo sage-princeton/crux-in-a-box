@@ -44,6 +44,7 @@ MAX_BYTES = 1_048_576
 MAX_PAGES = 100
 
 
+# docstr-coverage:excused `TODO(AE-392): document _number.`
 def _number(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         raise TypeError("invalid resource measurement")
@@ -53,6 +54,7 @@ def _number(value: object) -> float:
     return number
 
 
+# docstr-coverage:excused `TODO(AE-392): document _remaining.`
 def _remaining(deadline: float) -> float:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
@@ -60,12 +62,14 @@ def _remaining(deadline: float) -> float:
     return remaining
 
 
+# docstr-coverage:excused `TODO(AE-392): document _require.`
 def _require(env: Mapping[str, str], *names: str) -> None:
     missing = [name for name in names if not env.get(name, "").strip()]
     if missing:
         raise InvalidDropInError("resource needs environment variable(s): " + ", ".join(missing))
 
 
+# docstr-coverage:excused `TODO(AE-392): document _window.`
 def _window(ctx: RunContext) -> tuple[datetime, datetime]:
     if ctx.usage.started_at is None:
         raise ValueError("run start is not recorded")
@@ -75,6 +79,7 @@ def _window(ctx: RunContext) -> tuple[datetime, datetime]:
     return start.astimezone(UTC), end.astimezone(UTC)
 
 
+# docstr-coverage:excused `TODO(AE-392): document AwsComputeOptions.`
 class AwsComputeOptions(ResourceOptions):
     profile_env: str = Field("AWS_PROFILE", min_length=1)
     region: str = Field("us-east-1", pattern=r"^[a-z]{2}(?:-[a-z]+)+-\d+$")
@@ -85,24 +90,28 @@ class AwsComputeOptions(ResourceOptions):
 
 
 @RESOURCE_PROVIDERS.register
+# docstr-coverage:excused `TODO(AE-392): document AwsCompute.`
 class AwsCompute(ResourceProvider):
     type_name = "aws-compute"
-    Options = AwsComputeOptions
+    Options = AwsComputeOptions  # type: ignore[assignment]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document validate.`
     def validate(self, env: Mapping[str, str]) -> None:
-        _require(env, self.options.profile_env, self.options.tag_value_env)
+        _require(env, self.options.profile_env, self.options.tag_value_env)  # type: ignore[attr-defined]  # TODO(AE-394)
         if not shutil.which("aws", path=env.get("PATH", os.defpath)):
             raise InvalidDropInError("aws-compute requires the AWS CLI in PATH")
 
+    # docstr-coverage:excused `TODO(AE-392): document read.`
     async def read(self, ctx: RunContext) -> ResourceSnapshot:
         return await asyncio.to_thread(self._read, ctx)
 
+    # docstr-coverage:excused `TODO(AE-392): document _aws.`
     def _aws(self, ctx: RunContext, deadline: float, service: str, action: str, body: dict | None = None) -> dict:
-        region = "us-east-1" if service == "ce" else self.options.region
+        region = "us-east-1" if service == "ce" else self.options.region  # type: ignore[attr-defined]  # TODO(AE-394)
         command = [
             "aws",
             "--profile",
-            ctx.env[self.options.profile_env],
+            ctx.env[self.options.profile_env],  # type: ignore[attr-defined]  # TODO(AE-394)
             "--region",
             region,
             "--output",
@@ -127,9 +136,10 @@ class AwsCompute(ResourceProvider):
             raise TypeError("invalid AWS resource response")
         return payload
 
+    # docstr-coverage:excused `TODO(AE-392): document _read.`
     def _read(self, ctx: RunContext) -> ResourceSnapshot:
         started, now = _window(ctx)
-        deadline = time.monotonic() + self.options.timeout_seconds
+        deadline = time.monotonic() + self.options.timeout_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
         try:
             account = self._aws(ctx, deadline, "sts", "get-caller-identity")["Account"]
             if not isinstance(account, str) or not re.fullmatch(r"\d{12}", account):
@@ -140,28 +150,28 @@ class AwsCompute(ResourceProvider):
                 "and retry with the configured profile"
             ) from None
         period = {"Start": started.date().isoformat(), "End": (now.date() + timedelta(days=1)).isoformat()}
-        tag = ctx.env[self.options.tag_value_env]
+        tag = ctx.env[self.options.tag_value_env]  # type: ignore[attr-defined]  # TODO(AE-394)
         query = {
             "TimePeriod": period,
             "Granularity": "DAILY",
             "Metrics": ["UnblendedCost", "UsageQuantity"],
-            "GroupBy": [{"Type": "TAG", "Key": self.options.tag_key}, {"Type": "DIMENSION", "Key": "USAGE_TYPE"}],
+            "GroupBy": [{"Type": "TAG", "Key": self.options.tag_key}, {"Type": "DIMENSION", "Key": "USAGE_TYPE"}],  # type: ignore[attr-defined]  # TODO(AE-394)
             "Filter": {
                 "And": [
                     {
                         "Tags": {
-                            "Key": self.options.tag_key,
+                            "Key": self.options.tag_key,  # type: ignore[attr-defined]  # TODO(AE-394)
                             "Values": [tag],
                             "MatchOptions": ["EQUALS", "CASE_SENSITIVE"],
                         }
                     },
                     {"Dimensions": {"Key": "LINKED_ACCOUNT", "Values": [account]}},
                     {"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Elastic Compute Cloud - Compute"]}},
-                    {"Dimensions": {"Key": "REGION", "Values": [self.options.region]}},
+                    {"Dimensions": {"Key": "REGION", "Values": [self.options.region]}},  # type: ignore[attr-defined]  # TODO(AE-394)
                 ]
             },
         }
-        metrics, cursors, rows = {}, set(), set()
+        metrics, cursors, rows = {}, set(), set()  # type: ignore[var-annotated]  # TODO(AE-394)
         total = 0.0
         for _ in range(MAX_PAGES):
             page = self._aws(ctx, deadline, "ce", "get-cost-and-usage", query)
@@ -174,7 +184,7 @@ class AwsCompute(ResourceProvider):
                     raise ValueError("AWS returned an unexpected billing period")
                 for group in bucket["Groups"]:
                     tag_group, usage_type = group["Keys"]
-                    if tag_group != f"{self.options.tag_key}${tag}":
+                    if tag_group != f"{self.options.tag_key}${tag}":  # type: ignore[attr-defined]  # TODO(AE-394)
                         raise ValueError("AWS returned another run's billing")
                     row = (interval["Start"], interval["End"], usage_type)
                     if row in rows:
@@ -211,10 +221,11 @@ class AwsCompute(ResourceProvider):
             note += " Live data: live instance count unavailable; current instance usage is unknown."
         return ResourceSnapshot(as_of=now, metrics=metrics, note=note)
 
+    # docstr-coverage:excused `TODO(AE-392): document _running.`
     def _running(self, ctx: RunContext, deadline: float, tag: str) -> int:
         query = {
             "Filters": [
-                {"Name": "tag:" + self.options.tag_key, "Values": [tag]},
+                {"Name": "tag:" + self.options.tag_key, "Values": [tag]},  # type: ignore[attr-defined]  # TODO(AE-394)
                 {"Name": "instance-state-name", "Values": ["running"]},
             ]
         }
@@ -224,7 +235,7 @@ class AwsCompute(ResourceProvider):
             for reservation in page["Reservations"]:
                 for instance in reservation["Instances"]:
                     tags = {entry["Key"]: entry["Value"] for entry in instance.get("Tags", [])}
-                    if tags.get(self.options.tag_key) != tag or instance["State"]["Name"] != "running":
+                    if tags.get(self.options.tag_key) != tag or instance["State"]["Name"] != "running":  # type: ignore[attr-defined]  # TODO(AE-394)
                         raise ValueError("unexpected AWS instance scope")
                     instances.add(instance["InstanceId"])
             cursor = page.get("NextToken")
@@ -233,10 +244,11 @@ class AwsCompute(ResourceProvider):
             if not isinstance(cursor, str) or cursor in cursors:
                 raise ValueError("AWS instance pagination did not advance")
             cursors.add(cursor)
-            query["NextToken"] = cursor
+            query["NextToken"] = cursor  # type: ignore[assignment]  # TODO(AE-394)
         raise ValueError("AWS instance pagination limit reached")
 
 
+# docstr-coverage:excused `TODO(AE-392): document RunpodOptions.`
 class RunpodOptions(ResourceOptions):
     api_key_env: str = Field("RUNPOD_API_KEY", min_length=1)
     run_slug_env: str = Field("RUN_SLUG", min_length=1)
@@ -244,40 +256,48 @@ class RunpodOptions(ResourceOptions):
     timeout_seconds: float = Field(30, gt=0, allow_inf_nan=False)
 
 
+# docstr-coverage:excused `TODO(AE-392): document _RunpodInventory.`
 class _RunpodInventory(Options):
     run_slug: str
     started_at: AwareDatetime
     pod_ids: list[Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]] = Field(max_length=1000)
 
 
+# docstr-coverage:excused `TODO(AE-392): document _NoRedirect.`
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    # docstr-coverage:excused `TODO(AE-392): document redirect_request.`
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]  # TODO(AE-393)
         return None
 
 
 _HTTP = urllib.request.build_opener(_NoRedirect)
 
 
+# docstr-coverage:excused `TODO(AE-392): document _timestamp.`
 def _timestamp(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 @RESOURCE_PROVIDERS.register
+# docstr-coverage:excused `TODO(AE-392): document Runpod.`
 class Runpod(ResourceProvider):
     type_name = "runpod"
-    Options = RunpodOptions
+    Options = RunpodOptions  # type: ignore[assignment]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document validate.`
     def validate(self, env: Mapping[str, str]) -> None:
-        _require(env, self.options.api_key_env, self.options.run_slug_env)
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", env[self.options.run_slug_env]):
+        _require(env, self.options.api_key_env, self.options.run_slug_env)  # type: ignore[attr-defined]  # TODO(AE-394)
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", env[self.options.run_slug_env]):  # type: ignore[attr-defined]  # TODO(AE-394)
             raise InvalidDropInError(
                 "runpod requires a run slug of 1-128 letters, digits, dots, underscores or hyphens"
             )
 
+    # docstr-coverage:excused `TODO(AE-392): document read.`
     async def read(self, ctx: RunContext) -> ResourceSnapshot:
         snapshot, _ = await asyncio.to_thread(self.collect, ctx.state_dir, ctx.env, *_window(ctx))
         return snapshot
 
+    # docstr-coverage:excused `TODO(AE-392): document _get.`
     def _get(self, api_key: str, deadline: float, path: str, query: dict | None = None) -> dict:
         url = "https://api.runpod.io/v2/" + path
         if query:
@@ -300,6 +320,7 @@ class Runpod(ResourceProvider):
             raise TypeError("invalid Runpod resource response")
         return body
 
+    # docstr-coverage:excused `TODO(AE-392): document _inventory.`
     def _inventory(self, state_dir: Path, started: datetime, slug: str) -> tuple[Path, _RunpodInventory]:
         key = hashlib.sha256(self.name.encode()).hexdigest()
         path = state_dir / "resources" / f"runpod-{key}.json"
@@ -315,6 +336,7 @@ class Runpod(ResourceProvider):
             raise ResourceReadError("Runpod inventory belongs to another run; use a new state directory")
         return path, saved
 
+    # docstr-coverage:excused `TODO(AE-392): document _remember.`
     def _remember(self, path: Path, inventory: _RunpodInventory, identifiers: set[str]) -> None:
         saved = _RunpodInventory(
             run_slug=inventory.run_slug, started_at=inventory.started_at, pod_ids=sorted(identifiers)
@@ -330,6 +352,7 @@ class Runpod(ResourceProvider):
             finally:
                 temporary.unlink(missing_ok=True)
 
+    # docstr-coverage:excused `TODO(AE-392): document _discover.`
     def _discover(
         self, api_key: str, deadline: float, path: Path, inventory: _RunpodInventory
     ) -> tuple[set[str], dict[str, dict]]:
@@ -372,7 +395,7 @@ class Runpod(ResourceProvider):
             query["cursor"] = cursor
         raise ValueError("Runpod pod pagination limit reached")
 
-    def collect(
+    def collect(  # noqa: DOC501, DOC503  # TODO(AE-392)
         self, state_dir: Path, env: Mapping[str, str], started: datetime, now: datetime
     ) -> tuple[ResourceSnapshot, list[str]]:
         """Read the dedicated pods' live rates and provider-reported billing for a study.
@@ -386,9 +409,9 @@ class Runpod(ResourceProvider):
         if started.utcoffset() is None or now.utcoffset() is None or now < started:
             raise ValueError("invalid resource time window")
         started, now = started.astimezone(UTC), now.astimezone(UTC)
-        api_key = env[self.options.api_key_env]
-        deadline = time.monotonic() + self.options.timeout_seconds
-        slug = env[self.options.run_slug_env]
+        api_key = env[self.options.api_key_env]  # type: ignore[attr-defined]  # TODO(AE-394)
+        deadline = time.monotonic() + self.options.timeout_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
+        slug = env[self.options.run_slug_env]  # type: ignore[attr-defined]  # TODO(AE-394)
         path, inventory = self._inventory(state_dir, started, slug)
         identifiers, live = self._discover(api_key, deadline, path, inventory)
         start = started.replace(minute=0, second=0, microsecond=0)

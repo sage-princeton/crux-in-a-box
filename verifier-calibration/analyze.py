@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Score a verifier run against the real ICLR reviewers, tails first.
 
 The question this answers is not "does the verifier agree with the committee on
@@ -25,8 +26,10 @@ from collections import Counter
 STRATUM_ORDER = ["bottom_tail", "low", "mid", "high", "top_tail"]
 
 
-def spearman(xs, ys):
-    def rank(v):
+# docstr-coverage:excused `TODO(AE-377): document spearman.`
+def spearman(xs, ys):  # type: ignore[no-untyped-def]  # TODO(AE-378)
+    # docstr-coverage:excused `TODO(AE-377): document rank.`
+    def rank(v):  # type: ignore[no-untyped-def]  # TODO(AE-378)
         order = sorted(range(len(v)), key=lambda i: v[i])
         r = [0.0] * len(v)
         i = 0
@@ -50,7 +53,8 @@ def spearman(xs, ys):
     return num / den if den else None
 
 
-def cohen_kappa(pred, true):
+# docstr-coverage:excused `TODO(AE-377): document cohen_kappa.`
+def cohen_kappa(pred, true):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     n = len(pred)
     po = sum(p == t for p, t in zip(pred, true)) / n
     pp, pt = sum(pred) / n, sum(true) / n
@@ -58,11 +62,13 @@ def cohen_kappa(pred, true):
     return (po - pe) / (1 - pe) if pe != 1 else 0.0
 
 
-def mean(v):
+# docstr-coverage:excused `TODO(AE-377): document mean.`
+def mean(v):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     return sum(v) / len(v) if v else float("nan")
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="dataset.jsonl")
     ap.add_argument("--results", required=True)
@@ -82,10 +88,10 @@ def main():
     args = ap.parse_args()
 
     data = {}
-    for l in open(args.dataset):
+    for l in open(args.dataset):  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
         d = json.loads(l)
         data[d["id"]] = d
-    res = [json.loads(l) for l in open(args.results)]
+    res = [json.loads(l) for l in open(args.results)]  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
 
     rows, unscored = [], []
     for r in res:
@@ -117,7 +123,7 @@ def main():
     bot = [x for x in rows if x["stratum"] == "bottom_tail"]
     top = [x for x in rows if x["stratum"] == "top_tail"]
 
-    L = []
+    L = []  # type: ignore[var-annotated]  # TODO(AE-379)
     A = L.append
     A("# Verifier calibration — tail behaviour vs. real ICLR reviewers\n")
     A(
@@ -187,7 +193,7 @@ def main():
         means.append(m)
         hist = " ".join(str(v) for v in sorted(x["v_score"] for x in b))
         A(f"| {s} | {len(b)} | {mean([x['human_mean'] for x in b]):.2f} | **{m:.2f}** | {hist} |")
-    inversions = sum(1 for a, b in zip(means, means[1:]) if b < a)
+    inversions = sum(1 for a, b in zip(means, means[1:]) if b < a)  # noqa: RUF007  # TODO(AE-412)
     A(
         f"\n- Stratum means are {'**monotonically non-decreasing**' if inversions == 0 else f'**not monotone** ({inversions} inversion(s))'}."
     )
@@ -198,7 +204,7 @@ def main():
     # ---- dynamic range -------------------------------------------------------
     A("## Does the verifier use the scale?\n")
     dist = Counter(x["v_score"] for x in rows)
-    for s in range(6, 0, -1):
+    for s in range(6, 0, -1):  # type: ignore[assignment]  # TODO(AE-379)
         A(f"- {s}: {dist.get(s, 0):2d}  {'█' * dist.get(s, 0)}")
     used = sorted(dist)
     A(f"\n- Range used: **{used[0]}–{used[-1]}** of 1–6  ·  distinct values: **{len(used)}**")
@@ -243,7 +249,7 @@ def main():
     report = "\n".join(L)
     print(report)
     if args.report:
-        open(args.report, "w").write(report + "\n")
+        open(args.report, "w").write(report + "\n")  # noqa: SIM115  # TODO(AE-411)
         print(f"\n[wrote {args.report}]")
 
 

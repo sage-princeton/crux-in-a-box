@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 PROFILE="${AWS_PROFILE:-}"
 REGION="${AWS_REGION:-us-east-1}"
 FUNCTION_NAME="langfuse-cost-tracker"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 usage() {
   cat <<'EOF'
 Usage: deploy.sh --profile PROFILE [--region REGION] [--function-name NAME]
@@ -15,6 +19,8 @@ environment. LANGFUSE_BASE_URL defaults to https://us.cloud.langfuse.com.
 Credentials are never accepted as command-line arguments.
 EOF
 }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf '%s\n' "$*" >&2
   exit 1
@@ -48,6 +54,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 umask 077
 DEPLOY_TMP="$(mktemp -d /tmp/langfuse-cost-tracker.XXXXXX)"
 trap 'rm -rf "$DEPLOY_TMP"' EXIT
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
 
 if ! ACCOUNT_ID="$(aws_cli sts get-caller-identity --query Account --output text 2>"$DEPLOY_TMP/error")"; then
@@ -80,6 +88,8 @@ with ZipFile(temporary / "function.zip", "w") as archive:
 PY
 
 # Only a documented missing-resource error means a resource needs creating.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 lookup() {
   local missing="$1"
   shift

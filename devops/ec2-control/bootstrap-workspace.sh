@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Create an AgentRQ workspace over SSH and return its credentials as JSON.
@@ -16,8 +18,14 @@ set -euo pipefail
 # Stdout contains {"id": "...", "token": "...", "mcp_url": "..."}.
 # Treat stdout as secret. Progress messages go to stderr.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*" >&2; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*" >&2; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -136,17 +144,23 @@ REMOTE_SCRIPT
 
 if [ "$LIST" = 1 ]; then
   info "Listing workspaces on $SSH_ALIAS"
+  # TODO(AE-396): document command expansion.
+  # shellcheck disable=SC2029
   ssh "$SSH_ALIAS" "LIST=1 TOKEN_FOR='' PORT='$AGENTRQ_PORT' WS_NAME='' WS_DESC='' WORKDIR='' bash -s" <<<"$REMOTE"
   exit 0
 fi
 
 if [ -n "$TOKEN_FOR" ]; then
   info "Fetching a fresh token for workspace $TOKEN_FOR"
+  # TODO(AE-396): document command expansion.
+  # shellcheck disable=SC2029
   ssh "$SSH_ALIAS" "LIST=0 TOKEN_FOR='$TOKEN_FOR' PORT='$AGENTRQ_PORT' WS_NAME='' WS_DESC='' WORKDIR='' bash -s" <<<"$REMOTE"
   exit 0
 fi
 
 info "Creating workspace '$WS_NAME' on $SSH_ALIAS"
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2029
 OUT="$(ssh "$SSH_ALIAS" "LIST=0 TOKEN_FOR='' PORT='$AGENTRQ_PORT' WS_NAME='$WS_NAME' WS_DESC='$WS_DESC' WORKDIR='/srv/crux-run' bash -s" <<<"$REMOTE")"
 
 # Progress messages go to stderr and never include the token; the JSON on

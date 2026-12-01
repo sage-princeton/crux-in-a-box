@@ -5,13 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from telemetry import Ledger, Observation
+from telemetry import Ledger, Observation  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class TraceTests(unittest.TestCase):
     """Check billing, idempotence and the transcript privacy boundary."""
 
-    def test_duplicate_step_is_charged_once(self):
+    def test_duplicate_step_is_charged_once(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Export a completed call before exit and preserve the pending batch on restart."""
         row = {
             "step_index": 2,
@@ -44,7 +44,7 @@ class TraceTests(unittest.TestCase):
             self.assertEqual(ledger.pending(), [])
             self.assertEqual(ledger.total(), 0.019)
 
-    def test_missing_usage_is_visible(self):
+    def test_missing_usage_is_visible(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Distinguish a model response without metering from a free call."""
         ob = Observation.from_step(
             "study",
@@ -53,7 +53,7 @@ class TraceTests(unittest.TestCase):
         )
         self.assertIsNone(ob.cost)
 
-    def test_cached_prompt_can_exceed_uncached_input(self):
+    def test_cached_prompt_can_exceed_uncached_input(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Preserve the separate token buckets observed in a live multi-call Neon session."""
         ob = Observation.from_step(
             "run",

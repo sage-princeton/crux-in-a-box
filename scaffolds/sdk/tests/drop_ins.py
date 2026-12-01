@@ -53,6 +53,7 @@ BASE_FILES = {
 }
 
 
+# docstr-coverage:excused `TODO(AE-397): document write_tree.`
 def write_tree(root: Path, files: dict[str, str]) -> Path:
     for rel, text in files.items():
         path = root / rel
@@ -61,6 +62,7 @@ def write_tree(root: Path, files: dict[str, str]) -> Path:
     return root
 
 
+# docstr-coverage:excused `TODO(AE-397): document edit.`
 def edit(root: Path, rel: str, old: str, new: str) -> None:
     path = root / rel
     text = path.read_text()
@@ -68,6 +70,7 @@ def edit(root: Path, rel: str, old: str, new: str) -> None:
     path.write_text(text.replace(old, new, 1))
 
 
+# docstr-coverage:excused `TODO(AE-397): document add_fake_slack.`
 def add_fake_slack(root: Path) -> None:
     edit(
         root,

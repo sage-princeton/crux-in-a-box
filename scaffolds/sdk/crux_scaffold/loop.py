@@ -21,6 +21,7 @@ from crux_scaffold.usage import UsageLedger
 from crux_scaffold.workspace import RunContext
 
 
+# docstr-coverage:excused `TODO(AE-392): document IterationRecord.`
 class IterationRecord(BaseModel):
     phase: str
     iteration: int
@@ -43,12 +44,15 @@ class RunState(BaseModel):
 class StateFile:
     """The run state, at `state.json` in the state directory, which it creates when it first saves."""
 
-    def __init__(self, state_dir: Path) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, state_dir: Path) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         self.path = state_dir / "state.json"
 
+    # docstr-coverage:excused `TODO(AE-392): document load.`
     def load(self) -> RunState:
         return RunState.model_validate_json(self.path.read_text()) if self.path.is_file() else RunState()
 
+    # docstr-coverage:excused `TODO(AE-392): document save.`
     def save(self, state: RunState) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
@@ -67,22 +71,26 @@ class LoopOutcome(BaseModel):
 class Loop(Component):
     """The outer loop: decides what to prompt the orchestrator next and when the run is done, using the gates."""
 
-    def __init__(self, name: str, options: Options, *, gates: Mapping[str, Gate]) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, name: str, options: Options, *, gates: Mapping[str, Gate]) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         super().__init__(name, options)
         self.gates = gates
 
     @abstractmethod
+    # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(
         self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
     ) -> LoopOutcome: ...
 
     @abstractmethod
+    # docstr-coverage:excused `TODO(AE-392): document describe.`
     def describe(self) -> list[str]: ...
 
 
 LOOPS: Registry[Loop] = Registry("loop")
 
 
+# docstr-coverage:excused `TODO(AE-392): document PhasedOptions.`
 class PhasedOptions(Options):
     phases: list[PhaseConfig] = Field(min_length=1)
 
@@ -94,7 +102,8 @@ class PhasedLoop(Loop):
     type_name = "phased"
     Options = PhasedOptions
 
-    def __init__(self, name: str, options: PhasedOptions, *, gates: Mapping[str, Gate]) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, name: str, options: PhasedOptions, *, gates: Mapping[str, Gate]) -> None:  # noqa: DOC101, DOC103, DOC501, DOC503  # TODO(AE-392)
         super().__init__(name, options, gates=gates)
         names = [phase.name for phase in options.phases]
         if len(set(names)) != len(names):
@@ -104,10 +113,11 @@ class PhasedLoop(Loop):
             if missing:
                 raise InvalidDropInError(f"phase '{phase.name}' uses undefined gate(s): {', '.join(missing)}")
 
+    # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(
         self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
     ) -> LoopOutcome:
-        phases = self.options.phases
+        phases = self.options.phases  # type: ignore[attr-defined]  # TODO(AE-394)
         last_output = ""
         while state.phase_index < len(phases):
             phase = phases[state.phase_index]
@@ -151,6 +161,7 @@ class PhasedLoop(Loop):
                 await ctx.wait(phase.interval_seconds)
         return LoopOutcome(status="completed", phase=phases[-1].name, final_output=last_output)
 
+    # docstr-coverage:excused `TODO(AE-392): document continuation.`
     def continuation(
         self, drop_in: DropInDirectory, phase: PhaseConfig, iteration: int, results: list[GateResult]
     ) -> str:
@@ -163,8 +174,9 @@ class PhasedLoop(Loop):
             phase=phase.name, iteration=iteration, feedback=feedback
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document describe.`
     def describe(self) -> list[str]:
         return [
             f"phase {phase.name}: gates [{', '.join(phase.gates)}] max_iterations {phase.max_iterations}"
-            for phase in self.options.phases
+            for phase in self.options.phases  # type: ignore[attr-defined]  # TODO(AE-394)
         ]

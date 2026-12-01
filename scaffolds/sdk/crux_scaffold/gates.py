@@ -51,6 +51,7 @@ class Gate(Component):
     """A check the loop runs after each iteration to decide whether the phase is done. Its definition comes from
     the drop-in, never from files the agents can edit, so the agents cannot author their own verdict."""
 
+    # docstr-coverage:excused `TODO(AE-392): document check.`
     async def check(self, ctx: GateContext) -> GateResult:
         result = await self.evaluate(ctx)
         # "evaluator" is a Langfuse observation type, not part of a formal or versioned spec yet (AE-247).
@@ -64,16 +65,18 @@ class Gate(Component):
         """Scaffold tools this gate's checks call; the scaffold builds them along with the agents' tools."""
         return []
 
-    def validate_tools(self, tools: Mapping[str, Tool]) -> None:
+    def validate_tools(self, tools: Mapping[str, Tool]) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         """Validate the gate's tool policy during assembly, before any model call."""
 
     @abstractmethod
+    # docstr-coverage:excused `TODO(AE-392): document evaluate.`
     async def evaluate(self, ctx: GateContext) -> GateResult: ...
 
 
 GATES: Registry[Gate] = Registry("gate")
 
 
+# docstr-coverage:excused `TODO(AE-392): document CommandGateOptions.`
 class CommandGateOptions(Options):
     command: str
     timeout_seconds: float = 600
@@ -86,15 +89,17 @@ class CommandGate(Gate):
     type_name = "command"
     Options = CommandGateOptions
 
+    # docstr-coverage:excused `TODO(AE-392): document evaluate.`
     async def evaluate(self, ctx: GateContext) -> GateResult:
-        output = ctx.run.workspace.run_shell(self.options.command, self.options.timeout_seconds)
+        output = ctx.run.workspace.run_shell(self.options.command, self.options.timeout_seconds)  # type: ignore[attr-defined]  # TODO(AE-394)
         return GateResult(
             gate=self.name,
             passed=output.startswith("exit_code=0\n"),
-            feedback=f"$ {self.options.command}\n{output[-MAX_FEEDBACK_CHARS:]}",
+            feedback=f"$ {self.options.command}\n{output[-MAX_FEEDBACK_CHARS:]}",  # type: ignore[attr-defined]  # TODO(AE-394)
         )
 
 
+# docstr-coverage:excused `TODO(AE-392): document JudgeOptions.`
 class JudgeOptions(Options):
     rubric: str
     inspect: list[str] = Field(default_factory=list)
@@ -108,13 +113,15 @@ class JudgeOptions(Options):
 
     @field_validator("models")
     @classmethod
+    # docstr-coverage:excused `TODO(AE-392): document distinct_models.`
     def distinct_models(cls, models: list[str]) -> list[str]:
         if any(not model.strip() for model in models) or len(set(models)) != len(models):
             raise ValueError("models must be distinct, non-empty model names")
         return models
 
     @model_validator(mode="after")
-    def evidence_policy(self):
+    # docstr-coverage:excused `TODO(AE-392): document evidence_policy.`
+    def evidence_policy(self):  # type: ignore[no-untyped-def]  # TODO(AE-393)
         if self.blind and (self.inspect or not self.artifacts):
             raise ValueError("blind review requires artifacts and cannot use inspect")
         if not self.blind and self.artifacts:
@@ -138,43 +145,48 @@ class LlmJudgeGate(Gate):
     Options = JudgeOptions
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document tools.`
     def tools(self) -> list[str]:
-        return list(self.options.tools)
+        return list(self.options.tools)  # type: ignore[attr-defined]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document validate_tools.`
     def validate_tools(self, tools: Mapping[str, Tool]) -> None:
-        if self.options.blind:
+        if self.options.blind:  # type: ignore[attr-defined]  # TODO(AE-394)
             validate_review_tools([tools[name] for name in self.tools])
 
+    # docstr-coverage:excused `TODO(AE-392): document evaluate.`
     async def evaluate(self, ctx: GateContext) -> GateResult:
-        if self.options.blind:
+        if self.options.blind:  # type: ignore[attr-defined]  # TODO(AE-394)
             try:
-                workspace = ReviewWorkspace.snapshot(ctx.run.workspace, self.options.artifacts)
+                workspace = ReviewWorkspace.snapshot(ctx.run.workspace, self.options.artifacts)  # type: ignore[attr-defined]  # TODO(AE-394)
             except ToolError as exc:
                 return GateResult(gate=self.name, passed=False, feedback=str(exc))
-            verdict, _ = await self.review(ctx, ctx.drop_in.read(self.options.rubric), self.evidence(ctx), workspace)
+            verdict, _ = await self.review(ctx, ctx.drop_in.read(self.options.rubric), self.evidence(ctx), workspace)  # type: ignore[attr-defined]  # TODO(AE-394)
             return GateResult(gate=self.name, **verdict)
-        verdict, _ = await self.review(ctx, ctx.drop_in.read(self.options.rubric), self.evidence(ctx))
+        verdict, _ = await self.review(ctx, ctx.drop_in.read(self.options.rubric), self.evidence(ctx))  # type: ignore[attr-defined]  # TODO(AE-394)
         return GateResult(gate=self.name, **verdict)
 
-    async def review(
+    async def review(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         self, ctx: GateContext, rubric: str, evidence: str, review_workspace: ReviewWorkspace | None = None
     ) -> tuple[dict, list[dict]]:
         """A verdict's fields (passed, feedback, next_prompt) from one judge on the run's model, or with `models` a
         panel's combined verdict and one record per reviewer."""
-        options = {"tools": self.tools, "max_turns": count_limit(self.options.max_turns)}
+        options = {"tools": self.tools, "max_turns": count_limit(self.options.max_turns)}  # type: ignore[attr-defined]  # TODO(AE-394)
         if review_workspace is not None:
-            options["review_workspace"] = review_workspace
-        if not self.options.models:
-            return (await ctx.runtime.judge(self.name, rubric, evidence, **options)).model_dump(), []
-        return await judge_panel(ctx.runtime, self.name, rubric, evidence, self.options.models, **options)
+            options["review_workspace"] = review_workspace  # type: ignore[assignment]  # TODO(AE-394)
+        if not self.options.models:  # type: ignore[attr-defined]  # TODO(AE-394)
+            return (await ctx.runtime.judge(self.name, rubric, evidence, **options)).model_dump(), []  # type: ignore[arg-type]  # TODO(AE-394)
+        return await judge_panel(ctx.runtime, self.name, rubric, evidence, self.options.models, **options)  # type: ignore[attr-defined]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document evidence.`
     def evidence(self, ctx: GateContext) -> str:
-        if self.options.blind:
+        if self.options.blind:  # type: ignore[attr-defined]  # TODO(AE-394)
             return "Available submission artifacts:\n" + "\n".join(
-                f"- {name}" for name in sorted(self.options.artifacts)
+                f"- {name}"
+                for name in sorted(self.options.artifacts)  # type: ignore[attr-defined]  # TODO(AE-394)
             )
         parts = [f"# Phase `{ctx.phase}`, iteration {ctx.iteration}: the agent's final output\n\n{ctx.last_output}"]
-        for rel in self.options.inspect:
+        for rel in self.options.inspect:  # type: ignore[attr-defined]  # TODO(AE-394)
             try:
                 content = ctx.run.workspace.read_file(rel)
             except ValueError:
@@ -183,7 +195,7 @@ class LlmJudgeGate(Gate):
         return "\n\n".join(parts)
 
 
-async def judge_panel(
+async def judge_panel(  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392, AE-393)
     runtime: AgentRuntime, name: str, rubric: str, evidence: str, models: list[str], **options
 ) -> tuple[dict, list[dict]]:
     """Ask each model for an independent verdict on the same evidence; the panel passes when a majority passes.
@@ -208,12 +220,12 @@ async def judge_panel(
                 "This reviewer failed before reaching a verdict.",
             )
         else:
-            record = {"reviewer": number, "model": model, "completed": True, "passed": result.passed}
-            stance = "recommends acceptance" if result.passed else "does not recommend acceptance"
-            text = result.feedback
+            record = {"reviewer": number, "model": model, "completed": True, "passed": result.passed}  # type: ignore[union-attr]  # TODO(AE-394)
+            stance = "recommends acceptance" if result.passed else "does not recommend acceptance"  # type: ignore[union-attr]  # TODO(AE-394)
+            text = result.feedback  # type: ignore[union-attr]  # TODO(AE-394)
         records.append(record)
         sections.append(f"## Reviewer {number} ({stance})\n\n{text}")
-    passes, needed = sum(record["passed"] for record in records), len(models) // 2 + 1
+    passes, needed = sum(record["passed"] for record in records), len(models) // 2 + 1  # type: ignore[misc]  # TODO(AE-394)
     feedback = (
         f"Panel review: {passes} of {len(models)} reviewers recommend acceptance; {needed} "
         f"{'is' if needed == 1 else 'are'} needed. The reviewers worked independently on the same "

@@ -40,7 +40,7 @@ class Observation:
     generation: bool
 
     @classmethod
-    def record(
+    def record(  # type: ignore[no-untyped-def]  # noqa: DOC104, DOC105  # TODO(AE-383, AE-384)
         cls,
         run: str,
         conversation: str,
@@ -113,7 +113,7 @@ class Observation:
         return cls(span, sum(costs.values()) if costs is not None else None, generation)
 
     @classmethod
-    def from_step(cls, run: str, conversation: str, row: dict, **location):
+    def from_step(cls, run: str, conversation: str, row: dict, **location):  # type: ignore[no-untyped-def]  # noqa: DOC103, DOC501, DOC503  # TODO(AE-383, AE-384)
         """Read only typed metering and event metadata from a terminal transcript row.
 
         :param row: A completed step from Antigravity's per-conversation transcript.

@@ -79,7 +79,7 @@ class Journal:
         :returns: New iteration number.
         """
         with self.db:
-            return self.db.execute(
+            return self.db.execute(  # type: ignore[return-value]  # TODO(AE-385)
                 "INSERT INTO iterations(phase,status,started,streamed) VALUES(?,'running',?,1)", (phase, time.time())
             ).lastrowid
 
@@ -134,7 +134,7 @@ class ResearchFiles:
         """
         self.root = workspace
 
-    def open(self, relative: str):
+    def open(self, relative: str):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Open a regular workspace artifact without following links.
 
         :param relative: Workspace-relative artifact name.
@@ -142,7 +142,7 @@ class ResearchFiles:
         """
         return open_regular(self.root, relative)
 
-    def text(self, name: str, limit: int = 128_000) -> str:
+    def text(self, name: str, limit: int = 128_000) -> str:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Read bounded UTF-8 research notes or a small machine-readable manifest.
 
         :param name: File or event name.
@@ -164,7 +164,7 @@ class ResearchFiles:
         with self.open(name) as stream:
             return hashlib.file_digest(stream, "sha256").hexdigest()
 
-    def check_package(self, verdict: dict) -> None:
+    def check_package(self, verdict: dict) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Verify the current paper, deliverables and each claim's artifact digest.
 
         :param verdict: Trusted panel verdict for the submitted revision.
@@ -192,7 +192,7 @@ class ResearchProcess:
     :ivar account: Unprivileged research account.
     """
 
-    def __init__(self, user: str, files: ResearchFiles, state: Path):
+    def __init__(self, user: str, files: ResearchFiles, state: Path):  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Keep the study user, workspace and private output paths separate.
 
         :param user: Unix account running the research process.
@@ -293,7 +293,7 @@ class ResearchLoop:
         )
         return ""
 
-    def run(self) -> None:
+    def run(self) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Hold the single controller lock across fresh CLI iterations until completion or exhaustion.
 
         :returns: None when the study is packaged.

@@ -26,9 +26,9 @@ HERE = Path(__file__).resolve().parent
 SCAFFOLD_ROOT = HERE.parents[1]
 sys.path.insert(0, str(SCAFFOLD_ROOT))  # run as a script, like the tests' rootdir import
 
-from crux_scaffold.drop_in import DropInDirectory
-from crux_scaffold.scaffold import Scaffold
-from crux_scaffold.telemetry import NullTelemetry
+from crux_scaffold.drop_in import DropInDirectory  # noqa: E402  # TODO(AE-390)
+from crux_scaffold.scaffold import Scaffold  # noqa: E402  # TODO(AE-390)
+from crux_scaffold.telemetry import NullTelemetry  # noqa: E402  # TODO(AE-390)
 
 TARGET = HERE / "PROMPTS.md"
 # Stand-ins for the run's placeholders and credentials: assembling the scaffold calls nothing.
@@ -100,7 +100,7 @@ GATE_MESSAGES = [
 ]
 
 
-def literal_prefix(node):
+def literal_prefix(node):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-386, AE-387)
     """A string literal's text, or an f-string's text before its first field; None for anything else."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value, True
@@ -109,12 +109,12 @@ def literal_prefix(node):
         for part in node.values:
             if not isinstance(part, ast.Constant):
                 return prefix, False
-            prefix += part.value
+            prefix += part.value  # type: ignore[operator]  # TODO(AE-388)
         return prefix, True
     return None
 
 
-def check_gate_messages():
+def check_gate_messages():  # type: ignore[no-untyped-def]  # noqa: DOC501, DOC503  # TODO(AE-386, AE-387)
     """GATE_MESSAGES must list exactly the review gate's literal feedback messages."""
     tree = ast.parse((HERE / "tabpfn_extensions.py").read_text())
     found = []
@@ -134,7 +134,8 @@ def check_gate_messages():
                 if literal:
                     found.append(literal)
 
-    def matches(row, literal):
+    # docstr-coverage:excused `TODO(AE-386): document matches.`
+    def matches(row, literal):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         prefix, whole = literal
         return row == prefix if whole else row.startswith(prefix)
 
@@ -148,9 +149,9 @@ def check_gate_messages():
         )
 
 
-def unwrap(text):
+def unwrap(text):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-386, AE-387)
     """Join hard-wrapped lines into paragraphs; structural lines, and every line inside a fence, keep their own."""
-    lines, fenced = [], False
+    lines, fenced = [], False  # type: ignore[var-annotated]  # TODO(AE-388)
     for line in text.rstrip("\n").split("\n"):
         if line.startswith("```"):
             fenced = not fenced
@@ -169,7 +170,7 @@ def unwrap(text):
 
 
 @contextmanager
-def offline_scaffold(env):
+def offline_scaffold(env):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC402  # TODO(AE-386, AE-387)
     """This drop-in assembled in a temporary copy, with stand-ins for the run's placeholders."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "tabpfn"
@@ -182,7 +183,7 @@ def offline_scaffold(env):
         yield Scaffold(DropInDirectory.load(root), env, state_dir=Path(tmp) / "state", telemetry=NullTelemetry())
 
 
-def scaffold_setup():
+def scaffold_setup():  # type: ignore[no-untyped-def]  # noqa: DOC201, DOC501, DOC503  # TODO(AE-386, AE-387)
     """The setup sections the scaffold generates for the PI and the research assistant, Slack IDs and run start in angle brackets.
 
     PROMPTS.md can't show the {{...}} placeholders themselves: the drop-in refuses to load with any left unresolved.
@@ -198,14 +199,18 @@ def scaffold_setup():
     return pi, ra
 
 
+# docstr-coverage:excused `TODO(AE-386): document Document.`
 class Document:
-    def __init__(self):
+    # docstr-coverage:excused `TODO(AE-386): document __init__.`
+    def __init__(self):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         self.parts = []
 
-    def add(self, text):
+    # docstr-coverage:excused `TODO(AE-386): document add.`
+    def add(self, text):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         self.parts.append(text.strip("\n") + "\n")
 
-    def block(self, heading, who, body, keep=None):
+    # docstr-coverage:excused `TODO(AE-386): document block.`
+    def block(self, heading, who, body, keep=None):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         if "````" in body:
             raise ValueError(f"{heading} contains a four-backtick fence; render it another way")
         fence = "````" if "```" in body else "```"  # a longer outer fence keeps a prompt's own fence intact
@@ -214,15 +219,18 @@ class Document:
             self.add(f"Keep: {keep}")
         self.parts.append(f"{fence}text\n{body}\n{fence}\n")
 
-    def file(self, rel, who, keep=None, *, wrap=True):
+    # docstr-coverage:excused `TODO(AE-386): document file.`
+    def file(self, rel, who, keep=None, *, wrap=True):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         body = (HERE / rel).read_text()
         self.block(f"`{rel}`", who, unwrap(body) if wrap else body.rstrip("\n"), keep)
 
-    def text(self):
+    # docstr-coverage:excused `TODO(AE-386): document text.`
+    def text(self):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         return "\n".join(self.parts)
 
 
-def render():
+# docstr-coverage:excused `TODO(AE-386): document render.`
+def render():  # type: ignore[no-untyped-def]  # TODO(AE-387)
     check_gate_messages()
     config = tomllib.loads((HERE / "scaffold.toml").read_text())
     doc = Document()
@@ -384,7 +392,8 @@ These blocks don't come from this drop-in's prompt files, so rewording them take
     return doc.text()
 
 
-def main(argv=None):
+# docstr-coverage:excused `TODO(AE-386): document main.`
+def main(argv=None):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args(argv)
     TARGET.write_text(render())
     print(f"wrote {TARGET}")

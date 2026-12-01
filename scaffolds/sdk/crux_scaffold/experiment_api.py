@@ -55,20 +55,24 @@ class ExperimentError(ResourceReadError):
     """Fixed safe feedback; never embeds provider bodies, credentials or prompts."""
 
 
+# docstr-coverage:excused `TODO(AE-392): document _NoRedirect.`
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
+    # docstr-coverage:excused `TODO(AE-392): document redirect_request.`
+    def redirect_request(self, *args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
         return None
 
 
 _HTTP = urllib.request.build_opener(_NoRedirect)
 
 
+# docstr-coverage:excused `TODO(AE-392): document number.`
 def number(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise ExperimentError("experiment usage measurement invalid; new experiments paused")
     return float(value)
 
 
+# docstr-coverage:excused `TODO(AE-392): document validate.`
 def validate(env: Mapping[str, str]) -> float:
     if any(not env.get(k, "").strip() for k in (KEY, BUDGET, "OPENROUTER_API_KEY", "RUN_SLUG")):
         raise InvalidDropInError(f"experiments require {KEY}, {BUDGET}, OPENROUTER_API_KEY and RUN_SLUG")
@@ -87,6 +91,7 @@ def validate(env: Mapping[str, str]) -> float:
 
 
 @contextmanager
+# docstr-coverage:excused `TODO(AE-392): document _database.`
 def _database(env: Mapping[str, str], root: Path | None = None) -> Iterator[sqlite3.Connection]:
     directory = Path(env.get(STATE) or (root or Path.cwd()) / ".experiment-api")
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -108,6 +113,7 @@ def _database(env: Mapping[str, str], root: Path | None = None) -> Iterator[sqli
         yield connection
 
 
+# docstr-coverage:excused `TODO(AE-392): document _request.`
 def _request(env: Mapping[str, str], path: str, payload: dict | None = None, *, timeout: float = 10) -> dict:
     body = json.dumps(payload).encode() if payload else None
     if body is not None and len(body) > MAX_REQUEST_BYTES:
@@ -157,6 +163,7 @@ def _request(env: Mapping[str, str], path: str, payload: dict | None = None, *, 
     raise AssertionError("unreachable")
 
 
+# docstr-coverage:excused `TODO(AE-392): document status.`
 def status(env: Mapping[str, str], *, root: Path | None = None) -> dict:
     allocation = validate(env)
     with _database(env, root) as database:
@@ -198,6 +205,7 @@ def status(env: Mapping[str, str], *, root: Path | None = None) -> dict:
     }
 
 
+# docstr-coverage:excused `TODO(AE-392): document record.`
 def record(env: Mapping[str, str], receipt: dict) -> None:
     with _database(env) as database:
         database.execute(
@@ -206,6 +214,7 @@ def record(env: Mapping[str, str], receipt: dict) -> None:
         )
 
 
+# docstr-coverage:excused `TODO(AE-392): document _content.`
 def _content(prompt: str, image_files: Sequence[Path]) -> str | list[dict]:
     if not image_files:
         return prompt
@@ -224,7 +233,7 @@ def _content(prompt: str, image_files: Sequence[Path]) -> str | list[dict]:
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(io.BytesIO(data)) as picture:
                     mime = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp", "GIF": "image/gif"}.get(
-                        picture.format
+                        picture.format  # type: ignore[arg-type]  # TODO(AE-394)
                     )
                     if mime is None:
                         raise ValueError
@@ -234,11 +243,12 @@ def _content(prompt: str, image_files: Sequence[Path]) -> str | list[dict]:
                 "experiment image unavailable or invalid; use local PNG, JPEG, WebP or GIF files"
             ) from None
         parts.append(
-            {"type": "image_url", "image_url": {"url": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}}
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}}  # type: ignore[dict-item]  # TODO(AE-394)
         )
     return parts
 
 
+# docstr-coverage:excused `TODO(AE-392): document complete.`
 def complete(
     env: Mapping[str, str],
     model: str,
@@ -307,20 +317,24 @@ def complete(
     return {"answer": answer, "receipt": receipt}
 
 
+# docstr-coverage:excused `TODO(AE-392): document ExperimentOptions.`
 class ExperimentOptions(ResourceOptions):
     refresh_seconds: float = Field(30, ge=0, allow_inf_nan=False)
 
 
 @RESOURCE_PROVIDERS.register
+# docstr-coverage:excused `TODO(AE-392): document OpenRouterExperiments.`
 class OpenRouterExperiments(ResourceProvider):
     type_name = "openrouter-experiments"
-    Options = ExperimentOptions
+    Options = ExperimentOptions  # type: ignore[assignment]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document validate.`
     def validate(self, env: Mapping[str, str]) -> None:
         validate(env)
-        if self.options.limits:
+        if self.options.limits:  # type: ignore[attr-defined]  # TODO(AE-394)
             raise InvalidDropInError("experiment limits stop submissions only; do not set whole-run resource limits")
 
+    # docstr-coverage:excused `TODO(AE-392): document read.`
     async def read(self, ctx: RunContext) -> ResourceSnapshot:
         report = await asyncio.to_thread(status, ctx.env, root=ctx.workspace.root)
         return ResourceSnapshot(
@@ -333,6 +347,7 @@ class OpenRouterExperiments(ResourceProvider):
         )
 
 
+# docstr-coverage:excused `TODO(AE-392): document main.`
 def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)

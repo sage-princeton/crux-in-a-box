@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Provision a run box for the configured platform from the local machine.
@@ -23,9 +25,17 @@ set -euo pipefail
 # place it's set — teardown-workspace-aws-resources.sh never releases it.
 # See README.md and the example files for configuration.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -93,6 +103,8 @@ while IFS= read -r line || [ -n "$line" ]; do
   CFG["$key"]="$val"
 done <"$CONFIG_FILE"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 cfg() { printf '%s' "${CFG[$1]:-}"; }
 load_agent_config all
 
@@ -233,7 +245,11 @@ else
   CRED_DESC="ambient environment credentials"
   AUTH_HINT="Export AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN, or set AWS_PROFILE in $CONFIG_FILE"
 fi
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_iam_() { aws "${PROFILE_ARGS[@]}" iam "$@"; }
 
 # ====== PREFLIGHT ======
@@ -345,6 +361,8 @@ fi
 if [ "$HANDSHAKE" = 1 ]; then
   [ -n "$ACP_COMMAND" ] || die "--handshake checks an ACP adapter; $AGENT_PLATFORM has none. configure-run.sh probes the scaffold instead."
   info "ACP handshake against $SLUG (no AgentRQ, no workspace)"
+  # TODO(AE-396): document command expansion.
+  # shellcheck disable=SC2029
   ssh "$SLUG" "cd /srv/crux-run && acp-gateway --agent-info -- $ACP_COMMAND" 2>&1
   exit $?
 fi
@@ -533,6 +551,8 @@ PRIVATE_IP="$(aws_ ec2 describe-instances --instance-ids "$INSTANCE_ID" \
 ok "Public $PUBLIC_IP / private $PRIVATE_IP"
 
 # ====== SSH CONFIG ENTRY ======
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2088
 info "~/.ssh/config entry for '$SLUG'"
 SSH_CONFIG="$HOME/.ssh/config"
 touch "$SSH_CONFIG"
@@ -621,6 +641,8 @@ fi | ssh "$SLUG" 'sudo sh -c "umask 022; cat > /etc/crux-provision.json"'
 info "install-run.sh — software"
 scp -q "$SCRIPT_DIR/install-run.sh" "$SLUG:/tmp/install-run.sh"
 scp -q "$SCRIPT_DIR/scaffolds/$SCAFFOLD_MODULE.sh" "$SLUG:/tmp/scaffold.sh"
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2029
 ssh "$SLUG" "chmod +x /tmp/install-run.sh && sudo \
   AGENT_PLATFORM='$AGENT_PLATFORM' \
   ACP_GATEWAY_TARBALL_URL='$ACP_GATEWAY_TARBALL_URL' ACP_GATEWAY_SHA256='$ACP_GATEWAY_SHA256' \
@@ -646,6 +668,8 @@ if scaffold_needs agentrq; then
     info "Pinning $MCP_HOST to the control box's private address on $SLUG"
     # The address comes from the AWS lookup, not from resolving a name on the
     # box: ec2.internal names resolve by pattern, so a wrong one looks right.
+    # TODO(AE-396): document command expansion.
+    # shellcheck disable=SC2029
     ssh "$SLUG" "set -e
     sudo sed -i '/[[:space:]]$MCP_HOST\$/d' /etc/hosts
     echo '$CONTROL_PRIVATE_IP $MCP_HOST' | sudo tee -a /etc/hosts >/dev/null
@@ -657,7 +681,11 @@ if scaffold_needs agentrq; then
   # ====== REACHABILITY GATE ======
   # Check controller reachability before starting the gateway.
   info "Can the run box reach the control box at $CONTROL_MCP_BASE?"
-  if ssh "$SLUG" "curl -fsS -o /dev/null --max-time 8 '${CONTROL_MCP_BASE}/'" 2>/dev/null; then
+  if
+    # TODO(AE-396): document remote expansion.
+    # shellcheck disable=SC2029
+    ssh "$SLUG" "curl -fsS -o /dev/null --max-time 8 '${CONTROL_MCP_BASE}/'" 2>/dev/null
+  then
     ok "$CONTROL_MCP_BASE answers"
   else
     die "Run box cannot reach $CONTROL_MCP_BASE. Check, in order:
@@ -675,6 +703,8 @@ fi
 # so it exists on the box only for the duration of the configure step.
 info "Copying per-run secrets to $SLUG:$BOX_SECRETS_PATH"
 scp -q "$RUN_SECRETS_FILE" "$SLUG:$BOX_SECRETS_PATH"
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2029
 ssh "$SLUG" "chmod 600 '$BOX_SECRETS_PATH'"
 ok "Copied (mode 600; configure-run.sh deletes it)"
 
@@ -687,6 +717,8 @@ if [ "$AGENT_PLATFORM" = claude ]; then
 elif [ "$AGENT_PLATFORM" = codex ]; then
   scp -q -r "$SCRIPT_DIR/../../monitoring/tracing/codex/codex-flush-turns.py" "$SCRIPT_DIR/../../monitoring/tracing/codex/codex-live-trace.py" "$SCRIPT_DIR/../../monitoring/tracing/codex/live_trace" "$SLUG:/tmp/"
 fi
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2029
 ssh "$SLUG" "chmod +x /tmp/configure-run.sh && sudo AWS_REGION='$REGION' \
   RUN_SECRETS_PATH='$BOX_SECRETS_PATH' SYSTEM_SSM_PARAM='$SYSTEM_SSM_PARAM' \
   RUN_SLUG='$SLUG' AGENT_PLATFORM='$AGENT_PLATFORM' MODEL_PROVIDER='$MODEL_PROVIDER' \

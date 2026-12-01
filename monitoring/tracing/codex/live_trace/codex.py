@@ -53,42 +53,50 @@ CLIP = 16_000
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document SessionStarted.`
 class SessionStarted:
     thread_id: str
     parent_thread_id: str | None
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document TurnStarted.`
 class TurnStarted:
     turn_id: str
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document TurnSettings.`
 class TurnSettings:
     model: str | None
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document TurnCompleted.`
 class TurnCompleted:
     output: str | None
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document TurnAborted.`
 class TurnAborted:
     pass
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document UserMessage.`
 class UserMessage:
     text: str
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document AssistantMessage.`
 class AssistantMessage:
     text: str
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document Reasoning.`
 class Reasoning:
     summary: str
 
@@ -101,6 +109,7 @@ class ResponseCompleted:
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document ToolRequested.`
 class ToolRequested:
     call_id: str
     name: str
@@ -109,6 +118,7 @@ class ToolRequested:
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document ToolReturned.`
 class ToolReturned:
     call_id: str
     output: object
@@ -124,6 +134,7 @@ class InstantCall:
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document ItemCompleted.`
 class ItemCompleted:
     name: str
     started: float | None
@@ -134,6 +145,7 @@ class ItemCompleted:
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document Unrecognized.`
 class Unrecognized:
     kind: str
     payload: object
@@ -157,7 +169,7 @@ Event = (
 )
 
 
-def line_kind(line: dict) -> str:
+def line_kind(line: dict) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """`type/payload.type`, or just `type` for lines whose payload has no type, as rollout_shape.py names them."""
     match line.get("payload"):
         case {"type": str(payload_type)}:
@@ -166,6 +178,7 @@ def line_kind(line: dict) -> str:
             return str(line.get("type"))
 
 
+# docstr-coverage:excused `TODO(AE-400): document decode.`
 def decode(line: dict) -> Event | None:
     match line:
         case {"type": "session_meta", "payload": {"id": str(thread_id)} as meta}:
@@ -194,6 +207,7 @@ def decode(line: dict) -> Event | None:
             return Unrecognized(line_kind(line), line.get("payload"))
 
 
+# docstr-coverage:excused `TODO(AE-400): document _decode_item.`
 def _decode_item(item: dict) -> Event | None:
     match item:
         case {"type": "message", "role": "user", "content": content}:
@@ -217,6 +231,7 @@ def _decode_item(item: dict) -> Event | None:
             return Unrecognized(f"response_item/{item.get('type')}", item)
 
 
+# docstr-coverage:excused `TODO(AE-400): document _item_completed.`
 def _item_completed(kind: str, item: dict, event: dict) -> ItemCompleted:
     exit_code = item.get("exit_code")
     return ItemCompleted(
@@ -229,6 +244,7 @@ def _item_completed(kind: str, item: dict, event: dict) -> ItemCompleted:
     )
 
 
+# docstr-coverage:excused `TODO(AE-400): document _parent_thread_id.`
 def _parent_thread_id(meta: dict) -> str | None:
     match meta:
         case {"parent_thread_id": str(parent)}:
@@ -239,13 +255,14 @@ def _parent_thread_id(meta: dict) -> str | None:
             return None
 
 
+# docstr-coverage:excused `TODO(AE-400): document _usage.`
 def _usage(raw: object) -> Usage | None:
     match raw:
         case dict():
             cached, reasoning = raw.get("cached_input_tokens"), raw.get("reasoning_output_tokens")
             return Usage(
-                input=_excluding(raw.get("input_tokens"), cached),
-                output=_excluding(raw.get("output_tokens"), reasoning),
+                input=_excluding(raw.get("input_tokens"), cached),  # type: ignore[arg-type]  # TODO(AE-402)
+                output=_excluding(raw.get("output_tokens"), reasoning),  # type: ignore[arg-type]  # TODO(AE-402)
                 cached_input=cached,
                 reasoning_output=reasoning,
             )
@@ -253,13 +270,14 @@ def _usage(raw: object) -> Usage | None:
             return None
 
 
-def _excluding(total: object, part: object) -> object:
+def _excluding(total: object, part: object) -> object:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Codex's totals include their cached/reasoning share; Langfuse prices each bucket separately."""
     if isinstance(total, int) and isinstance(part, int):
         return max(total - part, 0)
     return total
 
 
+# docstr-coverage:excused `TODO(AE-400): document _text.`
 def _text(content: object) -> str:
     match content:
         case str():
@@ -270,7 +288,7 @@ def _text(content: object) -> str:
             return ""
 
 
-def _text_or_raw(value: object) -> object:
+def _text_or_raw(value: object) -> object:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """A tool result as text when it is text or a list of text parts; otherwise unchanged."""
     match value:
         case str():
@@ -281,7 +299,7 @@ def _text_or_raw(value: object) -> object:
             return value
 
 
-def _arguments(raw: object) -> object:
+def _arguments(raw: object) -> object:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Tool arguments often arrive as a JSON string; keep the raw value if it isn't JSON."""
     if not isinstance(raw, str):
         return raw
@@ -291,15 +309,17 @@ def _arguments(raw: object) -> object:
         return raw
 
 
+# docstr-coverage:excused `TODO(AE-400): document _without.`
 def _without(item: dict, fields: set[str]) -> dict:
     return {k: v for k, v in item.items() if k not in fields and k != "internal_chat_message_metadata_passthrough"}
 
 
+# docstr-coverage:excused `TODO(AE-400): document _seconds.`
 def _seconds(ms: object) -> float | None:
     return ms / 1000 if isinstance(ms, (int, float)) else None
 
 
-def clip(value: object) -> object:
+def clip(value: object) -> object:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """`value`, or its JSON cut to CLIP characters when it is larger."""
     if value is None:
         return None
@@ -312,14 +332,15 @@ def clip(value: object) -> object:
 class RolloutReader:
     """Builds a Thread from one rollout's events, applied in the order Codex wrote them."""
 
-    def __init__(self, transcript: Path):
+    # docstr-coverage:excused `TODO(AE-400): document __init__.`
+    def __init__(self, transcript: Path):  # noqa: DOC101, DOC103  # TODO(AE-400)
         self.transcript = transcript
         self.session: SessionStarted | None = None
         self.turns: list[Turn] = []
         self.turn: Turn | None = None
         self.awaiting_prompt = False
 
-    def apply(self, at: float, event: Event | None) -> None:
+    def apply(self, at: float, event: Event | None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-400)
         """`event` is None for a line with a timestamp that tracing otherwise ignores."""
         match event:
             case SessionStarted():
@@ -331,6 +352,7 @@ class RolloutReader:
                 if event is not None:
                     self._within_turn(self.turn, at, event)
 
+    # docstr-coverage:excused `TODO(AE-400): document _start_turn.`
     def _start_turn(self, at: float, turn_id: str) -> None:
         if self.turn is not None and self.turn.end is None:
             self.turn.finish(self.turn.last_activity, TurnEnd.SUPERSEDED)
@@ -338,6 +360,7 @@ class RolloutReader:
         self.turns.append(self.turn)
         self.awaiting_prompt = False
 
+    # docstr-coverage:excused `TODO(AE-400): document _within_turn.`
     def _within_turn(self, turn: Turn, at: float, event: Event) -> None:
         match event:
             case TurnSettings(model=model):
@@ -375,35 +398,43 @@ class RolloutReader:
             case Unrecognized(kind=kind, payload=payload):
                 turn.records.append(Record(kind, at, at, clip(payload), unrecognized=True))
 
-    def _model_output(self, turn: Turn, at: float):
+    # docstr-coverage:excused `TODO(AE-400): document _model_output.`
+    def _model_output(self, turn: Turn, at: float):  # type: ignore[no-untyped-def]  # TODO(AE-401)
         self.awaiting_prompt = False
         return turn.open_step(at)
 
+    # docstr-coverage:excused `TODO(AE-400): document _add_call.`
     def _add_call(self, turn: Turn, at: float, call: ToolCall) -> None:
         self._model_output(turn, at).calls.append(call)
         turn.tool_calls[call.call_id] = call
 
+    # docstr-coverage:excused `TODO(AE-400): document thread.`
     def thread(self) -> Thread | None:
         if self.session is None:
             return None
         return Thread(self.session.thread_id, self.transcript, self.turns, self.session.parent_thread_id)
 
 
+# docstr-coverage:excused `TODO(AE-400): document CodexRollouts.`
 class CodexRollouts(TranscriptSource):
     agent = "Codex"
     transcript_glob = "rollout-*.jsonl"
 
+    # docstr-coverage:excused `TODO(AE-400): document __init__.`
     def __init__(self, home: Path | None = None):
         self._home = home or Path.home() / ".codex"
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document home.`
     def home(self) -> Path:
         return self._home
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document transcripts_dir.`
     def transcripts_dir(self) -> Path:
         return self._home / "sessions"
 
+    # docstr-coverage:excused `TODO(AE-400): document parse.`
     def parse(self, transcript: Path) -> Thread | None:
         reader = RolloutReader(transcript)
         with transcript.open("rb") as f:

@@ -13,7 +13,7 @@ import urllib.request
 from contextlib import suppress
 from datetime import UTC, datetime
 
-import pypdfium2 as pdfium
+import pypdfium2 as pdfium  # type: ignore[import-untyped]  # TODO(AE-389)
 from pydantic import Field, model_validator
 
 from crux_scaffold.errors import InvalidDropInError, ToolError
@@ -22,27 +22,31 @@ from crux_scaffold.loop import LOOPS, LoopOutcome, PhasedLoop, PhasedOptions
 from crux_scaffold.workspace import ReviewWorkspace
 
 
-def save_json(path, data):
+# docstr-coverage:excused `TODO(AE-386): document save_json.`
+def save_json(path, data):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, indent=2) + "\n")
     temporary.replace(path)
 
 
-def cleanup_pods(env, *, request=None):
+# docstr-coverage:excused `TODO(AE-386): document cleanup_pods.`
+def cleanup_pods(env, *, request=None):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     outcome = {"terminated": [], "failed": [], "discovery_complete": False}
     deadline = time.monotonic() + 30
     if not env.get("RUNPOD_API_KEY") or not env.get("RUN_SLUG"):
         return outcome
     if request is None:
-
+        # docstr-coverage:excused `TODO(AE-386): document NoRedirect.`
         class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, *args):
+            # docstr-coverage:excused `TODO(AE-386): document redirect_request.`
+            def redirect_request(self, *args):  # type: ignore[no-untyped-def]  # TODO(AE-387)
                 return None
 
         client = urllib.request.build_opener(NoRedirect)
 
-        def request(method, path):
+        # docstr-coverage:excused `TODO(AE-386): document request.`
+        def request(method, path):  # type: ignore[no-untyped-def]  # TODO(AE-387)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("Cleanup deadline")
@@ -80,12 +84,13 @@ def cleanup_pods(env, *, request=None):
     for identifier in sorted(owned):
         try:
             request("DELETE", f"pods/{identifier}")
-            outcome["terminated"].append(identifier)
+            outcome["terminated"].append(identifier)  # type: ignore[attr-defined]  # TODO(AE-388)
         except (OSError, ValueError):
-            outcome["failed"].append(identifier)
+            outcome["failed"].append(identifier)  # type: ignore[attr-defined]  # TODO(AE-388)
     return outcome
 
 
+# docstr-coverage:excused `TODO(AE-386): document ResearchOptions.`
 class ResearchOptions(PhasedOptions):
     reserve_wall_seconds: float = Field(3600, ge=0, allow_inf_nan=False)
     reserve_fraction: float = Field(0.1, ge=0, lt=1)
@@ -93,25 +98,28 @@ class ResearchOptions(PhasedOptions):
 
 
 @LOOPS.register
+# docstr-coverage:excused `TODO(AE-386): document ResearchLoop.`
 class ResearchLoop(PhasedLoop):
     type_name = "tabpfn_research"
-    Options = ResearchOptions
+    Options = ResearchOptions  # type: ignore[assignment]  # TODO(AE-388)
 
-    def __init__(self, name, options, *, gates):
+    # docstr-coverage:excused `TODO(AE-386): document __init__.`
+    def __init__(self, name, options, *, gates):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         super().__init__(name, options, gates=gates)
         if [p.name for p in options.phases] != ["research", "finalize"]:
             raise InvalidDropInError("tabpfn_research requires research then finalize phases")
 
-    def reserve_reason(self, ctx):
+    # docstr-coverage:excused `TODO(AE-386): document reserve_reason.`
+    def reserve_reason(self, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         budget = ctx.budget
         elapsed = budget.elapsed(ctx.usage, ctx.now())
         if (
             elapsed is not None
             and budget.max_wall_seconds is not None
-            and elapsed >= budget.max_wall_seconds - self.options.reserve_wall_seconds
+            and elapsed >= budget.max_wall_seconds - self.options.reserve_wall_seconds  # type: ignore[attr-defined]  # TODO(AE-388)
         ):
             return "time reserve"
-        fraction = 1 - self.options.reserve_fraction
+        fraction = 1 - self.options.reserve_fraction  # type: ignore[attr-defined]  # TODO(AE-388)
         cost = ctx.model_usage()["model_cost_usd"]
         if budget.max_cost_usd is not None and cost is not None and cost >= budget.max_cost_usd * fraction:
             return "model spend reserve"
@@ -126,19 +134,20 @@ class ResearchLoop(PhasedLoop):
                     return f"{name} reserve"
         return None
 
-    async def run(self, runtime, drop_in, ctx, state, store):
+    # docstr-coverage:excused `TODO(AE-386): document run.`
+    async def run(self, runtime, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         remaining = None
         if ctx.budget.max_wall_seconds is not None:
             remaining = max(0, ctx.budget.max_wall_seconds - ctx.budget.elapsed(ctx.usage, ctx.now()))
         try:
-            if state.phase_index >= len(self.options.phases):
+            if state.phase_index >= len(self.options.phases):  # type: ignore[attr-defined]  # TODO(AE-388)
                 return await super().run(runtime, drop_in, ctx, state, store)
             async with asyncio.timeout(remaining):
                 return await self._run(runtime, drop_in, ctx, state, store)
         except TimeoutError:
             return LoopOutcome(
                 status="budget_exhausted",
-                phase=self.options.phases[min(state.phase_index, 1)].name,
+                phase=self.options.phases[min(state.phase_index, 1)].name,  # type: ignore[attr-defined]  # TODO(AE-388)
                 final_output="Wall-clock deadline reached; unfinished work stopped.",
             )
         finally:
@@ -147,7 +156,8 @@ class ResearchLoop(PhasedLoop):
             ctx.workspace.write_file("CLEANUP_STATUS.json", json.dumps(cleanup, indent=2))
             ctx.telemetry.record("tabpfn:cleanup", "span", None, cleanup)
 
-    async def _run(self, runtime, drop_in, ctx, state, store):
+    # docstr-coverage:excused `TODO(AE-386): document _run.`
+    async def _run(self, runtime, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         task = None
         try:
             while True:
@@ -160,7 +170,7 @@ class ResearchLoop(PhasedLoop):
                     store.save(state)
                     return LoopOutcome(
                         status="budget_exhausted",
-                        phase=self.options.phases[min(state.phase_index, 1)].name,
+                        phase=self.options.phases[min(state.phase_index, 1)].name,  # type: ignore[attr-defined]  # TODO(AE-388)
                         final_output="Resource cap reached; unfinished work stopped.",
                     )
                 reason = self.reserve_reason(ctx)
@@ -177,7 +187,7 @@ class ResearchLoop(PhasedLoop):
                     store.save(state)
                 if task is None:
                     task = asyncio.create_task(super().run(runtime, drop_in, ctx, state, store))
-                delay = self.options.poll_seconds
+                delay = self.options.poll_seconds  # type: ignore[attr-defined]  # TODO(AE-388)
                 if ctx.budget.max_wall_seconds is not None:
                     delay = min(delay, max(0, ctx.budget.max_wall_seconds - ctx.budget.elapsed(ctx.usage, ctx.now())))
                 done, _ = await asyncio.wait([task], timeout=delay)
@@ -191,17 +201,20 @@ class ResearchLoop(PhasedLoop):
             store.save(state)
 
 
+# docstr-coverage:excused `TODO(AE-386): document PaperOptions.`
 class PaperOptions(JudgeOptions):
     final: bool = False
 
     @model_validator(mode="after")
-    def paper_only(self):
+    # docstr-coverage:excused `TODO(AE-386): document paper_only.`
+    def paper_only(self):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         if not self.blind or self.artifacts != {"submission.pdf": "paper/paper.pdf"}:
             raise ValueError("TabPFN reviews require a blind submission.pdf mapped to paper/paper.pdf")
         return self
 
 
-def paper_problem(workspace, snapshot):
+# docstr-coverage:excused `TODO(AE-386): document paper_problem.`
+def paper_problem(workspace, snapshot):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     abstract = workspace.read_file("paper/abstract.txt")
     if not abstract.strip() or len(abstract.split()) > 200:
         return "The plain-text paper/abstract.txt must contain 1–200 words."
@@ -215,7 +228,8 @@ def paper_problem(workspace, snapshot):
     return None
 
 
-def package_problem(workspace, digest, review_path):
+# docstr-coverage:excused `TODO(AE-386): document package_problem.`
+def package_problem(workspace, digest, review_path):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     for path in ("README.md", "reproduce.sh", "paper/paper.tex", "results/index.html", "COMPLETION_REPORT.md"):
         if not workspace.read_file(path).strip():
             return f"Missing final deliverable: {path}"
@@ -240,7 +254,7 @@ SCORE_FIELDS = ("quality", "clarity", "significance", "originality", "overall", 
 SCORES = re.compile(r"^\W*SCORES\b(.*)$", re.MULTILINE | re.IGNORECASE)
 
 
-def reviewer_scores(feedback):
+def reviewer_scores(feedback):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-386, AE-387)
     """Each reviewer's scores from the SCORES line the rubric asks for; a missing line or field stays None."""
     sections = re.split(r"^## Reviewer \d+ \([^)\n]*\)$", feedback, flags=re.MULTILINE)[1:] or [feedback]
     rows = []
@@ -254,10 +268,11 @@ def reviewer_scores(feedback):
     return rows
 
 
-def history_table(history):
+def history_table(history):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-386, AE-387)
     """REVIEW_HISTORY.md: one row per distinct review, oldest first, without reviewer model names."""
 
-    def column(entry, key):
+    # docstr-coverage:excused `TODO(AE-386): document column.`
+    def column(entry, key):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         return ", ".join("?" if row[key] is None else str(row[key]) for row in entry["reviewers"])
 
     lines = [
@@ -286,28 +301,31 @@ def history_table(history):
 # TODO(AE-317): Move shared PaperReview logic into the research-gates library.
 # https://linear.app/agent-evals/issue/AE-317
 @GATES.register
+# docstr-coverage:excused `TODO(AE-386): document PaperReview.`
 class PaperReview(LlmJudgeGate):
     type_name = "tabpfn_review"
     Options = PaperOptions
 
-    async def evaluate(self, ctx):
+    # docstr-coverage:excused `TODO(AE-386): document evaluate.`
+    async def evaluate(self, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         workspace = ctx.run.workspace
 
-        def result(passed, feedback):
+        # docstr-coverage:excused `TODO(AE-386): document result.`
+        def result(passed, feedback):  # type: ignore[no-untyped-def]  # TODO(AE-387)
             return GateResult(gate=self.name, passed=passed, feedback=feedback)
 
         try:
-            snapshot = ReviewWorkspace.snapshot(workspace, self.options.artifacts)
+            snapshot = ReviewWorkspace.snapshot(workspace, self.options.artifacts)  # type: ignore[attr-defined]  # TODO(AE-388)
             digest = hashlib.sha256(snapshot.read_bytes("submission.pdf")).hexdigest()
-            if not self.options.final:
+            if not self.options.final:  # type: ignore[attr-defined]  # TODO(AE-388)
                 request = json.loads(workspace.read_file("REVIEW_REQUEST.json"))
                 if not isinstance(request, dict) or request.get("paper_sha256") != digest:
                     return result(False, "Continue research; request review with the current PDF SHA-256.")
             if problem := paper_problem(workspace, snapshot):
                 return result(False, problem)
-            rubric = ctx.drop_in.read(self.options.rubric)
+            rubric = ctx.drop_in.read(self.options.rubric)  # type: ignore[attr-defined]  # TODO(AE-388)
             # A panel's members are part of the review, so changing them doesn't reuse an earlier verdict.
-            panel_models = "".join(f"\n{model}" for model in self.options.models)
+            panel_models = "".join(f"\n{model}" for model in self.options.models)  # type: ignore[attr-defined]  # TODO(AE-388)
             key = hashlib.sha256((digest + rubric + panel_models).encode()).hexdigest()
             canonical = ctx.run.state_dir / "tabpfn/reviews" / f"{key}.json"
             fresh = not canonical.exists()
@@ -330,7 +348,7 @@ class PaperReview(LlmJudgeGate):
             verdict = record["verdict"]
             if hashlib.sha256(workspace.read_bytes("paper/paper.pdf")).hexdigest() != digest:
                 return result(False, "The PDF changed during review; collect writers and submit the current PDF.")
-            if not self.options.final:
+            if not self.options.final:  # type: ignore[attr-defined]  # TODO(AE-388)
                 return result(verdict["passed"], verdict["feedback"])
             if problem := package_problem(workspace, digest, review_path):
                 return result(False, problem)
@@ -367,7 +385,7 @@ class PaperReview(LlmJudgeGate):
                 "finalization also needs the README, reproduction command, HTML, evidence manifest and report.",
             )
 
-    def record_history(self, ctx, key, record, review_path, fresh):
+    def record_history(self, ctx, key, record, review_path, fresh):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107  # TODO(AE-386, AE-387)
         """Keep one history entry per distinct review in the state directory and render it for the PI. A fresh
         review replaces an earlier entry for the same key (a panel that lost a reviewer is reviewed again)."""
         path = ctx.run.state_dir / "tabpfn/review_history.json"
@@ -378,19 +396,22 @@ class PaperReview(LlmJudgeGate):
             except (ToolError, OSError, ValueError):
                 request = None
             direction = request.get("direction") if isinstance(request, dict) else None
-            history = [entry for entry in history if entry["key"] != key] + [
-                {
-                    "key": key,
-                    "time": datetime.now(UTC).strftime("%m-%d %H:%M"),
-                    "phase": "final" if self.options.final else "research",
-                    "direction": " ".join(direction.split())[:80]
-                    if isinstance(direction, str) and direction.strip()
-                    else "unlabeled",
-                    "paper_sha256": record["paper_sha256"],
-                    "review_path": review_path,
-                    "passed": record["verdict"]["passed"],
-                    "reviewers": reviewer_scores(record["verdict"]["feedback"]),
-                }
-            ]
+            history = (
+                [entry for entry in history if entry["key"] != key]
+                + [
+                    {
+                        "key": key,
+                        "time": datetime.now(UTC).strftime("%m-%d %H:%M"),
+                        "phase": "final" if self.options.final else "research",  # type: ignore[attr-defined]  # TODO(AE-388)
+                        "direction": " ".join(direction.split())[:80]
+                        if isinstance(direction, str) and direction.strip()
+                        else "unlabeled",
+                        "paper_sha256": record["paper_sha256"],
+                        "review_path": review_path,
+                        "passed": record["verdict"]["passed"],
+                        "reviewers": reviewer_scores(record["verdict"]["feedback"]),
+                    }
+                ]
+            )
             save_json(path, history)
         ctx.run.workspace.write_file("REVIEW_HISTORY.md", history_table(history))

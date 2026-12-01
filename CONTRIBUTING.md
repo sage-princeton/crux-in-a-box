@@ -22,6 +22,8 @@ utilities/dev/run_code_quality.sh
 
 The wrapper runs the same check scripts in the same order as CI and reports failures after running them all. It compares your working tree with the merge base of `origin/main` and `HEAD`. For a stacked change, pass its parent branch as the argument. Mypy checks each independent import root separately. An increase in function complexity above ten produces a warning.
 
+The required repository job fails on formatting, lint, typing and documentation findings. To defer a specific diagnostic, identify the cleanup issue in a comment at that line. The tools support native rule-specific `# noqa: CODE`, `# type: ignore[code]`, the docstr-coverage excuse above a definition, `# shellcheck disable=SCnnnn` immediately above a command, and `# ast-grep-ignore: rule` immediately above the reported Bash declaration or first statement. Reviewers check whether the exception is justified and narrow enough. Remove the directive and its ticket comment together when fixing the finding.
+
 To reproduce the mechanical fixes, run `utilities/dev/run_code_quality.sh --fix` with the same base. This applies safe Ruff fixes, then Ruff formatting, then shfmt. Run the wrapper again to see the remaining findings.
 
 Give each Python module, class and function a docstring. Use reStructuredText fields such as `:param name:`, `:returns:`, and `:raises ValueError:` where applicable. Document side effects in the summary. Give each Bash script and function a comment block:

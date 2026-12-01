@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Provision a run box for the configured platform. Platforms whose scaffold
@@ -21,9 +23,17 @@ set -euo pipefail
 #
 # See README.md for configuration and prerequisite checks.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -103,6 +113,8 @@ if grep -qE '^[[:space:]]*RUN_SLUG[[:space:]]*=[[:space:]]*[^[:space:]#]' "$BASE
   die "$BASE_CONFIG sets RUN_SLUG. Remove it — make-new-workspace.sh sets it per box."
 fi
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 cfg() { sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*(.*)/\1/p" "$BASE_CONFIG" | sed -e 's/#.*//' -e 's/[[:space:]]*$//' | tail -1; }
 CONTROL_SLUG="$(cfg CONTROL_SSH_ALIAS)"
 CONTROL_SLUG="${CONTROL_SLUG:-crux-control}"
@@ -138,6 +150,8 @@ else
   CRED_DESC="ambient environment credentials"
   AUTH_HINT="Export AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN, or set AWS_PROFILE in $(basename "$BASE_CONFIG")"
 fi
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 
 # Validate AWS credentials before creating the workspace.
@@ -218,6 +232,8 @@ if scaffold_needs agentrq; then
   ok "Workspace $WS_ID (token expires $(printf '%s' "$WS_JSON" | jq -r '.token_expires_utc // "unknown"'))"
 
   # Report the workspace ID on failure so the operator can clean it up.
+  # TODO(AE-395): document the Bash contract.
+  # ast-grep-ignore: bash-docblock
   cleanup_note() {
     warn "Workspace $WS_ID ('$SLUG') was created and is still there."
     warn "Re-running needs a new slug, or delete that workspace in the dashboard first."

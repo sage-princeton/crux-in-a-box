@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 
 import pytest
 
@@ -20,14 +20,16 @@ from scripted import ScriptedModel, call, say, tool_outputs
         (PhaseConfig, {"name": "work", "prompt": "p.md", "continue_prompt": "c.md"}, "max_iterations"),
     ],
 )
-def test_unlimited_is_explicit_and_invalid_counts_still_fail(options, required, field):
+# docstr-coverage:excused `TODO(AE-397): document test_unlimited_is_explicit_and_invalid_counts_still_fail.`
+def test_unlimited_is_explicit_and_invalid_counts_still_fail(options, required, field):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert getattr(options(**required, **{field: "unlimited"}), field) == "unlimited"
     for invalid in (0, -1, True, 1.5, "forever"):
         with pytest.raises(ValueError):
             options(**required, **{field: invalid})
 
 
-def test_unlimited_orchestrator_and_phases_run_past_defaults(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_unlimited_orchestrator_and_phases_run_past_defaults.`
+def test_unlimited_orchestrator_and_phases_run_past_defaults(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -54,7 +56,8 @@ command = "test -f ready"
     assert scaffold.context.usage.by_source["pm"].requests == 58
 
 
-def test_unlimited_judge_uses_sdk_no_limit(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_unlimited_judge_uses_sdk_no_limit.`
+def test_unlimited_judge_uses_sdk_no_limit(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as stream:
         stream.write("\n[tools.list_files]\n")
     model = ScriptedModel(
@@ -67,7 +70,8 @@ def test_unlimited_judge_uses_sdk_no_limit(drop_in_dir, assemble):
     assert scaffold.context.usage.by_source["judge:review"].requests == 26
 
 
-def test_unlimited_delegate_runs_past_the_sdk_tool_default(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_unlimited_delegate_runs_past_the_sdk_tool_default.`
+def test_unlimited_delegate_runs_past_the_sdk_tool_default(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = "unlimited"')
     reviewer = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"r{i}") for i in range(15)], say("reviewed"))
     pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"), say("done"))

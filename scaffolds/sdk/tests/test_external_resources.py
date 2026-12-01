@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import io
 import json
 import subprocess
@@ -23,11 +23,13 @@ START = datetime(2026, 10, 14, 12, 15, tzinfo=UTC)
 ENV = {"AWS_PROFILE": "test-profile", "RUN_SLUG": "run-one", "RUNPOD_API_KEY": "private-test-value"}
 
 
-def context(state_dir=None):
+# docstr-coverage:excused `TODO(AE-397): document context.`
+def context(state_dir=None):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return SimpleNamespace(env=ENV, now=lambda: NOW, usage=SimpleNamespace(started_at=START), state_dir=state_dir)
 
 
-def aws_group(cost="2.50", quantity="3.0", usage_type="USE1-BoxUsage:t3.medium", unit="Hrs"):
+# docstr-coverage:excused `TODO(AE-397): document aws_group.`
+def aws_group(cost="2.50", quantity="3.0", usage_type="USE1-BoxUsage:t3.medium", unit="Hrs"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "Keys": ["Name$run-one", usage_type],
         "Metrics": {
@@ -37,7 +39,8 @@ def aws_group(cost="2.50", quantity="3.0", usage_type="USE1-BoxUsage:t3.medium",
     }
 
 
-def aws_page(groups=None, token=None):
+# docstr-coverage:excused `TODO(AE-397): document aws_page.`
+def aws_page(groups=None, token=None):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     result = {
         "ResultsByTime": [
             {
@@ -52,10 +55,12 @@ def aws_page(groups=None, token=None):
     return result
 
 
-def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
+# docstr-coverage:excused `TODO(AE-397): document mock_aws.`
+def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     calls = []
 
-    def run(command, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    def run(command, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         calls.append(command)
         assert command[:3] == ["aws", "--profile", "test-profile"]
         assert "--region" in command and "--no-paginate" in command
@@ -82,7 +87,7 @@ def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
             specification = json.loads(command[command.index("--cli-input-json") + 1])
             assert {"Name": "tag:Name", "Values": ["run-one"]} in specification["Filters"]
             result = {
-                "Reservations": [
+                "Reservations": [  # type: ignore[dict-item]  # TODO(AE-399)
                     {
                         "Instances": [
                             {
@@ -102,7 +107,8 @@ def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
     return calls
 
 
-def billing(pod, *, amount=2.5, records=True):
+# docstr-coverage:excused `TODO(AE-397): document billing.`
+def billing(pod, *, amount=2.5, records=True):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     rows = (
         [
             {
@@ -132,7 +138,8 @@ def billing(pod, *, amount=2.5, records=True):
     }
 
 
-def pod(pod_id, *, status="RUNNING", count=2, run_slug="run-one"):
+# docstr-coverage:excused `TODO(AE-397): document pod.`
+def pod(pod_id, *, status="RUNNING", count=2, run_slug="run-one"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "id": pod_id,
         "status": status,
@@ -143,14 +150,17 @@ def pod(pod_id, *, status="RUNNING", count=2, run_slug="run-one"):
     }
 
 
-def pod_page(*pods, cursor=None):
+# docstr-coverage:excused `TODO(AE-397): document pod_page.`
+def pod_page(*pods, cursor=None):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {"pods": list(pods), "pagination": {"nextCursor": cursor, "hasNextPage": cursor is not None}}
 
 
-def mock_runpod(monkeypatch, responses):
+# docstr-coverage:excused `TODO(AE-397): document mock_runpod.`
+def mock_runpod(monkeypatch, responses):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = []
 
-    def open_request(request, *, timeout):
+    # docstr-coverage:excused `TODO(AE-397): document open_request.`
+    def open_request(request, *, timeout):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         assert 0 < timeout <= 30
         assert request.get_header("Authorization") == "Bearer private-test-value"
         url = urlsplit(request.full_url)
@@ -165,7 +175,8 @@ def mock_runpod(monkeypatch, responses):
     return requests
 
 
-def test_runpod_discovers_only_owned_pods_created_after_initial_refresh(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_discovers_only_owned_pods_created_after_initial_refresh.`
+def test_runpod_discovers_only_owned_pods_created_after_initial_refresh(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = mock_runpod(
         monkeypatch,
         [
@@ -174,7 +185,7 @@ def test_runpod_discovers_only_owned_pods_created_after_initial_refresh(monkeypa
             billing("new-pod"),
         ],
     )
-    provider = Runpod("gpu", RunpodOptions())
+    provider = Runpod("gpu", RunpodOptions())  # type: ignore[call-arg]  # TODO(AE-399)
     assert asyncio.run(provider.read(context(tmp_path))).metrics["cost_usd"].value == 0
     result = asyncio.run(provider.read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 2.5
@@ -187,14 +198,15 @@ def test_runpod_discovers_only_owned_pods_created_after_initial_refresh(monkeypa
     assert queried == [["new-pod"]]
 
 
-def test_runpod_retains_discovered_ids_after_termination_and_process_restart(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_retains_discovered_ids_after_termination_and_process_restart.`
+def test_runpod_retains_discovered_ids_after_termination_and_process_restart(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(
         monkeypatch,
         [pod_page(pod("short-lived")), billing("short-lived"), pod_page(), billing("short-lived", amount=4)],
     )
-    first = Runpod("gpu", RunpodOptions())
+    first = Runpod("gpu", RunpodOptions())  # type: ignore[call-arg]  # TODO(AE-399)
     asyncio.run(first.read(context(tmp_path)))
-    restored = Runpod("gpu", RunpodOptions())
+    restored = Runpod("gpu", RunpodOptions())  # type: ignore[call-arg]  # TODO(AE-399)
     result = asyncio.run(restored.read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 4
     assert result.metrics["running_pods"].value == result.metrics["running_gpus"].value == 0
@@ -205,15 +217,17 @@ def test_runpod_retains_discovered_ids_after_termination_and_process_restart(mon
     assert "private-pod-secret" not in saved and "private-test-value" not in saved
 
 
-def test_runpod_persists_discovery_before_a_billing_failure(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_persists_discovery_before_a_billing_failure.`
+def test_runpod_persists_discovery_before_a_billing_failure(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(monkeypatch, [pod_page(pod("brief-pod")), TimeoutError(), pod_page(), billing("brief-pod")])
     with pytest.raises(ValueError):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 2.5
 
 
-def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix.`
+def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     untagged = {**pod("untagged"), "name": "run-one-training", "env": {}}
     requests = mock_runpod(
         monkeypatch,
@@ -223,7 +237,7 @@ def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monk
             billing("owned"),
         ],
     )
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 2.5
     assert parse_qs(urlsplit(requests[0].full_url).query) == {"includeClusterPods": ["true"], "limit": ["100"]}
     assert parse_qs(urlsplit(requests[1].full_url).query)["cursor"] == ["next"]
@@ -239,18 +253,20 @@ def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monk
         TimeoutError(),
     ],
 )
-def test_runpod_keeps_discovered_ids_when_a_later_discovery_page_fails(monkeypatch, tmp_path, failure):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_keeps_discovered_ids_when_a_later_discovery_page_fails.`
+def test_runpod_keeps_discovered_ids_when_a_later_discovery_page_fails(monkeypatch, tmp_path, failure):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(monkeypatch, [pod_page(pod("owned"), cursor="same"), failure, pod_page(), billing("owned")])
     with pytest.raises((ValueError, KeyError)):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 2.5
 
 
 @pytest.mark.parametrize("change", ["slug", "start", "corrupt"])
-def test_runpod_never_reuses_inventory_for_another_run_or_silently_discards_corruption(monkeypatch, tmp_path, change):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_never_reuses_inventory_for_another_run_or_silently_discards_corruption.`
+def test_runpod_never_reuses_inventory_for_another_run_or_silently_discards_corruption(monkeypatch, tmp_path, change):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = mock_runpod(monkeypatch, [pod_page(pod("owned")), billing("owned")])
-    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     ctx = context(tmp_path)
     if change == "slug":
         ctx.env = {**ENV, "RUN_SLUG": "another-run"}
@@ -259,54 +275,59 @@ def test_runpod_never_reuses_inventory_for_another_run_or_silently_discards_corr
     else:
         next(tmp_path.rglob("*.json")).write_text("not-json")
     with pytest.raises((ResourceReadError, ValidationError)):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(ctx))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(ctx))  # type: ignore[call-arg]  # TODO(AE-399)
     assert len(requests) == 2
 
 
-def test_runpod_does_not_bill_a_known_pod_reassigned_to_another_run(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_does_not_bill_a_known_pod_reassigned_to_another_run.`
+def test_runpod_does_not_bill_a_known_pod_reassigned_to_another_run(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(monkeypatch, [pod_page(pod("owned")), billing("owned"), pod_page(pod("owned", run_slug="another-run"))])
-    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     with pytest.raises(ResourceReadError, match="changed ownership"):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_runpod_retains_discovery_during_pending_billing_and_recovers_after_restart(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_retains_discovery_during_pending_billing_and_recovers_after_restart.`
+def test_runpod_retains_discovery_during_pending_billing_and_recovers_after_restart(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(
         monkeypatch,
         [pod_page(), pod_page(pod("new")), billing("new", records=False), pod_page(), billing("new", amount=4)],
     )
-    monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions())})
+    monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions())})  # type: ignore[call-arg]  # TODO(AE-399)
     ctx = context(tmp_path)
     asyncio.run(monitor.refresh(ctx, force=True))
     asyncio.run(monitor.refresh(ctx, force=True))
     assert monitor.status("gpu") == "fresh"
-    assert monitor.snapshot("gpu").metrics["running_pods"].value == 1
-    assert monitor.snapshot("gpu").metrics["cost_usd"].stale
-    restored = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions())})
+    assert monitor.snapshot("gpu").metrics["running_pods"].value == 1  # type: ignore[union-attr]  # TODO(AE-399)
+    assert monitor.snapshot("gpu").metrics["cost_usd"].stale  # type: ignore[union-attr]  # TODO(AE-399)
+    restored = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions())})  # type: ignore[call-arg]  # TODO(AE-399)
     asyncio.run(restored.refresh(ctx, force=True))
     assert restored.status("gpu") == "fresh"
-    assert restored.snapshot("gpu").metrics["cost_usd"].value == 4
+    assert restored.snapshot("gpu").metrics["cost_usd"].value == 4  # type: ignore[union-attr]  # TODO(AE-399)
 
 
-def test_runpod_failed_inventory_replace_preserves_saved_ids_and_skips_billing(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_failed_inventory_replace_preserves_saved_ids_and_skips_billing.`
+def test_runpod_failed_inventory_replace_preserves_saved_ids_and_skips_billing(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = mock_runpod(monkeypatch, [pod_page(pod("first")), billing("first"), pod_page(pod("second"))])
-    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     path = next(tmp_path.rglob("*.json"))
     before = path.read_bytes()
 
-    def failed_replace(*args):
+    # docstr-coverage:excused `TODO(AE-397): document failed_replace.`
+    def failed_replace(*args):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         raise OSError("disk unavailable")
 
     monkeypatch.setattr(type(path), "replace", failed_replace)
     with pytest.raises(OSError):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert path.read_bytes() == before and list(path.parent.iterdir()) == [path]
     assert len(requests) == 3
 
 
-def test_aws_uses_run_tag_and_account_across_pages_without_mixing_usage_units(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_uses_run_tag_and_account_across_pages_without_mixing_usage_units.`
+def test_aws_uses_run_tag_and_account_across_pages_without_mixing_usage_units(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     calls = mock_aws(monkeypatch, [aws_page(token="page-two"), aws_page([aws_group("1", "4", "OtherUsage", "GB")])])
-    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.as_of == NOW
     assert result.metrics["cost_usd"].value == 3.5
     assert result.metrics["usage_USE1-BoxUsage:t3.medium"].unit == "Hrs"
@@ -318,10 +339,11 @@ def test_aws_uses_run_tag_and_account_across_pages_without_mixing_usage_units(mo
     assert second["NextPageToken"] == "page-two"
 
 
-def test_aws_authentication_failure_stops_before_cost_requests_and_hides_errors(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_authentication_failure_stops_before_cost_requests_and_hides_errors.`
+def test_aws_authentication_failure_stops_before_cost_requests_and_hides_errors(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     calls = mock_aws(monkeypatch, [], auth_failure=True)
     with pytest.raises(ResourceReadError, match="aws configure sso --use-device-code") as error:
-        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
     assert len(calls) == 1
     assert "private-test-value" not in str(error.value)
 
@@ -330,36 +352,41 @@ def test_aws_authentication_failure_stops_before_cost_requests_and_hides_errors(
     "groups",
     [[aws_group(cost="NaN")], [aws_group(cost="-1")], [{**aws_group(), "Keys": ["Name$another-run", "BoxUsage"]}]],
 )
-def test_aws_rejects_invalid_cost_or_wrong_run(monkeypatch, groups):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_rejects_invalid_cost_or_wrong_run.`
+def test_aws_rejects_invalid_cost_or_wrong_run(monkeypatch, groups):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_aws(monkeypatch, [aws_page(groups)])
     with pytest.raises(ValueError):
-        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_aws_repeated_pagination_cursor_is_incomplete_not_a_total(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_repeated_pagination_cursor_is_incomplete_not_a_total.`
+def test_aws_repeated_pagination_cursor_is_incomplete_not_a_total(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_aws(monkeypatch, [aws_page(token="same"), aws_page(token="same")])
     with pytest.raises(ValueError, match="pagination"):
-        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+        asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_aws_pending_billing_keeps_live_count_without_claiming_zero_cost(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_pending_billing_keeps_live_count_without_claiming_zero_cost.`
+def test_aws_pending_billing_keeps_live_count_without_claiming_zero_cost(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_aws(monkeypatch, [aws_page([])])
-    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
     assert "cost_usd" not in result.metrics
     assert result.metrics["running_instances"].value == 1
     assert "pending" in result.note
 
 
-def test_aws_retains_billing_when_live_instances_are_unavailable(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_retains_billing_when_live_instances_are_unavailable.`
+def test_aws_retains_billing_when_live_instances_are_unavailable(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_aws(monkeypatch, [aws_page()], live_failure=True)
-    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))
+    result = asyncio.run(AwsCompute("aws", AwsComputeOptions()).read(context()))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 2.5
     assert "running_instances" not in result.metrics
     assert "live instance count unavailable" in result.note
     assert "private-test-value" not in result.note
 
 
-def test_aws_executes_a_real_cli_process_with_explicit_profile_and_context_environment(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_aws_executes_a_real_cli_process_with_explicit_profile_and_context_environment.`
+def test_aws_executes_a_real_cli_process_with_explicit_profile_and_context_environment(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     executable = tmp_path / "aws"
     log = tmp_path / "calls.jsonl"
     executable.write_text(f"""#!{sys.executable}
@@ -381,7 +408,7 @@ print(json.dumps(result))
     executable.chmod(0o755)
     ctx = context()
     ctx.env = {**ENV, "PATH": str(tmp_path), "CLI_LOG": str(log)}
-    provider = AwsCompute("aws", AwsComputeOptions())
+    provider = AwsCompute("aws", AwsComputeOptions())  # type: ignore[call-arg]  # TODO(AE-399)
     provider.validate(ctx.env)
     result = asyncio.run(provider.read(ctx))
     assert result.metrics["cost_usd"].value == 2.5
@@ -390,12 +417,13 @@ print(json.dumps(result))
     assert "private-test-value" not in log.read_text()
 
 
-def test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hours(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hours.`
+def test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hours(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = mock_runpod(
         monkeypatch,
         [pod_page(pod("pod-one"), pod("pod-two", status="EXITED")), billing("pod-one"), billing("pod-two", amount=4)],
     )
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 6.5
     assert result.metrics["gpu_cost_usd"].value == 5.5
     assert result.metrics["running_gpus"].value == 2
@@ -411,33 +439,37 @@ def test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hou
         assert query["endTime"] == ["2026-10-15T16:00:00Z"]
 
 
-def test_runpod_accepts_equivalent_time_formats_and_additional_query_metadata(tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_accepts_equivalent_time_formats_and_additional_query_metadata.`
+def test_runpod_accepts_equivalent_time_formats_and_additional_query_metadata(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     body = billing("pod-one")
     body["metadata"]["query"].update(
         startTime="2026-10-14T12:00:00.000Z", endTime="2026-10-15T16:00:00+00:00", lastN=None
     )
     mock_runpod(monkeypatch, [pod_page(pod("pod-one")), body])
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert result.metrics["cost_usd"].value == 2.5
 
 
 @pytest.mark.parametrize("response", ["x" * external_resources.MAX_BYTES, TimeoutError("private-test-value")])
-def test_runpod_bounds_requests_and_does_not_expose_response_data(tmp_path, monkeypatch, response):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_bounds_requests_and_does_not_expose_response_data.`
+def test_runpod_bounds_requests_and_does_not_expose_response_data(tmp_path, monkeypatch, response):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(monkeypatch, [response])
     with pytest.raises(ValueError) as error:
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert "private-test-value" not in str(error.value)
 
 
-def test_runpod_missing_billing_is_pending_not_free_compute(tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_missing_billing_is_pending_not_free_compute.`
+def test_runpod_missing_billing_is_pending_not_free_compute(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(monkeypatch, [pod_page(pod("pod-one")), billing("pod-one", records=False)])
-    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+    result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert "cost_usd" not in result.metrics
     assert result.metrics["running_gpus"].value == 2
     assert "pending" in result.note
 
 
-def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers.`
+def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     mock_runpod(
         monkeypatch,
         [
@@ -450,22 +482,23 @@ def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(t
             billing("new-pod"),
         ],
     )
-    monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions(limits={"cost_usd": 2}))})
+    monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions(limits={"cost_usd": 2}))})  # type: ignore[call-arg]  # TODO(AE-399)
     ctx = context(tmp_path)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(ctx, force=True)
-        assert monitor.snapshot("gpu").metrics["running_pods"].value == 0
-        assert monitor.snapshot("gpu").metrics["cost_usd"].value == 0
+        assert monitor.snapshot("gpu").metrics["running_pods"].value == 0  # type: ignore[union-attr]  # TODO(AE-399)
+        assert monitor.snapshot("gpu").metrics["cost_usd"].value == 0  # type: ignore[union-attr]  # TODO(AE-399)
         for _ in range(2):
             await monitor.refresh(ctx, force=True)
             pending = monitor.snapshot("gpu")
             assert monitor.status("gpu") == "fresh"
-            assert pending.metrics["running_pods"].value == 1
-            assert pending.metrics["running_gpus"].value == 2
-            assert pending.metrics["current_hourly_usd"].value == 1.25
-            assert pending.metrics["cost_usd"].stale
-            assert "Tracking 1 persisted pod IDs" in pending.note
+            assert pending.metrics["running_pods"].value == 1  # type: ignore[union-attr]  # TODO(AE-399)
+            assert pending.metrics["running_gpus"].value == 2  # type: ignore[union-attr]  # TODO(AE-399)
+            assert pending.metrics["current_hourly_usd"].value == 1.25  # type: ignore[union-attr]  # TODO(AE-399)
+            assert pending.metrics["cost_usd"].stale  # type: ignore[union-attr]  # TODO(AE-399)
+            assert "Tracking 1 persisted pod IDs" in pending.note  # type: ignore[union-attr]  # TODO(AE-399)
             report = monitor.describe(NOW)
             assert "cost_usd: unknown; limit 2; remaining unknown" in report
             assert "Billing pending" in report
@@ -474,9 +507,9 @@ def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(t
 
     asyncio.run(run())
     billed = monitor.snapshot("gpu")
-    assert billed.metrics["running_pods"].value == 1
-    assert billed.metrics["cost_usd"].value == 2.5
-    assert not billed.metrics["cost_usd"].stale
+    assert billed.metrics["running_pods"].value == 1  # type: ignore[union-attr]  # TODO(AE-399)
+    assert billed.metrics["cost_usd"].value == 2.5  # type: ignore[union-attr]  # TODO(AE-399)
+    assert not billed.metrics["cost_usd"].stale  # type: ignore[union-attr]  # TODO(AE-399)
     assert monitor.exhausted()
     assert "cost_usd: 2.5 USD" in monitor.describe(NOW)
     inventory = next((tmp_path / "resources").glob("runpod-*.json"))
@@ -484,7 +517,8 @@ def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(t
 
 
 @pytest.mark.parametrize("change", ["scope", "count", "negative", "time"])
-def test_runpod_rejects_misattributed_or_incomplete_billing(tmp_path, monkeypatch, change):
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_rejects_misattributed_or_incomplete_billing.`
+def test_runpod_rejects_misattributed_or_incomplete_billing(tmp_path, monkeypatch, change):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     body = billing("pod-one")
     if change == "scope":
         body["records"][0]["podId"] = "someone-else"
@@ -496,37 +530,40 @@ def test_runpod_rejects_misattributed_or_incomplete_billing(tmp_path, monkeypatc
         body["records"][0]["startTime"] = "2025-01-01T00:00:00Z"
     mock_runpod(monkeypatch, [pod_page(pod("pod-one")), body])
     with pytest.raises(ValueError):
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_runpod_does_not_turn_forbidden_or_redirects_into_zero(tmp_path, monkeypatch):
-    mock_runpod(monkeypatch, [HTTPError("", 403, "private-test-value", {}, None)])
+# docstr-coverage:excused `TODO(AE-397): document test_runpod_does_not_turn_forbidden_or_redirects_into_zero.`
+def test_runpod_does_not_turn_forbidden_or_redirects_into_zero(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    mock_runpod(monkeypatch, [HTTPError("", 403, "private-test-value", {}, None)])  # type: ignore[arg-type]  # TODO(AE-399)
     with pytest.raises(ValueError) as error:
-        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
+        asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))  # type: ignore[call-arg]  # TODO(AE-399)
     assert "private-test-value" not in str(error.value)
     assert external_resources._NoRedirect().redirect_request(None, None, 302, "", {}, "https://elsewhere") is None
 
 
-def test_provider_validation_fails_before_calls_without_credentials_or_scope(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_provider_validation_fails_before_calls_without_credentials_or_scope.`
+def test_provider_validation_fails_before_calls_without_credentials_or_scope(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     monkeypatch.setattr(external_resources.shutil, "which", lambda *args, **kwargs: "/test/aws")
-    AwsCompute("aws", AwsComputeOptions()).validate(ENV)
-    Runpod("gpu", RunpodOptions()).validate(ENV)
+    AwsCompute("aws", AwsComputeOptions()).validate(ENV)  # type: ignore[call-arg]  # TODO(AE-399)
+    Runpod("gpu", RunpodOptions()).validate(ENV)  # type: ignore[call-arg]  # TODO(AE-399)
     for environment in [{}, {"AWS_PROFILE": "test"}]:
         with pytest.raises(InvalidDropInError):
-            AwsCompute("aws", AwsComputeOptions()).validate(environment)
+            AwsCompute("aws", AwsComputeOptions()).validate(environment)  # type: ignore[call-arg]  # TODO(AE-399)
     with pytest.raises(InvalidDropInError):
-        Runpod("gpu", RunpodOptions()).validate({})
+        Runpod("gpu", RunpodOptions()).validate({})  # type: ignore[call-arg]  # TODO(AE-399)
     monkeypatch.setattr(external_resources.shutil, "which", lambda *args, **kwargs: None)
     with pytest.raises(InvalidDropInError, match="AWS CLI"):
-        AwsCompute("aws", AwsComputeOptions()).validate(ENV)
+        AwsCompute("aws", AwsComputeOptions()).validate(ENV)  # type: ignore[call-arg]  # TODO(AE-399)
     for environment in [{"RUNPOD_API_KEY": "test"}, {**ENV, "RUN_SLUG": ""}, {**ENV, "RUN_SLUG": "bad\nslug"}]:
         with pytest.raises(InvalidDropInError):
-            Runpod("gpu", RunpodOptions()).validate(environment)
+            Runpod("gpu", RunpodOptions()).validate(environment)  # type: ignore[call-arg]  # TODO(AE-399)
     with pytest.raises(ValidationError):
-        RunpodOptions(pod_ids=["pod-one"])
+        RunpodOptions(pod_ids=["pod-one"])  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_declared_compute_providers_reach_every_model_call_and_reuse_cached_billing(monkeypatch, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_declared_compute_providers_reach_every_model_call_and_reuse_cached_billing.`
+def test_declared_compute_providers_reach_every_model_call_and_reuse_cached_billing(monkeypatch, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as configuration:
         configuration.write("""
 [resources.aws]

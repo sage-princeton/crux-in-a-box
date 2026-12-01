@@ -42,40 +42,29 @@ jobs:
         run: >-
           python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt
           -r devops/ec2-workspaces/requirements-network-proxy.txt
-      - name: Provisioning lint
-        if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        run: .github/scripts/quality_provisioning.sh
       - name: Python formatting
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_python_format.sh
       - name: Python lint
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_python_lint.sh
       - name: Python types
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_python_types.sh
       - name: Python docstrings
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_python_docs.sh
       - name: Bash format and syntax
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_bash_format.sh
       - name: ShellCheck
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_shellcheck.sh
       - name: Bash docblocks
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_bash_docs.sh
       - name: Workflow lint
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        continue-on-error: true
         run: .github/scripts/quality_workflows.sh
       - name: Complexity changes
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}

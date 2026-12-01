@@ -6,6 +6,8 @@ force-exclude = true
 extend-exclude = ["monitoring/service", "fixtures", "testdata", "generated", "vendor", "vendored", "node_modules", "**/workspace/crtr"]
 
 [tool.ruff.lint]
+# The docstring step runs module presence and Sphinx contract rules independently.
+external = ["D100", "DOC"]
 extend-select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.ruff.lint.isort]

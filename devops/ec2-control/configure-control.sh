@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Configure the AgentRQ controller as root via make-control-box.sh.
@@ -8,8 +10,14 @@ set -euo pipefail
 # Caddy terminates TLS and proxies to AgentRQ on 127.0.0.1.
 # AgentRQ's built-in TLS configuration remains disabled.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
   exit 1

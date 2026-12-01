@@ -23,11 +23,13 @@ class DropInDirectory:
     workspace, where the agents work, is one directory inside it (`workspace` in `scaffold.toml`); the agents' file
     tools are confined to it, and the rest of the drop-in is the operator's."""
 
-    def __init__(self, root: Path, config: ScaffoldConfig) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, root: Path, config: ScaffoldConfig) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         self.root = root
         self.config = config
 
     @classmethod
+    # docstr-coverage:excused `TODO(AE-392): document load.`
     def load(cls, root: Path) -> DropInDirectory:
         root = root.resolve()
         drop_in = cls(root, load_config(root))
@@ -38,35 +40,39 @@ class DropInDirectory:
         return drop_in
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document workspace.`
     def workspace(self) -> Path:
         return self.root / self.config.workspace
 
+    # docstr-coverage:excused `TODO(AE-392): document read.`
     def read(self, rel: str) -> str:
         path = self.context_path(self.root, rel)
         if not path.is_file():
             raise InvalidDropInError(f"{rel} not found under {self.root}")
         return path.read_text()
 
-    def prompt(self, rel: str) -> str:
+    def prompt(self, rel: str) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """A prompt file is sent verbatim; operator notes belong in OPERATOR_GUIDE.md."""
         return self.read(rel).strip()
 
+    # docstr-coverage:excused `TODO(AE-392): document context_path.`
     def context_path(self, root: Path, rel: str) -> Path:
         path = (root / rel).resolve()
         if Path(rel).is_absolute() or not path.is_relative_to(root.resolve()):
             raise InvalidDropInError(f"standing context path {rel} is outside {root}")
         return path
 
-    def standing_context(self, spec: StandingContextOptions) -> str:
+    def standing_context(self, spec: StandingContextOptions) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """Required operating instructions, read once at scaffold assembly."""
         return self._context_files(spec.context, self.root, spec.context_max_chars, dynamic=False)
 
-    def research_context(self, spec: StandingContextOptions) -> str:
+    def research_context(self, spec: StandingContextOptions) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """Read the agent's declared current-state summaries on each applicable call."""
         return self._context_files(
             spec.workspace_context, self.workspace, spec.workspace_context_max_chars, dynamic=True
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document _context_files.`
     def _context_files(self, files: list[str], root: Path, limit: int, *, dynamic: bool) -> str:
         parts, remaining = [], limit
         for index, rel in enumerate(files):
@@ -101,11 +107,12 @@ class DropInDirectory:
             text = text[: limit - len(notice)] + notice
         return text
 
+    # docstr-coverage:excused `TODO(AE-392): document instructions.`
     def instructions(self, agent: str) -> str:
         spec = self.config.agents[agent]
         return "\n\n".join(filter(None, [self.read(spec.persona).strip(), self.standing_context(spec)]))
 
-    def scanned_files(self) -> list[str]:
+    def scanned_files(self) -> list[str]:  # noqa: DOC201  # TODO(AE-392)
         """Operator-configured files outside the workspace, plus every standing-context file."""
         config = self.config
         files = {
@@ -127,6 +134,7 @@ class DropInDirectory:
                     files.add(str(path.relative_to(self.root)))
         return sorted(files)
 
+    # docstr-coverage:excused `TODO(AE-392): document check_placeholders.`
     def check_placeholders(self) -> None:
         unresolved = [
             f"{rel}:{number}: {match.group(0)}"
@@ -137,7 +145,7 @@ class DropInDirectory:
         if unresolved:
             raise InvalidDropInError("unresolved placeholders (see OPERATOR_GUIDE.md):\n  " + "\n  ".join(unresolved))
 
-    def import_extensions(self) -> None:
+    def import_extensions(self) -> None:  # noqa: DOC501, DOC503  # TODO(AE-392)
         """Import the drop-in's Python modules; they register their components with the scaffold's registries."""
         for rel in self.config.extensions:
             path = self.root / rel
@@ -145,9 +153,9 @@ class DropInDirectory:
                 raise InvalidDropInError(f"extension {rel} not found under {self.root}")
             name = f"crux_drop_in.{path.stem}"
             spec = importlib.util.spec_from_file_location(name, path)
-            module = importlib.util.module_from_spec(spec)
+            module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # TODO(AE-394)
             sys.modules[name] = module
-            spec.loader.exec_module(module)
+            spec.loader.exec_module(module)  # type: ignore[union-attr]  # TODO(AE-394)
 
 
 __all__ = ["DropInDirectory"]

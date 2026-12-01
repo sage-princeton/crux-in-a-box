@@ -29,13 +29,14 @@ from typing import Any
 try:
     from langfuse import Langfuse, propagate_attributes
     from opentelemetry import trace as otel_trace_api
-except Exception:
+except Exception:  # noqa: BLE001  # TODO(AE-409)
     sys.exit(0)
 
 
 # --- Paths ---
 # LOCAL: project-local state when CC_LANGFUSE_STATE_DIR is set (absolute paths
 # only; anything else falls back to the upstream machine-global default).
+# docstr-coverage:excused `TODO(AE-400): document _resolve_state_dir.`
 def _resolve_state_dir() -> Path:
     override = os.environ.get("CC_LANGFUSE_STATE_DIR", "").strip()
     if override:
@@ -60,6 +61,7 @@ except ValueError:
 _logger: logging.Logger | None = None
 
 
+# docstr-coverage:excused `TODO(AE-400): document _get_logger.`
 def _get_logger() -> logging.Logger | None:
     global _logger
     if _logger is not None:
@@ -79,10 +81,11 @@ def _get_logger() -> logging.Logger | None:
             lg.addHandler(h)
         _logger = lg
         return _logger
-    except Exception:
+    except Exception:  # noqa: BLE001  # TODO(AE-409)
         return None
 
 
+# docstr-coverage:excused `TODO(AE-400): document debug.`
 def debug(msg: str) -> None:
     if not DEBUG:
         return
@@ -90,29 +93,33 @@ def debug(msg: str) -> None:
     if lg is not None:
         try:
             lg.debug(msg)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
             pass
 
 
+# docstr-coverage:excused `TODO(AE-400): document info.`
 def info(msg: str) -> None:
     lg = _get_logger()
     if lg is not None:
         try:
             lg.info(msg)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
             pass
 
 
 # ----------------- State locking (best-effort) -----------------
+# docstr-coverage:excused `TODO(AE-400): document FileLock.`
 class FileLock:
+    # docstr-coverage:excused `TODO(AE-400): document __init__.`
     def __init__(self, path: Path, timeout_s: float = 2.0):
         self.path = path
         self.timeout_s = timeout_s
         self._fh = None
 
-    def __enter__(self):
+    # docstr-coverage:excused `TODO(AE-400): document __enter__.`
+    def __enter__(self):  # type: ignore[no-untyped-def]  # TODO(AE-401)
         STATE_DIR.mkdir(parents=True, exist_ok=True)
-        self._fh = open(self.path, "a+", encoding="utf-8")
+        self._fh = open(self.path, "a+", encoding="utf-8")  # type: ignore[assignment]  # TODO(AE-402)
         self.acquired = False
         try:
             import fcntl  # Unix only
@@ -123,7 +130,7 @@ class FileLock:
         try:
             while True:
                 try:
-                    fcntl.flock(self._fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(self._fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)  # type: ignore[attr-defined]  # TODO(AE-402)
                     self.acquired = True
                     return self
                 except BlockingIOError:
@@ -134,33 +141,36 @@ class FileLock:
             # __exit__ is not called when __enter__ raises — close the fh
             # we just opened so it doesn't leak.
             try:
-                self._fh.close()
-            except Exception:
+                self._fh.close()  # type: ignore[attr-defined]  # TODO(AE-402)
+            except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
                 pass
             raise
 
-    def __exit__(self, exc_type, exc, tb):
+    # docstr-coverage:excused `TODO(AE-400): document __exit__.`
+    def __exit__(self, exc_type, exc, tb):  # type: ignore[no-untyped-def]  # TODO(AE-401)
         try:
             import fcntl
 
-            fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)
-        except Exception:
+            fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)  # type: ignore[attr-defined]  # TODO(AE-402)
+        except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
             pass
         try:
-            self._fh.close()
-        except Exception:
+            self._fh.close()  # type: ignore[attr-defined]  # TODO(AE-402)
+        except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
             pass
 
 
+# docstr-coverage:excused `TODO(AE-400): document load_state.`
 def load_state() -> dict[str, Any]:
     try:
         if not STATE_FILE.exists():
             return {}
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001  # TODO(AE-409)
         return {}
 
 
+# docstr-coverage:excused `TODO(AE-400): document save_state.`
 def save_state(state: dict[str, Any]) -> None:
     try:
         # Drop session entries older than 30 days to keep the file bounded.
@@ -173,8 +183,8 @@ def save_state(state: dict[str, Any]) -> None:
             if not isinstance(updated, str):
                 continue
             try:
-                ts = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-            except Exception:
+                ts = datetime.fromisoformat(updated.replace("Z", "+00:00"))  # noqa: FURB162  # TODO(AE-408)
+            except Exception:  # noqa: BLE001, S112  # TODO(AE-409)
                 continue
             if ts < cutoff:
                 del state[k]
@@ -182,10 +192,11 @@ def save_state(state: dict[str, Any]) -> None:
         tmp = STATE_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
         os.replace(tmp, STATE_FILE)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # TODO(AE-409)
         debug(f"save_state failed: {e}")
 
 
+# docstr-coverage:excused `TODO(AE-400): document state_key.`
 def state_key(session_id: str, transcript_path: str) -> str:
     # stable key even if session_id collides
     raw = f"{session_id}::{transcript_path}"
@@ -193,7 +204,7 @@ def state_key(session_id: str, transcript_path: str) -> str:
 
 
 # ----------------- Hook payload -----------------
-def read_hook_payload() -> dict[str, Any]:
+def read_hook_payload() -> dict[str, Any]:  # noqa: DOC201  # TODO(AE-400)
     """
     Claude Code hooks pass a JSON payload on stdin.
     This script tolerates missing/empty stdin by returning {}.
@@ -207,12 +218,12 @@ def read_hook_payload() -> dict[str, Any]:
         if isinstance(parsed, dict):
             debug(f"payload top-level keys: {sorted(parsed.keys())}")
         return parsed
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # TODO(AE-409)
         debug(f"read_hook_payload exception: {e!r}")
         return {}
 
 
-def extract_session_and_transcript(payload: dict[str, Any]) -> tuple[str | None, Path | None]:
+def extract_session_and_transcript(payload: dict[str, Any]) -> tuple[str | None, Path | None]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """
     Tries a few plausible field names; exact keys can vary across hook types/versions.
     Prefer structured values from stdin over heuristics.
@@ -226,7 +237,7 @@ def extract_session_and_transcript(payload: dict[str, Any]) -> tuple[str | None,
     if transcript:
         try:
             transcript_path = Path(transcript).expanduser().resolve()
-        except Exception:
+        except Exception:  # noqa: BLE001  # TODO(AE-409)
             transcript_path = None
     else:
         transcript_path = None
@@ -235,6 +246,7 @@ def extract_session_and_transcript(payload: dict[str, Any]) -> tuple[str | None,
 
 
 # ----------------- Transcript parsing helpers -----------------
+# docstr-coverage:excused `TODO(AE-400): document get_content.`
 def get_content(msg: dict[str, Any]) -> Any:
     if not isinstance(msg, dict):
         return None
@@ -243,6 +255,7 @@ def get_content(msg: dict[str, Any]) -> Any:
     return msg.get("content")
 
 
+# docstr-coverage:excused `TODO(AE-400): document get_role.`
 def get_role(msg: dict[str, Any]) -> str | None:
     # Claude Code transcript lines commonly have type=user/assistant OR message.role
     t = msg.get("type")
@@ -256,6 +269,7 @@ def get_role(msg: dict[str, Any]) -> str | None:
     return None
 
 
+# docstr-coverage:excused `TODO(AE-400): document is_tool_result.`
 def is_tool_result(msg: dict[str, Any]) -> bool:
     role = get_role(msg)
     if role != "user":
@@ -266,6 +280,7 @@ def is_tool_result(msg: dict[str, Any]) -> bool:
     return False
 
 
+# docstr-coverage:excused `TODO(AE-400): document iter_tool_results.`
 def iter_tool_results(content: Any) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if isinstance(content, list):
@@ -275,6 +290,7 @@ def iter_tool_results(content: Any) -> list[dict[str, Any]]:
     return out
 
 
+# docstr-coverage:excused `TODO(AE-400): document iter_tool_uses.`
 def iter_tool_uses(content: Any) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if isinstance(content, list):
@@ -284,6 +300,7 @@ def iter_tool_uses(content: Any) -> list[dict[str, Any]]:
     return out
 
 
+# docstr-coverage:excused `TODO(AE-400): document extract_text.`
 def extract_text(content: Any) -> str:
     if isinstance(content, str):
         return content
@@ -298,6 +315,7 @@ def extract_text(content: Any) -> str:
     return ""
 
 
+# docstr-coverage:excused `TODO(AE-400): document truncate_text.`
 def truncate_text(s: str, max_chars: int = MAX_CHARS) -> tuple[str, dict[str, Any]]:
     if s is None:
         return "", {"truncated": False, "orig_len": 0}
@@ -313,6 +331,7 @@ def truncate_text(s: str, max_chars: int = MAX_CHARS) -> tuple[str, dict[str, An
     }
 
 
+# docstr-coverage:excused `TODO(AE-400): document get_model.`
 def get_model(msg: dict[str, Any]) -> str:
     m = msg.get("message")
     if isinstance(m, dict):
@@ -320,7 +339,7 @@ def get_model(msg: dict[str, Any]) -> str:
     return "claude"
 
 
-def get_usage(msg: dict[str, Any]) -> dict[str, int] | None:
+def get_usage(msg: dict[str, Any]) -> dict[str, int] | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Extract Anthropic token usage from an assistant message, if present."""
     m = msg.get("message")
     if not isinstance(m, dict):
@@ -341,6 +360,7 @@ def get_usage(msg: dict[str, Any]) -> dict[str, int] | None:
     return details or None
 
 
+# docstr-coverage:excused `TODO(AE-400): document get_message_id.`
 def get_message_id(msg: dict[str, Any]) -> str | None:
     m = msg.get("message")
     if isinstance(m, dict):
@@ -350,26 +370,28 @@ def get_message_id(msg: dict[str, Any]) -> str | None:
     return None
 
 
-def parse_ts(value: Any) -> datetime | None:
+def parse_ts(value: Any) -> datetime | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Parse a Claude Code jsonl row timestamp (ISO 8601 with trailing Z)."""
     if isinstance(value, dict):
         value = value.get("timestamp")
     if not isinstance(value, str) or not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except Exception:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))  # noqa: FURB162  # TODO(AE-408)
+    except Exception:  # noqa: BLE001  # TODO(AE-409)
         return None
 
 
 # ----------------- Incremental reader -----------------
 @dataclass
+# docstr-coverage:excused `TODO(AE-400): document SessionState.`
 class SessionState:
     offset: int = 0
     buffer: str = ""
     turn_count: int = 0
 
 
+# docstr-coverage:excused `TODO(AE-400): document load_session_state.`
 def load_session_state(global_state: dict[str, Any], key: str) -> SessionState:
     s = global_state.get(key, {})
     return SessionState(
@@ -379,6 +401,7 @@ def load_session_state(global_state: dict[str, Any], key: str) -> SessionState:
     )
 
 
+# docstr-coverage:excused `TODO(AE-400): document write_session_state.`
 def write_session_state(global_state: dict[str, Any], key: str, ss: SessionState) -> None:
     global_state[key] = {
         "offset": ss.offset,
@@ -388,7 +411,7 @@ def write_session_state(global_state: dict[str, Any], key: str, ss: SessionState
     }
 
 
-def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[str, Any]], SessionState]:
+def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[str, Any]], SessionState]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """
     Reads only new bytes since ss.offset. Keeps ss.buffer for partial last line.
     Returns parsed JSON lines (best-effort) and updated state.
@@ -407,7 +430,7 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[s
             f.seek(ss.offset)
             chunk = f.read()
             new_offset = f.tell()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # TODO(AE-409)
         debug(f"read_new_jsonl failed: {e}")
         return [], ss
 
@@ -416,7 +439,7 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[s
 
     try:
         text = chunk.decode("utf-8", errors="replace")
-    except Exception:
+    except Exception:  # noqa: BLE001  # TODO(AE-409)
         text = chunk.decode(errors="replace")
 
     combined = ss.buffer + text
@@ -432,7 +455,7 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[s
             continue
         try:
             msgs.append(json.loads(line))
-        except Exception:
+        except Exception:  # noqa: BLE001, S112  # TODO(AE-409)
             continue
 
     return msgs, ss
@@ -440,13 +463,14 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[s
 
 # ----------------- Turn assembly -----------------
 @dataclass
+# docstr-coverage:excused `TODO(AE-400): document Turn.`
 class Turn:
     user_msg: dict[str, Any]
     assistant_msgs: list[dict[str, Any]]
     tool_results_by_id: dict[str, Any]
 
 
-def build_turns(messages: list[dict[str, Any]]) -> list[Turn]:
+def build_turns(messages: list[dict[str, Any]]) -> list[Turn]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """
     Groups incremental transcript rows into turns:
     user (non-tool-result) -> assistant messages -> (tool_result rows, possibly interleaved)
@@ -463,7 +487,8 @@ def build_turns(messages: list[dict[str, Any]]) -> list[Turn]:
 
     tool_results_by_id: dict[str, Any] = {}  # tool_use_id -> content
 
-    def flush_turn():
+    # docstr-coverage:excused `TODO(AE-400): document flush_turn.`
+    def flush_turn():  # type: ignore[no-untyped-def]  # TODO(AE-401)
         nonlocal current_user, assistant_order, assistant_latest, tool_results_by_id, turns
         if current_user is None:
             return
@@ -516,14 +541,14 @@ def build_turns(messages: list[dict[str, Any]]) -> list[Turn]:
 
 
 # ----------------- Langfuse emit -----------------
-def _to_ns(ts: datetime | None) -> int | None:
+def _to_ns(ts: datetime | None) -> int | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Convert a datetime to OTel-style nanoseconds since epoch."""
     if ts is None:
         return None
     return int(ts.timestamp() * 1_000_000_000)
 
 
-def _start_backdated(
+def _start_backdated(  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-400)
     langfuse: Langfuse,
     *,
     name: str,
@@ -546,7 +571,7 @@ def _start_backdated(
     if not hasattr(langfuse, "_otel_tracer") or not hasattr(langfuse, "_create_observation_from_otel_span"):
         try:
             sdk_version = getattr(__import__("langfuse"), "__version__", "unknown")
-        except Exception:
+        except Exception:  # noqa: BLE001  # TODO(AE-409)
             sdk_version = "unknown"
         raise RuntimeError(
             f"Langfuse SDK {sdk_version} is missing _otel_tracer or "
@@ -561,12 +586,13 @@ def _start_backdated(
         otel_span = langfuse._otel_tracer.start_span(name=name, start_time=start_ns)
     return langfuse._create_observation_from_otel_span(
         otel_span=otel_span,
-        as_type=as_type,
+        as_type=as_type,  # type: ignore[arg-type]  # TODO(AE-402)
         **obs_kwargs,
     )
 
 
 # LOCAL: optional metadata keeps the standalone hook usable outside CRUX.
+# docstr-coverage:excused `TODO(AE-400): document configured_metadata.`
 def configured_metadata() -> dict[str, str]:
     try:
         metadata = json.loads(os.environ.get("CC_LANGFUSE_METADATA", "{}"))
@@ -581,6 +607,7 @@ def configured_metadata() -> dict[str, str]:
         return {}
 
 
+# docstr-coverage:excused `TODO(AE-400): document emit_turn.`
 def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, transcript_path: Path) -> None:
     user_text_raw = extract_text(get_content(turn.user_msg))
     user_text, user_text_meta = truncate_text(user_text_raw)
@@ -659,7 +686,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                 if isinstance(tu_input, str):
                     tu_input_serialized, _ = truncate_text(tu_input)
                 else:
-                    tu_input_serialized = tu_input
+                    tu_input_serialized = tu_input  # type: ignore[assignment]  # TODO(AE-402)
                 gen_tool_calls.append(
                     {
                         "id": tu.get("id"),
@@ -674,7 +701,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
             if gen_tool_calls:
                 gen_output["tool_calls"] = gen_tool_calls
 
-            gen_kwargs: dict[str, Any] = dict(
+            gen_kwargs: dict[str, Any] = dict(  # noqa: C408  # TODO(AE-410)
                 model=model,
                 input=gen_input,
                 output=gen_output,
@@ -708,7 +735,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                 if isinstance(tinput_raw, str):
                     tinput, tinput_meta = truncate_text(tinput_raw)
                 else:
-                    tinput, tinput_meta = tinput_raw, None
+                    tinput, tinput_meta = tinput_raw, None  # type: ignore[assignment]  # TODO(AE-402)
 
                 tr_entry = turn.tool_results_by_id.get(tid) if tid else None
                 if tr_entry:
@@ -765,6 +792,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
 
 
 # ----------------- Main -----------------
+# docstr-coverage:excused `TODO(AE-400): document main.`
 def main() -> int:
     start = time.time()
     debug("Hook started")
@@ -794,7 +822,7 @@ def main() -> int:
     langfuse = None
     try:
         langfuse = Langfuse(public_key=public_key, secret_key=secret_key, host=host)
-    except Exception:
+    except Exception:  # noqa: BLE001  # TODO(AE-409)
         return 0
 
     try:
@@ -822,7 +850,7 @@ def main() -> int:
                 turn_num = ss.turn_count + emitted
                 try:
                     emit_turn(langfuse, session_id, turn_num, t, transcript_path)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001  # TODO(AE-409)
                     # Log at INFO so SDK incompatibilities (and other emit failures)
                     # are visible without needing CC_LANGFUSE_DEBUG=true.
                     info(f"emit_turn failed: {type(e).__name__}: {e}")
@@ -840,7 +868,7 @@ def main() -> int:
         debug(f"lock timeout, skipping: {e}")
         return 0
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # TODO(AE-409)
         debug(f"Unexpected failure: {e}")
         return 0
 
@@ -848,18 +876,18 @@ def main() -> int:
         # Cap flush+shutdown at 5s so a slow/unreachable Langfuse can't stall Claude Code.
         if langfuse is not None:
             try:
-
-                def _flush_and_shutdown():
+                # docstr-coverage:excused `TODO(AE-400): document _flush_and_shutdown.`
+                def _flush_and_shutdown():  # type: ignore[no-untyped-def]  # TODO(AE-401)
                     try:
                         langfuse.flush()
-                    except Exception:
+                    except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
                         pass
                     langfuse.shutdown()
 
-                t = threading.Thread(target=_flush_and_shutdown, daemon=True)
-                t.start()
-                t.join(5.0)
-            except Exception:
+                t = threading.Thread(target=_flush_and_shutdown, daemon=True)  # type: ignore[assignment]  # TODO(AE-402)
+                t.start()  # type: ignore[attr-defined]  # TODO(AE-402)
+                t.join(5.0)  # type: ignore[attr-defined]  # TODO(AE-402)
+            except Exception:  # noqa: BLE001, S110  # TODO(AE-409)
                 pass
 
 

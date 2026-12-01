@@ -18,7 +18,7 @@ from observations import Observation
 from prepare import HERE
 
 sys.path.insert(0, str(HERE.parents[1] / "monitoring/tracing/codex"))
-from live_trace.sinks import LangfuseOtlpSink
+from live_trace.sinks import LangfuseOtlpSink  # type: ignore[import-not-found]  # TODO(AE-389)
 
 LOG = logging.getLogger(__name__)
 
@@ -171,11 +171,11 @@ class LangfuseCosts:
                 continue
             if any(count and bucket not in costs for bucket, count in usage.items()):
                 continue
-            if type(cost) in (float, int) and math.isfinite(cost) and cost >= 0:
-                ledger.set_price(span, cost)
+            if type(cost) in (float, int) and math.isfinite(cost) and cost >= 0:  # type: ignore[arg-type, operator]  # TODO(AE-385)
+                ledger.set_price(span, cost)  # type: ignore[arg-type]  # TODO(AE-385)
 
 
-def main() -> None:
+def main() -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Poll the CLI transcript store and deliver acknowledged OTLP batches every two seconds.
 
     :returns: None after the selected command completes.

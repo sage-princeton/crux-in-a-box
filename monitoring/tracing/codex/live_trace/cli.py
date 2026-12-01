@@ -14,6 +14,7 @@ from live_trace.sinks import LangfuseOtlpSink
 from live_trace.sources import TranscriptSource
 
 
+# docstr-coverage:excused `TODO(AE-400): document main.`
 def main(source: TranscriptSource, argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"Stream {source.agent} turns to Langfuse while they run.")
     parser.add_argument("--sessions", type=Path, help=f"default: {source.transcripts_dir}")

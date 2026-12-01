@@ -8,16 +8,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from iteration_traces import IterationTraces
-from loop import Journal
-from observations import span_id, trace_id
-from telemetry import Ledger
+from iteration_traces import IterationTraces  # type: ignore[import-not-found]  # TODO(AE-389)
+from loop import Journal  # type: ignore[import-not-found]  # TODO(AE-389)
+from observations import span_id, trace_id  # type: ignore[import-not-found]  # TODO(AE-389)
+from telemetry import Ledger  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class LiveTraceTests(unittest.TestCase):
     """Build native records in the order the pinned CLI writes them."""
 
-    def setUp(self):
+    def setUp(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Create one fresh iteration and two native conversations."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -40,12 +40,12 @@ class LiveTraceTests(unittest.TestCase):
         self.secret = "fixture-value-without-provider-prefix"
         self.start = {"step": 4, "time": self.stamp, "name": "run_command", "args": {"CommandLine": "bash fixture.sh"}}
 
-    def fresh_reader(self):
+    def fresh_reader(self):  # type: ignore[no-untyped-def]  # noqa: DOC201  # TODO(AE-383, AE-384)
         """Return a collector with no in-memory cursors, as after a service restart."""
         return IterationTraces(self.root, self.brain, "study", 0)
 
     @staticmethod
-    def append(path, row):
+    def append(path, row):  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-383, AE-384)
         """Append one native complete JSONL record.
 
         :param path: Fixture file.
@@ -54,7 +54,7 @@ class LiveTraceTests(unittest.TestCase):
         with path.open("a") as stream:
             stream.write(json.dumps(row) + "\n")
 
-    def test_inflight_tree_and_replay(self):
+    def test_inflight_tree_and_replay(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Query before completion, recover exact ancestry, and preserve a priced generation on replay."""
         spawn = {
             "step": 2,
@@ -130,7 +130,7 @@ class LiveTraceTests(unittest.TestCase):
         self.assertEqual([o["name"] for o in self.ledger.pending()], ["iteration.finished"])
         self.assertEqual(self.ledger.total(), 0.12)
 
-    def test_agent_io_on_root_coordinator_delegate_and_worker(self):
+    def test_agent_io_on_root_coordinator_delegate_and_worker(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Expose the rendered prompt and public replies in the rows operators select.
 
         Check a live update, repeat collection after restart, and exclude the private reasoning
@@ -193,7 +193,7 @@ class LiveTraceTests(unittest.TestCase):
         self.fresh_reader().collect(self.ledger)
         self.assertEqual(self.ledger.pending(), [])
 
-    def test_terminal_reply_supersedes_transcript_preview(self):
+    def test_terminal_reply_supersedes_transcript_preview(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Publish the complete matching CLI result on the same coordinator and iteration IDs."""
         self.journal.finish(1, "returned")
         self.append(
@@ -211,7 +211,7 @@ class LiveTraceTests(unittest.TestCase):
                     json.loads(attrs["langfuse.observation.output"])["response"], "Returned manuscript " + self.secret
                 )
 
-    def test_legacy_prompt_excludes_native_envelope(self):
+    def test_legacy_prompt_excludes_native_envelope(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Recover a delimited historical user request and omit CLI-generated settings."""
         self.append(
             self.logs[self.coord] / "transcript.jsonl",
@@ -228,7 +228,7 @@ class LiveTraceTests(unittest.TestCase):
         self.assertIn("draft it", str(rows["coordinator"]))
         self.assertNotIn("private setting", str(rows))
 
-    def test_late_tool_and_partial_record(self):
+    def test_late_tool_and_partial_record(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Revisit an already metered result after its pre-tool file arrives."""
         stamp = datetime.fromtimestamp(self.stamp, UTC).isoformat()
         self.append(
@@ -245,7 +245,7 @@ class LiveTraceTests(unittest.TestCase):
         result = next(r for r in self.ledger.pending() if r["name"] == "tool.result")
         self.assertEqual(result["parentSpanId"], span_id("study", self.coord, "tool-4"))
 
-    def test_unmodified_tool_input_and_private_outbox(self):
+    def test_unmodified_tool_input_and_private_outbox(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Preserve nested argument names and full text while ignoring files outside the brain."""
         args = {
             "nested": [{"Authorization": "Bearer example"}],
@@ -267,7 +267,7 @@ class LiveTraceTests(unittest.TestCase):
         for suffix in ("", "-wal", "-shm"):
             self.assertEqual(os.stat(self.root / ("traces.db" + suffix)).st_mode & 0o777, 0o600)
 
-    def test_background_output_round_trips_across_chunks(self):
+    def test_background_output_round_trips_across_chunks(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Recover long Unicode command output exactly, including CRLF and credential-like text."""
         scope, step = self.scope, 4
         task = self.logs[self.child].parent / "tasks" / f"task-{step}.log"

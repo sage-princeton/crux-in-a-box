@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 
-def capture(event: dict) -> None:
+def capture(event: dict) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Append only the call identity and arguments to the research-owned conversation log.
 
     :param event: Antigravity PreToolUse hook input.

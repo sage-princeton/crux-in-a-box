@@ -25,7 +25,7 @@ ARCHIVES = {
 }
 
 
-def install_cli(target: Path) -> None:
+def install_cli(target: Path) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Verify Google's release archive before atomically installing its binary.
 
     :param target: Destination executable on the Linux run host.
@@ -44,7 +44,7 @@ def install_cli(target: Path) -> None:
             member = tar.getmember("antigravity")
             if not member.isfile():
                 raise ValueError("Missing CLI executable in release")
-            with tar.extractfile(member) as binary:
+            with tar.extractfile(member) as binary:  # type: ignore[union-attr]  # TODO(AE-385)
                 shutil.copyfileobj(binary, out)
         staged.chmod(0o755)
         os.replace(staged, target)
@@ -59,7 +59,7 @@ class ResearchInputs:
     original = HERE.parents[1] / "scaffolds/sdk/run-harness/tabpfn-full/workspace"
     marker = ".tabpfn-antigravity"
 
-    def seed(self, workspace: Path) -> None:
+    def seed(self, workspace: Path) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
         """Create a complete project once, preserving research on subsequent launches.
 
         :param workspace: Dedicated destination directory outside the source checkout.

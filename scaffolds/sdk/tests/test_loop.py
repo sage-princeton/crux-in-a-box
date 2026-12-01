@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 
 import pytest
@@ -38,20 +38,29 @@ PASS = [{"passed": True}]
 
 
 @pytest.fixture
-def loop_env(drop_in_dir, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document loop_env.`
+def loop_env(drop_in_dir, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (drop_in_dir / "prompts/build.md").write_text("Build it.")
     (drop_in_dir / "prompts/continue.md").write_text("Iteration $iteration of $phase failed:\n$feedback")
     drop_in = DropInDirectory.load(drop_in_dir)
     slept = []
 
-    async def sleep(seconds):
+    # docstr-coverage:excused `TODO(AE-397): document sleep.`
+    async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         slept.append(seconds)
 
-    def make(review=PASS, budget=None, state_dir=tmp_path / "state"):
+    # docstr-coverage:excused `TODO(AE-397): document make.`
+    def make(review=PASS, budget=None, state_dir=tmp_path / "state"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         store = StateFile(state_dir)
         state = store.load()
         ctx = RunContext(
-            Workspace(drop_in.workspace), state_dir, {}, state.usage, budget or Budget(), NullTelemetry(), sleep
+            Workspace(drop_in.workspace),
+            state_dir,
+            {},
+            state.usage,
+            budget or Budget(),  # type: ignore[call-arg]  # TODO(AE-399)
+            NullTelemetry(),
+            sleep,
         )
         gates = {
             "spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),
@@ -62,7 +71,8 @@ def loop_env(drop_in_dir, tmp_path):
     return drop_in, make, slept
 
 
-def test_phases_advance_when_their_gates_pass(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_phases_advance_when_their_gates_pass.`
+def test_phases_advance_when_their_gates_pass(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
@@ -72,7 +82,8 @@ def test_phases_advance_when_their_gates_pass(loop_env):
     assert runtime.prompts == ["Handle the request in channel C123.", "Build it."]
 
 
-def test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run_out(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run_out.`
+def test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run_out(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, slept = loop_env
     loop, ctx, state, store = make()
     runtime = FakeRuntime([done("no spec"), done("still none")])
@@ -83,7 +94,8 @@ def test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run
     assert slept == []
 
 
-def test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval_applies(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval_applies.`
+def test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval_applies(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, slept = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     review = [
@@ -99,7 +111,8 @@ def test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval
     assert slept == [7, 7]
 
 
-def test_gates_see_the_phase_iteration_and_final_output(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_gates_see_the_phase_iteration_and_final_output.`
+def test_gates_see_the_phase_iteration_and_final_output(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
@@ -108,7 +121,8 @@ def test_gates_see_the_phase_iteration_and_final_output(loop_env):
     assert (seen.phase, seen.iteration, seen.last_output) == ("build", 1, "built it")
 
 
-def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_a_turn_that_runs_out_of_turns_fails_the_iteration.`
+def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
@@ -117,7 +131,8 @@ def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):
     assert "Gate `turn` failed\n\nYour previous turn ran out of turns" in runtime.prompts[1]
 
 
-def test_state_is_saved_after_every_iteration_and_a_restart_resumes(loop_env, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_state_is_saved_after_every_iteration_and_a_restart_resumes.`
+def test_state_is_saved_after_every_iteration_and_a_restart_resumes(loop_env, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
     loop, ctx, state, store = make()
     asyncio.run(loop.run(FakeRuntime([done("a"), done("b")]), drop_in, ctx, state, store))
@@ -131,16 +146,18 @@ def test_state_is_saved_after_every_iteration_and_a_restart_resumes(loop_env, tm
     assert runtime.prompts == ["Build it."]
 
 
-def test_the_budget_is_a_hard_stop_between_iterations(loop_env):
+# docstr-coverage:excused `TODO(AE-397): document test_the_budget_is_a_hard_stop_between_iterations.`
+def test_the_budget_is_a_hard_stop_between_iterations(loop_env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
-    loop, ctx, state, store = make(budget=Budget(max_total_tokens=100))
+    loop, ctx, state, store = make(budget=Budget(max_total_tokens=100))  # type: ignore[call-arg]  # TODO(AE-399)
     ctx.usage.add("pm", 90, 20)
     runtime = FakeRuntime([])
     outcome = asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
     assert (outcome.status, runtime.prompts) == ("budget_exhausted", [])
 
 
-def test_undefined_gates_and_duplicate_phases_are_config_errors():
+# docstr-coverage:excused `TODO(AE-397): document test_undefined_gates_and_duplicate_phases_are_config_errors.`
+def test_undefined_gates_and_duplicate_phases_are_config_errors():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="phase 'a' uses undefined gate\\(s\\): tests"):
         LOOPS.create(
             "loop",
@@ -176,12 +193,14 @@ def test_undefined_gates_and_duplicate_phases_are_config_errors():
         )
 
 
-def test_every_phase_names_its_continue_prompt():
+# docstr-coverage:excused `TODO(AE-397): document test_every_phase_names_its_continue_prompt.`
+def test_every_phase_names_its_continue_prompt():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="phases.0.continue_prompt: Field required"):
         LOOPS.create("loop", {"type": "phased", "phases": [{"name": "a", "prompt": "P.md"}]}, gates={})
 
 
-def test_a_state_file_from_before_restart_tracking_loads(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_a_state_file_from_before_restart_tracking_loads.`
+def test_a_state_file_from_before_restart_tracking_loads(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (tmp_path / "state.json").write_text(
         json.dumps(
             {
@@ -198,13 +217,15 @@ def test_a_state_file_from_before_restart_tracking_loads(tmp_path):
     assert state.usage.started_at is not None
 
 
-def test_the_state_file_creates_its_directory_when_it_first_saves(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_the_state_file_creates_its_directory_when_it_first_saves.`
+def test_the_state_file_creates_its_directory_when_it_first_saves(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     StateFile(tmp_path / "new/state").save(RunState(phase_index=1))
     assert StateFile(tmp_path / "new/state").load().phase_index == 1
     assert (tmp_path / "new/state/state.json").is_file()
 
 
-def test_an_llm_judge_writes_the_next_prompt(loop_env, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_an_llm_judge_writes_the_next_prompt.`
+def test_an_llm_judge_writes_the_next_prompt(loop_env, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, _, _ = loop_env
     (drop_in.root / "rubric.md").write_text("Judge it.")
     (drop_in.workspace / "REQUEST.md").write_text("spec")
@@ -212,11 +233,18 @@ def test_an_llm_judge_writes_the_next_prompt(loop_env, tmp_path):
     state = store.load()
     slept = []
 
-    async def sleep(seconds):
+    # docstr-coverage:excused `TODO(AE-397): document sleep.`
+    async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         slept.append(seconds)
 
     ctx = RunContext(
-        Workspace(drop_in.workspace), tmp_path / "judged", {}, state.usage, Budget(), NullTelemetry(), sleep
+        Workspace(drop_in.workspace),
+        tmp_path / "judged",
+        {},
+        state.usage,
+        Budget(),  # type: ignore[call-arg]  # TODO(AE-399)
+        NullTelemetry(),
+        sleep,
     )
     gates = {
         "spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),

@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 
 import pytest
@@ -10,7 +10,8 @@ from drop_ins import add_fake_slack, edit
 from scripted import ScriptedModel, call, current_task, say, tool_outputs
 
 
-def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context.`
+def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(call("engineer", {"brief": "TASK: write NOTE.md"}, "p1"), say("Engineer finished."))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     outcome = asyncio.run(scaffold.run())
@@ -24,7 +25,8 @@ def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop
     assert tool_outputs(pm.inputs[-1]) == ["[coding agent completed]\nwrote site/NOTE.md"]
 
 
-def test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context.`
+def test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     reviewer = ScriptedModel(say("looks fine"))
     pm = ScriptedModel(call("reviewer", {"input": "Review NOTE.md"}, "p1"), say("Reviewed."))
     asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}).run())
@@ -34,7 +36,8 @@ def test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context(d
     assert "Handle the request" not in str(reviewer.inputs[0])
 
 
-def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_each_delegate_invocation_reads_current_workspace_context.`
+def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -64,7 +67,8 @@ def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, a
     assert "New acceptance criteria." in scaffold.coding_agents["engineer"].briefs[0]
 
 
-def test_subagent_out_of_turns_reports_an_error_to_its_caller(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_subagent_out_of_turns_reports_an_error_to_its_caller.`
+def test_subagent_out_of_turns_reports_an_error_to_its_caller(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     reviewer = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"r{i}") for i in range(6)])
     pm = ScriptedModel(call("reviewer", {"input": "loop"}, "p1"), say("recovered"))
     outcome = asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}).run())
@@ -72,7 +76,8 @@ def test_subagent_out_of_turns_reports_an_error_to_its_caller(drop_in_dir, assem
     assert "Max turns (4) exceeded" in tool_outputs(pm.inputs[-1])[0]
 
 
-def test_tool_errors_are_returned_to_the_model(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_tool_errors_are_returned_to_the_model.`
+def test_tool_errors_are_returned_to_the_model(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(
         call("read_file", {"path": "../secrets"}, "p1"), call("read_file", {"pth": "x"}, "p2"), say("ok")
     )
@@ -81,7 +86,8 @@ def test_tool_errors_are_returned_to_the_model(drop_in_dir, assemble):
     assert "Extra inputs are not permitted" in tool_outputs(pm.inputs[2])[1]
 
 
-def test_usage_is_recorded_per_agent_and_persisted(drop_in_dir, assemble, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_usage_is_recorded_per_agent_and_persisted.`
+def test_usage_is_recorded_per_agent_and_persisted(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(call("engineer", {"brief": "x"}, "p1"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     asyncio.run(scaffold.run())
@@ -91,13 +97,15 @@ def test_usage_is_recorded_per_agent_and_persisted(drop_in_dir, assemble, tmp_pa
     assert json.loads((tmp_path / "state/state.json").read_text())["usage"]["by_source"]["pm"]["requests"] == 2
 
 
-def test_unknown_tool_type_is_a_config_error(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_unknown_tool_type_is_a_config_error.`
+def test_unknown_tool_type_is_a_config_error(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file", "write_file", "rest"]', 'tools = ["deploy"]')
     with pytest.raises(InvalidDropInError, match="unknown tool type 'deploy'"):
         assemble(drop_in_dir)
 
 
-def test_agent_can_run_a_shell_command_and_read_its_result(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_agent_can_run_a_shell_command_and_read_its_result.`
+def test_agent_can_run_a_shell_command_and_read_its_result(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file", "write_file", "rest"]', 'tools = ["run_shell"]')
     pm = ScriptedModel(
         call("run_shell", {"command": "printf shell-ok > RESULT.txt; cat RESULT.txt"}, "p1"), say("done")
@@ -108,7 +116,8 @@ def test_agent_can_run_a_shell_command_and_read_its_result(drop_in_dir, assemble
     assert tool_outputs(pm.inputs[-1]) == ["exit_code=0\nshell-ok"]
 
 
-def test_every_agent_takes_the_run_model_and_effort_from_the_env(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_every_agent_takes_the_run_model_and_effort_from_the_env.`
+def test_every_agent_takes_the_run_model_and_effort_from_the_env(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold = assemble(drop_in_dir, env={"CRUX_MODEL": "gpt-test", "CRUX_REASONING_EFFORT": "low"})
     scaffold.runtime.build()
     assert {
@@ -116,7 +125,8 @@ def test_every_agent_takes_the_run_model_and_effort_from_the_env(drop_in_dir, as
     } == {"pm": ("gpt-test", "low"), "reviewer": ("gpt-test", "low")}
 
 
-def test_a_run_without_crux_model_is_a_config_error(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_run_without_crux_model_is_a_config_error.`
+def test_a_run_without_crux_model_is_a_config_error(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="CRUX_MODEL is not set"):
         assemble(drop_in_dir, env={}).runtime.build()
 
@@ -132,7 +142,8 @@ def test_a_run_without_crux_model_is_a_config_error(drop_in_dir, assemble):
         ('orchestrator = "pm"', '[runtime]\ntype = "openai-agents"\nreasoning_effort = "high"'),
     ],
 )
-def test_a_drop_in_cannot_set_a_model_or_effort(drop_in_dir, assemble, anchor, setting):
+# docstr-coverage:excused `TODO(AE-397): document test_a_drop_in_cannot_set_a_model_or_effort.`
+def test_a_drop_in_cannot_set_a_model_or_effort(drop_in_dir, assemble, anchor, setting):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     if anchor.startswith("orchestrator"):
         (drop_in_dir / "scaffold.toml").write_text((drop_in_dir / "scaffold.toml").read_text() + "\n" + setting + "\n")
     else:
@@ -141,7 +152,8 @@ def test_a_drop_in_cannot_set_a_model_or_effort(drop_in_dir, assemble, anchor, s
         assemble(drop_in_dir)
 
 
-def test_mcp_server_gets_its_declared_env_but_not_the_scaffold_secrets(drop_in_dir, assemble, tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_mcp_server_gets_its_declared_env_but_not_the_scaffold_secrets.`
+def test_mcp_server_gets_its_declared_env_but_not_the_scaffold_secrets(drop_in_dir, assemble, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     add_fake_slack(drop_in_dir)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-scaffold-only")
     log = tmp_path / "slack.jsonl"
@@ -163,7 +175,8 @@ def test_mcp_server_gets_its_declared_env_but_not_the_scaffold_secrets(drop_in_d
     assert entries[1]["payload"] == "Which pages?"
 
 
-def test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools.`
+def test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     verdict = Verdict(passed=False, feedback="AGENTS.md says nothing about tests", next_prompt="Add tests.")
     judge = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "j1"), say(verdict.model_dump_json()))
     pm = ScriptedModel()
@@ -180,7 +193,8 @@ def test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools(drop
     assert pm.inputs == []
 
 
-def test_a_judge_that_runs_out_of_turns_fails_with_the_reason(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_judge_that_runs_out_of_turns_fails_with_the_reason.`
+def test_a_judge_that_runs_out_of_turns_fails_with_the_reason(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     judge = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"j{i}") for i in range(3)])
     scaffold = assemble(drop_in_dir, {"judge": judge})
     scaffold.runtime.build()
@@ -189,7 +203,8 @@ def test_a_judge_that_runs_out_of_turns_fails_with_the_reason(drop_in_dir, assem
     assert "judge ran out of turns (2)" in result.feedback
 
 
-def test_the_scaffold_builds_the_tools_a_judge_names(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_scaffold_builds_the_tools_a_judge_names.`
+def test_the_scaffold_builds_the_tools_a_judge_names(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (drop_in_dir / "rubric.md").write_text("Judge it.")
     with (drop_in_dir / "scaffold.toml").open("a") as toml:
         toml.write('\n[gates.review]\ntype = "llm_judge"\nrubric = "rubric.md"\ntools = ["list_files"]\n')

@@ -22,11 +22,13 @@ from scripted import ScriptedModel, call, say, tool_outputs
 
 
 @pytest.fixture
-def wire(monkeypatch):
-    attempts, sent, clients, pending = [], [], [], deque()
+# docstr-coverage:excused `TODO(AE-397): document wire.`
+def wire(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    attempts, sent, clients, pending = [], [], [], deque()  # type: ignore[var-annotated]  # TODO(AE-399)
     default_http_client = sdk.DefaultAsyncHttpxClient
 
-    def handle(request):
+    # docstr-coverage:excused `TODO(AE-397): document handle.`
+    def handle(request):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         sent.append(request)
         if request.url.path.endswith("/chat/completions"):
             return httpx2.Response(
@@ -43,10 +45,12 @@ def wire(monkeypatch):
             )
         return httpx2.Response(200, json=pending.popleft() if pending else response(response_text("done")))
 
-    def http_client(**kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document http_client.`
+    def http_client(**kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         hooks = kwargs.pop("event_hooks", {}).get("request", [])
 
-        async def before_send(request):
+        # docstr-coverage:excused `TODO(AE-397): document before_send.`
+        async def before_send(request):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             attempts.append(request)
             for hook in hooks:
                 await hook(request)
@@ -55,7 +59,8 @@ def wire(monkeypatch):
             transport=httpx2.MockTransport(handle), event_hooks={"request": [before_send]}, **kwargs
         )
 
-    def client(**kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document client.`
+    def client(**kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if "http_client" not in kwargs:
             kwargs["http_client"] = http_client()
         result = AsyncOpenAI(**kwargs)
@@ -67,7 +72,8 @@ def wire(monkeypatch):
     return attempts, sent, clients, pending
 
 
-def configure(root, limit, *, direct=False):
+# docstr-coverage:excused `TODO(AE-397): document configure.`
+def configure(root, limit, *, direct=False):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = PROVIDER_CONFIG.replace('type = "openai-agents"', 'type = "openai-agents"\ninteractive_delegates = true')
     if direct:
         config = (
@@ -84,14 +90,16 @@ api = "responses"
 
 
 @pytest.mark.parametrize("value", [0, -1, True, 1.5, "1000"])
-def test_limit_requires_a_positive_integer(value):
+# docstr-coverage:excused `TODO(AE-397): document test_limit_requires_a_positive_integer.`
+def test_limit_requires_a_positive_integer(value):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(ValidationError):
-        sdk.ModelProviderOptions(type="openai", api="responses", max_request_bytes=value)
+        sdk.ModelProviderOptions(type="openai", api="responses", max_request_bytes=value)  # type: ignore[call-arg]  # TODO(AE-399)
 
 
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
 @pytest.mark.parametrize("headroom", [-1, 0, 1, None], ids=["oversized", "exact-limit", "below-limit", "disabled"])
-def test_checks_serialized_bytes_before_transport(wire, api, headroom):
+# docstr-coverage:excused `TODO(AE-397): document test_checks_serialized_bytes_before_transport.`
+def test_checks_serialized_bytes_before_transport(wire, api, headroom):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     attempts, sent, _, _ = wire
     image = "data:image/png;base64," + "a" * 4000
     content = (
@@ -111,12 +119,13 @@ def test_checks_serialized_bytes_before_transport(wire, api, headroom):
     extra = {"provider": {"only": ["test-provider"]}, "metadata": {"large-field": "x" * 3000}}
     options = {"type": "openai-compatible", "api": api, "base_url": "https://provider.test/v1"}
 
-    async def invoke(limit):
+    # docstr-coverage:excused `TODO(AE-397): document invoke.`
+    async def invoke(limit):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         settings = sdk.ModelProviderOptions(**options, max_request_bytes=limit)
         async with sdk._validate_and_get_client(settings, {"OPENAI_API_KEY": "test-key"}) as client:
             if api == "responses":
-                return await client.responses.create(model="test", input=payload, tools=tools, extra_body=extra)
-            return await client.chat.completions.create(model="test", messages=payload, tools=tools, extra_body=extra)
+                return await client.responses.create(model="test", input=payload, tools=tools, extra_body=extra)  # type: ignore[arg-type]  # TODO(AE-399)
+            return await client.chat.completions.create(model="test", messages=payload, tools=tools, extra_body=extra)  # type: ignore[arg-type]  # TODO(AE-399)
 
     asyncio.run(invoke(None))
     size = len(sent[0].content)
@@ -137,11 +146,13 @@ def test_checks_serialized_bytes_before_transport(wire, api, headroom):
 
 @pytest.mark.parametrize("caller", ["pi", "judge", "compaction", "probe"])
 @pytest.mark.parametrize("direct", [False, True], ids=["compatible", "openai"])
-def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, caller, direct):
+# docstr-coverage:excused `TODO(AE-397): document test_all_sdk_call_paths_reject_without_retry.`
+def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, caller, direct):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure(drop_in_dir, 1, direct=direct)
     scaffold = assemble(drop_in_dir, env={**ENV, "OPENAI_API_KEY": "test-key"})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if caller == "probe":
             return await sdk.OpenAIAgentsRuntime.probe(
                 scaffold.context.env, "probe", NullTelemetry(), options=scaffold.runtime.options
@@ -151,7 +162,7 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
                 return await runtime.run("request", workflow="test")
             if caller == "judge":
                 return await runtime.judge("check", "rubric", "evidence", tools=[], max_turns=1)
-            strategy = Compaction("context", Compaction.Options())
+            strategy = Compaction("context", Compaction.Options())  # type: ignore[call-arg]  # TODO(AE-399)
             return await strategy._summarize(
                 [{"role": "user", "content": "history"}],
                 ctx=scaffold.context,
@@ -169,7 +180,7 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
     assert scaffold.context.usage.total_tokens == 0
 
 
-def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, drop_in_dir, assemble):
+def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107  # TODO(AE-397, AE-398)
     """Exercise chunk retries through the actual adapter and byte guard without network access."""
     configure(drop_in_dir, 6500)
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_REASONING_EFFORT": "high"})
@@ -179,9 +190,10 @@ def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, dr
         for item in ({"role": "user", "content": f"evidence {i} " * 200}, {"role": "assistant", "content": "completed"})
     ]
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
-            return await Compaction("context", Compaction.Options())._summarize(
+            return await Compaction("context", Compaction.Options())._summarize(  # type: ignore[call-arg]  # TODO(AE-399)
                 history,
                 ctx=scaffold.context,
                 agent=runtime.agents["pm"],
@@ -201,7 +213,8 @@ def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, dr
 
 
 @pytest.mark.parametrize("after_tool", [False, True], ids=["initial-brief", "large-tool-output"])
-def test_rejected_assistant_request_reaches_pi_as_failed_result(wire, drop_in_dir, assemble, after_tool):
+# docstr-coverage:excused `TODO(AE-397): document test_rejected_assistant_request_reaches_pi_as_failed_result.`
+def test_rejected_assistant_request_reaches_pi_as_failed_result(wire, drop_in_dir, assemble, after_tool):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure(drop_in_dir, 20000)
     attempts, sent, _, pending = wire
     large_text = "private-marker" * 3000
@@ -229,7 +242,8 @@ def test_rejected_assistant_request_reaches_pi_as_failed_result(wire, drop_in_di
 
 
 @pytest.mark.parametrize("direct", [False, True], ids=["compatible", "openai"])
-def test_bounded_runtime_completes_normally(wire, drop_in_dir, assemble, direct):
+# docstr-coverage:excused `TODO(AE-397): document test_bounded_runtime_completes_normally.`
+def test_bounded_runtime_completes_normally(wire, drop_in_dir, assemble, direct):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure(drop_in_dir, 20000, direct=direct)
     scaffold = assemble(drop_in_dir, env={**ENV, "OPENAI_API_KEY": "test-key"})
     assert asyncio.run(scaffold.run()).final_output == "done"

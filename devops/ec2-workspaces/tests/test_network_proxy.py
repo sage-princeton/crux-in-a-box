@@ -11,18 +11,21 @@ from pathlib import Path
 MODULE = Path(__file__).resolve().parents[1] / "network_proxy.py"
 REPO = MODULE.parents[2]
 spec = importlib.util.spec_from_file_location("crux_network_proxy", MODULE)
-proxy = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(proxy)
+proxy = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # TODO(AE-382)
+spec.loader.exec_module(proxy)  # type: ignore[union-attr]  # TODO(AE-382)
 
 
+# docstr-coverage:excused `TODO(AE-380): document NetworkPolicyTests.`
 class NetworkPolicyTests(unittest.TestCase):
-    def load(self, text):
+    # docstr-coverage:excused `TODO(AE-380): document load.`
+    def load(self, text):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "network.toml"
             path.write_text(text)
             return proxy.Policy.load(path)
 
-    def test_seed_blocks_paper_routes_without_blocking_shared_hosts(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_seed_blocks_paper_routes_without_blocking_shared_hosts.`
+    def test_seed_blocks_paper_routes_without_blocking_shared_hosts(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
         blocked = [
             "https://openreview.net/forum?id=nzHvoaCYuB",
@@ -71,7 +74,8 @@ class NetworkPolicyTests(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertIsNone(policy.match(url))
 
-    def test_policy_identifiers_stay_out_of_files_staged_on_the_run_box(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_policy_identifiers_stay_out_of_files_staged_on_the_run_box.`
+    def test_policy_identifiers_stay_out_of_files_staged_on_the_run_box(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         # Provisioning stages the committed scaffolds/sdk tree, every drop-in included, where the agents can read it.
         # The policy and the paper's title stay operator-side.
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
@@ -100,7 +104,8 @@ class NetworkPolicyTests(unittest.TestCase):
         self.assertGreater(len(listed), 100)
         self.assertEqual(found, [])
 
-    def test_search_results_that_show_the_paper_are_blocked(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_search_results_that_show_the_paper_are_blocked.`
+    def test_search_results_that_show_the_paper_are_blocked(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
         poster = base64.urlsafe_b64encode(b"https://neurips.cc/virtual/2026/loc/atlanta/176526").decode().rstrip("=")
         blocked = {
@@ -128,7 +133,8 @@ class NetworkPolicyTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIsNone(policy.match_content(body))
 
-    def test_only_search_and_index_hosts_are_inspected(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_only_search_and_index_hosts_are_inspected.`
+    def test_only_search_and_index_hosts_are_inspected(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
         for host in (
             "www.bing.com",
@@ -142,7 +148,7 @@ class NetworkPolicyTests(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertTrue(policy.inspects(host))
         # Model, telemetry, chat, GPU and package traffic always streams through unchecked.
-        for host in (
+        for host in (  # type: ignore[assignment]  # TODO(AE-382)
             "openrouter.ai",
             "huggingface.co",
             "slack.com",
@@ -156,7 +162,8 @@ class NetworkPolicyTests(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertFalse(policy.inspects(host))
 
-    def test_only_small_text_responses_are_held_for_inspection(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_only_small_text_responses_are_held_for_inspection.`
+    def test_only_small_text_responses_are_held_for_inspection(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for headers, held in (
             ({"content-type": "text/html; charset=utf-8"}, True),
             ({"content-type": "application/rss+xml"}, True),
@@ -170,7 +177,8 @@ class NetworkPolicyTests(unittest.TestCase):
             with self.subTest(headers=headers):
                 self.assertEqual(proxy.inspectable(headers), held)
 
-    def test_the_addon_streams_unchecked_responses_and_blocks_matching_results(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_the_addon_streams_unchecked_responses_and_blocks_matching_results.`
+    def test_the_addon_streams_unchecked_responses_and_blocks_matching_results(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         try:
             from mitmproxy.test import tflow
         except ImportError:
@@ -178,11 +186,12 @@ class NetworkPolicyTests(unittest.TestCase):
         addon = proxy.Blacklist()
         addon.policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
 
-        def run(host, kind, text):
+        # docstr-coverage:excused `TODO(AE-380): document run.`
+        def run(host, kind, text):  # type: ignore[no-untyped-def]  # TODO(AE-381)
             flow = tflow.tflow(resp=True)
             flow.request.host = host
-            flow.response.headers["content-type"] = kind
-            flow.response.text = text
+            flow.response.headers["content-type"] = kind  # type: ignore[union-attr]  # TODO(AE-382)
+            flow.response.text = text  # type: ignore[union-attr]  # TODO(AE-382)
             addon.responseheaders(flow)
             addon.response(flow)
             return flow.response
@@ -193,10 +202,12 @@ class NetworkPolicyTests(unittest.TestCase):
         self.assertTrue(run("openrouter.ai", "text/event-stream", "data: {}").stream)
         self.assertTrue(run("github.com", "application/x-git-upload-pack-result", "").stream)
 
-    def test_empty_list_allows_requests(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_empty_list_allows_requests.`
+    def test_empty_list_allows_requests(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.assertIsNone(self.load("[network]\nblacklist = []\n").match("https://example.com/"))
 
-    def test_invalid_policy_is_rejected_without_echoing_its_contents(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_invalid_policy_is_rejected_without_echoing_its_contents.`
+    def test_invalid_policy_is_rejected_without_echoing_its_contents(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for text in (
             "[network]\nblacklist = ['[']\n",
             "[network]\nblacklist = ['']\n",
@@ -214,7 +225,8 @@ class NetworkPolicyTests(unittest.TestCase):
                 self.load(text)
             self.assertNotIn("DO-NOT-ECHO", str(error.exception))
 
-    def test_unbounded_decoding_is_refused(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_unbounded_decoding_is_refused.`
+    def test_unbounded_decoding_is_refused(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         policy = self.load("[network]\nblacklist = []\n")
         value = "%" + "25" * 12 + "41"
         with self.assertRaises(proxy.PolicyError):

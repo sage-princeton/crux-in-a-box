@@ -20,6 +20,7 @@ ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 ComponentTable = dict[str, Any]
 
 
+# docstr-coverage:excused `TODO(AE-392): document StandingContextOptions.`
 class StandingContextOptions(Options):
     context: list[str] = Field(default_factory=list)
     workspace_context: list[str] = Field(default_factory=list)
@@ -49,7 +50,7 @@ class McpServerConfig(Options):
     inherit_env: list[str] = Field(default_factory=list)
     timeout_seconds: float = 30
 
-    def resolved_env(self, name: str, env: Mapping[str, str]) -> dict[str, str]:
+    def resolved_env(self, name: str, env: Mapping[str, str]) -> dict[str, str]:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392)
         """Copy named variables when present, then apply explicit env with required ${VAR} references."""
         missing = sorted({var for value in self.env.values() for var in ENV_REF.findall(value) if not env.get(var)})
         if missing:
@@ -71,11 +72,13 @@ class PhaseConfig(Options):
     interval_seconds: float = Field(0, ge=0)
 
 
+# docstr-coverage:excused `TODO(AE-392): document DelegationConfig.`
 class DelegationConfig(Options):
     max_concurrent: int | None = Field(None, strict=True, ge=1)
     max_depth: int | None = Field(None, strict=True, ge=0)
 
 
+# docstr-coverage:excused `TODO(AE-392): document PreambleConfig.`
 class PreambleConfig(Options):
     enabled: bool = True
     append: str = ""
@@ -91,9 +94,9 @@ class ScaffoldConfig(Options):
     runtime: ComponentTable = Field(default_factory=lambda: {"type": "openai-agents"})
     context: ComponentTable = Field(default_factory=lambda: {"type": "persistent"})
     loop: ComponentTable
-    budget: Budget = Budget()
+    budget: Budget = Budget()  # type: ignore[call-arg]  # TODO(AE-394)
     resources: dict[str, ComponentTable] = Field(default_factory=dict)
-    delegation: DelegationConfig = DelegationConfig()
+    delegation: DelegationConfig = DelegationConfig()  # type: ignore[call-arg]  # TODO(AE-394)
     preamble: PreambleConfig = PreambleConfig()
     agents: dict[str, AgentConfig]
     coding_agents: dict[str, ComponentTable] = Field(default_factory=dict)
@@ -102,6 +105,7 @@ class ScaffoldConfig(Options):
     mcp_servers: dict[str, McpServerConfig] = Field(default_factory=dict)
 
     @model_validator(mode="after")
+    # docstr-coverage:excused `TODO(AE-392): document _check_references.`
     def _check_references(self) -> ScaffoldConfig:
         if self.orchestrator not in self.agents:
             raise ValueError(f"orchestrator '{self.orchestrator}' is not a defined agent")
@@ -138,11 +142,12 @@ class ScaffoldConfig(Options):
         return self
 
 
-def delegation_order(agents: Mapping[str, AgentConfig]) -> list[str]:
+def delegation_order(agents: Mapping[str, AgentConfig]) -> list[str]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Agents ordered so every agent comes after the agents it delegates to."""
     order: list[str] = []
     state: dict[str, str] = {}
 
+    # docstr-coverage:excused `TODO(AE-392): document visit.`
     def visit(name: str, path: list[str]) -> None:
         if state.get(name) == "done":
             return
@@ -161,6 +166,7 @@ def delegation_order(agents: Mapping[str, AgentConfig]) -> list[str]:
 
 
 # TODO(AE-252): validate every run's scaffold.toml in CI.
+# docstr-coverage:excused `TODO(AE-392): document load_config.`
 def load_config(root: Path) -> ScaffoldConfig:
     path = root / CONFIG_FILE
     if not path.is_file():

@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 import os
 
@@ -14,7 +14,8 @@ from drop_ins import edit
 from scripted import ScriptedModel, call, say
 
 
-def submission_pdf():
+# docstr-coverage:excused `TODO(AE-397): document submission_pdf.`
+def submission_pdf():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     stream = b"BT /F1 16 Tf 40 180 Td (Result: 42) Tj ET 0 0 1 rg 40 40 80 80 re f"
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
@@ -36,7 +37,8 @@ def submission_pdf():
     return data + f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
 
 
-def configure_blind(root, extra=""):
+# docstr-coverage:excused `TODO(AE-397): document configure_blind.`
+def configure_blind(root, extra=""):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (root / "rubric.md").write_text("Verify the result using the submission and its figure.")
     source = root / "workspace/author/revision-7"
     source.mkdir(parents=True)
@@ -63,15 +65,19 @@ tools = ["read_file", "list_files", "read_pdf"]
         )
 
 
+# docstr-coverage:excused `TODO(AE-397): document Evaluations.`
 class Evaluations(NullTelemetry):
-    def __init__(self):
+    # docstr-coverage:excused `TODO(AE-397): document __init__.`
+    def __init__(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         self.records = []
 
-    def record(self, *args):
+    # docstr-coverage:excused `TODO(AE-397): document record.`
+    def record(self, *args):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         self.records.append(args)
 
 
-def test_blind_review_through_the_runtime_is_restricted_fresh_and_metered(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_blind_review_through_the_runtime_is_restricted_fresh_and_metered.`
+def test_blind_review_through_the_runtime_is_restricted_fresh_and_metered(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     verdicts = [
         Verdict(passed=False, feedback="FIRST_REVIEW", next_prompt="Revise."),
@@ -131,7 +137,8 @@ def test_blind_review_through_the_runtime_is_restricted_fresh_and_metered(drop_i
         'tools = ["custom_check"]',
     ],
 )
-def test_blind_mode_rejects_unrestricted_tools_before_any_model_call(drop_in_dir, assemble, replacement):
+# docstr-coverage:excused `TODO(AE-397): document test_blind_mode_rejects_unrestricted_tools_before_any_model_call.`
+def test_blind_mode_rejects_unrestricted_tools_before_any_model_call(drop_in_dir, assemble, replacement):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file", "list_files", "read_pdf"]', replacement)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
@@ -152,7 +159,8 @@ def test_blind_mode_rejects_unrestricted_tools_before_any_model_call(drop_in_dir
         {"blind": "yes"},
     ],
 )
-def test_invalid_evidence_policies_are_configuration_errors(change):
+# docstr-coverage:excused `TODO(AE-397): document test_invalid_evidence_policies_are_configuration_errors.`
+def test_invalid_evidence_policies_are_configuration_errors(change):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError):
         GATES.create(
             "review",
@@ -160,7 +168,8 @@ def test_invalid_evidence_policies_are_configuration_errors(change):
         )
 
 
-def test_a_tool_alias_cannot_replace_a_blind_reader_with_a_shell(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_tool_alias_cannot_replace_a_blind_reader_with_a_shell.`
+def test_a_tool_alias_cannot_replace_a_blind_reader_with_a_shell(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[tools.read_pdf]\ntype = "command"\ncommand = "pwd"\ndescription = "check"\n')
@@ -168,7 +177,8 @@ def test_a_tool_alias_cannot_replace_a_blind_reader_with_a_shell(drop_in_dir, as
         assemble(drop_in_dir)
 
 
-def test_direct_runtime_calls_also_enforce_blind_tool_access(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_direct_runtime_calls_also_enforce_blind_tool_access.`
+def test_direct_runtime_calls_also_enforce_blind_tool_access(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from crux_scaffold.workspace import ReviewWorkspace
 
     configure_blind(drop_in_dir)
@@ -189,7 +199,8 @@ def test_direct_runtime_calls_also_enforce_blind_tool_access(drop_in_dir, assemb
 
 
 @pytest.mark.parametrize("source", ["missing.pdf", "LOG.md", "author", "directory", "fifo", "root"])
-def test_missing_files_and_symlink_escapes_fail_closed(drop_in_dir, assemble, source):
+# docstr-coverage:excused `TODO(AE-397): document test_missing_files_and_symlink_escapes_fail_closed.`
+def test_missing_files_and_symlink_escapes_fail_closed(drop_in_dir, assemble, source):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     if source == "LOG.md":
         (drop_in_dir / "workspace/link").symlink_to(drop_in_dir / "workspace/LOG.md")
@@ -217,7 +228,8 @@ def test_missing_files_and_symlink_escapes_fail_closed(drop_in_dir, assemble, so
     assert judge.inputs == []
 
 
-def test_oversize_artifacts_fail_without_sending_truncated_evidence(drop_in_dir, assemble, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_oversize_artifacts_fail_without_sending_truncated_evidence.`
+def test_oversize_artifacts_fail_without_sending_truncated_evidence(drop_in_dir, assemble, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from crux_scaffold.workspace import ReviewWorkspace
 
     configure_blind(drop_in_dir)
@@ -227,7 +239,8 @@ def test_oversize_artifacts_fail_without_sending_truncated_evidence(drop_in_dir,
         ReviewWorkspace.snapshot(scaffold.context.workspace, {"paper": "author/revision-7/draft.pdf"})
 
 
-def test_snapshot_survives_source_changes_and_returns_only_generic_errors(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_snapshot_survives_source_changes_and_returns_only_generic_errors.`
+def test_snapshot_survives_source_changes_and_returns_only_generic_errors(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from crux_scaffold.workspace import ReviewWorkspace
 
     configure_blind(drop_in_dir)
@@ -247,7 +260,8 @@ def test_snapshot_survives_source_changes_and_returns_only_generic_errors(drop_i
         workspace.write_file("data.csv", "x")
 
 
-def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_bad_pdf_and_page_errors_are_returned_to_the_reviewer.`
+def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     judge = ScriptedModel(
         call("read_pdf", {"path": "data.csv", "page": 1}, "bad"),
@@ -263,7 +277,8 @@ def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assem
     assert "error: PDF page must be between 1 and 1" in str(judge.inputs[2])
 
 
-def test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model.`
+def test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     configure_blind(drop_in_dir)
     judges = {
         name: ScriptedModel(
@@ -275,7 +290,8 @@ def test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model(drop
     scaffold = assemble(drop_in_dir, {"judge": ScriptedModel(), **judges})
     snapshot = ReviewWorkspace.snapshot(scaffold.context.workspace, {"submission.pdf": "author/revision-7/draft.pdf"})
 
-    async def review(model):
+    # docstr-coverage:excused `TODO(AE-397): document review.`
+    async def review(model):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime:
             return await scaffold.runtime.judge(
                 "panel",

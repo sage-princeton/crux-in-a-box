@@ -18,7 +18,8 @@ from crux_scaffold.resources import ResourceMonitor
 from crux_scaffold.usage import UsageLedger
 
 
-def environment(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document environment.`
+def environment(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "OPENROUTER_API_KEY": "fixture-agent",
         "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment",
@@ -28,7 +29,8 @@ def environment(tmp_path):
     }
 
 
-def key(usage=0.25, remaining=3.75, **changes):
+# docstr-coverage:excused `TODO(AE-397): document key.`
+def key(usage=0.25, remaining=3.75, **changes):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "data": {
             "usage": usage,
@@ -41,7 +43,8 @@ def key(usage=0.25, remaining=3.75, **changes):
     }
 
 
-def response(identifier="gen-one", cost=0.1, **usage):
+# docstr-coverage:excused `TODO(AE-397): document response.`
+def response(identifier="gen-one", cost=0.1, **usage):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "id": identifier,
         "model": "openai/model",
@@ -50,10 +53,12 @@ def response(identifier="gen-one", cost=0.1, **usage):
     }
 
 
-def transport(monkeypatch, replies):
+# docstr-coverage:excused `TODO(AE-397): document transport.`
+def transport(monkeypatch, replies):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests = []
 
-    def open_request(request, timeout):
+    # docstr-coverage:excused `TODO(AE-397): document open_request.`
+    def open_request(request, timeout):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         requests.append(request)
         assert request.get_header("Authorization") == "Bearer fixture-experiment"
         assert request.full_url.startswith("https://openrouter.ai/api/v1/")
@@ -67,7 +72,8 @@ def transport(monkeypatch, replies):
     return requests
 
 
-def test_separate_credential_and_shared_provider_total(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_separate_credential_and_shared_provider_total.`
+def test_separate_credential_and_shared_provider_total(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = environment(tmp_path)
     requests = transport(monkeypatch, [key(), response(), key(usage=0.35, remaining=3.65)])
     result = api.complete(
@@ -91,7 +97,8 @@ def test_separate_credential_and_shared_provider_total(monkeypatch, tmp_path):
         {"OPENROUTER_EXPERIMENT_BUDGET_USD": "nan"},
     ],
 )
-def test_invalid_credentials_fail_before_network(tmp_path, change):
+# docstr-coverage:excused `TODO(AE-397): document test_invalid_credentials_fail_before_network.`
+def test_invalid_credentials_fail_before_network(tmp_path, change):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = {**environment(tmp_path), **change}
     with pytest.raises(InvalidDropInError):
         api.validate(env)
@@ -100,25 +107,29 @@ def test_invalid_credentials_fail_before_network(tmp_path, change):
 @pytest.mark.parametrize(
     "changes", [{"limit": None}, {"limit": 5}, {"limit_reset": "daily"}, {"usage": -1}, {"byok_usage": 0.01}]
 )
-def test_unbounded_resetting_malformed_or_byok_keys_are_refused(monkeypatch, tmp_path, changes):
+# docstr-coverage:excused `TODO(AE-397): document test_unbounded_resetting_malformed_or_byok_keys_are_refused.`
+def test_unbounded_resetting_malformed_or_byok_keys_are_refused(monkeypatch, tmp_path, changes):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     transport(monkeypatch, [key(**changes)])
     with pytest.raises(api.ExperimentError):
         api.status(environment(tmp_path))
 
 
-def test_zero_and_tighter_workspace_budgets_are_respected(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_zero_and_tighter_workspace_budgets_are_respected.`
+def test_zero_and_tighter_workspace_budgets_are_respected(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     transport(monkeypatch, [key(budgets=[{"remaining_usd": 0}])])
     assert api.status(environment(tmp_path))["remaining_usd"] == 0
 
 
-def test_smoke_allowance_can_be_lower_than_an_explicit_provider_backstop(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_smoke_allowance_can_be_lower_than_an_explicit_provider_backstop.`
+def test_smoke_allowance_can_be_lower_than_an_explicit_provider_backstop(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     transport(monkeypatch, [key(limit=50, remaining=50, usage=0)])
     result = api.status({**environment(tmp_path), "OPENROUTER_EXPERIMENT_KEY_CAP_USD": "50"})
     assert result["remaining_usd"] == 4
     assert result["provider_limit_usd"] == 50
 
 
-def test_explicit_byok_mode_counts_upstream_spend_and_requires_provider_cap(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_explicit_byok_mode_counts_upstream_spend_and_requires_provider_cap.`
+def test_explicit_byok_mode_counts_upstream_spend_and_requires_provider_cap(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = {**environment(tmp_path), "OPENROUTER_EXPERIMENT_BILLING_MODE": "byok"}
     transport(
         monkeypatch,
@@ -135,18 +146,20 @@ def test_explicit_byok_mode_counts_upstream_spend_and_requires_provider_cap(monk
     assert api.status(env)["spent_usd"] == pytest.approx(0.621)
 
 
-def test_byok_without_an_inclusive_key_cap_is_refused(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_byok_without_an_inclusive_key_cap_is_refused.`
+def test_byok_without_an_inclusive_key_cap_is_refused(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = {**environment(tmp_path), "OPENROUTER_EXPERIMENT_BILLING_MODE": "byok"}
     transport(monkeypatch, [key(byok_usage=0, include_byok_in_limit=False)])
     with pytest.raises(api.ExperimentError, match="include BYOK"):
         api.status(env)
 
 
-def test_transient_in_flight_hold_retries_without_changing_credentials(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_transient_in_flight_hold_retries_without_changing_credentials.`
+def test_transient_in_flight_hold_retries_without_changing_credentials(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     body = {"error": {"metadata": {"limit_source": "openrouter_in_flight_budget"}}}
-    error = HTTPError("https://openrouter.ai", 402, "held", {"Retry-After": "1"}, io.BytesIO(json.dumps(body).encode()))
+    error = HTTPError("https://openrouter.ai", 402, "held", {"Retry-After": "1"}, io.BytesIO(json.dumps(body).encode()))  # type: ignore[arg-type]  # TODO(AE-399)
     requests = transport(monkeypatch, [key(), error, response()])
-    waits = []
+    waits = []  # type: ignore[var-annotated]  # TODO(AE-399)
     monkeypatch.setattr(api.time, "sleep", waits.append)
     api.complete(
         environment(tmp_path), "openai/model", "Q", provider="openai", max_tokens=64, agent="a", experiment="e"
@@ -155,24 +168,26 @@ def test_transient_in_flight_hold_retries_without_changing_credentials(monkeypat
     assert len(requests) == 3
 
 
-def test_exhausted_experiments_do_not_exhaust_run_budget(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_exhausted_experiments_do_not_exhaust_run_budget.`
+def test_exhausted_experiments_do_not_exhaust_run_budget(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = environment(tmp_path)
-    provider = api.OpenRouterExperiments("experiments", api.ExperimentOptions())
+    provider = api.OpenRouterExperiments("experiments", api.ExperimentOptions())  # type: ignore[call-arg]  # TODO(AE-399)
     provider.validate(env)
     ctx = SimpleNamespace(
         env=env, now=lambda: datetime.now(UTC), usage=UsageLedger(), workspace=SimpleNamespace(root=tmp_path)
     )
     monitor = ResourceMonitor({"experiments": provider})
     transport(monkeypatch, [key(usage=4, remaining=0), key(usage=4, remaining=0)])
-    asyncio.run(monitor.refresh(ctx))
-    assert monitor.snapshot("experiments").metrics["remaining_usd"].value == 0
+    asyncio.run(monitor.refresh(ctx))  # type: ignore[arg-type]  # TODO(AE-399)
+    assert monitor.snapshot("experiments").metrics["remaining_usd"].value == 0  # type: ignore[union-attr]  # TODO(AE-399)
     assert not monitor.exhausted()
     with pytest.raises(api.ExperimentError, match="exhausted"):
         api.complete(env, "openai/model", "Q", provider="openai", max_tokens=64, agent="a", experiment="x")
     assert ctx.usage.total_tokens == 0
 
 
-def test_resume_keeps_identity_and_detects_replaced_key(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_resume_keeps_identity_and_detects_replaced_key.`
+def test_resume_keeps_identity_and_detects_replaced_key(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = environment(tmp_path)
     transport(monkeypatch, [key(), key(usage=0.5, remaining=3.5), key()])
     api.status(env)
@@ -181,7 +196,8 @@ def test_resume_keeps_identity_and_detects_replaced_key(monkeypatch, tmp_path):
         api.status({**env, "OPENROUTER_EXPERIMENT_API_KEY": "replacement"})
 
 
-def test_duplicate_receipts_are_atomic_and_do_not_double_count(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_duplicate_receipts_are_atomic_and_do_not_double_count.`
+def test_duplicate_receipts_are_atomic_and_do_not_double_count(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = environment(tmp_path)
     transport(monkeypatch, [key(usage=0, remaining=4), key(usage=0, remaining=4)])
     api.status(env)
@@ -193,20 +209,22 @@ def test_duplicate_receipts_are_atomic_and_do_not_double_count(monkeypatch, tmp_
     assert result["spent_usd"] == 0.1  # provider settlement has not caught up
 
 
-def test_outage_retains_stale_status_without_leaking_provider_body(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_outage_retains_stale_status_without_leaking_provider_body.`
+def test_outage_retains_stale_status_without_leaking_provider_body(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = environment(tmp_path)
-    monitor = ResourceMonitor({"experiments": api.OpenRouterExperiments("experiments", api.ExperimentOptions())})
+    monitor = ResourceMonitor({"experiments": api.OpenRouterExperiments("experiments", api.ExperimentOptions())})  # type: ignore[call-arg]  # TODO(AE-399)
     ctx = SimpleNamespace(env=env, now=lambda: datetime.now(UTC), workspace=SimpleNamespace(root=tmp_path))
-    error = HTTPError("https://openrouter.ai", 401, "fixture-experiment", {}, io.BytesIO(b"fixture-experiment"))
+    error = HTTPError("https://openrouter.ai", 401, "fixture-experiment", {}, io.BytesIO(b"fixture-experiment"))  # type: ignore[arg-type]  # TODO(AE-399)
     transport(monkeypatch, [key(), error])
-    asyncio.run(monitor.refresh(ctx))
-    asyncio.run(monitor.refresh(ctx, force=True))
+    asyncio.run(monitor.refresh(ctx))  # type: ignore[arg-type]  # TODO(AE-399)
+    asyncio.run(monitor.refresh(ctx, force=True))  # type: ignore[arg-type]  # TODO(AE-399)
     assert monitor.status("experiments") == "stale"
     assert "fixture-experiment" not in monitor.describe(ctx.now())
     assert "retaining" in monitor.describe(ctx.now())
 
 
-def test_missing_usage_is_unknown_not_a_free_request(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_missing_usage_is_unknown_not_a_free_request.`
+def test_missing_usage_is_unknown_not_a_free_request(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     result = response()
     del result["usage"]["cost"]
     transport(monkeypatch, [key(), result])
@@ -219,7 +237,8 @@ def test_missing_usage_is_unknown_not_a_free_request(monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     "format,mime", [("PNG", "image/png"), ("JPEG", "image/jpeg"), ("WEBP", "image/webp"), ("GIF", "image/gif")]
 )
-def test_images_use_the_same_isolated_call_and_receipt(monkeypatch, tmp_path, format, mime):
+# docstr-coverage:excused `TODO(AE-397): document test_images_use_the_same_isolated_call_and_receipt.`
+def test_images_use_the_same_isolated_call_and_receipt(monkeypatch, tmp_path, format, mime):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = tmp_path / "image.bin"
     Image.new("RGB", (2, 2), "red").save(path, format=format)
     requests = transport(monkeypatch, [key(), response()])
@@ -255,7 +274,8 @@ def test_images_use_the_same_isolated_call_and_receipt(monkeypatch, tmp_path, fo
         assert db.execute("SELECT SUM(cost) FROM receipts").fetchone()[0] == 0.1
 
 
-def test_cli_accepts_multiple_images_in_order(monkeypatch, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_cli_accepts_multiple_images_in_order.`
+def test_cli_accepts_multiple_images_in_order(monkeypatch, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     images = [tmp_path / f"{color}.png" for color in ("red", "blue")]
     for path, color in zip(images, ("red", "blue"), strict=True):
         Image.new("RGB", (2, 2), color).save(path)
@@ -295,7 +315,8 @@ def test_cli_accepts_multiple_images_in_order(monkeypatch, tmp_path, capsys):
 
 
 @pytest.mark.parametrize("kind", ["missing", "directory", "invalid", "unsupported", "oversized"])
-def test_invalid_images_fail_without_network_or_content_leaks(monkeypatch, tmp_path, kind):
+# docstr-coverage:excused `TODO(AE-397): document test_invalid_images_fail_without_network_or_content_leaks.`
+def test_invalid_images_fail_without_network_or_content_leaks(monkeypatch, tmp_path, kind):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = tmp_path / "private-input"
     if kind == "directory":
         path.mkdir()
@@ -322,7 +343,8 @@ def test_invalid_images_fail_without_network_or_content_leaks(monkeypatch, tmp_p
     assert not requests
 
 
-def test_encoded_request_size_is_bounded_before_submission(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_encoded_request_size_is_bounded_before_submission.`
+def test_encoded_request_size_is_bounded_before_submission(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = tmp_path / "image.png"
     Image.new("RGB", (2, 2)).save(path)
     monkeypatch.setattr(api, "MAX_REQUEST_BYTES", 512)
@@ -341,7 +363,8 @@ def test_encoded_request_size_is_bounded_before_submission(monkeypatch, tmp_path
     assert all(request.data is None for request in requests)
 
 
-def test_images_cannot_bypass_exhaustion_or_billing_mode(monkeypatch, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_images_cannot_bypass_exhaustion_or_billing_mode.`
+def test_images_cannot_bypass_exhaustion_or_billing_mode(monkeypatch, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = tmp_path / "image.png"
     Image.new("RGB", (2, 2)).save(path)
     requests = transport(monkeypatch, [key(usage=4, remaining=0)])

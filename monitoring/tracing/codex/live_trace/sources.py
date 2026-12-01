@@ -44,13 +44,14 @@ class TranscriptSource(ABC):
         return self.home / "live-trace"
 
     @abstractmethod
-    def parse(self, transcript: Path) -> Thread | None:
+    def parse(self, transcript: Path) -> Thread | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
         """The transcript as a Thread, or None if it is not one this source understands."""
 
+    # docstr-coverage:excused `TODO(AE-400): document discover.`
     def discover(self, root: Path | None = None) -> list[Path]:
         return sorted((root or self.transcripts_dir).rglob(self.transcript_glob))
 
-    def held_open(self) -> set[Path]:
+    def held_open(self) -> set[Path]:  # noqa: DOC201  # TODO(AE-400)
         """Transcripts a running process holds open (Linux /proc), so their last turn may still be running."""
         held = set()
         for fd_dir in Path("/proc").glob("[0-9]*/fd"):

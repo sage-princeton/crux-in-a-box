@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Install workspace software as root. This phase contains no secrets.
@@ -8,8 +10,14 @@ set -euo pipefail
 # (scaffold.sh beside this script, one of scaffolds/*.sh). AGENT_PLATFORM
 # defaults to codex; the module lists the version pins it requires.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
   exit 1

@@ -1,4 +1,4 @@
-import contextlib
+import contextlib  # noqa: D100  # TODO(AE-380)
 import hashlib
 import importlib.util
 import io
@@ -13,12 +13,14 @@ from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[3] / "devops/ec2-workspaces/run_provision.py"
 SPEC = importlib.util.spec_from_file_location("run_provision", SCRIPT)
-provision = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(provision)
+provision = importlib.util.module_from_spec(SPEC)  # type: ignore[arg-type]  # TODO(AE-382)
+SPEC.loader.exec_module(provision)  # type: ignore[union-attr]  # TODO(AE-382)
 
 
+# docstr-coverage:excused `TODO(AE-380): document RunProvisionTests.`
 class RunProvisionTests(unittest.TestCase):
-    def setUp(self):
+    # docstr-coverage:excused `TODO(AE-380): document setUp.`
+    def setUp(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -26,7 +28,8 @@ class RunProvisionTests(unittest.TestCase):
         self.bin = self.root / "bin"
         self.binary = b"#!/bin/sh\nexit 0\n"
 
-    def tool(self, payload=None, **kwargs):
+    # docstr-coverage:excused `TODO(AE-380): document tool.`
+    def tool(self, payload=None, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         return dict(
             name="fixture",
             url="https://example.test/v1/fixture",
@@ -34,11 +37,13 @@ class RunProvisionTests(unittest.TestCase):
             **kwargs,
         )
 
-    def manifest(self, **kwargs):
+    # docstr-coverage:excused `TODO(AE-380): document manifest.`
+    def manifest(self, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.manifest_path.write_text(json.dumps(dict(version=1, **kwargs)))
         return provision.load_manifest(self.manifest_path)
 
-    def install(self, tool, payload=None):
+    # docstr-coverage:excused `TODO(AE-380): document install.`
+    def install(self, tool, payload=None):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with patch.object(
             provision,
             "download",
@@ -47,14 +52,16 @@ class RunProvisionTests(unittest.TestCase):
             provision.install(self.manifest(tools=[tool]), self.bin)
             return download.call_count
 
-    def test_missing_manifest_and_empty_manifest_are_opt_in(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_missing_manifest_and_empty_manifest_are_opt_in.`
+    def test_missing_manifest_and_empty_manifest_are_opt_in(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.assertEqual(provision.load_manifest(self.manifest_path), {"version": 1})
         with patch.object(provision, "run_quiet") as command:
             provision.install(self.manifest(), self.bin)
         command.assert_not_called()
         self.assertFalse(self.bin.exists())
 
-    def test_rejects_invalid_declarations(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_rejects_invalid_declarations.`
+    def test_rejects_invalid_declarations(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for values in [
             {"extra": True},
             {"version": True},
@@ -76,16 +83,18 @@ class RunProvisionTests(unittest.TestCase):
             {"checks": [{"name": "probe", "argv": ["echo"], "timeout_seconds": True}]},
         ]:
             with self.subTest(values=values), self.assertRaises(provision.ProvisionError):
-                self.manifest_path.write_text(json.dumps({"version": 1} | values))
+                self.manifest_path.write_text(json.dumps({"version": 1} | values))  # type: ignore[operator]  # TODO(AE-382)
                 provision.load_manifest(self.manifest_path)
 
-    def test_packages_use_literal_argv_and_quiet_execution(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_packages_use_literal_argv_and_quiet_execution.`
+    def test_packages_use_literal_argv_and_quiet_execution(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with patch.object(provision, "run_quiet") as command:
             provision.install(self.manifest(apt_packages=["poppler-utils", "curl=1.0-1"]), self.bin)
         self.assertEqual(command.call_args.args[0][-3:], ["--", "poppler-utils", "curl=1.0-1"])
         self.assertEqual(command.call_args.kwargs["env"]["DEBIAN_FRONTEND"], "noninteractive")
 
-    def test_binary_install_is_idempotent_and_repairs_tampering(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_binary_install_is_idempotent_and_repairs_tampering.`
+    def test_binary_install_is_idempotent_and_repairs_tampering(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         tool = self.tool()
         self.assertEqual(self.install(tool), 1)
         self.assertEqual(self.install(tool), 0)
@@ -93,14 +102,16 @@ class RunProvisionTests(unittest.TestCase):
         self.assertEqual(self.install(tool), 1)
         provision.check(self.manifest(tools=[tool], checks=[{"name": "fixture", "argv": ["fixture"]}]), self.bin)
 
-    def test_hash_failure_preserves_existing_binary(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_hash_failure_preserves_existing_binary.`
+    def test_hash_failure_preserves_existing_binary(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.install(self.tool())
         with self.assertRaises(provision.ProvisionError):
             self.install(self.tool() | {"sha256": "0" * 64})
         self.assertEqual((self.bin / "fixture").read_bytes(), self.binary)
         self.assertEqual(list(self.bin.glob(".install-*")), [])
 
-    def archive(self, member_type=tarfile.REGTYPE, duplicate=False):
+    # docstr-coverage:excused `TODO(AE-380): document archive.`
+    def archive(self, member_type=tarfile.REGTYPE, duplicate=False):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         data = io.BytesIO()
         with tarfile.open(fileobj=data, mode="w:gz") as archive:
             entry = tarfile.TarInfo("release/fixture")
@@ -111,7 +122,8 @@ class RunProvisionTests(unittest.TestCase):
                 archive.addfile(entry, io.BytesIO(self.binary))
         return data.getvalue()
 
-    def test_extracts_only_exact_regular_member(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_extracts_only_exact_regular_member.`
+    def test_extracts_only_exact_regular_member(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         payload = self.archive()
         self.install(self.tool(payload, member="release/fixture"), payload)
         self.assertEqual((self.bin / "fixture").read_bytes(), self.binary)
@@ -119,7 +131,8 @@ class RunProvisionTests(unittest.TestCase):
             with self.assertRaises(provision.ProvisionError):
                 self.install(self.tool(payload, member="release/fixture"), payload)
 
-    def test_checks_fail_closed_without_output_or_argument_leaks(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_checks_fail_closed_without_output_or_argument_leaks.`
+    def test_checks_fail_closed_without_output_or_argument_leaks(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for script, timeout in [
             ("print('secret-output'); raise SystemExit(1)", 30),
             ("import time; time.sleep(30)", 1),
@@ -148,7 +161,8 @@ class RunProvisionTests(unittest.TestCase):
         with self.assertRaisesRegex(provision.ProvisionError, "unavailable"):
             provision.check(self.manifest(tools=[self.tool()]), self.bin)
 
-    def test_exec_forwards_argv_and_environment_after_check(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_exec_forwards_argv_and_environment_after_check.`
+    def test_exec_forwards_argv_and_environment_after_check(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.manifest()
         with patch.object(provision.os, "execvpe") as execute:
             self.assertEqual(

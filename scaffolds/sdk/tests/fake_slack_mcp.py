@@ -1,4 +1,4 @@
-import json
+import json  # noqa: D100  # TODO(AE-397)
 import os
 from pathlib import Path
 
@@ -10,12 +10,14 @@ REQUEST = "Can events show where they're happening?"
 REPLY = "Optional free-text venue; show it on the listing and on each event page."
 
 
+# docstr-coverage:excused `TODO(AE-397): document _record.`
 def _record(entry: dict) -> None:
     with LOG.open("a") as log:
         log.write(json.dumps(entry) + "\n")
 
 
 @server.tool()
+# docstr-coverage:excused `TODO(AE-397): document conversations_history.`
 def conversations_history(channel_id: str, limit: str = "10", cursor: str = "") -> str:
     _record(
         {"tool": "conversations_history", "channel_id": channel_id, "saw_openai_key": "OPENAI_API_KEY" in os.environ}
@@ -26,6 +28,7 @@ def conversations_history(channel_id: str, limit: str = "10", cursor: str = "") 
 
 
 @server.tool()
+# docstr-coverage:excused `TODO(AE-397): document conversations_replies.`
 def conversations_replies(channel_id: str, thread_ts: str, limit: str = "10", cursor: str = "") -> str:
     _record({"tool": "conversations_replies", "channel_id": channel_id, "thread_ts": thread_ts})
     if os.environ.get("FAKE_SLACK_INBOX"):
@@ -34,6 +37,7 @@ def conversations_replies(channel_id: str, thread_ts: str, limit: str = "10", cu
 
 
 @server.tool()
+# docstr-coverage:excused `TODO(AE-397): document conversations_add_message.`
 def conversations_add_message(
     channel_id: str, payload: str, thread_ts: str = "", content_type: str = "text/markdown"
 ) -> str:
