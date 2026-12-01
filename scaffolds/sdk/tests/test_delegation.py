@@ -385,7 +385,7 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
             if pm.inputs:
                 await started.wait()
                 assert len(calls) == 1
-                assert set(scaffold.runtime._coding_tasks) == {"engineer", "other_engineer"}
+                assert set(scaffold.runtime._coding_tasks._tasks) == {"engineer", "other_engineer"}
                 if ending == "error":
                     raise RuntimeError("model failed")
                 if ending == "cancel":
@@ -403,7 +403,7 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
             async with asyncio.timeout(None) as run_timeout:
                 await scaffold.run()
         assert len(calls) == 1
-        assert not scaffold.runtime._coding_tasks
+        assert not scaffold.runtime._coding_tasks._tasks
         assert scaffold.runtime._delegation._active == 0
         async with scaffold.runtime._delegation.slot():
             assert scaffold.runtime._delegation._active == 1

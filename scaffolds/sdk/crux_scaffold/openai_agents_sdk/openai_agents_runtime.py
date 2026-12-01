@@ -6,7 +6,6 @@ out of the box.
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import hashlib
 import json
@@ -15,7 +14,6 @@ from collections.abc import Mapping
 from contextlib import AsyncExitStack
 from contextvars import ContextVar
 from dataclasses import replace
-from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, Self
@@ -39,7 +37,7 @@ from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 from pydantic import ValidationError
 
-from crux_scaffold.coding_agents import CodingAgent, CodingResult
+from crux_scaffold.coding_agents import CodingAgent
 from crux_scaffold.components import count_limit
 from crux_scaffold.config import delegation_order
 from crux_scaffold.context_strategies import is_standing_context, since_restart
@@ -49,6 +47,7 @@ from crux_scaffold.errors import InvalidDropInError, ModelRequestError, ToolErro
 from crux_scaffold.openai_agents_sdk.base import RUNTIMES, AgentRuntime, Assembly, TurnOutcome, Verdict
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_result_arguments import CodingResultArguments
+from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
@@ -84,10 +83,14 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self.hooks = UsageHooks(assembly.context.usage)
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
         self.agents: dict[str, Agent] = {}
-        # TODO(AE-318): consolidate task handles, timestamps and cancellation state into coding-task objects.
-        self._coding_tasks: dict[str, asyncio.Task[CodingResult]] = {}
-        self._coding_started: dict[str, datetime] = {}
-        self._coding_cancelled: dict[str, tuple[datetime, datetime]] = {}  # started, cancelled; not yet reported
+        self._coding_tasks = CodingTasks(
+            assembly.context,
+            self._delegation,
+            starts_in_background=options.background_coding,
+            wait_seconds=None
+            if options.coding_result_wait_seconds == "unlimited"
+            else options.coding_result_wait_seconds,
+        )
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
         self.delegates: DelegateTasks | None = None
@@ -164,7 +167,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         try:
             if self.delegates:
                 await self.delegates.close()
-            await self._cancel_coding()
+            await self._coding_tasks.cancel()
         finally:
             await self.resources.close()
 
@@ -187,7 +190,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 outcome = TurnOutcome(final_output="", completed=False)
             else:
                 outcome = TurnOutcome(final_output=str(result.final_output), completed=True)
-            remaining = [f"{name}: {await self._coding_result(name, wait=True)}" for name in list(self._coding_tasks)]
+            remaining = await self._coding_tasks.drain()
             if remaining:
                 report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(
                     remaining
@@ -209,7 +212,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         except BaseException as exc:
             if self.delegates:
                 await self.delegates.close()
-            await self._cancel_coding()
+            await self._coding_tasks.cancel()
             # Compaction has already had its chance to shrink an oversized request.
             if isinstance(exc, BadRequestError):
                 raise ModelRequestError from None
@@ -265,71 +268,15 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if collisions := sorted(generated & names):
             raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
 
-    async def _cancel_coding(self) -> None:
-        """Cancel running briefs and remember them for their result tools; finished results stay collectable."""
-        tasks, now = list(self._coding_tasks.values()), self.assembly.context.now()
-        for name, task in list(self._coding_tasks.items()):
-            if not task.done():
-                task.cancel()
-                del self._coding_tasks[name]
-                self._coding_cancelled[name] = (self._coding_started[name], now)
-        await asyncio.gather(*tasks, return_exceptions=True)
-
-    # docstr-coverage:excused `TODO(AE-392): document coding_status.`
     def coding_status(self) -> str:
-        now, entries = self.assembly.context.now(), []
-        for name, task in self._coding_tasks.items():
-            entries.append(
-                f"`{name}` finished, result not collected" if task.done() else f"`{name}` {self._running(name, now)}"
-            )
-        entries += [
-            f"`{name}` cancelled at {_stamp(stopped)} (started {_stamp(started)}), not yet reported"
-            for name, (started, stopped) in self._coding_cancelled.items()
-        ]
-        return f"Coding briefs: {'; '.join(entries)}." if entries else ""
+        """Report coding briefs that are still visible to the orchestrator.
 
-    # TODO(AE-318): rename this formatter to _format_running_coding_task.
-    # docstr-coverage:excused `TODO(AE-392): document _running.`
-    def _running(self, name: str, now: datetime) -> str:
-        started = self._coding_started[name]
-        last = max(started, self.assembly.coding_agents[name].last_activity or started)
-        return (
-            f"running since {_stamp(started)} ({(now - started).total_seconds():.0f}s; "
-            f"last activity {(now - last).total_seconds():.0f}s ago)"
-        )
-
-    # docstr-coverage:excused `TODO(AE-392): document _coding_result.`
-    async def _coding_result(self, name: str, *, wait: bool, timeout: float | None = None) -> str:
-        # TODO(AE-318): move lifecycle decisions and status formatting into the coding-task abstraction.
-        task = self._coding_tasks.get(name)
-        if task is not None and wait and not task.done():
-            async with self._delegation.suspend_current():
-                # Never `await task`: cancelling this call would then cancel the brief too.
-                await asyncio.wait([task], timeout=timeout)
-        if task is None or task.cancelled():
-            if name not in self._coding_cancelled:
-                return f"error: No uncollected coding task for '{name}'."
-            started, stopped = self._coding_cancelled.pop(name)
-            return (
-                f"[coding agent cancelled] {name}: the scaffold cancelled the brief started {_stamp(started)} "
-                f"at {_stamp(stopped)} and stopped the worker. Partial changes from it may be in the workspace."
-            )
-        if not task.done():
-            waited = f" Waited {timeout:g}s; the brief continues." if wait and timeout is not None else ""
-            return (
-                f"[coding agent running] {name}: {self._running(name, self.assembly.context.now())}.{waited} "
-                f"Use rest before checking again, or call {name}_result(wait=true)."
-            )
-        if self._coding_tasks.get(name) is task:
-            del self._coding_tasks[name]
-        try:
-            return task.result().as_tool_output()
-        except Exception as exc:  # noqa: BLE001 - Worker failures return to the PI.
-            return f"error: Coding agent '{name}' failed: {exc}"
+        :returns: Current coding status for the research context.
+        """
+        return self._coding_tasks.status()
 
     # docstr-coverage:excused `TODO(AE-392): document _coding_result_tool.`
     def _coding_result_tool(self, name: str) -> FunctionTool:
-        limit = self.options.coding_result_wait_seconds
 
         # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(_: ToolContext[Any], raw: str) -> str:
@@ -337,7 +284,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 args = CodingResultArguments.model_validate_json(raw)
             except ValidationError as exc:
                 return f"error: {exc}"
-            return await self._coding_result(name, wait=args.wait, timeout=None if limit == "unlimited" else limit)
+            return await self._coding_tasks.collect(name, wait=args.wait, timeout=self._coding_tasks.wait_seconds)
 
         return FunctionTool(
             name=f"{name}_result",
@@ -858,41 +805,13 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
     # docstr-coverage:excused `TODO(AE-392): document _coding_tool.`
     def _coding_tool(self, agent: CodingAgent) -> FunctionTool:
-        ctx = self.assembly.context
-
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(_: ToolContext[Any], raw: str) -> str:
-            brief = BriefArguments.model_validate_json(raw).brief
+            """Start a validated coding brief.
 
-            # docstr-coverage:excused `TODO(AE-392): document execute.`
-            async def execute() -> CodingResult:
-                async with self._delegation.slot(background=self.options.background_coding):
-                    return await agent.run(brief, ctx)
-
-            if self.options.background_coding:
-                if task := self._coding_tasks.get(agent.name):
-                    if task.done():
-                        return f"error: Collect {agent.name}_result before starting another brief for '{agent.name}'."
-                    return (
-                        f"error: '{agent.name}' is still {self._running(agent.name, ctx.now())}. Check it with "
-                        f"{agent.name}_result(wait=false) or collect it with {agent.name}_result(wait=true) "
-                        "before starting another brief."
-                    )
-                self._coding_started[agent.name] = ctx.now()
-                self._coding_tasks[agent.name] = asyncio.create_task(execute())
-                cancelled = self._coding_cancelled.pop(agent.name, None)
-                return (
-                    f"[coding agent started] {agent.name}. Choose rest durations while it works; "
-                    f"call {agent.name}_result(wait=false) to check or {agent.name}_result(wait=true) to await "
-                    "and collect the result."
-                    + (
-                        f" Its previous brief was cancelled at {_stamp(cancelled[1])}; partial changes from it may be "
-                        "in the workspace."
-                        if cancelled
-                        else ""
-                    )
-                )
-            return (await execute()).as_tool_output()
+            :param raw: Encoded brief.
+            :returns: The result or background task status.
+            """
+            return await self._coding_tasks.run(agent, BriefArguments.model_validate_json(raw).brief)
 
         description = agent.description
         if self.options.background_coding:
@@ -903,11 +822,6 @@ class OpenAIAgentsRuntime(AgentRuntime):
             on_invoke_tool=invoke,
             params_json_schema=ensure_strict_json_schema(BriefArguments.model_json_schema()),
         )
-
-
-# docstr-coverage:excused `TODO(AE-392): document _stamp.`
-def _stamp(moment: datetime) -> str:
-    return moment.isoformat(timespec="seconds")
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`

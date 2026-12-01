@@ -503,7 +503,7 @@ def test_steering_arrives_while_a_background_coding_task_keeps_working(drop_in_d
     asyncio.run(scaffold.run())
     assert [m["text"] for m in messages(pm.inputs[1])] == ["Continue the independent task"]
     assert finished == [True]
-    assert not scaffold.runtime._coding_tasks
+    assert not scaffold.runtime._coding_tasks._tasks
 
 
 def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-397, AE-398)
