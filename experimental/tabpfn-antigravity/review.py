@@ -26,14 +26,14 @@ from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import ToolError
 from crux_scaffold.gates import judge_panel
-from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
-from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
+from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
+from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
+from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.tools import TOOLS
@@ -296,7 +296,7 @@ class BlindPanel:
         config = RuntimeConfig.from_config({"model_provider": provider})
         capacity = DelegationLimiter(self.drop.config.delegation.max_concurrent)
         tasks = CodingTasks(ctx, capacity, starts_in_background=False, wait_seconds=None)
-        agent_tools = AgentTools(tools, {}, tasks, capacity)
+        tool_adapter = SdkToolAdapter(tools, {}, tasks, capacity)
         strategy = CONTEXT_STRATEGIES.create("context", {"type": "persistent"})
         meter = Meter(budget, self.run, key)
         set_tracing_disabled(True)
@@ -313,8 +313,10 @@ class BlindPanel:
             connection = ModelConnection(
                 config.model_provider, env, {name: upstream.get_model(name) for name in self.models}
             )
-            builder = AgentBuilder(SdkResources(self.drop, ctx, connection), agent_tools, lambda _: self.rubric)
-            runtime = OpenAIAgentsRuntime(builder, strategy, tasks, capacity, config, lambda _: "")
+            inventory = AgentInventory(
+                ScaffoldConnectionManager(self.drop, ctx, connection), tool_adapter, lambda _: self.rubric
+            )
+            runtime = OpenAIAgentsRuntime(inventory, strategy, tasks, capacity, config, lambda _: "")
             judges = CachedJudges(runtime, self.models, cache)
             return await judge_panel(
                 judges,  # type: ignore[arg-type]  # TODO(AE-385)

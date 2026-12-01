@@ -23,8 +23,8 @@ from crux_scaffold.tools import Tool, ToolImage, ToolOutput
 from crux_scaffold.workspace import RunContext
 
 
-class AgentTools:
-    """Build SDK tool definitions for scaffold tools and bounded delegates."""
+class SdkToolAdapter:
+    """Adapt scaffold tools and coding delegates to SDK definitions and invocation callbacks."""
 
     def __init__(
         self,

@@ -243,7 +243,7 @@ def test_transport_status_changes_only_the_trailing_context(drop_in_dir, assembl
     history = [{"role": "user", "content": "question"}, {"role": "assistant", "content": "answer"}]
     data = CallModelData(
         ModelInputData(input=history, instructions="fixed"),  # type: ignore[arg-type]  # TODO(AE-399)
-        scaffold.runtime.builder.agents["pm"],
+        scaffold.runtime.inventory.agents["pm"],
         scaffold.context,
     )
 
@@ -289,7 +289,7 @@ def test_compaction_cannot_hide_oversized_replayed_steering(drop_in_dir, assembl
         {"role": "user", "content": "Continue"},
     ]
     data = CallModelData(
-        ModelInputData(input=history, instructions="fixed"), runtime.builder.agents["pm"], scaffold.context
+        ModelInputData(input=history, instructions="fixed"), runtime.inventory.agents["pm"], scaffold.context
     )
     with pytest.raises(RuntimeError, match="cannot fit"):
         asyncio.run(runtime._select_input(data))
@@ -407,7 +407,7 @@ def test_missing_transport_tool_fails_before_model_and_records_actionable_status
     pm = ScriptedModel(say("must not be called"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     scaffold.runtime.build()
-    server = scaffold.runtime.builder.resources.servers["slack"]
+    server = scaffold.runtime.inventory.connections.servers["slack"]
     original = server.list_tools
 
     # docstr-coverage:excused `TODO(AE-397): document missing_history.`
@@ -610,7 +610,7 @@ def test_steering_reads_unfiltered_pages_while_agents_see_the_run_only(drop_in_d
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime:
             arguments = {"channel_id": "C123", "thread_ts": "0.500000"}
-            agent = await scaffold.runtime.builder.resources.servers["slack"].call_tool(
+            agent = await scaffold.runtime.inventory.connections.servers["slack"].call_tool(
                 "conversations_replies", arguments
             )
             steering = await scaffold.context.steering.transport.call_tool("conversations_replies", arguments)

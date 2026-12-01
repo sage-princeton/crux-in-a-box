@@ -38,7 +38,7 @@ from crux_scaffold.context_strategies import ContextStrategy, is_standing_contex
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
-from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
+from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
@@ -66,7 +66,7 @@ class OpenAIAgentsRuntime:
 
     def __init__(
         self,
-        builder: AgentBuilder,
+        inventory: AgentInventory,
         context_strategy: ContextStrategy,
         coding_tasks: CodingTasks,
         delegation: DelegationLimiter,
@@ -75,16 +75,16 @@ class OpenAIAgentsRuntime:
     ) -> None:
         """Bind the collaborators assembled for this run.
 
-        :param builder: Factory for SDK agents and tools.
+        :param inventory: Run-owned SDK agents and their tool and connection bindings.
         :param context_strategy: Persistent session and input selection strategy.
         :param coding_tasks: Background coding task state.
         :param delegation: Shared capacity limiter.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
         """
-        self.builder = builder
-        self.context = builder.resources.context
-        self.drop_in = builder.resources.drop_in
+        self.inventory = inventory
+        self.context = inventory.connections.context
+        self.drop_in = inventory.connections.drop_in
         self.context_strategy = context_strategy
         self._coding_tasks = coding_tasks
         self._delegation = delegation
@@ -104,7 +104,7 @@ class OpenAIAgentsRuntime:
 
     # docstr-coverage:excused `TODO(AE-392): document build.`
     def build(self) -> None:
-        if self.builder.agents:
+        if self.inventory.agents:
             return
         config = self.drop_in.config
         if self.delegates and any(
@@ -114,9 +114,9 @@ class OpenAIAgentsRuntime:
         self._restart_tools = {
             name
             for name in config.agents[config.orchestrator].tools
-            if self.builder.tools[name].type_name == "restart_context"
+            if self.inventory.tools[name].type_name == "restart_context"
         }
-        self.builder.build(
+        self.inventory.build(
             self.run_config,
             interactive_tool=self._interactive_tool if self.delegates else None,
             communication_tools=self._communication_tools if self.delegates else None,
@@ -129,14 +129,14 @@ class OpenAIAgentsRuntime:
         if self.delegates:
             self.delegates.mailboxes.recover()
         try:
-            check_names = self.builder.check_result_names if self.config.background_coding or self.delegates else None
-            await self.builder.resources.open(
-                check_names, escalate=any(tool.type_name == "escalate" for tool in self.builder.tools.values())
+            check_names = self.inventory.check_result_names if self.config.background_coding or self.delegates else None
+            await self.inventory.connections.open(
+                check_names, escalate=any(tool.type_name == "escalate" for tool in self.inventory.tools.values())
             )
             self.session = self.context_strategy.session(self.drop_in.config.orchestrator, self.context)
         except BaseException as exc:
-            await self.builder.resources.close()
-            self.builder.resources.startup_failed(exc)
+            await self.inventory.connections.close()
+            self.inventory.connections.startup_failed(exc)
             raise
         return self
 
@@ -147,12 +147,12 @@ class OpenAIAgentsRuntime:
                 await self.delegates.close()
             await self._coding_tasks.cancel()
         finally:
-            await self.builder.resources.close()
+            await self.inventory.connections.close()
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
         self._steering_items = []
-        orchestrator = self.builder.agents[self.drop_in.config.orchestrator]
+        orchestrator = self.inventory.agents[self.drop_in.config.orchestrator]
         try:
             try:
                 result = await Runner.run(
@@ -160,7 +160,7 @@ class OpenAIAgentsRuntime:
                     await self._turn_input(prompt, workflow),
                     context=self.context,
                     max_turns=count_limit(self.config.max_turns),
-                    hooks=self.builder.hooks,
+                    hooks=self.inventory.hooks,
                     session=self.session,
                     run_config=replace(self.run_config, workflow_name=workflow),
                 )
@@ -245,15 +245,15 @@ class OpenAIAgentsRuntime:
     ) -> Verdict:
         ctx = self.context
         if review_workspace is not None:
-            validate_review_tools([self.builder.tools[tool] for tool in tools])
+            validate_review_tools([self.inventory.tools[tool] for tool in tools])
             ctx = replace(ctx, workspace=review_workspace)
         agent = Agent(
             name=JUDGE if review_workspace is not None else f"{JUDGE}:{name}",
             instructions=rubric,
             output_type=Verdict,
-            model=self.builder.resources.connection.model(JUDGE, model),
-            model_settings=self.builder.resources.connection.settings(),
-            tools=[self.builder.function_tool(tool, ctx) for tool in tools],
+            model=self.inventory.connections.connection.model(JUDGE, model),
+            model_settings=self.inventory.connections.connection.settings(),
+            tools=[self.inventory.function_tool(tool, ctx) for tool in tools],
         )
         try:
             result = await Runner.run(
@@ -283,7 +283,7 @@ class OpenAIAgentsRuntime:
         :returns: The provider and each agent’s tool and server bindings.
         """
         self.build()
-        return self.builder.describe()
+        return self.inventory.describe()
 
     # docstr-coverage:excused `TODO(AE-392): document _select_input.`
     async def _select_input(self, data: CallModelData[Any]) -> ModelInputData:
@@ -529,7 +529,7 @@ class OpenAIAgentsRuntime:
 
         config = self.drop_in.config
         description = (
-            config.agents[name].description if name in config.agents else self.builder.coding_agents[name].description
+            config.agents[name].description if name in config.agents else self.inventory.coding_agents[name].description
         )
         return self._json_tool(
             name, description + " Starts in the background; collect results with delegate_inbox.", BriefArguments, start
@@ -617,11 +617,11 @@ class OpenAIAgentsRuntime:
     async def _run_delegate(self, task: dict, prompt: str) -> str:
         ctx = self.context
         name = task["name"]
-        if name in self.builder.coding_agents:
+        if name in self.inventory.coding_agents:
             if prompt != task["brief"] and not self.delegates.mailboxes.get(task["id"])["conversation_id"]:  # type: ignore[union-attr]  # TODO(AE-394)
                 prompt = task["brief"] + "\n\n" + prompt
             async with self._delegation.slot(background=True):
-                result = await self.builder.coding_agents[name].run(
+                result = await self.inventory.coding_agents[name].run(
                     prompt,
                     ctx,
                     mailbox=self.delegates.mailboxes.delegate(task["id"]),  # type: ignore[union-attr]  # TODO(AE-394)
@@ -638,11 +638,11 @@ class OpenAIAgentsRuntime:
         try:
             async with self._delegation.slot(background=True):
                 result = await Runner.run(  # type: ignore[assignment]  # TODO(AE-394)
-                    self.builder.agents[name],
+                    self.inventory.agents[name],
                     [],
                     context=ctx,
                     session=session,
-                    hooks=self.builder.hooks,
+                    hooks=self.inventory.hooks,
                     max_turns=count_limit(self.drop_in.config.agents[name].max_turns),
                     run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task['id']}"),
                 )

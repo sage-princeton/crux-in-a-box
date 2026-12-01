@@ -122,7 +122,7 @@ def test_every_agent_takes_the_run_model_and_effort_from_the_env(drop_in_dir, as
     scaffold.runtime.build()
     assert {
         name: (agent.model, agent.model_settings.reasoning.effort)
-        for name, agent in scaffold.runtime.builder.agents.items()
+        for name, agent in scaffold.runtime.inventory.agents.items()
     } == {"pm": ("gpt-test", "low"), "reviewer": ("gpt-test", "low")}
 
 

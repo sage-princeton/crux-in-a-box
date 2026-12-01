@@ -567,7 +567,7 @@ def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_l
             CONTEXT_STRATEGIES.create("context", {"type": "compaction"})._summarize(  # type: ignore[attr-defined]  # TODO(AE-399)
                 [{"role": "user", "content": "Completed history"}],
                 ctx=scaffold.context,
-                agent=scaffold.runtime.builder.agents["pm"],
+                agent=scaffold.runtime.inventory.agents["pm"],
                 model_provider=scaffold.runtime.run_config.model_provider,
                 instructions="fixed",
                 prepare_input=scaffold.runtime._cache_input,

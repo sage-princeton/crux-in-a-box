@@ -188,7 +188,7 @@ def test_nested_cancellation_does_not_wait_for_unrelated_work(drop_in_dir, assem
     reviewer = ScriptedModel(call("engineer", {"brief": "nested"}, "r1"), say("ok"))
     scaffold = assemble(drop_in_dir, {"reviewer": reviewer})
     scaffold.runtime.build()
-    tools = {tool.name: tool for tool in scaffold.runtime.builder.agents["pm"].tools}
+    tools = {tool.name: tool for tool in scaffold.runtime.inventory.agents["pm"].tools}
 
     # docstr-coverage:excused `TODO(AE-397): document exercise.`
     async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -260,7 +260,7 @@ def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch,
 
     monkeypatch.setattr(scaffold.coding_agents["engineer"], "execute", execute)
     scaffold.runtime.build()
-    tool = next(tool for tool in scaffold.runtime.builder.agents["pm"].tools if tool.name == delegate)
+    tool = next(tool for tool in scaffold.runtime.inventory.agents["pm"].tools if tool.name == delegate)
     raw = json.dumps({"brief" if delegate == "engineer" else "input": "work"})
 
     # docstr-coverage:excused `TODO(AE-397): document invoke.`

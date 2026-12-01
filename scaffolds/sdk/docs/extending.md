@@ -281,13 +281,21 @@ in-flight work if it disables turn limits; `phased` only checks between iteratio
 |---|---|
 | `RuntimeConfig`, `ModelProvider` | Strict runtime and provider configuration. `[runtime].type` is removed; `[context].type` still selects persistent history, trimming or compaction. |
 | `ModelConnection` | Provider clients, per-model overrides, request-size limits, reasoning settings and transient retries. |
-| `SdkResources` | MCP connections, filtered Slack reads, steering startup and cleanup. |
-| `AgentTools`, `AgentBuilder` | Convert scaffold tools and delegates into SDK tools and agents. |
+| `ScaffoldConnectionManager` | Model client and MCP connection lifecycle, filtered Slack reads, steering startup and cleanup. |
+| `SdkToolAdapter` | Convert scaffold tools and coding delegates into SDK tool definitions, validate calls and translate results. |
+| `AgentInventory` | Retain assembled SDK agents and bind their tools and delegates in dependency order. Its static `create_agent` factory constructs an agent without registering it. |
 | `DelegationLimiter` | Share capacity, suspend nested callers and reacquire slots before continuing. |
 | `CodingTasks` | Run, inspect, collect, drain and cancel background coding work. |
 | `OpenAIAgentsRuntime` | Run orchestrator turns and isolated judge panels, refresh model input and manage interactive delegate conversations. |
 
 Explore the [interactive architecture diagram](openai-agents-sdk.html) or [open the PNG](openai-agents-sdk.png).
+
+The runtime exposes its assembled agents through `runtime.inventory.agents` and
+their connection lifecycle through `runtime.inventory.connections`. The scaffold's
+tool registry selects and constructs SDK-neutral tools; `SdkToolAdapter` translates
+those tools for SDK invocation. These collaborators live in the matching
+`agent_inventory.py`, `scaffold_connection_manager.py` and `sdk_tool_adapter.py`
+modules under `openai_agents_sdk/`.
 
 `scaffold.py` supplies stable `instructions(agent_name)` and refreshed `research_context(agent_name)` callbacks. Generated setup is scoped to each agent's capabilities. Current workflow, gate outcomes, remaining rest and bounded research files are refreshed at every model boundary, independently of conversation selection.
 

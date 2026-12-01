@@ -86,7 +86,7 @@ def test_changing_resources_appends_user_status_after_unchanged_prefix(drop_in_d
     ]
     data = CallModelData(
         ModelInputData(input=history, instructions="fixed instructions"),  # type: ignore[arg-type]  # TODO(AE-399)
-        scaffold.runtime.builder.agents["pm"],
+        scaffold.runtime.inventory.agents["pm"],
         scaffold.context,
     )
 
@@ -124,7 +124,7 @@ def test_unavailable_and_stale_measurements_reach_the_model(drop_in_dir, assembl
     scaffold.runtime.build()
     data = CallModelData(
         ModelInputData(input=[{"role": "user", "content": "question"}], instructions="fixed"),
-        scaffold.runtime.builder.agents["pm"],
+        scaffold.runtime.inventory.agents["pm"],
         scaffold.context,
     )
 
