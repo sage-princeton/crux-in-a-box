@@ -85,9 +85,10 @@ def command(args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
 def load_config(path: Path) -> dict[str, str]:
     """Read literal workspace settings with the last value winning.
 
+    File access errors propagate as ``OSError``.
+
     :param path: Workspace configuration file.
     :returns: Setting names and their literal values.
-    :raises OSError: The configuration file cannot be read.
     """
     config = {}
     for line in path.read_text().splitlines():
@@ -103,10 +104,10 @@ class Store:
     def __init__(self, config: Mapping[str, str]) -> None:
         """Resolve the archive bucket from the operator profile, AWS region and workspace slug.
 
+        An unreadable identity response propagates a JSON decoding error or a missing account key.
+
         :param config: Parsed workspace configuration.
         :raises ArchiveError: The configuration is incomplete, AWS rejects the lookup or the account is auxiliary.
-        :raises KeyError: The identity response lacks an account ID.
-        :raises json.JSONDecodeError: The identity response is not valid JSON.
         """
         self.profile, self.region, self.slug = (
             config.get(key, "") for key in ("AWS_PROFILE", "AWS_REGION", "RUN_SLUG")
@@ -121,10 +122,10 @@ class Store:
     def aws(self, *args: str) -> dict[str, Any]:
         """Call AWS with the explicit profile and region and decode its JSON result.
 
-        :param args: Operation arguments.
+        AWS CLI failures propagate as ``ArchiveError`` and malformed responses as ``json.JSONDecodeError``.
+
+        :param *args: Operation arguments.
         :returns: The AWS response object, or an empty dictionary if the command emits no output.
-        :raises ArchiveError: The AWS CLI operation fails.
-        :raises json.JSONDecodeError: The AWS CLI output is not valid JSON.
         """
         output = command(
             ["aws", "--profile", self.profile, "--region", self.region, "--no-cli-pager", "--output", "json", *args]
@@ -191,11 +192,11 @@ class Store:
     def download(self, receipt: BundleVersion, destination: Path) -> None:
         """Download the exact archived object version and verify its checksum.
 
+        Missing receipt fields propagate as ``KeyError`` and file access failures as ``OSError``.
+
         :param receipt: Remote object version and expected checksum.
         :param destination: Local file path where the downloaded bundle is written.
         :raises ArchiveError: The receipt lacks an allowed bucket, key or version, the download fails, or the hashes differ.
-        :raises KeyError: A required receipt field is missing.
-        :raises OSError: The downloaded file cannot be read for verification.
         """
         if receipt["bucket"] != self.bucket or not receipt["key"].startswith("runs/") or not receipt.get("version_id"):
             raise ArchiveError("Receipt must reference an immutable version in this main account's archive bucket.")
@@ -217,13 +218,13 @@ class Store:
 def read_receipt(store: Store, uri: str, directory: Path) -> ArchiveReceipt:
     """Download an S3 receipt into temporary storage, never a persistent local copy.
 
+    Reading the downloaded receipt can raise ``OSError`` or ``json.JSONDecodeError``.
+
     :param store: Authenticated main-account store.
     :param uri: Receipt S3 URI printed by upload.
     :param directory: Temporary working directory.
     :returns: Parsed receipt.
     :raises ArchiveError: The URI is outside the configured bucket, is malformed, or cannot be downloaded.
-    :raises OSError: The downloaded receipt cannot be read.
-    :raises json.JSONDecodeError: The receipt is not valid JSON.
     """
     match = re.fullmatch(r"s3://([^/]+)/(runs/[A-Za-z0-9-]+/[A-Za-z0-9-]+/receipt.json)", uri)
     if not match or match[1] != store.bucket:
@@ -237,10 +238,11 @@ def read_receipt(store: Store, uri: str, directory: Path) -> ArchiveReceipt:
 def has_object(store: Store, key: str) -> bool:
     """Return whether the exact S3 key exists, propagating permission failures.
 
+    A failed S3 listing propagates the store’s ``ArchiveError``.
+
     :param store: Authenticated archive store.
     :param key: Full object key.
     :returns: True when the listing contains the full key.
-    :raises ArchiveError: S3 cannot list the prefix.
     """
     listing = store.aws("s3api", "list-objects-v2", "--bucket", store.bucket, "--prefix", key, "--max-keys", "1")
     return any(item["Key"] == key for item in listing.get("Contents", []))
@@ -249,11 +251,13 @@ def has_object(store: Store, key: str) -> bool:
 def publish_once(store: Store, key: str, path: Path) -> None:
     """Publish a local file once, including bundles that need multipart upload.
 
+    Reading the source and writing temporary part files can raise ``OSError``.
+
     :param store: Authenticated archive store.
     :param key: Immutable destination key derived from the archive digest.
     :param path: File to publish.
     :raises ArchiveError: The initial S3 lookup fails, or publication fails without another writer creating the key.
-    :raises OSError: The source file or temporary multipart files cannot be accessed.
+    :raises BaseException: A multipart upload is interrupted or fails. The incomplete upload is aborted.
     """
     if has_object(store, key):
         return
@@ -332,9 +336,10 @@ class ArchiveStage:
     def lock(self) -> Iterator[None]:
         """Exclusively lock the operator-owned staging directory for this operation.
 
+        Opening or locking the directory can also raise ``OSError``.
+
         :yields: Control to the caller while the directory lock is held.
         :raises ArchiveError: The directory is unsafe or another operation holds its lock.
-        :raises OSError: The directory cannot be opened or locked.
         """
         stage = self.directory
         if stage.is_symlink() or stage.stat().st_uid != os.getuid() or stage.stat().st_mode & 0o077:
@@ -352,10 +357,10 @@ class ArchiveStage:
     def read_plan(self) -> StagePlan:
         """Read the operator plan and its latest state from the staging directory.
 
+        File access and JSON decoding errors propagate from the state file.
+
         :returns: Staged archive settings and progress for this Run.
         :raises ArchiveError: The state file is missing, is a link, has an invalid plan version or identifies another Run.
-        :raises OSError: The state file cannot be read.
-        :raises json.JSONDecodeError: The state file is not valid JSON.
         """
         if self.state_file.is_symlink() or not self.state_file.is_file():
             raise ArchiveError("Expected an archive staging directory with a local ARCHIVE.json.")
@@ -368,10 +373,11 @@ class ArchiveStage:
     def set_status(self, plan: StagePlan, status: str, receipt: str | None = None) -> None:
         """Atomically record a phase and optional verified receipt in ARCHIVE.json.
 
+        Writing or replacing the state file can raise ``OSError``.
+
         :param plan: Operator settings updated in memory and written to the state file.
         :param status: Current archival phase.
         :param receipt: Remote receipt URI after verification.
-        :raises OSError: The temporary state file cannot be written or replaced.
         """
         plan["status"] = status
         plan.pop("receipt_uri", None)
@@ -385,11 +391,10 @@ class ArchiveStage:
     def copy(self, plan_path: Path) -> None:
         """Copy the stopped Run, or resume an interrupted transfer.
 
+        Reading the plan or resume state can raise ``OSError``, ``json.JSONDecodeError``, or ``KeyError``.
+
         :param plan_path: Operator-authored JSON with required paths and restore checks.
         :raises ArchiveError: The stage, plan or lock is invalid, or the transfer fails.
-        :raises OSError: The plan or local staging state cannot be read or written.
-        :raises json.JSONDecodeError: The supplied plan or existing staging state is not valid JSON.
-        :raises KeyError: A required plan or resume field is missing.
         """
         stage = self.directory
         if any((parent / ".git").exists() for parent in (stage.resolve(), *stage.resolve().parents)):
@@ -429,13 +434,12 @@ class ArchiveStage:
     def upload(self, scratch: Path) -> str:
         """Package the staged bytes, publish them, verify restoration and record the receipt.
 
+        Local I/O, tar, and invalid metadata errors propagate after the failed operation is recorded.
+
         :param scratch: Private temporary directory for the bundle and verification.
         :returns: Verified remote receipt URI.
         :raises ArchiveError: The stage is incomplete or locking, storage or verification fails.
-        :raises OSError: Local state, scratch files or the verified bundle cannot be accessed.
-        :raises ValueError: Staged metadata or a receipt cannot be decoded.
-        :raises KeyError: A required plan, receipt or service-response field is absent.
-        :raises tarfile.TarError: The bundle cannot be written or restored.
+        :raises Exception: A publication error propagates after the stage records its retry status.
         """
         with self.lock():
             plan = self.read_plan()
@@ -470,14 +474,12 @@ class ArchiveStage:
 def archive_workspace(store: Store, directory: Path) -> str:
     """Publish a local bundle and verify its exact stored version.
 
+    File and tar errors propagate. Invalid metadata may raise ``ValueError`` or ``KeyError``.
+
     :param store: Authenticated destination.
     :param directory: Private workspace containing the bundle.
     :returns: Reusable S3 receipt URI.
     :raises ArchiveError: Publishing fails, the stored version differs or restoration cannot be verified.
-    :raises OSError: Local bundle, receipt or verification files cannot be accessed.
-    :raises tarfile.TarError: The downloaded bundle cannot be extracted.
-    :raises ValueError: A receipt or manifest cannot be decoded.
-    :raises KeyError: A required response or manifest field is missing.
     """
     bundle = directory / "bundle.tar.gz"
     checksum = digest(bundle)
@@ -513,14 +515,12 @@ def archive_workspace(store: Store, directory: Path) -> str:
 def verify_receipt(store: Store, uri: str, directory: Path) -> None:
     """Verify Run ownership and extract the exact object version into temporary storage.
 
+    I/O and tar errors propagate, as do decoding errors and missing fields in the receipt or manifest.
+
     :param store: Archive bucket for the configured Run.
     :param uri: Remote receipt printed by upload.
     :param directory: Temporary space for downloads.
     :raises ArchiveError: The receipt belongs to another Run, or the download or verified restore fails.
-    :raises OSError: The bundle, destination or receipt cannot be accessed.
-    :raises tarfile.TarError: The downloaded bundle cannot be extracted.
-    :raises ValueError: A receipt or manifest cannot be decoded.
-    :raises KeyError: A required receipt or manifest field is missing.
     """
     receipt = read_receipt(store, uri, directory)
     expected = f"s3://{store.bucket}/" + receipt["key"].removesuffix("bundle.tar.gz") + "receipt.json"
@@ -539,9 +539,10 @@ def verify_receipt(store: Store, uri: str, directory: Path) -> None:
 def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     """Parse the operator's action and its required paths or receipt URI.
 
+    Argparse exits with ``SystemExit`` for help or invalid arguments.
+
     :param argv: Optional command-line argument sequence.
     :returns: Arguments for the selected operation.
-    :raises SystemExit: The caller requests help or supplies invalid arguments.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -560,9 +561,10 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     """Execute the manual operator command.
 
+    Argument parsing exits with ``SystemExit`` for help or invalid arguments.
+
     :param argv: Optional command-line arguments.
     :returns: Process status, zero on success.
-    :raises SystemExit: The caller requests help or supplies invalid arguments.
     """
     os.umask(0o077)
     args = parse_arguments(argv)

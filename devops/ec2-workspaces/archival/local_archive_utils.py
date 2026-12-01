@@ -46,9 +46,10 @@ class ArchiveError(Exception):
 def digest(path: Path) -> str:
     """Compute the SHA-256 digest without loading the whole file into memory.
 
+    File access errors propagate as ``OSError``.
+
     :param path: Filesystem path to inspect.
     :returns: Lowercase hexadecimal SHA-256 digest.
-    :raises OSError: The file cannot be opened or read.
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -95,10 +96,11 @@ def read_plan_version(plan: object) -> int:
 def validate_plan(root: Path, plan: object) -> None:
     """Check the restore contract against a copied or restored workspace.
 
-    :param plan: Archive plan supplied by the operator.
+    Filesystem errors encountered while checking required paths propagate as ``OSError``.
+
     :param root: Root directory of the workspace or snapshot.
+    :param plan: Archive plan supplied by the operator.
     :raises ArchiveError: The plan is malformed or a required path is unsafe, excluded, absent or empty.
-    :raises OSError: A required path cannot be inspected.
     """
     if (
         not isinstance(plan, dict)
@@ -122,11 +124,12 @@ def validate_plan(root: Path, plan: object) -> None:
 def inventory(root: Path, skip_operational: bool = False) -> dict[str, dict[str, str | int]]:
     """Describe files, directories and internal links for integrity verification.
 
+    File and directory access errors propagate as ``OSError``.
+
     :param root: Root directory of the workspace or snapshot.
     :param skip_operational: Whether to omit excluded operational stores.
     :returns: Relative names mapped to entry types, file sizes and hashes, or symlink targets.
     :raises ArchiveError: An entry is unsupported or a symlink is broken or escapes the root.
-    :raises OSError: An entry cannot be inspected or read.
     """
     result: dict[str, dict[str, str | int]] = {}
     for path in sorted(root.rglob("*")):
@@ -152,14 +155,14 @@ def inventory(root: Path, skip_operational: bool = False) -> dict[str, dict[str,
 def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str, object] | None = None) -> Manifest:
     """Copy a stable run tree and write its content manifest and provenance.
 
+    I/O errors propagate from the copy. Non-serializable provenance raises ``TypeError``.
+
     :param root: Root directory of the workspace or snapshot.
     :param payload: New private snapshot directory.
     :param plan: Required paths and restore checks.
     :param provenance: Provisioning and software metadata.
     :returns: The manifest written to the snapshot directory.
     :raises ArchiveError: The workspace or plan is invalid, the destination exists, or the copy differs.
-    :raises OSError: The workspace cannot be read or the snapshot cannot be written.
-    :raises TypeError: Provenance contains a value that cannot be serialized to JSON.
     """
     if root.is_symlink() or not root.is_dir():
         raise ArchiveError("Expected a staged workspace directory.")
@@ -197,12 +200,11 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
 def verify_tree(root: Path) -> int:
     """Compare restored contents with the manifest and required-path contract.
 
+    File access errors propagate. Invalid JSON or missing manifest fields raise ``ValueError`` or ``KeyError``.
+
     :param root: Root directory of the workspace or snapshot.
     :returns: Number of verified entries, excluding the manifest itself.
     :raises ArchiveError: The inventory or required paths fail verification.
-    :raises OSError: The restored files or manifest cannot be read.
-    :raises ValueError: The manifest is not valid JSON.
-    :raises KeyError: A required manifest field is missing.
     """
     manifest = json.loads((root / "manifest.json").read_text())
     actual = inventory(root)
@@ -216,14 +218,12 @@ def verify_tree(root: Path) -> int:
 def restore(bundle: Path, destination: Path) -> int:
     """Extract into a new directory after rejecting unsafe archive members.
 
+    Extraction propagates tar and I/O errors. Invalid manifest data can raise ``ValueError`` or ``KeyError``.
+
     :param bundle: Local archive file.
     :param destination: New directory receiving verified archive contents.
     :returns: Number of verified entries restored, excluding the manifest.
     :raises ArchiveError: The destination exists or an entry, manifest or required path is unsafe or inconsistent.
-    :raises tarfile.TarError: The bundle is unreadable as a tar archive or extraction rejects a member.
-    :raises OSError: The archive cannot be read or the restored tree cannot be written.
-    :raises ValueError: The manifest is not valid JSON.
-    :raises KeyError: A required manifest field is missing.
     """
     if destination.exists():
         raise ArchiveError("Restore destination must not exist.")
@@ -253,14 +253,13 @@ def restore(bundle: Path, destination: Path) -> int:
 def create_bundle(root: Path, output: Path, plan: ArchivePlan, provenance: dict[str, object]) -> None:
     """Package a private snapshot and test its restoration locally.
 
+    Snapshot and restore failures propagate as ``ArchiveError``. Packaging can also raise I/O, tar, or JSON
+    serialization errors.
+
     :param root: Operator-reviewed staged workspace.
     :param output: New bundle file in private scratch storage.
     :param plan: Required paths and restore checks.
     :param provenance: Metadata collected during the copy.
-    :raises ArchiveError: Snapshot or restore verification fails.
-    :raises OSError: The output already exists or required files cannot be read or written.
-    :raises tarfile.TarError: The bundle cannot be written or extracted.
-    :raises TypeError: Provenance contains a value that cannot be serialized to JSON.
     """
     with tempfile.TemporaryDirectory(prefix="crux-archive-") as temp:
         payload = Path(temp) / "payload"
