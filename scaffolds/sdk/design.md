@@ -141,11 +141,13 @@ live outside the agent workspace in `delegates.sqlite`; they do not themselves s
 keeps transport and agent-SDK details out of routing, reply correlation and restart recovery. Runtime and
 Codex adapters integrate this store separately.
 
-Mailbox code exchanges immutable `DelegateTaskRecord`, `DelegateMessage`,
+Mailbox code exchanges typed `DelegateTaskRecord`, `DelegateMessage`,
 `DelegateEvent` and `DelegateTaskSummary` objects. Known fields use typed
-attributes; explicit model serialization preserves the existing SQLite JSON,
-tool-response and telemetry shapes. These Python records do not change the
-database tables or introduce a schema migration.
+attributes; tool responses and telemetry serialize these records to JSON.
+`DelegateMailboxes` persists core task and message fields in SQL columns through
+`delegate_database.py`. Extensible usage counters, unknown legacy metadata and
+audit snapshots retain JSON storage. Opening a legacy database upgrades it in
+one transaction while preserving identities, insertion order and receipts.
 
 With `runtime.interactive_delegates`, SDK delegates run asynchronously using a durable session per task ID.
 The PI owns interruption, steering, resumption and progress requests. Delegate questions/progress are queued

@@ -558,10 +558,25 @@ adds current questions and progress through `DelegateTaskSummary`; `events` retu
 `DelegateEvent` audit snapshots. Read fields as attributes (`task.id`,
 `message.reply_to`) and use `task.with_changes(...)` to produce a validated updated
 snapshot. Persist updates through `DelegateMailboxes.update`, which owns the
-transaction. The records are immutable, and existing extra metadata survives
+transaction. Record fields are frozen, and existing extra metadata survives
 serialization. SDK/MCP tool responses and telemetry explicitly serialize records
-to their existing JSON shapes. The SQLite tables and JSON payload layout are
-unchanged in this Python-layer refactor.
+to their existing JSON shapes.
+
+Task identity, brief, lifecycle state, timestamps, collection flag, result and
+native conversation ID are SQL columns. Message routing, kind, text, reply ID,
+creation time and delivery receipt are SQL columns too. `usage_json` stores
+extensible task counters; `extra_json` preserves unknown record fields. Event
+snapshots retain their existing JSON shape. Foreign keys reject orphaned mail
+and replies to another task. Runtime connections enable those constraints.
+Indexes support delegate lookup and pending mail.
+
+On first open, `delegate_database.py` upgrades the original JSON tables to
+schema version 1 under `BEGIN IMMEDIATE`. Concurrent openers wait for that
+transaction. The upgrade preserves row order, stable IDs, native conversation
+references, metadata, delivery receipts and trace acknowledgements; invalid
+records roll back the entire upgrade. Newer schema versions are rejected.
+See [the upgrade instructions](../configuration.md#mailbox-database-upgrades)
+before starting an existing run with this version.
 
 `DelegateMailboxes` is internal runtime bookkeeping, not a configurable component or a new extension point.
 It stores task identities, native conversation references, usage checkpoints, messages, delivery receipts and

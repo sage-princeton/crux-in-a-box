@@ -13,6 +13,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Unpack
 
+from crux_scaffold.delegate_database import (
+    initialize_database,
+    insert_message,
+    insert_task,
+    message_from_row,
+    task_from_row,
+    update_task,
+)
 from crux_scaffold.delegate_event import DelegateEvent, EventKind
 from crux_scaffold.delegate_message import DelegateMessage, MessageKind, Recipient
 from crux_scaffold.delegate_task_record import DelegateTaskChanges, DelegateTaskRecord
@@ -34,13 +42,7 @@ class DelegateMailboxes:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, name TEXT, data TEXT);
-                CREATE TABLE IF NOT EXISTS messages
-                    (id TEXT PRIMARY KEY, task_id TEXT, recipient TEXT, data TEXT, delivered TEXT);
-                CREATE TABLE IF NOT EXISTS events
-                    (id TEXT PRIMARY KEY, kind TEXT, data TEXT, traced INTEGER DEFAULT 0);
-            """)
+            initialize_database(db)
 
     @contextmanager
     # docstr-coverage:excused `TODO(AE-321): document _connect.`
@@ -48,6 +50,7 @@ class DelegateMailboxes:
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
         try:
+            db.execute("PRAGMA foreign_keys=ON")
             with db:
                 yield db
         finally:
@@ -70,38 +73,40 @@ class DelegateMailboxes:
         """Reserve one outstanding conversation per delegate; a new brief always gets a new identity."""
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            existing = db.execute("SELECT data FROM tasks WHERE name=? ORDER BY rowid DESC LIMIT 1", (name,)).fetchone()
-            if existing and not DelegateTaskRecord.model_validate_json(existing["data"]).collected:
+            existing = db.execute(
+                "SELECT collected FROM tasks WHERE name=? ORDER BY rowid DESC LIMIT 1", (name,)
+            ).fetchone()
+            if existing and not existing["collected"]:
                 raise ValueError(f"Delegate '{name}' has an outstanding task; collect its result or resume it.")
             task = DelegateTaskRecord(name=name, brief=brief)
-            db.execute("INSERT INTO tasks VALUES (?, ?, ?)", (task.id, name, task.model_dump_json()))
+            insert_task(db, task)
             self._event(db, "started", task)
             return task
 
     def get(self, task_id: str) -> DelegateTaskRecord:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-321)
         """Read a task, including its persisted conversation and accounted usage."""
         with self._connect() as db:
-            row = db.execute("SELECT data FROM tasks WHERE id=?", (task_id,)).fetchone()
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         if row is None:
             raise ValueError(f"Unknown delegate task {task_id}")
-        return DelegateTaskRecord.model_validate_json(row["data"])
+        return task_from_row(row)
 
     def latest(self, name: str) -> DelegateTaskRecord | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-321)
         """Return the most recent brief for a named delegate."""
         with self._connect() as db:
-            row = db.execute("SELECT data FROM tasks WHERE name=? ORDER BY rowid DESC LIMIT 1", (name,)).fetchone()
-        return DelegateTaskRecord.model_validate_json(row["data"]) if row else None
+            row = db.execute("SELECT * FROM tasks WHERE name=? ORDER BY rowid DESC LIMIT 1", (name,)).fetchone()
+        return task_from_row(row) if row else None
 
     # TODO(AE-325): Separate lifecycle updates from conversation bookkeeping methods.
     def update(self, task_id: str, **changes: Unpack[DelegateTaskChanges]) -> DelegateTaskRecord:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-321)
         """Update lifecycle or conversation bookkeeping atomically; emit lifecycle changes for tracing."""
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT data FROM tasks WHERE id=?", (task_id,)).fetchone()
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             if row is None:
                 raise ValueError(f"Unknown delegate task {task_id}")
-            task = DelegateTaskRecord.model_validate_json(row["data"]).with_changes(**changes)
-            db.execute("UPDATE tasks SET data=? WHERE id=?", (task.model_dump_json(), task_id))
+            task = task_from_row(row).with_changes(**changes)
+            update_task(db, task)
             if "status" in changes:
                 self._event(db, task.status, task)
             return task
@@ -134,16 +139,13 @@ class DelegateMailboxes:
             raise ValueError("Message must not be empty")
         with self._connect() as db:
             if reply_to is not None:
-                row = db.execute("SELECT data FROM messages WHERE id=? AND task_id=?", (reply_to, task_id)).fetchone()
-                if row is None or DelegateMessage.model_validate_json(row["data"]).kind != "question":
+                row = db.execute("SELECT kind FROM messages WHERE id=? AND task_id=?", (reply_to, task_id)).fetchone()
+                if row is None or row["kind"] != "question":
                     raise ValueError("reply_to must identify a question from this task")
             message = DelegateMessage(
                 task_id=task_id, delegate=task.name, recipient=recipient, kind=kind, text=text, reply_to=reply_to
             )
-            db.execute(
-                "INSERT INTO messages VALUES (?, ?, ?, ?, NULL)",
-                (message.id, task_id, recipient, message.model_dump_json()),
-            )
+            insert_message(db, message)
             self._event(db, "sent", message)
         return message
 
@@ -151,35 +153,34 @@ class DelegateMailboxes:
         """Read queued messages without acknowledging them."""
         with self._connect() as db:
             rows = db.execute(
-                "SELECT data FROM messages WHERE recipient=? AND delivered IS NULL "
+                "SELECT * FROM messages WHERE recipient=? AND delivered IS NULL "
                 "AND (? IS NULL OR task_id=?) ORDER BY rowid",
                 (recipient, task_id, task_id),
             ).fetchall()
-        return [DelegateMessage.model_validate_json(row["data"]) for row in rows]
+        return [message_from_row(row) for row in rows]
 
     def delivered(self, message_ids: list[str]) -> None:  # noqa: DOC101, DOC103  # TODO(AE-321)
         """Record handoff to a model input or native steer API, not proof that a model acted on it."""
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             for message_id in message_ids:
-                row = db.execute("SELECT data FROM messages WHERE id=? AND delivered IS NULL", (message_id,)).fetchone()
+                row = db.execute("SELECT * FROM messages WHERE id=? AND delivered IS NULL", (message_id,)).fetchone()
                 if row:
                     db.execute("UPDATE messages SET delivered=? WHERE id=?", (_now(), message_id))
-                    self._event(db, "delivered", DelegateMessage.model_validate_json(row["data"]))
+                    self._event(db, "delivered", message_from_row(row))
 
     def summary(self) -> list[DelegateTaskSummary]:  # noqa: DOC201  # TODO(AE-321)
         """Latest task per delegate, latest progress and unresolved questions survive history compaction."""
         with self._connect() as db:
             tasks = [
-                DelegateTaskRecord.model_validate_json(row["data"])
-                for row in db.execute(
-                    "SELECT data FROM tasks WHERE rowid IN (SELECT MAX(rowid) FROM tasks GROUP BY name)"
-                )
+                task_from_row(row)
+                for row in db.execute("SELECT * FROM tasks WHERE rowid IN (SELECT MAX(rowid) FROM tasks GROUP BY name)")
             ]
             summaries = []
             for task in tasks:
                 messages = [
-                    DelegateMessage.model_validate_json(row["data"])
-                    for row in db.execute("SELECT data FROM messages WHERE task_id=? ORDER BY rowid", (task.id,))
+                    message_from_row(row)
+                    for row in db.execute("SELECT * FROM messages WHERE task_id=? ORDER BY rowid", (task.id,))
                 ]
                 replied = {message.reply_to for message in messages if message.reply_to}
                 summaries.append(

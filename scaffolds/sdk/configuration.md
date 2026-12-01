@@ -744,3 +744,36 @@ Each interactive task uses its own persistent `state/codex/<task_id>/` home, so 
 initialize the same native SQLite databases. Resuming a task reuses that home and its native thread.
 The two local mailbox tools are explicitly approved even under `deny_all`; other worker permissions are
 unchanged. Missing mailbox tools fail the task before worker inference.
+
+### Mailbox database upgrades
+
+The scaffold automatically migrates `state/delegates.sqlite` from JSON task/message
+rows to SQL columns on first open. Stop the runtime and its delegate MCP processes
+before upgrading; old and new binaries cannot share the migrated database. Back up
+the database before starting the upgraded runtime, from the run directory:
+
+```bash
+sqlite3 state/delegates.sqlite ".backup 'state/delegates.pre-columns.sqlite'"
+```
+
+The migration runs in one transaction. Invalid records or broken references leave
+the original schema and data intact. After startup, verify the schema version
+(expected: `1`), integrity (expected: `ok`) and foreign keys (expected: no rows):
+
+```bash
+sqlite3 state/delegates.sqlite 'PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;'
+```
+
+Task and message IDs, ordering, native conversation IDs, usage, unknown metadata,
+delivery receipts and trace acknowledgements survive the upgrade. Event snapshots
+remain JSON. SDK sessions in `state/sessions.sqlite` are unchanged.
+
+To roll back, stop the runtime and all delegate processes, restore the backup,
+then start the previous binary:
+
+```bash
+sqlite3 state/delegates.sqlite ".restore 'state/delegates.pre-columns.sqlite'"
+```
+
+Restoring discards mailbox writes made after the backup. There is no automatic
+downgrade; preserve the upgraded file separately if those writes are needed.

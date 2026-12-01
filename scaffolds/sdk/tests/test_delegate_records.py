@@ -57,8 +57,8 @@ def test_task_updates_validate_without_mutating_the_previous_record() -> None:
         original.with_changes(**cast(DelegateTaskChanges, {"status": "invalid"}))
 
 
-def test_store_returns_typed_records_without_changing_sqlite_layout(tmp_path: Path) -> None:
-    """Reopen typed records with the original tables and serialized payload shapes.
+def test_store_returns_typed_records_from_sql_columns(tmp_path: Path) -> None:
+    """Reopen typed records with core fields stored directly in SQL columns.
 
     :param tmp_path: Temporary directory for mailbox persistence.
     """
@@ -71,17 +71,17 @@ def test_store_returns_typed_records_without_changing_sqlite_layout(tmp_path: Pa
     assert reopened.pending("pi") == [question]
     assert reopened.summary()[0].questions == [question]
     with sqlite3.connect(path) as db:
-        assert [row[1] for row in db.execute("PRAGMA table_info(tasks)")] == ["id", "name", "data"]
+        task_columns = {row[1] for row in db.execute("PRAGMA table_info(tasks)")}
+        assert {"brief", "status", "collected", "result", "conversation_id"} <= task_columns
+        assert "data" not in task_columns
         assert [row[1] for row in db.execute("PRAGMA table_info(events)")] == ["id", "kind", "data", "traced"]
-        assert [row[1] for row in db.execute("PRAGMA table_info(messages)")] == [
-            "id",
-            "task_id",
-            "recipient",
-            "data",
-            "delivered",
-        ]
-        payload = db.execute("SELECT data FROM messages WHERE id=?", (question.id,)).fetchone()[0]
-    assert json.loads(payload) == question.model_dump(mode="json")
+        message_columns = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
+        assert {"kind", "text", "reply_to", "created_at", "delivered"} <= message_columns
+        assert "data" not in message_columns
+        assert db.execute("SELECT text, kind FROM messages WHERE id=?", (question.id,)).fetchone() == (
+            question.text,
+            question.kind,
+        )
 
 
 def test_invalid_task_update_preserves_the_stored_record_and_events(tmp_path: Path) -> None:
@@ -128,7 +128,11 @@ def test_task_reads_preserve_legacy_metadata_on_update(tmp_path: Path) -> None:
     assert updated.conversation_id == "native-thread"
     assert updated.usage == {"input_tokens": 100}
     with sqlite3.connect(path) as db:
-        assert json.loads(db.execute("SELECT data FROM tasks").fetchone()[0]) == saved
+        assert db.execute("SELECT status, conversation_id, extra_json FROM tasks").fetchone() == (
+            "running",
+            "native-thread",
+            json.dumps({"checkpoint": payload["checkpoint"]}),
+        )
 
 
 def test_event_snapshot_is_independent_of_subsequent_usage_changes() -> None:
