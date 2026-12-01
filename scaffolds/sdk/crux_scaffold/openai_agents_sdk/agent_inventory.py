@@ -1,4 +1,4 @@
-"""Assemble SDK agents with their configured tools, delegates and MCP servers."""
+"""Create and retain SDK agents with their configured tools, delegates and MCP servers."""
 
 from __future__ import annotations
 
@@ -10,28 +10,30 @@ from agents import Agent, FunctionTool, RunConfig, RunContextWrapper
 from crux_scaffold.coding_agents import CodingAgent
 from crux_scaffold.config import AgentConfig, delegation_order
 from crux_scaffold.errors import InvalidDropInError
-from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
-from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
+from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
+from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.tools import Tool
 from crux_scaffold.workspace import RunContext
 
 
-class AgentBuilder:
-    """Assemble declared SDK agents in dependency order with their tools and models."""
+class AgentInventory:
+    """Own the declared SDK agents, constructed in delegate dependency order."""
 
-    def __init__(self, resources: SdkResources, tools: AgentTools, instructions: Callable[[str], str]) -> None:
-        """Bind agent declarations to the tool factory and model resources.
+    def __init__(
+        self, connections: ScaffoldConnectionManager, tool_adapter: SdkToolAdapter, instructions: Callable[[str], str]
+    ) -> None:
+        """Bind agent declarations to the tool factory and model connections.
 
-        :param resources: Run-scoped model and MCP resources.
-        :param tools: Declared tools available in the run.
+        :param connections: Run-scoped model and MCP connections.
+        :param tool_adapter: Adapter for declared tools and coding workers.
         :param instructions: Callback providing the instructions for an agent.
         """
-        self.resources = resources
-        self._tools = tools
+        self.connections = connections
+        self._tool_adapter = tool_adapter
         self._instructions_for = instructions
         self.agents: dict[str, Agent] = {}
-        self.hooks = UsageHooks(resources.context.usage)
+        self.hooks = UsageHooks(connections.context.usage)
 
     @property
     def coding_agents(self) -> Mapping[str, CodingAgent]:
@@ -39,7 +41,7 @@ class AgentBuilder:
 
         :returns: Coding workers indexed by name.
         """
-        return self._tools.coding_agents
+        return self._tool_adapter.coding_agents
 
     @property
     def tools(self) -> Mapping[str, Tool]:
@@ -47,7 +49,7 @@ class AgentBuilder:
 
         :returns: Scaffold tools indexed by name.
         """
-        return self._tools.tools
+        return self._tool_adapter.tools
 
     def build(
         self,
@@ -67,7 +69,7 @@ class AgentBuilder:
         self._run_config = run_config
         self._interactive_tool = interactive_tool
         self._communication_tools = communication_tools
-        self.resources.prepare()
+        self.connections.prepare()
         self._build_agents()
 
     def function_tool(self, name: str, context: RunContext) -> FunctionTool:
@@ -77,7 +79,7 @@ class AgentBuilder:
         :param context: Active invocation or workspace context.
         :returns: Configured SDK tool.
         """
-        return self._tools.function(self.tools[name], context)
+        return self._tool_adapter.function(self.tools[name], context)
 
     def check_result_names(self, names: set[str]) -> None:
         """Reject collisions between declared names and generated delegate tools.
@@ -97,8 +99,8 @@ class AgentBuilder:
             if collisions := sorted(generated & names):
                 raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
             return
-        delegates = (name for spec in self.resources.drop_in.config.agents.values() for name in spec.delegates)
-        if collisions := sorted(self._tools.result_names(delegates) & names):
+        delegates = (name for spec in self.connections.drop_in.config.agents.values() for name in spec.delegates)
+        if collisions := sorted(self._tool_adapter.result_names(delegates) & names):
             raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
 
     def describe(self) -> list[str]:
@@ -106,31 +108,40 @@ class AgentBuilder:
 
         :returns: One provider line followed by a line for each agent.
         """
-        provider = self.resources.model_provider
+        provider = self.connections.model_provider
         return [f"model provider {provider.type} ({provider.api})", *map(self._describe_agent, self.agents)]
 
     def _build_agents(self) -> None:
         """Validate generated tool names and build agents after their delegates."""
-        config = self.resources.drop_in.config
-        if self._interactive_tool or self._tools.starts_in_background:
+        config = self.connections.drop_in.config
+        if self._interactive_tool or self._tool_adapter.starts_in_background:
             self.check_result_names(set(self.tools) | set(config.agents) | set(config.coding_agents))
         for name in delegation_order(config.agents):
-            self.agents[name] = self._agent(name)
+            self.agents[name] = self.create_agent(name, self.connections, self._agent_tools(name), self._instructions)
 
-    def _agent(self, name: str) -> Agent:
-        """Construct a single SDK agent from its declared settings.
+    @staticmethod
+    def create_agent(
+        name: str,
+        connections: ScaffoldConnectionManager,
+        tools: list[FunctionTool],
+        instructions: str | Callable[[RunContextWrapper, Agent], str],
+    ) -> Agent:
+        """Construct an SDK agent without adding it to an inventory.
 
-        :param name: Configured agent, worker or server name.
+        :param name: Declared agent name.
+        :param connections: Prepared model and MCP connections for the run.
+        :param tools: Permitted SDK tools in their configured order.
+        :param instructions: Static instructions or a per-invocation callback.
         :returns: Configured SDK agent.
         """
-        spec = self._spec(name)
+        spec = connections.drop_in.config.agents[name]
         return Agent(
             name=name,
-            instructions=self._instructions,
-            tools=[*self._agent_tools(name)],
-            mcp_servers=[self.resources.servers[server] for server in spec.mcp_servers],
-            model=self.resources.connection.model(name),
-            model_settings=self.resources.connection.settings(),
+            instructions=instructions,
+            tools=[*tools],
+            mcp_servers=[connections.servers[server] for server in spec.mcp_servers],
+            model=connections.connection.model(name),
+            model_settings=connections.connection.settings(),
         )
 
     def _agent_tools(self, name: str) -> list[FunctionTool]:
@@ -140,11 +151,11 @@ class AgentBuilder:
         :returns: SDK tools available to the agent.
         """
         spec = self._spec(name)
-        tools = [self.function_tool(tool, self.resources.context) for tool in spec.tools]
+        tools = [self.function_tool(tool, self.connections.context) for tool in spec.tools]
         tools.extend(self._delegate(delegate) for delegate in spec.delegates)
         if self._communication_tools:
             return tools + self._communication_tools(name)
-        return tools + self._tools.results(spec.delegates)
+        return tools + self._tool_adapter.results(spec.delegates)
 
     def _delegate(self, name: str) -> FunctionTool:
         """Select the appropriate tool for an SDK delegate or coding worker.
@@ -154,9 +165,9 @@ class AgentBuilder:
         """
         if self._interactive_tool:
             return self._interactive_tool(name)
-        if name not in self.resources.drop_in.config.agents:
-            return self._tools.coding(name)
-        return self._tools.limit(self._agent_delegate(name))
+        if name not in self.connections.drop_in.config.agents:
+            return self._tool_adapter.coding(name)
+        return self._tool_adapter.limit(self._agent_delegate(name))
 
     def _agent_delegate(self, name: str) -> FunctionTool:
         """Expose a previously assembled agent as a delegate tool.
@@ -188,7 +199,7 @@ class AgentBuilder:
         :param name: Configured agent, worker or server name.
         :returns: Configuration for the named agent.
         """
-        return self.resources.drop_in.config.agents[name]
+        return self.connections.drop_in.config.agents[name]
 
     def _describe_agent(self, name: str) -> str:
         """List the agent’s effective tool names and configured MCP servers.

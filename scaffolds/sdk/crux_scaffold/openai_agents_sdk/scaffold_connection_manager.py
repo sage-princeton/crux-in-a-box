@@ -23,7 +23,7 @@ _STARTUP_FAILURE = (
 )
 
 
-class SdkResources:
+class ScaffoldConnectionManager:
     """Own the model client, MCP connections and steering startup cleanup."""
 
     def __init__(self, drop_in: DropInDirectory, context: RunContext, connection: ModelConnection) -> None:

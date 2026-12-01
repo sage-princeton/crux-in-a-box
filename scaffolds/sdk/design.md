@@ -55,6 +55,11 @@ telemetry. Multimodal sampling preserves the credential and accounting boundary.
 
 `scaffold.py` is the composition root: it is the only place components are built and wired together. `config.py`, `drop_in.py`, `loop.py`, `gates.py` and `tools/` never import an agent SDK. The OpenAI Agents SDK is confined to `openai_agents_sdk/` and `context_strategies.py`, and Codex to `coding_agents.py`.
 
+Within that integration, `AgentInventory` retains the assembled agents and exposes
+a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into
+SDK definitions and invocation results. `ScaffoldConnectionManager` owns the model
+client and MCP connection lifecycle, including steering startup and cleanup.
+
 The orchestrator receives a generated setup before its persona and static context. It describes the scaffold, phases and gates, available delegates/tools, steering, configured limits, context policy and restart behavior. These instructions are assembled once. Delegates get their own scoped setup and static files. Current phase, iteration, gate outcomes, research state and remaining resources belong in the dynamic user context. MCP launch arguments and environment values are excluded.
 
 A drop-in can append guidance or disable the generated setup in `scaffold.toml`:

@@ -18,14 +18,14 @@ from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.gates import GATES, CommandGate, LlmJudgeGate
 from crux_scaffold.loop import LOOPS, LoopOutcome, PhasedLoop, StateFile
-from crux_scaffold.openai_agents_sdk.agent_builder import AgentBuilder
-from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
+from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.sdk_resources import SdkResources
+from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
+from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
 from crux_scaffold.resources import RESOURCE_PROVIDERS, ResourceMonitor
 from crux_scaffold.steering import Steering
 from crux_scaffold.telemetry import Telemetry
@@ -102,11 +102,11 @@ class Scaffold:
             starts_in_background=config.background_coding,
             wait_seconds=None if wait == "unlimited" else wait,
         )
-        tools = AgentTools(self.tools, self.coding_agents, tasks, delegation)
+        tool_adapter = SdkToolAdapter(self.tools, self.coding_agents, tasks, delegation)
         connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
-        resources = SdkResources(self.drop_in, self.context, connection)
-        builder = AgentBuilder(resources, tools, self._instructions)
-        return OpenAIAgentsRuntime(builder, self.strategy, tasks, delegation, config, self._research_context)
+        connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
+        inventory = AgentInventory(connections, tool_adapter, self._instructions)
+        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegation, config, self._research_context)
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
