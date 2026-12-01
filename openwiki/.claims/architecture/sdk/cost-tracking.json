@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1681cdda1b4bb3fb34d988c73d468b2a446723a31720645a38ce1af883c94e93",
+  "pageVersion": "sha256:6b3a23af5e29602e18da5b412e55bdb6a83d7f24fbae9a1502710bce30c7b419",
   "claims": [
     {
       "id": "claim_2b621c7fe2f440908febac9fcb24dd94",
@@ -123,10 +123,34 @@
           "version": "repo-lines-v1:sha256:9b5ddff775054ae2165bf5b49cfaa2f8e96b9073ce51f3cb8c4535157a0ce13b:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZTVhNmU0ODEzZDhlNTRmMmU2MTRlYTgyZWNjYTkyMzk3NDg4NDZhYjQ1NDY0MWFmYThiZjBlOTc5OWYzZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYWZkMDdkMjliYWIxM2M5YjMxZjBmZGZkNGM1YjZiMTVhNzg4OWM2MDE3ZDdjYTQ5MTNhMjU2YzZiZGUzMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxOWFiNDc4OGMxMmY0NmQwOTkxZDI3ZjhlYjRhNmVkYjEyMjRmM2U5ODYzM2M5YTdiNzYzY2Q3YzAxZTM5ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmMTllMTcwNjliYWVjYWU3ODNlMjZiYTU4NGU4MTg2ODJlZDU2NmUyOTdmYTllODQzYTUzZTFlZGUxMTdmNTgifQ"
         }
       ]
+    },
+    {
+      "id": "claim_146805ea6ed9485a80602e0d08360a92",
+      "statement": "OpenRouter experiment calls use explicit experiment credentials that must differ from agent inference credentials, keep experiment tokens out of the scaffold inference ledger, record receipts in a private SQLite database, and pace spending by the maximum of provider usage and recorded receipt cost.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/experiment_api.py#L1-L28",
+          "version": "repo-lines-v1:sha256:579f37a530bdff51fe22f02b773b120c28b0191bc6b9992b5bc314d8f98c658d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzM2UwZGE1YmFmNjVmNDljOGZmMGQ4YjBjNjJmODY0MjdiMzQ0NjYxZGZjMDAzZDFlNjhkZDZlN2QwNjliNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNzJiYjliMDM1NDBiMDFhYzBhMWJkYjc1ZTQzN2I3YzkwM2I0NzdkMmUxNjE2NjczMzEwNzAwZDEzODAyYzMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/experiment_api.py#L54-L159",
+          "version": "repo-lines-v1:sha256:a9e5b17d2f6109cc9868f864e949c3ea8395204a5ceb4cbf43b80397afa346a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NWZiZTRjN2VmMDFkOWEwNDE4ZWNmMTFjMzZlZjRhNTI5ZmRiYzdmYWNkZWMwOTJlOTg3ZTQyODY0ODNkOTIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0OTk1ZWFkMjBmMmVjZGQ1YjE0MmIyMDMxYTliOWU4YjM2YTdiOTkwYWYwOGI2ZmY1MjA2ZWVjN2MxM2ZjNTA4IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzODNhM2I4ZDIwZDRhNzEzNWJhY2IzNGFmZmNiMjFjNzI0MWQ3YTYzZDg5YmZiZjhmNjMzYWZhODUzNjhjZjk1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5OTEzMDM0M2JmMDg2NTdjZjNiNTI4MGRkMjUwYWVkMmI2M2NlOTgyMjUxODhmYzIzMTcyZjA2NGUyY2M3YWFkIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_3af1bb44130f4411892eb1a41b30cc7e",
+      "statement": "The openrouter-experiments resource reports allocation, spent, remaining, receipt, and unattributed USD metrics, but rejects provider-level resource limits because experiment limits are intended to stop experiment submissions rather than the whole SDK loop.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/experiment_api.py#L261-L276",
+          "version": "repo-lines-v1:sha256:1b3edca0d33453177128ce17aaf186c7491571fb4370d17e674e5ea70cdb2268:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZTAyNDU2YjM3MTYzYWQwNGJmZThkZTk2N2QzYTcwNTBlY2EyN2I1YzU1Njk2OTA4ODc4NGIxZWQ5MDEwZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNDQxNGZiMjE4MDY4ZjNhZDhjMDgzNjRhZThmYWNiY2MwNzczYWU3M2JmNGNkMWRlNmFhODk0MjUyNGY5ZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0OTEwM2M2MDY1OTNmNDkzMmQ1MDFkNjVmMWUzZDg1ZGRiZmE1MGI5YzY0MjM1NDk2NjA1ZTI2MWFjMDRiZmMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T00:29:24.266Z"
+    "at": "2026-12-01T00:37:30.822Z"
   }
 }
