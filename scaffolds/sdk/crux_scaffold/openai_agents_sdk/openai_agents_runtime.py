@@ -23,23 +23,19 @@ from typing import Any, Self
 from agents import (
     Agent,
     FunctionTool,
-    ModelSettings,
-    OpenAIProvider,
     RunConfig,
     RunContextWrapper,
     Runner,
     set_tracing_disabled,
 )
-from agents.exceptions import MaxTurnsExceeded, ModelBehaviorError
+from agents.exceptions import MaxTurnsExceeded
 from agents.mcp import MCPServerStdio
 from agents.models.interface import Model
-from agents.retry import ModelRetryBackoffSettings, ModelRetrySettings, RetryPolicyContext, retry_policies
 from agents.run_config import CallModelData, ModelInputData
 from agents.strict_schema import ensure_strict_json_schema
 from agents.tool import ToolOutputImage, ToolOutputText
 from agents.tool_context import ToolContext
-from openai import AsyncOpenAI, BadRequestError, DefaultAsyncHttpxClient
-from openai.types.shared import Reasoning
+from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 from pydantic import ValidationError
@@ -50,7 +46,7 @@ from crux_scaffold.config import McpServerConfig, delegation_order
 from crux_scaffold.context_strategies import is_standing_context, since_restart
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
-from crux_scaffold.errors import InvalidDropInError, ModelRequestError, RequestSizeExceededError, ToolError
+from crux_scaffold.errors import InvalidDropInError, ModelRequestError, ToolError
 from crux_scaffold.openai_agents_sdk._steering_server import _SteeringServer
 from crux_scaffold.openai_agents_sdk._unfiltered_calls import _UnfilteredCalls
 from crux_scaffold.openai_agents_sdk.base import RUNTIMES, AgentRuntime, Assembly, TurnOutcome, Verdict
@@ -58,7 +54,7 @@ from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_result_arguments import CodingResultArguments
 from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
-from crux_scaffold.openai_agents_sdk.model_provider_options import ModelProviderOptions
+from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_options import OpenAIAgentsOptions
 from crux_scaffold.openai_agents_sdk.send_arguments import SendArguments
 from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
@@ -84,13 +80,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self, name: str, options: OpenAIAgentsOptions, *, assembly: Assembly, models: Mapping[str, Model] | None = None
     ) -> None:
         super().__init__(name, options, assembly=assembly)
-        self.models = dict(models or {})
+        self.connection = ModelConnection(options.model_provider, assembly.context.env, models)
         self.hooks = UsageHooks(assembly.context.usage)
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
         self.agents: dict[str, Agent] = {}
         self.servers: dict[str, MCPServerStdio] = {}
-        self.client: AsyncOpenAI | None = None
-        self.provider: OpenAIProvider | None = None
         # TODO(AE-318): consolidate task handles, timestamps and cancellation state into coding-task objects.
         self._coding_tasks: dict[str, asyncio.Task[CodingResult]] = {}
         self._coding_started: dict[str, datetime] = {}
@@ -112,15 +106,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if self.agents:
             return
         config, ctx = self.assembly.drop_in.config, self.assembly.context
-        if (
-            self.options.model_provider.type == "openai-compatible"  # type: ignore[attr-defined]  # TODO(AE-394)
-            or self.options.model_provider.max_request_bytes is not None  # type: ignore[attr-defined]  # TODO(AE-394)
-        ):
-            self.client = _validate_and_get_client(self.options.model_provider, ctx.env)  # type: ignore[attr-defined]  # TODO(AE-394)
-            self.provider = OpenAIProvider(
-                openai_client=self.client,
-                use_responses=self.options.model_provider.api == "responses",  # type: ignore[attr-defined]  # TODO(AE-394)
-            )
+        self.connection.prepare()
         if self.delegates and any(
             spec.delegates for name, spec in config.agents.items() if name != config.orchestrator
         ):
@@ -164,8 +150,8 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 instructions=self._instructions,
                 tools=tools,  # type: ignore[arg-type]  # TODO(AE-394)
                 mcp_servers=[self.servers[server] for server in spec.mcp_servers],
-                model=self._model(name),
-                model_settings=self._settings(),
+                model=self.connection.model(name),
+                model_settings=self.connection.settings(),
             )
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
@@ -177,8 +163,8 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if self.delegates:
             self.delegates.mailboxes.recover()
         try:
-            if self.client:
-                await self._stack.enter_async_context(self.client)
+            if self.connection.client:
+                await self._stack.enter_async_context(self.connection.client)
             for server in self.servers.values():
                 await self._stack.enter_async_context(server)
                 if self.options.background_coding or self.delegates:  # type: ignore[attr-defined]  # TODO(AE-394)
@@ -417,8 +403,8 @@ class OpenAIAgentsRuntime(AgentRuntime):
             name=JUDGE if review_workspace is not None else f"{JUDGE}:{name}",
             instructions=rubric,
             output_type=Verdict,
-            model=self._model(JUDGE, model),
-            model_settings=self._settings(),
+            model=self.connection.model(JUDGE, model),
+            model_settings=self.connection.settings(),
             tools=[self._function_tool(self.assembly.tools[tool], ctx) for tool in tools],
         )
         try:
@@ -473,31 +459,17 @@ class OpenAIAgentsRuntime(AgentRuntime):
             raise InvalidDropInError("CRUX_MODEL is not set")
         provider_options = (options or OpenAIAgentsOptions()).model_provider
         async with AsyncExitStack() as stack:
-            if provider_options.type == "openai-compatible" or provider_options.max_request_bytes is not None:
-                client = await stack.enter_async_context(_validate_and_get_client(provider_options, env))
-                model = OpenAIProvider(  # type: ignore[assignment]  # TODO(AE-394)
-                    openai_client=client, use_responses=provider_options.api == "responses"
-                ).get_model(model)
+            connection = ModelConnection(provider_options, env)
+            connection.prepare()
+            if connection.client:
+                await stack.enter_async_context(connection.client)
             agent = Agent(
                 name="probe",
                 instructions="Reply with exactly the text you are asked for.",
-                model=model,
-                model_settings=_model_settings(provider_options, env),
+                model=connection.model("probe"),
+                model_settings=connection.settings(),
             )
             return str((await Runner.run(agent, prompt, max_turns=1)).final_output)
-
-    def _model(self, agent: str, name: str | None = None) -> str | Model:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
-        """The run's model, or a judge's named model; tests substitute scripted models per agent or per model name
-        through `models`."""
-        key = name or agent
-        if key in self.models:
-            return self.models[key]
-        model = name or self.assembly.context.model
-        return self.provider.get_model(model) if self.provider else model
-
-    # docstr-coverage:excused `TODO(AE-392): document _settings.`
-    def _settings(self) -> ModelSettings:
-        return _model_settings(self.options.model_provider, self.assembly.context.env)  # type: ignore[attr-defined]  # TODO(AE-394)
 
     # docstr-coverage:excused `TODO(AE-392): document _instructions.`
     def _instructions(self, context: RunContextWrapper, agent: Agent) -> str:
@@ -986,71 +958,6 @@ def _mcp_server(
         "max_retry_attempts": 0,
     }
     return MCPServerStdio(**options) if after_ts is None else _SteeringServer(after_ts=after_ts, **options)  # type: ignore[arg-type]  # TODO(AE-394)
-
-
-# docstr-coverage:excused `TODO(AE-392): document _validate_and_get_client.`
-def _validate_and_get_client(options: ModelProviderOptions, env: Mapping[str, str]) -> AsyncOpenAI:
-    api_key = env.get(options.api_key_env)
-    if not api_key:
-        raise InvalidDropInError(f"{options.api_key_env} is not set")
-    client_options = {}
-    if options.max_request_bytes is not None:
-        # TODO(AE-316): Look up this limit by provider/model instead of configuring it per drop-in.
-        # https://linear.app/agent-evals/issue/AE-316/move-model-specific-configurations-into-configuration-maps-queried-at
-        # docstr-coverage:excused `TODO(AE-392): document check_request_size.`
-        async def check_request_size(request) -> None:  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            size = len(request.content)
-            if size > options.max_request_bytes:  # type: ignore[operator]  # TODO(AE-394)
-                raise RequestSizeExceededError(size, options.max_request_bytes)  # type: ignore[arg-type]  # TODO(AE-394)
-
-        client_options["http_client"] = DefaultAsyncHttpxClient(event_hooks={"request": [check_request_size]})
-    return AsyncOpenAI(api_key=api_key, base_url=str(options.base_url) if options.base_url else None, **client_options)  # type: ignore[arg-type]  # TODO(AE-394)
-
-
-def _provider_ended_response(context: RetryPolicyContext) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
-    """A response the provider cut short for its own reasons, such as a content-filter cutoff or a failed status. The
-    SDK reports these with one message prefix. Running out of output tokens would only repeat, so it isn't retried."""
-    message = str(context.error)
-    return (
-        isinstance(context.error, ModelBehaviorError)
-        and message.startswith("Responses stream ended with terminal event")
-        and "max_output_tokens" not in message
-    )
-
-
-# A provider outage, overload or filter cutoff should cost a wait, not the run: an exception here cancels the
-# iteration's running coding agents.
-TRANSIENT_FAILURES = retry_policies.any(
-    retry_policies.provider_suggested(),
-    retry_policies.retry_after(),
-    retry_policies.network_error(),
-    retry_policies.http_status([408, 409, 429, 500, 502, 503, 504]),
-    _provider_ended_response,
-)
-# Retries per model call, backing off from 2s to 60s: about four minutes before a failure ends the iteration.
-MODEL_RETRIES = 8
-
-
-# docstr-coverage:excused `TODO(AE-392): document _model_settings.`
-def _model_settings(options: ModelProviderOptions, env: Mapping[str, str]) -> ModelSettings:
-    settings = ModelSettings(
-        reasoning=Reasoning(effort=env.get("CRUX_REASONING_EFFORT") or None, summary="auto"),  # type: ignore[arg-type]  # TODO(AE-394)
-        retry=ModelRetrySettings(
-            max_retries=MODEL_RETRIES,
-            policy=TRANSIENT_FAILURES,
-            backoff=ModelRetryBackoffSettings(initial_delay=2, max_delay=60, multiplier=2, jitter=True),
-        ),
-    )
-    if options.type == "openai-compatible":
-        # Compatible endpoints keep state locally; signed reasoning must survive the round trip.
-        settings.preserve_raw_usage = True
-        settings.extra_body = options.extra_body or None
-        if options.api == "responses":
-            settings.store = False
-            settings.response_include = ["reasoning.encrypted_content"]
-        else:
-            settings.reasoning = Reasoning(effort=env.get("CRUX_REASONING_EFFORT") or None)  # type: ignore[arg-type]  # TODO(AE-394)
-    return settings
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`
