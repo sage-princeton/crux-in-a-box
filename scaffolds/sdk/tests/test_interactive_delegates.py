@@ -13,7 +13,7 @@ from scripted import ScriptedModel, call, say
 def interactive(root):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(root, "scaffold.toml", 'delegates = ["engineer", "reviewer"]', 'delegates = ["reviewer"]')
     with (root / "scaffold.toml").open("a") as config:
-        config.write('\n[runtime]\ntype = "openai-agents"\ninteractive_delegates = true\n')
+        config.write("\n[runtime]\ninteractive_delegates = true\n")
 
 
 # docstr-coverage:excused `TODO(AE-397): document tool.`

@@ -15,7 +15,7 @@ from scripted import ScriptedModel, call, current_task, say, tool_outputs
 # docstr-coverage:excused `TODO(AE-397): document background.`
 def background(root, *, max_turns=50):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (root / "scaffold.toml").open("a") as config:
-        config.write(f'\n[runtime]\ntype = "openai-agents"\nbackground_coding = true\nmax_turns = {max_turns}\n')
+        config.write(f"\n[runtime]\nbackground_coding = true\nmax_turns = {max_turns}\n")
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_default_parallel_rest_does_not_release_pi_before_coding_finishes.`

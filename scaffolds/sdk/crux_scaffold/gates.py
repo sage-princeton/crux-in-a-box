@@ -20,7 +20,7 @@ from crux_scaffold.workspace import ReviewWorkspace, RunContext
 
 if TYPE_CHECKING:
     from crux_scaffold.drop_in import DropInDirectory
-    from crux_scaffold.openai_agents_sdk.base import AgentRuntime
+    from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 
 MAX_FEEDBACK_CHARS = 4_000
 
@@ -41,7 +41,7 @@ class GateContext:
 
     run: RunContext
     drop_in: DropInDirectory
-    runtime: AgentRuntime
+    runtime: OpenAIAgentsRuntime
     phase: str
     iteration: int
     last_output: str
@@ -196,7 +196,7 @@ class LlmJudgeGate(Gate):
 
 
 async def judge_panel(  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392, AE-393)
-    runtime: AgentRuntime, name: str, rubric: str, evidence: str, models: list[str], **options
+    runtime: OpenAIAgentsRuntime, name: str, rubric: str, evidence: str, models: list[str], **options
 ) -> tuple[dict, list[dict]]:
     """Ask each model for an independent verdict on the same evidence; the panel passes when a majority passes.
 

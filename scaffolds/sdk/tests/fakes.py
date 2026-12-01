@@ -1,34 +1,23 @@
 """Fakes for testing the loop and gates without an agent SDK: a runtime that replays turns and a gate that replays
 declared results."""
 
-from typing import Self
-
 from pydantic import BaseModel
 
-from crux_scaffold.components import Component, Options
+from crux_scaffold.components import Options
 from crux_scaffold.gates import GATES, Gate, GateContext, GateResult
-from crux_scaffold.openai_agents_sdk.base import AgentRuntime, TurnOutcome, Verdict
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
+from crux_scaffold.openai_agents_sdk.verdict import Verdict
 
 
-class FakeRuntime(AgentRuntime):
+class FakeRuntime(OpenAIAgentsRuntime):
     """Replays scripted turn outcomes and verdicts; records the prompts and judge requests."""
-
-    type_name = "fake"
 
     # docstr-coverage:excused `TODO(AE-397): document __init__.`
     def __init__(self, outputs: list[TurnOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
-        Component.__init__(self, "runtime", Options())
         self.outputs, self.verdicts = list(outputs), list(verdicts or [])
         self.prompts: list[str] = []
         self.judged: list[tuple[str, str, list[str], int, str | None]] = []
-
-    # docstr-coverage:excused `TODO(AE-397): document __aenter__.`
-    async def __aenter__(self) -> Self:
-        return self
-
-    # docstr-coverage:excused `TODO(AE-397): document __aexit__.`
-    async def __aexit__(self, *exc_info: object) -> None:
-        return None
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
@@ -52,15 +41,6 @@ class FakeRuntime(AgentRuntime):
         if isinstance(verdict, BaseException):
             raise verdict
         return verdict
-
-    # docstr-coverage:excused `TODO(AE-397): document describe.`
-    def describe(self) -> list[str]:
-        return []
-
-    @classmethod
-    # docstr-coverage:excused `TODO(AE-397): document probe.`
-    async def probe(cls, env, prompt: str, telemetry, *, options: Options | None = None) -> str:  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        return prompt
 
 
 # docstr-coverage:excused `TODO(AE-397): document done.`

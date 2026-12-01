@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Any
 
 from crux_scaffold.coding_agents import CODING_AGENTS
-from crux_scaffold.components import Options
 from crux_scaffold.config import load_config
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import ContextLimitExceededError, InvalidDropInError, ModelRequestError
-from crux_scaffold.openai_agents_sdk.base import RUNTIMES
+from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import probe_model
+from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
 from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import LangfuseTelemetry, RunIdentity, Telemetry, telemetry_from_env
 from crux_scaffold.usage import Budget, UsageLedger
@@ -69,18 +70,21 @@ def main(
     telemetry = telemetry or telemetry_from_env(env, RunIdentity.from_env(env))
     try:
         if args.command == "probe":
-            runtime, options, judges = "openai-agents", None, []
+            runtime_config, judges = RuntimeConfig(), []
             if args.drop_in:
                 # Provisioning precedes operator preparation. A model-only probe
                 # needs provider settings, not resolved prompts or Slack steering.
                 drop_in = DropInDirectory(args.drop_in.resolve(), load_config(args.drop_in))
                 drop_in.import_extensions()
                 spec = {key: value for key, value in drop_in.config.runtime.items() if key != "steering"}
-                cls, options = RUNTIMES.resolve("runtime", spec)
-                runtime = cls.type_name
+                runtime_config = RuntimeConfig.from_config(spec)
                 # Judge panel models run through the same provider: probe each so a wrong name fails before launch.
                 judges = sorted({model for gate in drop_in.config.gates.values() for model in gate.get("models", [])})
-            return asyncio.run(run_probe(runtime, args.coding_agent, env, telemetry, options=options, judges=judges))
+            return asyncio.run(
+                run_probe(
+                    args.coding_agent, env, telemetry, model_provider=runtime_config.model_provider, judges=judges
+                )
+            )
         drop_in = DropInDirectory.load(args.drop_in)
         scaffold = Scaffold(
             drop_in,
@@ -141,12 +145,11 @@ async def until_stopped[T](coro: Coroutine[Any, Any, T]) -> T:  # noqa: DOC101, 
 
 
 async def run_probe(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
-    runtime: str,
     coding_agent: str | None,
     env: Mapping[str, str],
     telemetry: Telemetry,
     *,
-    options: Options | None = None,
+    model_provider: ModelProvider,
     judges: Sequence[str] = (),
 ) -> int:
     """The first two of the team's testing protocols: the agent can do anything at all, and tracing works."""
@@ -164,12 +167,11 @@ async def run_probe(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     request = f"Say exactly: {PROBE_MARKER}"
     try:
         with telemetry.trace("crux-probe"):
-            kwargs = {"options": options} if options is not None else {}
-            replies = {runtime: await RUNTIMES.get(runtime).probe(env, request, telemetry, **kwargs)}
+            replies = {"openai-agents": await probe_model(env, request, telemetry, model_provider=model_provider)}
             for model in judges:
                 try:
-                    reply = await RUNTIMES.get(runtime).probe(
-                        {**env, "CRUX_MODEL": model}, request, telemetry, **kwargs
+                    reply = await probe_model(
+                        {**env, "CRUX_MODEL": model}, request, telemetry, model_provider=model_provider
                     )
                 except Exception as exc:  # noqa: BLE001 - A judge model's failure is a failed probe, without details.
                     reply = f"error: {type(exc).__name__}"

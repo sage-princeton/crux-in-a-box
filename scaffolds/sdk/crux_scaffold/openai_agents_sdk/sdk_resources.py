@@ -13,7 +13,7 @@ from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.openai_agents_sdk._steering_server import _SteeringServer
 from crux_scaffold.openai_agents_sdk._unfiltered_calls import _UnfilteredCalls
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
-from crux_scaffold.openai_agents_sdk.model_provider_options import ModelProviderOptions
+from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.steering import Steering
 from crux_scaffold.workspace import RunContext
 
@@ -40,7 +40,7 @@ class SdkResources:
         self._stack = AsyncExitStack()
 
     @property
-    def model_provider(self) -> ModelProviderOptions:
+    def model_provider(self) -> ModelProvider:
         """Expose the provider configuration for this run.
 
         :returns: Validated provider settings.

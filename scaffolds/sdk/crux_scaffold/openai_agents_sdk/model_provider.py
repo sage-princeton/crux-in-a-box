@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any, Literal, Self
 
-from pydantic import Field, HttpUrl, model_validator
-
-from crux_scaffold.components import Options
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 
-class ModelProviderOptions(Options):
+class ModelProvider(BaseModel):
     """Configure the SDK's provider; model and effort still come only from the run environment."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     type: Literal["openai", "openai-compatible"]
     api: Literal["responses", "chat-completions"]

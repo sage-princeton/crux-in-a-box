@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlunsplit
 
 DIRECTORY = Path(__file__).resolve().parent
-DIRECT = '[runtime]\ntype = "openai-agents"\n'
+DIRECT = "[runtime]\n"
 COMPATIBLE = (
     DIRECT
     + """
@@ -39,6 +39,7 @@ class SDKConfigTests(unittest.TestCase):
 
     # docstr-coverage:excused `TODO(AE-380): document test_default_provider_needs_only_openai_and_no_coding_probe.`
     def test_default_provider_needs_only_openai_and_no_coding_probe(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
+        self.assertIn("runtime.type", self.inspect(DIRECT + 'type = "openai-agents"\n', success=False))
         self.assertEqual(self.inspect(DIRECT), {"api_key_env": "OPENAI_API_KEY", "coding_agent": None})
 
     # docstr-coverage:excused `TODO(AE-380): document test_compatible_provider_selects_its_credential_with_either_legacy_setting.`

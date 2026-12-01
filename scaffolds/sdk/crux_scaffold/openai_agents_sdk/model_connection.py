@@ -12,14 +12,14 @@ from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 from openai.types.shared import Reasoning
 
 from crux_scaffold.errors import InvalidDropInError, RequestSizeExceededError
-from crux_scaffold.openai_agents_sdk.model_provider_options import ModelProviderOptions
+from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 
 
 class ModelConnection:
     """Configure SDK models and own the compatible endpoint's client."""
 
     def __init__(
-        self, model_provider: ModelProviderOptions, env: Mapping[str, str], models: Mapping[str, Model] | None = None
+        self, model_provider: ModelProvider, env: Mapping[str, str], models: Mapping[str, Model] | None = None
     ) -> None:
         """Keep provider settings and a copy of any per-agent model overrides.
 
@@ -76,7 +76,7 @@ class ModelConnection:
 
 
 # docstr-coverage:excused `TODO(AE-392): document _validate_and_get_client.`
-def _validate_and_get_client(options: ModelProviderOptions, env: Mapping[str, str]) -> AsyncOpenAI:
+def _validate_and_get_client(options: ModelProvider, env: Mapping[str, str]) -> AsyncOpenAI:
     api_key = env.get(options.api_key_env)
     if not api_key:
         raise InvalidDropInError(f"{options.api_key_env} is not set")
@@ -119,7 +119,7 @@ MODEL_RETRIES = 8
 
 
 # docstr-coverage:excused `TODO(AE-392): document _model_settings.`
-def _model_settings(options: ModelProviderOptions, env: Mapping[str, str]) -> ModelSettings:
+def _model_settings(options: ModelProvider, env: Mapping[str, str]) -> ModelSettings:
     settings = ModelSettings(
         reasoning=Reasoning(effort=env.get("CRUX_REASONING_EFFORT") or None, summary="auto"),  # type: ignore[arg-type]  # TODO(AE-394)
         retry=ModelRetrySettings(
