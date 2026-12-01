@@ -1,4 +1,5 @@
 """Join live native swarm work to its controller iteration before exporting selected fields."""
+
 import bisect
 import io
 import json
@@ -92,7 +93,9 @@ class IterationTraces:
         with sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True) as db:
             if "streamed" not in {row[1] for row in db.execute("PRAGMA table_info(iterations)")}:
                 return []
-            rows = db.execute("SELECT number,started,ended,phase,status FROM iterations WHERE streamed=1 ORDER BY started")
+            rows = db.execute(
+                "SELECT number,started,ended,phase,status FROM iterations WHERE streamed=1 ORDER BY started"
+            )
             result = []
             for number, started, ended, phase, status in rows:
                 if number not in self.coordinators:
@@ -136,8 +139,21 @@ class IterationTraces:
         except (OSError, ValueError):
             return
 
-    def event(self, ledger, iteration, conversation, key, name, stamp, parent=None,
-              kind="event", status="DONE", *, snapshot=False, **fields) -> str:
+    def event(
+        self,
+        ledger,
+        iteration,
+        conversation,
+        key,
+        name,
+        stamp,
+        parent=None,
+        kind="event",
+        status="DONE",
+        *,
+        snapshot=False,
+        **fields,
+    ) -> str:
         """Persist one deterministic node or event independent of the parent's lifetime.
 
         :param ledger: Shared delivery outbox.
@@ -158,8 +174,18 @@ class IterationTraces:
             version = (name, stamp, parent, kind, status, fields)
             if self.displayed.get(identity) == version:
                 return span_id(self.run, conversation, key)
-        item = Observation.record(self.run, conversation, key, name, stamp, scope=iteration.scope,
-                                  parent=parent, observation_type=kind, fields=fields, status=status)
+        item = Observation.record(
+            self.run,
+            conversation,
+            key,
+            name,
+            stamp,
+            scope=iteration.scope,
+            parent=parent,
+            observation_type=kind,
+            fields=fields,
+            status=status,
+        )
         ledger.put(item)
         if snapshot:
             self.displayed[identity] = version
@@ -173,8 +199,13 @@ class IterationTraces:
         """
         calls = self.starts.setdefault(conversation, {})
         for row in self.rows(f"{conversation}/.system_generated/logs/tabpfn-tool-starts.jsonl"):
-            if (type(row.get("step")) is int and isinstance(row.get("time"), (float, int))
-                    and math.isfinite(row["time"]) and isinstance(row.get("args"), dict) and isinstance(row.get("name"), str)):
+            if (
+                type(row.get("step")) is int
+                and isinstance(row.get("time"), (float, int))
+                and math.isfinite(row["time"])
+                and isinstance(row.get("args"), dict)
+                and isinstance(row.get("name"), str)
+            ):
                 calls[row["step"]] = row
         return calls
 
@@ -196,8 +227,10 @@ class IterationTraces:
                 self.rosters[coordinator] = roster["members"]
         members = self.rosters.get(coordinator, {})
         calls = self.calls(coordinator)
-        layout_version = (self.seen.get(roster_path), self.seen.get(
-            f"{coordinator}/.system_generated/logs/tabpfn-tool-starts.jsonl"))
+        layout_version = (
+            self.seen.get(roster_path),
+            self.seen.get(f"{coordinator}/.system_generated/logs/tabpfn-tool-starts.jsonl"),
+        )
         previous = self.layouts.get(coordinator)
         if previous and previous[0] == layout_version:
             _, handles, agents = previous
@@ -230,14 +263,18 @@ class IterationTraces:
             self.layouts[coordinator] = layout_version, handles, agents
         for row in self.rows(f"{directory}/board.jsonl", context=tuple(sorted(handles.items()))):
             author, body = row.get("agent"), row.get("text")
-            if not isinstance(author, str) or author not in handles or not isinstance(body, str) or type(row.get("seq")) is not int:
+            if (
+                not isinstance(author, str)
+                or author not in handles
+                or not isinstance(body, str)
+                or type(row.get("seq")) is not int
+            ):
                 continue
             target = re.match(r"^@([\w-]+)", body)
             recipient = target.group(1) if target else ""
             brief = row.get("kind") == "brief"
             owner = handles.get(recipient, coordinator) if brief else handles[author]
-            fields = {"metadata.sender": author, "metadata.recipient": recipient,
-                      "input" if brief else "output": body}
+            fields = {"metadata.sender": author, "metadata.recipient": recipient, "input" if brief else "output": body}
             try:
                 stamp = datetime.fromisoformat(row["time"]).timestamp()
             except (KeyError, TypeError, ValueError):
@@ -247,8 +284,16 @@ class IterationTraces:
                 messages.reports[row["seq"]] = fields["output"]
                 if len(messages.reports) > 8:
                     del messages.reports[min(messages.reports)]
-            self.event(ledger, it, coordinator, f"board-{row['seq']}", "worker.brief" if brief else "board.post",
-                       stamp, agents[owner], **fields)
+            self.event(
+                ledger,
+                it,
+                coordinator,
+                f"board-{row['seq']}",
+                "worker.brief" if brief else "board.post",
+                stamp,
+                agents[owner],
+                **fields,
+            )
         return agents
 
     def conversation(self, ledger, conversation, it, parent, calls) -> None:
@@ -266,8 +311,18 @@ class IterationTraces:
             for step, call in calls.items():
                 if (conversation, step) in self.delegations:
                     continue
-                self.event(ledger, it, conversation, f"tool-{step}", call["name"],
-                           call["time"], parent, "tool", "STARTED", input=call["args"])
+                self.event(
+                    ledger,
+                    it,
+                    conversation,
+                    f"tool-{step}",
+                    call["name"],
+                    call["time"],
+                    parent,
+                    "tool",
+                    "STARTED",
+                    input=call["args"],
+                )
             self.emitted_calls[conversation] = version
         path = f"{conversation}/.system_generated/logs/transcript.jsonl"
         for row in self.rows(path, context=version):
@@ -300,8 +355,17 @@ class IterationTraces:
                             stamp = datetime.fromisoformat(completed[1].strip()).timestamp()
                         except ValueError:
                             pass
-                    self.event(ledger, it, conversation, f"result-{step}", "tool.result", stamp, tool,
-                               status=row["status"], output=output)
+                    self.event(
+                        ledger,
+                        it,
+                        conversation,
+                        f"result-{step}",
+                        "tool.result",
+                        stamp,
+                        tool,
+                        status=row["status"],
+                        output=output,
+                    )
                     if f"{conversation}/task-{step}" in output:
                         self.jobs.add((conversation, step, it.scope, tool))
             except (ValueError, TypeError, KeyError):
@@ -330,10 +394,22 @@ class IterationTraces:
                         output.seek(offset)
                         while content := output.read(32_768):
                             key = f"task-output-{step}" + (f"-{index}" if index else "")
-                            ledger.put(Observation.record(
-                                self.run, conversation, key, "task.output", stamp, scope=scope, parent=tool,
-                                fields={"output": content, "metadata.background": "true",
-                                        "metadata.chunk_index": str(index)}))
+                            ledger.put(
+                                Observation.record(
+                                    self.run,
+                                    conversation,
+                                    key,
+                                    "task.output",
+                                    stamp,
+                                    scope=scope,
+                                    parent=tool,
+                                    fields={
+                                        "output": content,
+                                        "metadata.background": "true",
+                                        "metadata.chunk_index": str(index),
+                                    },
+                                )
+                            )
                             if len(content) < 32_768:
                                 break
                             next_offset = output.tell()
@@ -396,8 +472,11 @@ class IterationTraces:
                             continue
                         envelope = json.loads(line)
                         result = envelope.get("result") or {}
-                        if (envelope.get("event") == "result" and result.get("conversation_id") == it.coordinator
-                                and isinstance(result.get("response"), str)):
+                        if (
+                            envelope.get("event") == "result"
+                            and result.get("conversation_id") == it.coordinator
+                            and isinstance(result.get("response"), str)
+                        ):
                             self.final_responses[it.number] = result["response"]
                     self.final_responses.setdefault(it.number, "")
             except (ValueError, OSError):
@@ -426,8 +505,18 @@ class IterationTraces:
             output["response"] = final
         if output:
             fields["output"] = output
-        self.event(ledger, it, it.scope, "start", it.scope, it.started, status="STARTED",
-                   snapshot=True, **fields, **{"metadata.phase": it.phase})
+        self.event(
+            ledger,
+            it,
+            it.scope,
+            "start",
+            it.scope,
+            it.started,
+            status="STARTED",
+            snapshot=True,
+            **fields,
+            **{"metadata.phase": it.phase},
+        )
         if it.coordinator not in self.actors:
             return
         _, _, agents = self.layouts[it.coordinator]
@@ -445,8 +534,19 @@ class IterationTraces:
             data = {"input": call["args"]}
             if output := self.messages.get(child, AgentMessages()).output():
                 data["output"] = output
-            self.event(ledger, it, it.coordinator, f"tool-{step}", "swarm", call["time"],
-                       agents[it.coordinator], "tool", "STARTED", snapshot=True, **data)
+            self.event(
+                ledger,
+                it,
+                it.coordinator,
+                f"tool-{step}",
+                "swarm",
+                call["time"],
+                agents[it.coordinator],
+                "tool",
+                "STARTED",
+                snapshot=True,
+                **data,
+            )
 
     def first_step(self, conversation: str) -> float:
         """Read the first native timestamp for otherwise unattributed metering.

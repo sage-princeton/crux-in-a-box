@@ -9,8 +9,11 @@ set -euo pipefail
 # AgentRQ's built-in TLS configuration remains disabled.
 
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2; exit 1; }
+ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+die() {
+  printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
 : "${AWS_REGION:?}" "${SSM_ENV_PARAM:?}" "${AGENTRQ_PORT:?}" "${PRIVATE_DNS:?}" \
   "${PRIVATE_IP:?}"
@@ -22,7 +25,7 @@ DATA_DIR=/srv/agentrq
 # Upgrade the controller and gateway together, between runs (see README.md).
 AGENTRQ_IMAGE=agentrq/agentrq:0.13.4@sha256:da4dd7cd017d15a1bceb158bceb238856c638aea826fc2121b530a26b39c2736
 AGENTRQ_SQLITE_DSN='file:/_storage/agentrq.db?_txlock=immediate'
-DEVICE=/dev/nvme1n1   # /dev/sdf on a nitro instance
+DEVICE=/dev/nvme1n1 # /dev/sdf on a nitro instance
 
 # ====== PACKAGES ======
 info "Installing docker, jq, unzip"
@@ -58,8 +61,8 @@ else
   ok "$DEVICE already has a filesystem — leaving it alone"
 fi
 mkdir -p "$DATA_DIR"
-grep -q "^LABEL=agentrq" /etc/fstab \
-  || echo "LABEL=agentrq $DATA_DIR ext4 defaults,nofail 0 2" >> /etc/fstab
+grep -q "^LABEL=agentrq" /etc/fstab ||
+  echo "LABEL=agentrq $DATA_DIR ext4 defaults,nofail 0 2" >>/etc/fstab
 mountpoint -q "$DATA_DIR" || mount "$DATA_DIR"
 mkdir -p "$DATA_DIR/_storage" "$DATA_DIR/_certs"
 # AgentRQ runs as nobody (UID 65534); grant write access to its data directories.
@@ -70,8 +73,8 @@ ok "Mounted $(findmnt -no SOURCE "$DATA_DIR") at $DATA_DIR (_storage owned by ui
 info "Fetching .env from SSM $SSM_ENV_PARAM"
 ENV_FILE="$DATA_DIR/agentrq.env"
 aws ssm get-parameter --region "$AWS_REGION" --name "$SSM_ENV_PARAM" \
-  --with-decryption --query 'Parameter.Value' --output text > "$ENV_FILE" \
-  || die "Could not read $SSM_ENV_PARAM. Upload it first: make-control-box.sh --put-secrets <envfile>"
+  --with-decryption --query 'Parameter.Value' --output text >"$ENV_FILE" ||
+  die "Could not read $SSM_ENV_PARAM. Upload it first: make-control-box.sh --put-secrets <envfile>"
 chmod 600 "$ENV_FILE"
 grep -q . "$ENV_FILE" || die "$SSM_ENV_PARAM was empty"
 ok "Wrote $ENV_FILE (mode 600, root only)"
@@ -90,7 +93,7 @@ ok "$(grep -E '^(AGENTRQ_BASE_URL|AGENTRQ_DOMAIN|AGENTRQ_SQLITE_DSN)=' "$ENV_FIL
 # Bind AgentRQ to loopback for Caddy and to the private IP for VPC access.
 # Security groups restrict access to the private listener.
 info "Installing agentrq.service"
-cat > /etc/systemd/system/agentrq.service <<UNIT
+cat >/etc/systemd/system/agentrq.service <<UNIT
 [Unit]
 Description=AgentRQ control plane
 After=docker.service network-online.target $(systemd-escape -p --suffix=mount "$DATA_DIR")
@@ -126,7 +129,9 @@ info "Waiting for AgentRQ to answer on 127.0.0.1:${AGENTRQ_PORT}"
 HEALTHY=0
 for i in $(seq 1 30); do
   if curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${AGENTRQ_PORT}/" 2>/dev/null; then
-    ok "Healthy after ~$((i*2))s"; HEALTHY=1; break
+    ok "Healthy after ~$((i * 2))s"
+    HEALTHY=1
+    break
   fi
   sleep 2
 done
@@ -145,10 +150,10 @@ if command -v caddy >/dev/null 2>&1; then
 else
   # Install Caddy from its upstream package repository.
   apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https >/dev/null
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
-    | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' |
+    gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
-    > /etc/apt/sources.list.d/caddy-stable.list
+    >/etc/apt/sources.list.d/caddy-stable.list
   apt-get update -qq
   apt-get install -y -qq caddy >/dev/null || die "apt-get install caddy failed"
   ok "$(caddy version | head -1)"
@@ -158,17 +163,17 @@ fi
 # Resolve the public hostname locally to avoid the restricted public route.
 info "Pinning $TLS_HOSTNAME to 127.0.0.1 in /etc/hosts"
 sed -i "/[[:space:]]${TLS_HOSTNAME}\$/d" /etc/hosts
-echo "127.0.0.1 ${TLS_HOSTNAME}" >> /etc/hosts
+echo "127.0.0.1 ${TLS_HOSTNAME}" >>/etc/hosts
 ok "Pinned"
 
 info "Writing /etc/caddy/Caddyfile for $TLS_HOSTNAME"
 {
   [ -n "$TLS_EMAIL" ] && printf '{\n\temail %s\n}\n\n' "$TLS_EMAIL"
   printf '%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$TLS_HOSTNAME" "$AGENTRQ_PORT"
-} > /etc/caddy/Caddyfile
+} >/etc/caddy/Caddyfile
 [ -n "$TLS_EMAIL" ] || info "TLS_EMAIL is empty — no expiry warnings from Let's Encrypt"
-caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
-  || die "Caddy rejected the generated Caddyfile. Inspect /etc/caddy/Caddyfile."
+caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 ||
+  die "Caddy rejected the generated Caddyfile. Inspect /etc/caddy/Caddyfile."
 
 systemctl enable caddy >/dev/null
 systemctl restart caddy
@@ -181,8 +186,10 @@ info "Waiting for the certificate (ACME HTTP-01 over :80)"
 CERT_OK=0
 for i in $(seq 1 45); do
   if curl -fsS -o /dev/null --max-time 5 \
-       --resolve "${TLS_HOSTNAME}:443:127.0.0.1" "https://${TLS_HOSTNAME}/" 2>/dev/null; then
-    ok "HTTPS answering with a trusted certificate after ~$((i*2))s"; CERT_OK=1; break
+    --resolve "${TLS_HOSTNAME}:443:127.0.0.1" "https://${TLS_HOSTNAME}/" 2>/dev/null; then
+    ok "HTTPS answering with a trusted certificate after ~$((i * 2))s"
+    CERT_OK=1
+    break
   fi
   sleep 2
 done

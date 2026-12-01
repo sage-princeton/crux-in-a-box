@@ -55,8 +55,9 @@ class McpServerConfig(Options):
         if missing:
             raise InvalidDropInError(f"MCP server '{name}' needs environment variable(s): {', '.join(missing)}")
         inherited = {key: env[key] for key in self.inherit_env if key in env}
-        return inherited | {key: ENV_REF.sub(lambda match: env[match.group(1)], value)
-                            for key, value in self.env.items()}
+        return inherited | {
+            key: ENV_REF.sub(lambda match: env[match.group(1)], value) for key, value in self.env.items()
+        }
 
 
 class PhaseConfig(Options):
@@ -115,13 +116,18 @@ class ScaffoldConfig(Options):
         if self.delegation.max_depth is not None:
             paths: dict[str, list[str]] = {}
             for name in order:
-                paths[name] = max(([name, *paths.get(delegate, [delegate])]
-                                   for delegate in self.agents[name].delegates), key=len, default=[name])
+                paths[name] = max(
+                    ([name, *paths.get(delegate, [delegate])] for delegate in self.agents[name].delegates),
+                    key=len,
+                    default=[name],
+                )
             path = max(paths.values(), key=len)
             depth = len(path) - 1
             if depth > self.delegation.max_depth:
-                raise ValueError(f"delegation path {' -> '.join(path)} has depth {depth}, "
-                                 f"exceeding delegation.max_depth={self.delegation.max_depth}")
+                raise ValueError(
+                    f"delegation path {' -> '.join(path)} has depth {depth}, "
+                    f"exceeding delegation.max_depth={self.delegation.max_depth}"
+                )
         for name, agent in self.agents.items():
             for delegate in agent.delegates:
                 if delegate in self.agents and not self.agents[delegate].description:

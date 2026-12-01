@@ -22,20 +22,28 @@ from drop_ins import edit, write_tree
 
 def item(payload):
     return ItemCompletedNotification.model_validate(
-        {"completedAtMs": 1, "item": payload, "threadId": "t1", "turnId": "turn1"})
+        {"completedAtMs": 1, "item": payload, "threadId": "t1", "turnId": "turn1"}
+    )
 
 
 def usage(input_tokens, output_tokens, cached=0, cache_write=0, reasoning=0):
-    breakdown = {"cachedInputTokens": cached, "cacheWriteInputTokens": cache_write, "inputTokens": input_tokens,
-                 "outputTokens": output_tokens, "reasoningOutputTokens": reasoning,
-                 "totalTokens": input_tokens + output_tokens}
+    breakdown = {
+        "cachedInputTokens": cached,
+        "cacheWriteInputTokens": cache_write,
+        "inputTokens": input_tokens,
+        "outputTokens": output_tokens,
+        "reasoningOutputTokens": reasoning,
+        "totalTokens": input_tokens + output_tokens,
+    }
     return ThreadTokenUsageUpdatedNotification.model_validate(
-        {"threadId": "t1", "turnId": "turn1", "tokenUsage": {"last": breakdown, "total": breakdown}})
+        {"threadId": "t1", "turnId": "turn1", "tokenUsage": {"last": breakdown, "total": breakdown}}
+    )
 
 
 def completed(status="completed", error=None):
     return TurnCompletedNotification.model_validate(
-        {"threadId": "t1", "turn": {"id": "turn1", "items": [], "status": status, "error": error}})
+        {"threadId": "t1", "turn": {"id": "turn1", "items": [], "status": status, "error": error}}
+    )
 
 
 def failed(message, info=None):
@@ -45,16 +53,32 @@ def failed(message, info=None):
 def reconnecting(status=None):
     """Codex's notice that it is retrying a dropped stream itself."""
     return ErrorNotification.model_validate(
-        {"threadId": "t1", "turnId": "turn1", "willRetry": True, "error": {
-            "message": "Reconnecting... 5/5", "codexErrorInfo": {"responseStreamDisconnected": {"httpStatusCode": status}}}})
+        {
+            "threadId": "t1",
+            "turnId": "turn1",
+            "willRetry": True,
+            "error": {
+                "message": "Reconnecting... 5/5",
+                "codexErrorInfo": {"responseStreamDisconnected": {"httpStatusCode": status}},
+            },
+        }
+    )
 
 
 SSE_IDLE = "stream disconnected before completion: idle timeout waiting for SSE"
 RATE_LIMITED = "exceeded retry limit, last status: 429 Too Many Requests"
 
 
-COMMAND = {"type": "commandExecution", "id": "c1", "command": "python3 -m unittest", "commandActions": [],
-           "cwd": "/w", "status": "completed", "exitCode": 0, "aggregatedOutput": "OK"}
+COMMAND = {
+    "type": "commandExecution",
+    "id": "c1",
+    "command": "python3 -m unittest",
+    "commandActions": [],
+    "cwd": "/w",
+    "status": "completed",
+    "exitCode": 0,
+    "aggregatedOutput": "OK",
+}
 ANSWER = {"type": "agentMessage", "id": "m1", "text": "Added location; 6 tests pass.", "phase": "final_answer"}
 
 
@@ -122,48 +146,72 @@ class RecordingTelemetry(NullTelemetry):
                 return self.outcome
 
             def __exit__(self, *exc_info):
-                telemetry.generations.append((name, model, input, self.outcome.output,
-                                              self.outcome.usage.total_tokens))
+                telemetry.generations.append((name, model, input, self.outcome.output, self.outcome.usage.total_tokens))
 
         return Generation()
 
 
 CODEX = {"type": "codex", "description": "x", "system_prompt": "prompts/worker.md"}
 
+
 def test_codex_runs_one_fresh_thread_per_brief_and_sends_each_item_as_it_completes(tmp_path):
     log = []
-    fake = FakeCodex([item(COMMAND), usage(1200, 300, cached=900, cache_write=200, reasoning=40), item(ANSWER),
-                      completed()], log)
+    fake = FakeCodex(
+        [item(COMMAND), usage(1200, 300, cached=900, cache_write=200, reasoning=40), item(ANSWER), completed()], log
+    )
     telemetry = RecordingTelemetry(log)
-    cls, options = CODING_AGENTS.resolve("engineer", {"type": "codex", "description": "Implements specs.",
-                                                        "system_prompt": "prompts/worker.md"})
+    cls, options = CODING_AGENTS.resolve(
+        "engineer", {"type": "codex", "description": "Implements specs.", "system_prompt": "prompts/worker.md"}
+    )
     agent = cls("engineer", options, developer_instructions="# Standing context", client_factory=lambda ctx: fake)
     env = {"OPENAI_API_KEY": "sk-test", "CRUX_MODEL": "gpt-codex-test", "CRUX_REASONING_EFFORT": "high"}
     ctx = RunContext(Workspace(tmp_path), tmp_path / "state", env, UsageLedger(), Budget(), telemetry)
-    brief = (f"<resource_status>\n{asyncio.run(ctx.budget_status())}\n</resource_status>\n\n"
-             "# Current task\n\nTASK: add location")
+    brief = (
+        f"<resource_status>\n{asyncio.run(ctx.budget_status())}\n</resource_status>\n\n"
+        "# Current task\n\nTASK: add location"
+    )
     result = asyncio.run(agent.run("TASK: add location", ctx))
     assert fake.logins == ["sk-test"]
-    assert fake.starts == [{"cwd": str(tmp_path), "model": "gpt-codex-test", "sandbox": Sandbox.workspace_write,
-                            "approval_mode": ApprovalMode.deny_all, "base_instructions": None,
-                            "developer_instructions": "# Standing context",
-                            "config": {"model_context_window": 1_000_000,
-                                       "model_reasoning_summary": "auto", "project_doc_max_bytes": 0}}]
+    assert fake.starts == [
+        {
+            "cwd": str(tmp_path),
+            "model": "gpt-codex-test",
+            "sandbox": Sandbox.workspace_write,
+            "approval_mode": ApprovalMode.deny_all,
+            "base_instructions": None,
+            "developer_instructions": "# Standing context",
+            "config": {
+                "model_context_window": 1_000_000,
+                "model_reasoning_summary": "auto",
+                "project_doc_max_bytes": 0,
+            },
+        }
+    ]
     assert fake.thread.turns == [(brief, {"effort": "high"})]
-    assert log == ["stream:ItemCompletedNotification", "record:codex:commandExecution:tool",
-                   "stream:ThreadTokenUsageUpdatedNotification", "record:codex:usage:span",
-                   "stream:ItemCompletedNotification", "record:codex:agentMessage:span",
-                   "stream:TurnCompletedNotification"]
+    assert log == [
+        "stream:ItemCompletedNotification",
+        "record:codex:commandExecution:tool",
+        "stream:ThreadTokenUsageUpdatedNotification",
+        "record:codex:usage:span",
+        "stream:ItemCompletedNotification",
+        "record:codex:agentMessage:span",
+        "stream:TurnCompletedNotification",
+    ]
     assert (result.completed, result.final_response) == (True, "Added location; 6 tests pass.")
     assert ctx.usage.by_source["engineer"].total_tokens == 1500
-    assert (result.usage.cached_input_tokens, result.usage.cache_write_input_tokens,
-            result.usage.reasoning_output_tokens) == (900, 200, 40)
-    assert telemetry.generations[-1] == ("engineer", "gpt-codex-test",
-                                      {"instructions": "# Standing context", "messages": [
-                                          {"role": "user", "content": brief}]},
-                                      "Added location; 6 tests pass.", 0)
-    assert [(name, tokens) for name, *_, tokens in telemetry.generations] == [
-        ("engineer:usage", 1500), ("engineer", 0)]
+    assert (
+        result.usage.cached_input_tokens,
+        result.usage.cache_write_input_tokens,
+        result.usage.reasoning_output_tokens,
+    ) == (900, 200, 40)
+    assert telemetry.generations[-1] == (
+        "engineer",
+        "gpt-codex-test",
+        {"instructions": "# Standing context", "messages": [{"role": "user", "content": brief}]},
+        "Added location; 6 tests pass.",
+        0,
+    )
+    assert [(name, tokens) for name, *_, tokens in telemetry.generations] == [("engineer:usage", 1500), ("engineer", 0)]
 
 
 def test_codex_reasoning_summary_is_sent_to_telemetry(tmp_path):
@@ -172,10 +220,10 @@ def test_codex_reasoning_summary_is_sent_to_telemetry(tmp_path):
     reasoning = item({"type": "reasoning", "id": "r1", "summary": [summary], "content": [content]})
     fake = FakeCodex([reasoning, item(ANSWER), completed()])
     telemetry = RecordingTelemetry([])
-    agent = CODING_AGENTS.create("engineer", CODEX,
-                                 client_factory=lambda ctx: fake)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"},
-                     UsageLedger(), Budget(), telemetry)
+    agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), telemetry
+    )
 
     asyncio.run(agent.run("TASK", ctx))
 
@@ -187,27 +235,39 @@ def test_codex_reasoning_summary_is_sent_to_telemetry(tmp_path):
 def test_a_failed_codex_turn_is_reported_as_not_completed(tmp_path):
     fake = FakeCodex([completed(status="failed", error={"message": "sandbox denied"})])
     agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                     NullTelemetry())
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), NullTelemetry()
+    )
     result = asyncio.run(agent.run("TASK", ctx))
     assert fake.logins == []
-    assert result.as_tool_output() == ("[coding agent did not complete]\nCodex stopped on a non-transient error (other) "
-                                       "after 1 turn attempt. Last error: sandbox denied")
+    assert result.as_tool_output() == (
+        "[coding agent did not complete]\nCodex stopped on a non-transient error (other) "
+        "after 1 turn attempt. Last error: sandbox denied"
+    )
 
 
 def retry_context(tmp_path, sleeps, telemetry=None):
     async def sleep(seconds):
         sleeps.append(seconds)
 
-    return RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                      telemetry or NullTelemetry(), sleep=sleep)
+    return RunContext(
+        Workspace(tmp_path),
+        tmp_path / "state",
+        {"CRUX_MODEL": "gpt-test"},
+        UsageLedger(),
+        Budget(),
+        telemetry or NullTelemetry(),
+        sleep=sleep,
+    )
 
 
 def test_a_transient_turn_failure_continues_on_the_same_thread_and_books_the_latest_total(tmp_path):
     sleeps, telemetry = [], RecordingTelemetry([])
     # Codex reports its own exhausted stream retries as "other"; its retry notices say what it was retrying.
-    fake = FakeCodex([usage(1000, 100), reconnecting(502), item(COMMAND), failed(SSE_IDLE, "other")],
-                     later=[[usage(3000, 400), item(ANSWER), completed()]])
+    fake = FakeCodex(
+        [usage(1000, 100), reconnecting(502), item(COMMAND), failed(SSE_IDLE, "other")],
+        later=[[usage(3000, 400), item(ANSWER), completed()]],
+    )
     agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
     ctx = retry_context(tmp_path, sleeps, telemetry)
     status = asyncio.run(ctx.budget_status())
@@ -215,24 +275,34 @@ def test_a_transient_turn_failure_continues_on_the_same_thread_and_books_the_lat
     assert len(fake.starts) == 1
     assert [brief for brief, _ in fake.thread.turns] == [
         f"<resource_status>\n{status}\n</resource_status>\n\n# Current task\n\nTASK",
-        ("The previous turn stopped on a provider error (responseStreamDisconnected, HTTP 502). "
-         "Continue the task from where it stopped.")]
+        (
+            "The previous turn stopped on a provider error (responseStreamDisconnected, HTTP 502). "
+            "Continue the task from where it stopped."
+        ),
+    ]
     assert sleeps == [60]
     assert (result.completed, result.final_response) == (True, ANSWER["text"])
     assert ctx.usage.by_source["engineer"].total_tokens == 3400
     assert [tokens for *_, tokens in telemetry.generations] == [1100, 2300, 0]
     assert ctx.usage.by_source["engineer"].requests == 2
     assert [output for name, _, _, output in telemetry.records if name == "codex:turn_retry"] == [
-        {"attempt": 2, "backoff_seconds": 60}]
+        {"attempt": 2, "backoff_seconds": 60}
+    ]
 
 
-@pytest.mark.parametrize("events, label", [
-    ([failed("context too long", "contextWindowExceeded")], "contextWindowExceeded"),
-    ([failed("usage limit reached", "usageLimitExceeded")], "usageLimitExceeded"),
-    ([failed("401 Unauthorized", {"httpConnectionFailed": {"httpStatusCode": 401}})], "httpConnectionFailed, HTTP 401"),
-    ([failed("fatal", "other")], "other"),
-    ([reconnecting(502), failed("context too long", "contextWindowExceeded")], "contextWindowExceeded"),
-])
+@pytest.mark.parametrize(
+    "events, label",
+    [
+        ([failed("context too long", "contextWindowExceeded")], "contextWindowExceeded"),
+        ([failed("usage limit reached", "usageLimitExceeded")], "usageLimitExceeded"),
+        (
+            [failed("401 Unauthorized", {"httpConnectionFailed": {"httpStatusCode": 401}})],
+            "httpConnectionFailed, HTTP 401",
+        ),
+        ([failed("fatal", "other")], "other"),
+        ([reconnecting(502), failed("context too long", "contextWindowExceeded")], "contextWindowExceeded"),
+    ],
+)
 def test_a_non_transient_codex_failure_is_not_retried(tmp_path, events, label):
     sleeps = []
     fake = FakeCodex(events, later=[[item(ANSWER), completed()]])
@@ -242,8 +312,10 @@ def test_a_non_transient_codex_failure_is_not_retried(tmp_path, events, label):
     assert result.final_response.startswith(f"Codex stopped on a non-transient error ({label}) after 1 turn attempt.")
 
 
-@pytest.mark.parametrize("options, sleeps", [
-    ({}, [60, 300]), ({"turn_retries": 3, "turn_retry_backoff_seconds": [5]}, [5, 5, 5]), ({"turn_retries": 0}, [])])
+@pytest.mark.parametrize(
+    "options, sleeps",
+    [({}, [60, 300]), ({"turn_retries": 3, "turn_retry_backoff_seconds": [5]}, [5, 5, 5]), ({"turn_retries": 0}, [])],
+)
 def test_exhausted_turn_retries_report_the_error_class_attempts_and_last_error(tmp_path, options, sleeps):
     progress = item({"type": "agentMessage", "id": "m0", "text": "Training started.", "phase": "commentary"})
     fake = FakeCodex([progress, failed(RATE_LIMITED, {"responseTooManyFailedAttempts": {"httpStatusCode": 429}})])
@@ -255,7 +327,8 @@ def test_exhausted_turn_retries_report_the_error_class_attempts_and_last_error(t
     assert result.as_tool_output() == (
         "[coding agent did not complete]\nCodex stopped on a transient provider error (responseTooManyFailedAttempts, "
         f"HTTP 429) after {attempts} turn attempt{'s' if attempts > 1 else ''}. Last error: {RATE_LIMITED}\n\n"
-        "Last Codex message:\nTraining started.")
+        "Last Codex message:\nTraining started."
+    )
 
 
 def test_a_cancel_during_the_retry_backoff_closes_the_client_without_another_turn(tmp_path):
@@ -275,8 +348,15 @@ def test_a_cancel_during_the_retry_backoff_closes_the_client_without_another_tur
             backing_off.set()
             await asyncio.Event().wait()
 
-        ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(),
-                         Budget(), NullTelemetry(), sleep=sleep)
+        ctx = RunContext(
+            Workspace(tmp_path),
+            tmp_path / "state",
+            {"CRUX_MODEL": "gpt-test"},
+            UsageLedger(),
+            Budget(),
+            NullTelemetry(),
+            sleep=sleep,
+        )
         task = asyncio.create_task(agent.run("TASK", ctx))
         await backing_off.wait()
         task.cancel()
@@ -291,8 +371,9 @@ def test_a_cancel_during_the_retry_backoff_closes_the_client_without_another_tur
 
 def test_a_cancelled_codex_brief_interrupts_its_turn_closes_despite_a_second_cancel_and_books_usage(tmp_path):
     events, telemetry = [], RecordingTelemetry([])
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                     telemetry)
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), telemetry
+    )
 
     async def run():
         streaming, closing, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
@@ -334,7 +415,9 @@ def test_a_cancelled_codex_brief_interrupts_its_turn_closes_despite_a_second_can
     assert events == ["interrupt", "closed"]
     assert ctx.usage.by_source["engineer"].total_tokens == 1500
     assert [(name, tokens) for name, _, _, _, tokens in telemetry.generations] == [
-        ("engineer:usage", 1500), ("engineer", 0)]
+        ("engineer:usage", 1500),
+        ("engineer", 0),
+    ]
 
 
 def test_a_second_cancel_does_not_abandon_the_turn_interrupt(tmp_path):
@@ -352,11 +435,11 @@ def test_a_second_cancel_does_not_abandon_the_turn_interrupt(tmp_path):
             async def interrupt(self):
                 interrupting.set()
                 await release.wait()
-                events.append('interrupted')
+                events.append("interrupted")
 
         class Closing(FakeCodex):
             async def __aexit__(self, *args):
-                events.append('closed')
+                events.append("closed")
 
         fake = Closing([])
 
@@ -364,8 +447,8 @@ def test_a_second_cancel_does_not_abandon_the_turn_interrupt(tmp_path):
             return StalledTurn()
 
         fake.thread.turn = turn
-        agent = CODING_AGENTS.create('engineer', CODEX, client_factory=lambda ctx: fake)
-        task = asyncio.create_task(agent.run('TASK', retry_context(tmp_path, [])))
+        agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
+        task = asyncio.create_task(agent.run("TASK", retry_context(tmp_path, [])))
         try:
             await asyncio.wait_for(streaming.wait(), 1)
             task.cancel()
@@ -377,7 +460,7 @@ def test_a_second_cancel_does_not_abandon_the_turn_interrupt(tmp_path):
             await asyncio.gather(task, return_exceptions=True)
 
     asyncio.run(run())
-    assert events == ['interrupted', 'closed']
+    assert events == ["interrupted", "closed"]
 
 
 def test_cancellation_drains_completed_response_usage_before_closing_the_client(tmp_path):
@@ -393,15 +476,15 @@ def test_cancellation_drains_completed_response_usage_before_closing_the_client(
                 await interrupted.wait()
                 await stopped.wait()
                 yield SimpleNamespace(payload=usage(3000, 400))
-                events.append('stopped')
-                yield SimpleNamespace(payload=completed('interrupted'))
+                events.append("stopped")
+                yield SimpleNamespace(payload=completed("interrupted"))
 
             async def interrupt(self):
                 interrupted.set()
 
         class Closing(FakeCodex):
             async def __aexit__(self, *args):
-                events.append('closed')
+                events.append("closed")
 
         fake = Closing([])
 
@@ -409,8 +492,8 @@ def test_cancellation_drains_completed_response_usage_before_closing_the_client(
             return StalledTurn()
 
         fake.thread.turn = turn
-        agent = CODING_AGENTS.create('engineer', CODEX, client_factory=lambda ctx: fake)
-        task = asyncio.create_task(agent.run('TASK', ctx))
+        agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
+        task = asyncio.create_task(agent.run("TASK", ctx))
         try:
             await asyncio.wait_for(streaming.wait(), 1)
             task.cancel()
@@ -423,8 +506,8 @@ def test_cancellation_drains_completed_response_usage_before_closing_the_client(
             await asyncio.gather(task, return_exceptions=True)
 
     asyncio.run(run())
-    assert events == ['stopped', 'closed']
-    assert ctx.usage.by_source['engineer'].total_tokens == 3400
+    assert events == ["stopped", "closed"]
+    assert ctx.usage.by_source["engineer"].total_tokens == 3400
 
 
 def test_a_failed_codex_brief_books_the_usage_it_reported(tmp_path):
@@ -439,8 +522,9 @@ def test_a_failed_codex_brief_books_the_usage_it_reported(tmp_path):
     fake = FakeCodex([])
     fake.thread.turn = turn
     agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                     NullTelemetry())
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), NullTelemetry()
+    )
     with pytest.raises(RuntimeError, match="stream lost"):
         asyncio.run(agent.run("TASK", ctx))
     assert ctx.usage.by_source["engineer"].total_tokens == 1500
@@ -475,10 +559,12 @@ def test_codex_loads_current_instructions_for_each_fresh_brief(tmp_path):
     fake = FakeCodex([completed()])
     source = tmp_path / "REQUEST.md"
     source.write_text("first spec")
-    agent = CODING_AGENTS.create("engineer", CODEX,
-                                 developer_instructions=source.read_text, client_factory=lambda ctx: fake)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                     NullTelemetry())
+    agent = CODING_AGENTS.create(
+        "engineer", CODEX, developer_instructions=source.read_text, client_factory=lambda ctx: fake
+    )
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), NullTelemetry()
+    )
     asyncio.run(agent.run("first brief", ctx))
     source.write_text("second spec")
     asyncio.run(agent.run("second brief", ctx))
@@ -487,10 +573,12 @@ def test_codex_loads_current_instructions_for_each_fresh_brief(tmp_path):
 
 def test_codex_replaces_its_system_prompt_and_skips_its_own_agents_md(tmp_path):
     fake = FakeCodex([completed()])
-    agent = CODING_AGENTS.create("engineer", CODEX, system_prompt="You are a research worker.",
-                                 client_factory=lambda ctx: fake)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(),
-                     NullTelemetry())
+    agent = CODING_AGENTS.create(
+        "engineer", CODEX, system_prompt="You are a research worker.", client_factory=lambda ctx: fake
+    )
+    ctx = RunContext(
+        Workspace(tmp_path), tmp_path / "state", {"CRUX_MODEL": "gpt-test"}, UsageLedger(), Budget(), NullTelemetry()
+    )
     asyncio.run(agent.run("TASK", ctx))
     assert fake.starts[0]["base_instructions"] == "You are a research worker."
     assert fake.starts[0]["config"]["project_doc_max_bytes"] == 0
@@ -525,8 +613,9 @@ def test_codex_client_uses_the_run_environment_and_provider(tmp_path, monkeypatc
     overrides = dict(part.split("=", 1) for part in seen[0].config_overrides)
     assert json.loads(overrides["web_search"]) == "disabled"
     provider = "crux-compatible" if compatible else "crux-openai"
-    retry_settings = {f"model_providers.{provider}.{name}": "10"
-                      for name in ("request_max_retries", "stream_max_retries")}
+    retry_settings = {
+        f"model_providers.{provider}.{name}": "10" for name in ("request_max_retries", "stream_max_retries")
+    }
     assert all(overrides.get(key) == value for key, value in retry_settings.items())
     if compatible:
         assert json.loads(overrides["model_provider"]) == "crux-compatible"
@@ -541,25 +630,35 @@ def test_codex_client_uses_the_run_environment_and_provider(tmp_path, monkeypatc
 
 @pytest.mark.parametrize("settings", [{}, {"stream_idle_timeout_ms": 600_000}])
 def test_codex_retry_limits_are_fixed_while_stream_timeout_is_configurable(tmp_path, monkeypatch, settings):
-    env = {"CRUX_CODEX_BASE_URL": "https://openrouter.ai/api/v1", "CRUX_CODEX_API_KEY_ENV": "OPENROUTER_API_KEY",
-           "OPENROUTER_API_KEY": "fixture-router"}
+    env = {
+        "CRUX_CODEX_BASE_URL": "https://openrouter.ai/api/v1",
+        "CRUX_CODEX_API_KEY_ENV": "OPENROUTER_API_KEY",
+        "OPENROUTER_API_KEY": "fixture-router",
+    }
     seen = []
     monkeypatch.setattr("crux_scaffold.coding_agents.AsyncCodex", lambda config: seen.append(config))
     agent = CODING_AGENTS.create("engineer", {**CODEX, **settings})
-    agent.client_factory(RunContext(Workspace(tmp_path), tmp_path / "state", env, UsageLedger(), Budget(),
-                                    NullTelemetry()))
+    agent.client_factory(
+        RunContext(Workspace(tmp_path), tmp_path / "state", env, UsageLedger(), Budget(), NullTelemetry())
+    )
     prefix = "model_providers.crux-compatible."
     overrides = dict(part.split("=", 1) for part in seen[0].config_overrides)
-    assert {key.removeprefix(prefix): json.loads(value) for key, value in overrides.items()
-            if key.endswith(("_retries", "_timeout_ms"))} == {
-                "request_max_retries": 10, "stream_max_retries": 10, **settings}
+    assert {
+        key.removeprefix(prefix): json.loads(value)
+        for key, value in overrides.items()
+        if key.endswith(("_retries", "_timeout_ms"))
+    } == {"request_max_retries": 10, "stream_max_retries": 10, **settings}
 
 
 def test_compatible_codex_does_not_log_in_to_openai(tmp_path):
     fake = FakeCodex([item(ANSWER), completed()])
     agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
-    env = {"CRUX_MODEL": "google/gemini-4-argon@preset/vertex-only", "OPENAI_API_KEY": "fixture-unused",
-           "CRUX_CODEX_BASE_URL": "https://openrouter.ai/api/v1", "CRUX_CODEX_API_KEY_ENV": "OPENROUTER_API_KEY"}
+    env = {
+        "CRUX_MODEL": "google/gemini-4-argon@preset/vertex-only",
+        "OPENAI_API_KEY": "fixture-unused",
+        "CRUX_CODEX_BASE_URL": "https://openrouter.ai/api/v1",
+        "CRUX_CODEX_API_KEY_ENV": "OPENROUTER_API_KEY",
+    }
     ctx = RunContext(Workspace(tmp_path), tmp_path / "state", env, UsageLedger(), Budget(), NullTelemetry())
     assert asyncio.run(agent.run("TASK", ctx)).completed
     assert fake.logins == []

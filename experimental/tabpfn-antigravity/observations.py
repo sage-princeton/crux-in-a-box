@@ -1,4 +1,5 @@
 """Build deterministic OTLP observations for live research and independent review."""
+
 import hashlib
 import json
 import re
@@ -39,11 +40,24 @@ class Observation:
     generation: bool
 
     @classmethod
-    def record(cls, run: str, conversation: str, key: str, name: str, stamp: float,
-               model: str | None = None, usage: dict | None = None, costs: dict | None = None,
-               generation: bool = False,
-               status: str = "DONE", *, scope: str | None = None, parent: str | None = None,
-               observation_type: str | None = None, fields: dict | None = None):
+    def record(
+        cls,
+        run: str,
+        conversation: str,
+        key: str,
+        name: str,
+        stamp: float,
+        model: str | None = None,
+        usage: dict | None = None,
+        costs: dict | None = None,
+        generation: bool = False,
+        status: str = "DONE",
+        *,
+        scope: str | None = None,
+        parent: str | None = None,
+        observation_type: str | None = None,
+        fields: dict | None = None,
+    ):
         """Create a stable OTLP span for a CLI step or an external review request.
 
         :param run: Run identifier used for Langfuse sessions and cost aggregation.
@@ -64,9 +78,14 @@ class Observation:
         """
         trace = trace_id(run, scope or conversation)
         identifier = span_id(run, conversation, key)
-        attrs = {"langfuse.session.id": run, "langfuse.environment": run, "langfuse.trace.name": scope or conversation,
-                 "langfuse.observation.type": "generation" if generation else (observation_type or "event"),
-                 "langfuse.observation.metadata.step": key, "langfuse.observation.metadata.status": status}
+        attrs = {
+            "langfuse.session.id": run,
+            "langfuse.environment": run,
+            "langfuse.trace.name": scope or conversation,
+            "langfuse.observation.type": "generation" if generation else (observation_type or "event"),
+            "langfuse.observation.metadata.step": key,
+            "langfuse.observation.metadata.status": status,
+        }
         for field, value in (fields or {}).items():
             value = value if isinstance(value, str) else json.dumps(value)
             attrs["langfuse.observation." + field] = value
@@ -79,10 +98,16 @@ class Observation:
         if costs is not None:
             attrs["langfuse.observation.cost_details"] = json.dumps({**costs, "total": sum(costs.values())})
         nanos = str(int(stamp * 1e9))
-        span = {"traceId": trace, "spanId": identifier, "name": name, "kind": 1,
-                "startTimeUnixNano": nanos, "endTimeUnixNano": nanos,
-                "status": {"code": 2 if status == "ERROR" else 1},
-                "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in attrs.items()]}
+        span = {
+            "traceId": trace,
+            "spanId": identifier,
+            "name": name,
+            "kind": 1,
+            "startTimeUnixNano": nanos,
+            "endTimeUnixNano": nanos,
+            "status": {"code": 2 if status == "ERROR" else 1},
+            "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in attrs.items()],
+        }
         if parent:
             span["parentSpanId"] = parent
         return cls(span, sum(costs.values()) if costs is not None else None, generation)
@@ -110,5 +135,15 @@ class Observation:
         if all(type(value) is int and value >= 0 for value in counts):
             prompt, cached, output = counts
             usage = {"input": prompt, "input_cached_tokens": cached, "output": output}
-        return cls.record(run, conversation, str(row["step_index"]), kind, stamp, model,
-                          usage, generation=generation, status=row["status"], **location)
+        return cls.record(
+            run,
+            conversation,
+            str(row["step_index"]),
+            kind,
+            stamp,
+            model,
+            usage,
+            generation=generation,
+            status=row["status"],
+            **location,
+        )

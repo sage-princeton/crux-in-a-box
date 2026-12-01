@@ -31,8 +31,17 @@ class FakeRuntime(AgentRuntime):
         self.prompts.append(prompt)
         return self.outputs.pop(0)
 
-    async def judge(self, name: str, rubric: str, evidence: str, *, tools: list[str], max_turns: int | None,
-                    review_workspace=None, model: str | None = None) -> Verdict:
+    async def judge(
+        self,
+        name: str,
+        rubric: str,
+        evidence: str,
+        *,
+        tools: list[str],
+        max_turns: int | None,
+        review_workspace=None,
+        model: str | None = None,
+    ) -> Verdict:
         self.judged.append((rubric, evidence, tools, max_turns, model))
         verdict = self.verdicts.pop(0)
         if isinstance(verdict, BaseException):

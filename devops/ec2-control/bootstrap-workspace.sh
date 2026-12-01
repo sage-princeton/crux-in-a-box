@@ -17,26 +17,39 @@ set -euo pipefail
 # Treat stdout as secret. Progress messages go to stderr.
 
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*" >&2; }
-ok()   { printf "\033[1;32m✓ %s\033[0m\n" "$*" >&2; }
-die()  { printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2; exit 1; }
+ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*" >&2; }
+die() {
+  printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
-LIST=0; TOKEN_FOR=""
+LIST=0
+TOKEN_FOR=""
 case "${1:-}" in
-  --list)  LIST=1; shift ;;
-  --token) TOKEN_FOR="${2:-}"; [ -n "$TOKEN_FOR" ] || die "--token needs a workspace id"; shift 2 ;;
+--list)
+  LIST=1
+  shift
+  ;;
+--token)
+  TOKEN_FOR="${2:-}"
+  [ -n "$TOKEN_FOR" ] || die "--token needs a workspace id"
+  shift 2
+  ;;
 esac
 
 SSH_ALIAS="${1:-}"
-[ -n "$SSH_ALIAS" ] \
-  || die "Usage: $0 <ssh-alias> <name> [description] | --list <ssh-alias> | --token <ws-id> <ssh-alias>"
+[ -n "$SSH_ALIAS" ] ||
+  die "Usage: $0 <ssh-alias> <name> [description] | --list <ssh-alias> | --token <ws-id> <ssh-alias>"
 shift || true
-WS_NAME="${1:-}"; WS_DESC="${2:-}"
+WS_NAME="${1:-}"
+WS_DESC="${2:-}"
 [ "$LIST" = 1 ] || [ -n "$TOKEN_FOR" ] || [ -n "$WS_NAME" ] || die "Need a workspace name"
 
 AGENTRQ_PORT=2026
 
 # Run requests on the controller using its configured hostname.
-REMOTE=$(cat <<'REMOTE_SCRIPT'
+REMOTE=$(
+  cat <<'REMOTE_SCRIPT'
 set -euo pipefail
 ENV_FILE=/srv/agentrq/agentrq.env
 ROOT_TOKEN="$(sudo grep '^AGENTRQ_AUTH_ROOT_ACCESS_TOKEN=' "$ENV_FILE" | cut -d= -f2-)"

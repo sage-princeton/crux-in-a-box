@@ -43,15 +43,16 @@ class Recorder(NullTelemetry):
 
 
 def make(tmp_path, transport, telemetry=None, **options):
-    policy = SteeringOptions(server="slack", channel_id="C123", after_ts="1.000000",
-                             **options)
+    policy = SteeringOptions(server="slack", channel_id="C123", after_ts="1.000000", **options)
     return Steering(policy, tmp_path, transport, telemetry or NullTelemetry())
 
 
 def test_paginated_history_is_ordered_filtered_and_durable(tmp_path):
-    transport = Transport(response(("4.000000", "U_OP", "new\nline, comma"), cursor="page2"),
-                          response(("3.000000", "U_OTHER", "second"), ("2.000000", "U_OP", "first")),
-                          response(("4.000000", "U_OP", "new\nline, comma")))
+    transport = Transport(
+        response(("4.000000", "U_OP", "new\nline, comma"), cursor="page2"),
+        response(("3.000000", "U_OTHER", "second"), ("2.000000", "U_OP", "first")),
+        response(("4.000000", "U_OP", "new\nline, comma")),
+    )
     steering = make(tmp_path, transport)
     asyncio.run(steering.poll())
     assert [m["text"] for m in steering.pending()] == ["first", "second", "new\nline, comma"]
@@ -66,8 +67,9 @@ def test_paginated_history_is_ordered_filtered_and_durable(tmp_path):
 
 
 def test_thread_scan_traverses_all_pages_even_when_first_page_is_old(tmp_path):
-    transport = Transport(response(("1.000000", "U_OP", "parent"), cursor="next"),
-                          response(("2.000000", "U_OP", "reply")))
+    transport = Transport(
+        response(("1.000000", "U_OP", "parent"), cursor="next"), response(("2.000000", "U_OP", "reply"))
+    )
     steering = make(tmp_path, transport, thread_ts="1.000000")
     asyncio.run(steering.poll())
     assert len(transport.calls) == 2
@@ -77,9 +79,11 @@ def test_thread_scan_traverses_all_pages_even_when_first_page_is_old(tmp_path):
 
 
 def test_failure_mid_scan_keeps_cursor_and_recovers_without_skipping(tmp_path):
-    transport = Transport(response(("4.000000", "U_OP", "four"), cursor="next"),
-                          RuntimeError("transport credential must never be copied"),
-                          response(("4.000000", "U_OP", "four"), ("2.000000", "U_OP", "two")))
+    transport = Transport(
+        response(("4.000000", "U_OP", "four"), cursor="next"),
+        RuntimeError("transport credential must never be copied"),
+        response(("4.000000", "U_OP", "four"), ("2.000000", "U_OP", "two")),
+    )
     telemetry = Recorder()
     steering = make(tmp_path, transport, telemetry)
     asyncio.run(steering.poll())
@@ -91,11 +95,14 @@ def test_failure_mid_scan_keeps_cursor_and_recovers_without_skipping(tmp_path):
     assert "credential must" not in json.dumps(telemetry.events) + steering.path.read_text()
 
 
-@pytest.mark.parametrize("result", [
-    response(("invalid", "U_OP", "bad")),
-    SimpleNamespace(is_error=True, content=[]),
-    SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="unknown response")]),
-])
+@pytest.mark.parametrize(
+    "result",
+    [
+        response(("invalid", "U_OP", "bad")),
+        SimpleNamespace(is_error=True, content=[]),
+        SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="unknown response")]),
+    ],
+)
 def test_unrecognized_or_failed_responses_cannot_advance_cursor(tmp_path, result):
     steering = make(tmp_path, Transport(result))
     asyncio.run(steering.poll())
@@ -111,29 +118,40 @@ def test_scan_limit_is_visible_and_does_not_commit_partial_history(tmp_path):
     assert "max_pages" in steering.state["status"]
 
 
-@pytest.mark.parametrize("update", [{"channel_id": "C_OTHER"}, {"thread_ts": "2.000000"},
-                                    {"after_ts": "2.000000"}, {"server": "other"}])
+@pytest.mark.parametrize(
+    "update", [{"channel_id": "C_OTHER"}, {"thread_ts": "2.000000"}, {"after_ts": "2.000000"}, {"server": "other"}]
+)
 def test_state_cannot_silently_change_source(tmp_path, update):
     steering = make(tmp_path, Transport())
     steering.save()
     with pytest.raises(InvalidDropInError, match="steering state"):
-        Steering(steering.options.model_copy(update=update), tmp_path,
-                 Transport(), NullTelemetry())
+        Steering(steering.options.model_copy(update=update), tmp_path, Transport(), NullTelemetry())
 
 
-@pytest.mark.parametrize("update", [
-    {"operator_ids": ["U_OP"]}, {"poll_interval_seconds": float("inf")}, {"after_ts": "NaN"},
-    {"poll_interval_seconds": 0}, {"channel_id": ""}, {"unknown": True},
-])
+@pytest.mark.parametrize(
+    "update",
+    [
+        {"operator_ids": ["U_OP"]},
+        {"poll_interval_seconds": float("inf")},
+        {"after_ts": "NaN"},
+        {"poll_interval_seconds": 0},
+        {"channel_id": ""},
+        {"unknown": True},
+    ],
+)
 def test_policy_is_strict(update):
     with pytest.raises(ValidationError):
-        SteeringOptions.model_validate({"server": "slack", "channel_id": "C123",
-                                        "after_ts": "1.000000", **update})
+        SteeringOptions.model_validate({"server": "slack", "channel_id": "C123", "after_ts": "1.000000", **update})
 
 
 def escalation():
-    return Escalation(request_id="database-down", failure="Database unavailable", diagnosis="Retried; timed out",
-                      requested_action="Restore database access", meanwhile="Write offline tests")
+    return Escalation(
+        request_id="database-down",
+        failure="Database unavailable",
+        diagnosis="Retried; timed out",
+        requested_action="Restore database access",
+        meanwhile="Write offline tests",
+    )
 
 
 def test_escalation_is_persisted_posted_once_and_does_not_wait_for_response(tmp_path):
@@ -179,8 +197,23 @@ def test_recipient_is_bound_to_durable_state(tmp_path):
 
 
 # The header slack-mcp-server v1.3.0 writes for every message listing.
-SLACK_FIELDS = ["MsgID", "UserID", "UserName", "RealName", "Channel", "ThreadTs", "Text", "Time", "Permalink",
-                "Reactions", "BotName", "FileCount", "AttachmentIDs", "HasMedia", "Cursor"]
+SLACK_FIELDS = [
+    "MsgID",
+    "UserID",
+    "UserName",
+    "RealName",
+    "Channel",
+    "ThreadTs",
+    "Text",
+    "Time",
+    "Permalink",
+    "Reactions",
+    "BotName",
+    "FileCount",
+    "AttachmentIDs",
+    "HasMedia",
+    "Cursor",
+]
 
 
 def listing(*messages, cursor=""):
@@ -189,8 +222,15 @@ def listing(*messages, cursor=""):
     writer.writerow(SLACK_FIELDS)
     for index, (ts, text) in enumerate(messages):
         row = dict.fromkeys(SLACK_FIELDS, "")
-        row.update(MsgID=ts, UserID="U_OP", Channel="C_ANY", Text=text, FileCount="0", HasMedia="false",
-                   Cursor=cursor if index == len(messages) - 1 else "")
+        row.update(
+            MsgID=ts,
+            UserID="U_OP",
+            Channel="C_ANY",
+            Text=text,
+            FileCount="0",
+            HasMedia="false",
+            Cursor=cursor if index == len(messages) - 1 else "",
+        )
         writer.writerow(row.values())
     return output.getvalue()
 
@@ -202,10 +242,11 @@ def rows(text):
 
 def test_agent_reads_lose_earlier_history_and_the_cursor_into_it():
     # History is newest first: the oldest row carries the cursor to still older pages.
-    page = listing(("3.000000", "this run,\n \"quoted\""), ("1.000000", "boundary"), ("0.500000", "prior run"),
-                   cursor="older")
+    page = listing(
+        ("3.000000", 'this run,\n "quoted"'), ("1.000000", "boundary"), ("0.500000", "prior run"), cursor="older"
+    )
     visible = within_run("conversations_history", page, "1.000000")
-    assert rows(visible) == [("3.000000", "this run,\n \"quoted\"", "")]
+    assert rows(visible) == [("3.000000", 'this run,\n "quoted"', "")]
     assert "prior run" not in visible and "older" not in visible
     assert next(csv.reader(io.StringIO(visible))) == SLACK_FIELDS
 
@@ -227,24 +268,30 @@ def test_any_message_listing_is_limited_whichever_tool_returns_it():
     assert within_run("conversations_history", "", "1.000000") is None
 
 
-@pytest.mark.parametrize("tool,text", [
-    ("conversations_add_message", "posted"),
-    ("channels_list", "ID,Name,Topic,Purpose,MemberCount,Cursor\nC1,general,,,3,\n"),
-    ("channels_list", "a" * 200_000),
-    ("channels_list", "ID,Na\rme\nC1,general\n"),
-])
+@pytest.mark.parametrize(
+    "tool,text",
+    [
+        ("conversations_add_message", "posted"),
+        ("channels_list", "ID,Name,Topic,Purpose,MemberCount,Cursor\nC1,general,,,3,\n"),
+        ("channels_list", "a" * 200_000),
+        ("channels_list", "ID,Na\rme\nC1,general\n"),
+    ],
+)
 def test_output_without_messages_passes_unchanged(tool, text):
     assert within_run(tool, text, "1.000000") is None
 
 
-@pytest.mark.parametrize("text", [
-    "ts,user,text\n0.500000,U_OP,prior run\n",
-    listing(("yesterday", "prior run")),
-    listing(("0.500000", "prior run")).replace("C_ANY", "C_ANY,extra", 1),
-    'MsgID,Text,Cursor\n0.500000,"unterminated,\n',
-    "a" * 200_000,
-    "MsgID,Te\rxt\n0.500000,prior run\n",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ts,user,text\n0.500000,U_OP,prior run\n",
+        listing(("yesterday", "prior run")),
+        listing(("0.500000", "prior run")).replace("C_ANY", "C_ANY,extra", 1),
+        'MsgID,Text,Cursor\n0.500000,"unterminated,\n',
+        "a" * 200_000,
+        "MsgID,Te\rxt\n0.500000,prior run\n",
+    ],
+)
 def test_unrecognized_message_listings_are_withheld(text):
     with pytest.raises(ValueError):
         within_run("conversations_history", text, "1.000000")
@@ -260,8 +307,9 @@ def test_bot_or_authorless_posts_are_not_steering_but_advance_cursor(tmp_path, u
 
 @pytest.mark.parametrize("thread_ts,accepted", [(None, False), ("2.000000", True), ("9.000000", False)])
 def test_any_author_still_obeys_thread_scope(tmp_path, thread_ts, accepted):
-    steering = make(tmp_path, Transport(response(("3.000000", "U_OTHER", "reply"), thread="2.000000")),
-                    thread_ts=thread_ts)
+    steering = make(
+        tmp_path, Transport(response(("3.000000", "U_OTHER", "reply"), thread="2.000000")), thread_ts=thread_ts
+    )
     asyncio.run(steering.poll())
     assert bool(steering.pending()) is accepted
 

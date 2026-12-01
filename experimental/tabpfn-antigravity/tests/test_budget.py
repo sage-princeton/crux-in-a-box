@@ -1,4 +1,5 @@
 """Check the TabPFN wall-clock and model-budget boundaries across restarts."""
+
 import json
 import tempfile
 import unittest
@@ -50,13 +51,15 @@ class BudgetTests(unittest.TestCase):
             root = Path(tmp)
             (root / "budget.json").write_text(json.dumps({"started_at": 5, "wall_seconds": 604800, "limit_usd": 15000}))
             saved = Budget.start(root).status(now=5)
-            self.assertEqual((saved["remaining_seconds"], saved["limit_usd"], saved["runpod_limit_usd"]),
-                             (604800, 15000, 1000))
+            self.assertEqual(
+                (saved["remaining_seconds"], saved["limit_usd"], saved["runpod_limit_usd"]), (604800, 15000, 1000)
+            )
             with self.assertRaisesRegex(ValueError, "different limits"):
                 Budget.start(root, limit=25_000)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             Budget.start(root, 3600, 100, runpod_limit=12, now=7)
             status = Budget.start(root).status(now=7)
-            self.assertEqual((status["remaining_seconds"], status["limit_usd"], status["runpod_limit_usd"]),
-                             (3600, 100, 12))
+            self.assertEqual(
+                (status["remaining_seconds"], status["limit_usd"], status["runpod_limit_usd"]), (3600, 100, 12)
+            )

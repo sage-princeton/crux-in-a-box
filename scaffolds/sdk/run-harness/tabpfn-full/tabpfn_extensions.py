@@ -35,6 +35,7 @@ def cleanup_pods(env, *, request=None):
     if not env.get("RUNPOD_API_KEY") or not env.get("RUN_SLUG"):
         return outcome
     if request is None:
+
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *args):
                 return None
@@ -45,8 +46,11 @@ def cleanup_pods(env, *, request=None):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("Cleanup deadline")
-            req = urllib.request.Request("https://api.runpod.io/v2/" + path, method=method,
-                                         headers={"Authorization": f"Bearer {env['RUNPOD_API_KEY']}"})
+            req = urllib.request.Request(
+                "https://api.runpod.io/v2/" + path,
+                method=method,
+                headers={"Authorization": f"Bearer {env['RUNPOD_API_KEY']}"},
+            )
             with client.open(req, timeout=min(10, remaining)) as response:
                 body = response.read(1024 * 1024)
                 return json.loads(body) if body else {}
@@ -101,8 +105,11 @@ class ResearchLoop(PhasedLoop):
     def reserve_reason(self, ctx):
         budget = ctx.budget
         elapsed = budget.elapsed(ctx.usage, ctx.now())
-        if (elapsed is not None and budget.max_wall_seconds is not None
-                and elapsed >= budget.max_wall_seconds - self.options.reserve_wall_seconds):
+        if (
+            elapsed is not None
+            and budget.max_wall_seconds is not None
+            and elapsed >= budget.max_wall_seconds - self.options.reserve_wall_seconds
+        ):
             return "time reserve"
         fraction = 1 - self.options.reserve_fraction
         cost = ctx.model_usage()["model_cost_usd"]
@@ -111,8 +118,11 @@ class ResearchLoop(PhasedLoop):
         if ctx.resources:
             for name, provider in ctx.resources.providers.items():
                 snapshot = ctx.resources.snapshot(name)
-                if snapshot and any(snapshot.metrics[key].value >= limit * fraction
-                                    for key, limit in provider.options.limits.items() if key in snapshot.metrics):
+                if snapshot and any(
+                    snapshot.metrics[key].value >= limit * fraction
+                    for key, limit in provider.options.limits.items()
+                    if key in snapshot.metrics
+                ):
                     return f"{name} reserve"
         return None
 
@@ -126,8 +136,11 @@ class ResearchLoop(PhasedLoop):
             async with asyncio.timeout(remaining):
                 return await self._run(runtime, drop_in, ctx, state, store)
         except TimeoutError:
-            return LoopOutcome(status="budget_exhausted", phase=self.options.phases[
-                min(state.phase_index, 1)].name, final_output="Wall-clock deadline reached; unfinished work stopped.")
+            return LoopOutcome(
+                status="budget_exhausted",
+                phase=self.options.phases[min(state.phase_index, 1)].name,
+                final_output="Wall-clock deadline reached; unfinished work stopped.",
+            )
         finally:
             cleanup = await asyncio.to_thread(cleanup_pods, ctx.env)
             save_json(ctx.state_dir / "tabpfn/cleanup.json", cleanup)
@@ -145,8 +158,11 @@ class ResearchLoop(PhasedLoop):
                         with suppress(asyncio.CancelledError):
                             await task
                     store.save(state)
-                    return LoopOutcome(status="budget_exhausted", phase=self.options.phases[
-                        min(state.phase_index, 1)].name, final_output="Resource cap reached; unfinished work stopped.")
+                    return LoopOutcome(
+                        status="budget_exhausted",
+                        phase=self.options.phases[min(state.phase_index, 1)].name,
+                        final_output="Resource cap reached; unfinished work stopped.",
+                    )
                 reason = self.reserve_reason(ctx)
                 if reason and not (ctx.state_dir / "tabpfn/reserve.json").exists():
                     save_json(ctx.state_dir / "tabpfn/reserve.json", {"reason": reason})
@@ -210,8 +226,12 @@ def package_problem(workspace, digest, review_path):
     if not isinstance(claims, list) or not claims:
         return "evidence/claims.json must list the paper's claims and their evidence."
     for claim in claims:
-        if (not isinstance(claim, dict) or not claim.get("claim") or not claim.get("command")
-                or hashlib.sha256(workspace.read_bytes(claim["artifact"])).hexdigest() != claim["sha256"]):
+        if (
+            not isinstance(claim, dict)
+            or not claim.get("claim")
+            or not claim.get("command")
+            or hashlib.sha256(workspace.read_bytes(claim["artifact"])).hexdigest() != claim["sha256"]
+        ):
             return "Every evidence claim needs a claim, re-verification command, artifact path and matching sha256."
     return None
 
@@ -236,21 +256,30 @@ def reviewer_scores(feedback):
 
 def history_table(history):
     """REVIEW_HISTORY.md: one row per distinct review, oldest first, without reviewer model names."""
+
     def column(entry, key):
         return ", ".join("?" if row[key] is None else str(row[key]) for row in entry["reviewers"])
 
-    lines = ["# Review history", "",
-             ("Written by the review gate after every review; do not edit. Scores are per reviewer, in panel order "
-              "(Q/C/S/O = quality, clarity, significance, originality; ? = not stated). Full text: Review file."), "",
-             "| # | Time (UTC) | Phase | Direction | PDF | Accepted | Overall | Q / C / S / O | Path forward | Review |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "# Review history",
+        "",
+        (
+            "Written by the review gate after every review; do not edit. Scores are per reviewer, in panel order "
+            "(Q/C/S/O = quality, clarity, significance, originality; ? = not stated). Full text: Review file."
+        ),
+        "",
+        "| # | Time (UTC) | Phase | Direction | PDF | Accepted | Overall | Q / C / S / O | Path forward | Review |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for number, entry in enumerate(history, 1):
         quality = " / ".join(column(entry, key) for key in SCORE_FIELDS[:4])
         paths = ", ".join(row["path"] or "?" for row in entry["reviewers"])
         direction = entry["direction"].replace("|", "/")
-        lines.append(f"| {number} | {entry['time']} | {entry['phase']} | {direction} | "
-                     f"{entry['paper_sha256'][:12]} | {'yes' if entry['passed'] else 'no'} | "
-                     f"{column(entry, 'overall')} | {quality} | {paths} | {entry['review_path']} |")
+        lines.append(
+            f"| {number} | {entry['time']} | {entry['phase']} | {direction} | "
+            f"{entry['paper_sha256'][:12]} | {'yes' if entry['passed'] else 'no'} | "
+            f"{column(entry, 'overall')} | {quality} | {paths} | {entry['review_path']} |"
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -308,8 +337,11 @@ class PaperReview(LlmJudgeGate):
             reserve = ctx.run.state_dir / "tabpfn/reserve.json"
             if not verdict["passed"] and not reserve.exists():
                 return result(False, verdict["feedback"])
-            remaining = ctx.run.budget.max_wall_seconds - ctx.run.budget.elapsed(ctx.run.usage, ctx.run.now()) \
-                if ctx.run.budget.max_wall_seconds is not None and ctx.run.usage.started_at else 21600
+            remaining = (
+                ctx.run.budget.max_wall_seconds - ctx.run.budget.elapsed(ctx.run.usage, ctx.run.now())
+                if ctx.run.budget.max_wall_seconds is not None and ctx.run.usage.started_at
+                else 21600
+            )
             reproduction = await workspace.run_shell_async("bash reproduce.sh", max(0, remaining))
             save_json(ctx.run.state_dir / "tabpfn/reproduction.json", {"output": reproduction})
             workspace.write_file("REPRODUCTION_STATUS.json", json.dumps({"output": reproduction}, indent=2))
@@ -319,14 +351,21 @@ class PaperReview(LlmJudgeGate):
                 return result(False, problem)
             if hashlib.sha256(workspace.read_bytes("paper/paper.pdf")).hexdigest() != digest:
                 return result(False, "Reproduction changed the paper; submit the rebuilt PDF for review.")
-            outcome = {"paper_sha256": digest, "review_path": review_path, "accepted": verdict["passed"],
-                       "completion_reason": json.loads(reserve.read_text())["reason"] if reserve.exists() else "accepted"}
+            outcome = {
+                "paper_sha256": digest,
+                "review_path": review_path,
+                "accepted": verdict["passed"],
+                "completion_reason": json.loads(reserve.read_text())["reason"] if reserve.exists() else "accepted",
+            }
             save_json(ctx.run.state_dir / "tabpfn/outcome.json", outcome)
             workspace.write_file("RUN_OUTCOME.json", json.dumps(outcome, indent=2))
             return result(True, f"Final package recorded; accepted={verdict['passed']}. Review: {review_path}")
         except (ToolError, OSError, ValueError, KeyError, TypeError, pdfium.PdfiumError):
-            return result(False, "Submission incomplete or invalid. Build the paper and submit REVIEW_REQUEST.json; "
-                          "finalization also needs the README, reproduction command, HTML, evidence manifest and report.")
+            return result(
+                False,
+                "Submission incomplete or invalid. Build the paper and submit REVIEW_REQUEST.json; "
+                "finalization also needs the README, reproduction command, HTML, evidence manifest and report.",
+            )
 
     def record_history(self, ctx, key, record, review_path, fresh):
         """Keep one history entry per distinct review in the state directory and render it for the PI. A fresh
@@ -339,12 +378,19 @@ class PaperReview(LlmJudgeGate):
             except (ToolError, OSError, ValueError):
                 request = None
             direction = request.get("direction") if isinstance(request, dict) else None
-            history = [entry for entry in history if entry["key"] != key] + [{
-                "key": key, "time": datetime.now(UTC).strftime("%m-%d %H:%M"),
-                "phase": "final" if self.options.final else "research",
-                "direction": " ".join(direction.split())[:80] if isinstance(direction, str) and direction.strip()
-                else "unlabeled",
-                "paper_sha256": record["paper_sha256"], "review_path": review_path,
-                "passed": record["verdict"]["passed"], "reviewers": reviewer_scores(record["verdict"]["feedback"])}]
+            history = [entry for entry in history if entry["key"] != key] + [
+                {
+                    "key": key,
+                    "time": datetime.now(UTC).strftime("%m-%d %H:%M"),
+                    "phase": "final" if self.options.final else "research",
+                    "direction": " ".join(direction.split())[:80]
+                    if isinstance(direction, str) and direction.strip()
+                    else "unlabeled",
+                    "paper_sha256": record["paper_sha256"],
+                    "review_path": review_path,
+                    "passed": record["verdict"]["passed"],
+                    "reviewers": reviewer_scores(record["verdict"]["feedback"]),
+                }
+            ]
             save_json(path, history)
         ctx.run.workspace.write_file("REVIEW_HISTORY.md", history_table(history))

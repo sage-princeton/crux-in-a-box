@@ -1,4 +1,5 @@
 """Scope optional GPU and checkpoint credentials to the research process."""
+
 import os
 
 OPTIONAL = ("RUNPOD_API_KEY", "HF_TOKEN", "PRIOR_LABS_API_KEY")

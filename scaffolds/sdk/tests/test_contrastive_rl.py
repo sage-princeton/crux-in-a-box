@@ -16,17 +16,25 @@ from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import NullTelemetry
 
 HARNESS = Path(__file__).resolve().parents[1] / "run-harness/contrastive-rl-full"
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority", "OPENROUTER_API_KEY": "test",
-       "SLACK_BOT_TOKEN": "test",
-       "RUN_SLUG": "contrastive-test", "RUNPOD_API_KEY": "test",
-       "COST_TRACKER_URL": "https://cost.test/cost", "COST_TRACKER_TOKEN": "test"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority",
+    "OPENROUTER_API_KEY": "test",
+    "SLACK_BOT_TOKEN": "test",
+    "RUN_SLUG": "contrastive-test",
+    "RUNPOD_API_KEY": "test",
+    "COST_TRACKER_URL": "https://cost.test/cost",
+    "COST_TRACKER_TOKEN": "test",
+}
 
 
 @pytest.fixture
 def harness_dir(tmp_path):
     root = tmp_path / "contrastive-rl"
-    shutil.copytree(HARNESS, root, ignore=shutil.ignore_patterns(
-        "placeholders.txt", "secrets.json", "__pycache__", "crtr", "SOURCE.json"))
+    shutil.copytree(
+        HARNESS,
+        root,
+        ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__", "crtr", "SOURCE.json"),
+    )
     return root
 
 
@@ -59,9 +67,13 @@ def test_preparation_resolves_steering_and_preserves_existing_run(harness_dir):
     assert (harness_dir / "scaffold.toml").read_bytes() == original
 
 
-@pytest.mark.parametrize("channel,after_ts", [
-    ("bad-channel", "0"), ("CTEST", "yesterday"),
-])
+@pytest.mark.parametrize(
+    "channel,after_ts",
+    [
+        ("bad-channel", "0"),
+        ("CTEST", "yesterday"),
+    ],
+)
 def test_preparation_rejects_invalid_steering_without_changing_config(harness_dir, channel, after_ts):
     original = (harness_dir / "scaffold.toml").read_bytes()
     with pytest.raises(ValueError, match="Invalid"):
@@ -85,7 +97,7 @@ def test_full_run_assembles_with_confirmed_budgets_and_shared_research_loop(scaf
     assert set(config.agents["pi"].delegates) == workers | assistants
     scaffold.runtime.describe()
     tools = {tool.name for tool in scaffold.runtime.agents["pi"].tools}
-    assert workers | assistants | {'delegate_inbox'} <= tools
+    assert workers | assistants | {"delegate_inbox"} <= tools
     assert not {f"{name}_result" for name in workers | assistants} & tools
     assert scaffold.context.steering is not None
     assert "escalate" in config.agents["pi"].tools
@@ -102,26 +114,34 @@ def test_full_run_bundles_complete_pinned_source_without_archive_preparation():
     assert provenance["source"] == "crtr/"
     files = provenance["files"]
     assert len(files) == 103
-    assert {"LICENSE", "runner.py", "example_checkpoints/rubik/crtr.pt",
-            "example_datasets/rubik/example.pkl", "training_datasets/sokoban_eval_boards/eval_boards.pkl"} <= files.keys()
+    assert {
+        "LICENSE",
+        "runner.py",
+        "example_checkpoints/rubik/crtr.pt",
+        "example_datasets/rubik/example.pkl",
+        "training_datasets/sokoban_eval_boards/eval_boards.pkl",
+    } <= files.keys()
     for relative, expected_sha256 in files.items():
         with (source / relative).open("rb") as stream:
             assert hashlib.file_digest(stream, "sha256").hexdigest() == expected_sha256, relative
 
 
-@pytest.mark.parametrize("resource,amount,reason", [("models", 13_500, "model spend reserve"),
-                                                  ("gpu", 900, "gpu reserve")])
+@pytest.mark.parametrize(
+    "resource,amount,reason", [("models", 13_500, "model spend reserve"), ("gpu", 900, "gpu reserve")]
+)
 def test_full_run_enters_finalization_at_requested_spend_reserve(scaffold, resource, amount, reason):
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")})
+        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) == reason
 
 
 def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypatch):
     cleaned, cancelled = [], []
-    monkeypatch.setattr(sys.modules["crux_drop_in.tabpfn_extensions"], "cleanup_pods",
-                        lambda env: cleaned.append(env["RUN_SLUG"]) or {})
+    monkeypatch.setattr(
+        sys.modules["crux_drop_in.tabpfn_extensions"], "cleanup_pods", lambda env: cleaned.append(env["RUN_SLUG"]) or {}
+    )
 
     async def run(*args, **kwargs):
         try:
@@ -134,8 +154,9 @@ def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypat
     context.usage.started_at = context.now()
     context.budget = context.budget.model_copy(update={"max_wall_seconds": 0.05})
     scaffold.state.phase_index = 1
-    outcome = asyncio.run(scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, context,
-                                            scaffold.state, scaffold.store))
+    outcome = asyncio.run(
+        scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, context, scaffold.state, scaffold.store)
+    )
     assert outcome.status == "budget_exhausted"
     assert cancelled == [True]
     assert cleaned == ["contrastive-test"]

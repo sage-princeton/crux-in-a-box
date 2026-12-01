@@ -35,8 +35,13 @@ def assemble(tmp_path, slept):
 
     def build(root: Path, models=None, env=None, telemetry=None) -> Scaffold:
         env = {"CRUX_MODEL": "unscripted"} if env is None else env
-        return Scaffold(DropInDirectory.load(root), env, state_dir=tmp_path / "state",
-                        telemetry=telemetry or NullTelemetry(), sleep=sleep,
-                        runtime_overrides={"models": models or {}})
+        return Scaffold(
+            DropInDirectory.load(root),
+            env,
+            state_dir=tmp_path / "state",
+            telemetry=telemetry or NullTelemetry(),
+            sleep=sleep,
+            runtime_overrides={"models": models or {}},
+        )
 
     return build

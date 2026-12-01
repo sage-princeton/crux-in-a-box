@@ -1,4 +1,5 @@
 """The only state the exporter keeps: which observation ids each transcript has had accepted."""
+
 from __future__ import annotations
 
 import hashlib

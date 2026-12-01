@@ -3,6 +3,7 @@
 Contracts: docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html
 and docs.runpod.io/api-reference-v2/billing/get-pod-billing-history.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -98,13 +99,25 @@ class AwsCompute(ResourceProvider):
 
     def _aws(self, ctx: RunContext, deadline: float, service: str, action: str, body: dict | None = None) -> dict:
         region = "us-east-1" if service == "ce" else self.options.region
-        command = ["aws", "--profile", ctx.env[self.options.profile_env], "--region", region,
-                   "--output", "json", "--no-cli-pager", "--no-paginate", service, action]
+        command = [
+            "aws",
+            "--profile",
+            ctx.env[self.options.profile_env],
+            "--region",
+            region,
+            "--output",
+            "json",
+            "--no-cli-pager",
+            "--no-paginate",
+            service,
+            action,
+        ]
         if body is not None:
             command += ["--cli-input-json", json.dumps(body)]
         try:
-            result = subprocess.run(command, capture_output=True, text=True,
-                                    env=dict(ctx.env), timeout=_remaining(deadline), check=False)
+            result = subprocess.run(
+                command, capture_output=True, text=True, env=dict(ctx.env), timeout=_remaining(deadline), check=False
+            )
         except (OSError, subprocess.TimeoutExpired):
             raise ValueError("AWS resource request unavailable") from None
         if result.returncode or len(result.stdout) > MAX_BYTES:
@@ -122,19 +135,32 @@ class AwsCompute(ResourceProvider):
             if not isinstance(account, str) or not re.fullmatch(r"\d{12}", account):
                 raise ValueError("invalid AWS identity")
         except (ValueError, KeyError):
-            raise ResourceReadError("AWS profile authentication failed; run aws configure sso --use-device-code "
-                                    "and retry with the configured profile") from None
+            raise ResourceReadError(
+                "AWS profile authentication failed; run aws configure sso --use-device-code "
+                "and retry with the configured profile"
+            ) from None
         period = {"Start": started.date().isoformat(), "End": (now.date() + timedelta(days=1)).isoformat()}
         tag = ctx.env[self.options.tag_value_env]
-        query = {"TimePeriod": period, "Granularity": "DAILY", "Metrics": ["UnblendedCost", "UsageQuantity"],
-                 "GroupBy": [{"Type": "TAG", "Key": self.options.tag_key},
-                             {"Type": "DIMENSION", "Key": "USAGE_TYPE"}],
-                 "Filter": {"And": [
-                     {"Tags": {"Key": self.options.tag_key, "Values": [tag],
-                               "MatchOptions": ["EQUALS", "CASE_SENSITIVE"]}},
-                     {"Dimensions": {"Key": "LINKED_ACCOUNT", "Values": [account]}},
-                     {"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Elastic Compute Cloud - Compute"]}},
-                     {"Dimensions": {"Key": "REGION", "Values": [self.options.region]}}]}}
+        query = {
+            "TimePeriod": period,
+            "Granularity": "DAILY",
+            "Metrics": ["UnblendedCost", "UsageQuantity"],
+            "GroupBy": [{"Type": "TAG", "Key": self.options.tag_key}, {"Type": "DIMENSION", "Key": "USAGE_TYPE"}],
+            "Filter": {
+                "And": [
+                    {
+                        "Tags": {
+                            "Key": self.options.tag_key,
+                            "Values": [tag],
+                            "MatchOptions": ["EQUALS", "CASE_SENSITIVE"],
+                        }
+                    },
+                    {"Dimensions": {"Key": "LINKED_ACCOUNT", "Values": [account]}},
+                    {"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Elastic Compute Cloud - Compute"]}},
+                    {"Dimensions": {"Key": "REGION", "Values": [self.options.region]}},
+                ]
+            },
+        }
         metrics, cursors, rows = {}, set(), set()
         total = 0.0
         for _ in range(MAX_PAGES):
@@ -170,9 +196,11 @@ class AwsCompute(ResourceProvider):
             query["NextPageToken"] = cursor
         else:
             raise ValueError("AWS billing pagination limit reached")
-        note = (f"Daily billing window {period['Start']} to {period['End']} UTC (end exclusive); "
-                "UnblendedCost can lag more than 24 hours. The run's cost-allocation tag must be active. "
-                "Day buckets may include time before the run started; use resources dedicated to this run.")
+        note = (
+            f"Daily billing window {period['Start']} to {period['End']} UTC (end exclusive); "
+            "UnblendedCost can lag more than 24 hours. The run's cost-allocation tag must be active. "
+            "Day buckets may include time before the run started; use resources dedicated to this run."
+        )
         if rows:
             metrics["cost_usd"] = ResourceMetric(value=total, unit="USD")
         else:
@@ -184,8 +212,12 @@ class AwsCompute(ResourceProvider):
         return ResourceSnapshot(as_of=now, metrics=metrics, note=note)
 
     def _running(self, ctx: RunContext, deadline: float, tag: str) -> int:
-        query = {"Filters": [{"Name": "tag:" + self.options.tag_key, "Values": [tag]},
-                             {"Name": "instance-state-name", "Values": ["running"]}]}
+        query = {
+            "Filters": [
+                {"Name": "tag:" + self.options.tag_key, "Values": [tag]},
+                {"Name": "instance-state-name", "Values": ["running"]},
+            ]
+        }
         instances, cursors = set(), set()
         for _ in range(MAX_PAGES):
             page = self._aws(ctx, deadline, "ec2", "describe-instances", query)
@@ -238,7 +270,9 @@ class Runpod(ResourceProvider):
     def validate(self, env: Mapping[str, str]) -> None:
         _require(env, self.options.api_key_env, self.options.run_slug_env)
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", env[self.options.run_slug_env]):
-            raise InvalidDropInError("runpod requires a run slug of 1-128 letters, digits, dots, underscores or hyphens")
+            raise InvalidDropInError(
+                "runpod requires a run slug of 1-128 letters, digits, dots, underscores or hyphens"
+            )
 
     async def read(self, ctx: RunContext) -> ResourceSnapshot:
         snapshot, _ = await asyncio.to_thread(self.collect, ctx.state_dir, ctx.env, *_window(ctx))
@@ -248,8 +282,9 @@ class Runpod(ResourceProvider):
         url = "https://api.runpod.io/v2/" + path
         if query:
             url += "?" + urllib.parse.urlencode(query)
-        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {api_key}",
-                                                      "Accept": "application/json"})
+        request = urllib.request.Request(
+            url, headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
+        )
         try:
             with _HTTP.open(request, timeout=_remaining(deadline)) as response:
                 raw = response.read(MAX_BYTES + 1)
@@ -281,8 +316,9 @@ class Runpod(ResourceProvider):
         return path, saved
 
     def _remember(self, path: Path, inventory: _RunpodInventory, identifiers: set[str]) -> None:
-        saved = _RunpodInventory(run_slug=inventory.run_slug, started_at=inventory.started_at,
-                                pod_ids=sorted(identifiers))
+        saved = _RunpodInventory(
+            run_slug=inventory.run_slug, started_at=inventory.started_at, pod_ids=sorted(identifiers)
+        )
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
             temporary = Path(stream.name)
@@ -294,8 +330,9 @@ class Runpod(ResourceProvider):
             finally:
                 temporary.unlink(missing_ok=True)
 
-    def _discover(self, api_key: str, deadline: float, path: Path,
-                  inventory: _RunpodInventory) -> tuple[set[str], dict[str, dict]]:
+    def _discover(
+        self, api_key: str, deadline: float, path: Path, inventory: _RunpodInventory
+    ) -> tuple[set[str], dict[str, dict]]:
         known, live, seen, cursors = set(inventory.pod_ids), {}, set(), set()
         persisted = known.copy()
         query = {"includeClusterPods": "true", "limit": 100}
@@ -303,14 +340,21 @@ class Runpod(ResourceProvider):
             body = self._get(api_key, deadline, "pods", query)
             rows, pagination = body["pods"], body["pagination"]
             cursor, more = pagination["nextCursor"], pagination["hasNextPage"]
-            if (not isinstance(rows, list) or type(more) is not bool
-                    or (more and (not isinstance(cursor, str) or not cursor or cursor in cursors))
-                    or (not more and cursor is not None)):
+            if (
+                not isinstance(rows, list)
+                or type(more) is not bool
+                or (more and (not isinstance(cursor, str) or not cursor or cursor in cursors))
+                or (not more and cursor is not None)
+            ):
                 raise ValueError("invalid Runpod pod pagination")
             for row in rows:
                 identifier = row["id"]
-                if (not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", identifier)
-                        or identifier in seen or not isinstance(row.get("env", {}), dict)):
+                if (
+                    not isinstance(identifier, str)
+                    or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", identifier)
+                    or identifier in seen
+                    or not isinstance(row.get("env", {}), dict)
+                ):
                     raise ValueError("invalid or duplicated Runpod pod")
                 seen.add(identifier)
                 owned = row.get("env", {}).get("CRUX_RUN_SLUG") == inventory.run_slug
@@ -328,8 +372,9 @@ class Runpod(ResourceProvider):
             query["cursor"] = cursor
         raise ValueError("Runpod pod pagination limit reached")
 
-    def collect(self, state_dir: Path, env: Mapping[str, str], started: datetime,
-                now: datetime) -> tuple[ResourceSnapshot, list[str]]:
+    def collect(
+        self, state_dir: Path, env: Mapping[str, str], started: datetime, now: datetime
+    ) -> tuple[ResourceSnapshot, list[str]]:
         """Read the dedicated pods' live rates and provider-reported billing for a study.
 
         :param state_dir: Trusted persistent state containing this provider's pod inventory.
@@ -354,21 +399,35 @@ class Runpod(ResourceProvider):
         billed_pods = running_pods = running_gpus = 0
         hourly = 0.0
         for identifier in sorted(identifiers):
-            query = {"podId": identifier, "startTime": _timestamp(start), "endTime": _timestamp(end),
-                     "bucketSize": "hour"}
+            query = {
+                "podId": identifier,
+                "startTime": _timestamp(start),
+                "endTime": _timestamp(end),
+                "bucketSize": "hour",
+            }
             body = self._get(api_key, deadline, "billing/pods", query)
             records, metadata = body["records"], body["metadata"]
             returned = metadata["query"]
-            if (not isinstance(records, list) or type(metadata["recordCount"]) is not int
-                    or metadata["recordCount"] != len(records) or returned["podId"] != identifier
-                    or returned["bucketSize"] != "hour" or datetime.fromisoformat(returned["startTime"]) != start
-                    or datetime.fromisoformat(returned["endTime"]) != end):
+            if (
+                not isinstance(records, list)
+                or type(metadata["recordCount"]) is not int
+                or metadata["recordCount"] != len(records)
+                or returned["podId"] != identifier
+                or returned["bucketSize"] != "hour"
+                or datetime.fromisoformat(returned["startTime"]) != start
+                or datetime.fromisoformat(returned["endTime"]) != end
+            ):
                 raise ValueError("Runpod billing response does not match the request")
             seen = set()
             for row in records:
                 first, last = datetime.fromisoformat(row["startTime"]), datetime.fromisoformat(row["endTime"])
-                if (row["podId"] != identifier or first.utcoffset() is None or last.utcoffset() is None
-                        or not start <= first < last <= end or (first, last) in seen):
+                if (
+                    row["podId"] != identifier
+                    or first.utcoffset() is None
+                    or last.utcoffset() is None
+                    or not start <= first < last <= end
+                    or (first, last) in seen
+                ):
                     raise ValueError("Runpod returned duplicated or unattributed billing")
                 seen.add((first, last))
                 for field in totals:
@@ -384,15 +443,19 @@ class Runpod(ResourceProvider):
                 if type(count) is not int or count < 0:
                     raise ValueError("invalid Runpod GPU count")
                 running_gpus += count
-        metrics = {"running_pods": ResourceMetric(value=running_pods, unit="pods"),
-                   "running_gpus": ResourceMetric(value=running_gpus, unit="GPUs"),
-                   "current_hourly_usd": ResourceMetric(value=hourly, unit="USD/hour")}
-        note = (f"Runpod billing window {_timestamp(start)} to {_timestamp(end)} (end exclusive); "
-                f"create pods with env CRUX_RUN_SLUG={slug} to attribute them to this run. "
-                f"Tracking {len(identifiers)} persisted pod IDs, including terminated pods; "
-                "force budget_status after creating a short-lived pod, before terminating it. "
-                "Hour buckets can include time before the run started; use a unique slug and dedicated pods. "
-                "Current resources are live; billed totals may lag and GPU-hours are unavailable.")
+        metrics = {
+            "running_pods": ResourceMetric(value=running_pods, unit="pods"),
+            "running_gpus": ResourceMetric(value=running_gpus, unit="GPUs"),
+            "current_hourly_usd": ResourceMetric(value=hourly, unit="USD/hour"),
+        }
+        note = (
+            f"Runpod billing window {_timestamp(start)} to {_timestamp(end)} (end exclusive); "
+            f"create pods with env CRUX_RUN_SLUG={slug} to attribute them to this run. "
+            f"Tracking {len(identifiers)} persisted pod IDs, including terminated pods; "
+            "force budget_status after creating a short-lived pod, before terminating it. "
+            "Hour buckets can include time before the run started; use a unique slug and dedicated pods. "
+            "Current resources are live; billed totals may lag and GPU-hours are unavailable."
+        )
         if billed_pods == len(identifiers):
             for field, key in zip(totals, ("cost_usd", "gpu_cost_usd", "cpu_cost_usd", "disk_cost_usd"), strict=True):
                 metrics[key] = ResourceMetric(value=totals[field], unit="USD")

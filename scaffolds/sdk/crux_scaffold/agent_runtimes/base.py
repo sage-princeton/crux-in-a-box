@@ -123,8 +123,15 @@ class AgentRuntime(Component):
             async with changed:
                 parent.children -= 1
                 changed.notify_all()
-                await changed.wait_for(lambda: parent.closed or parent.task.cancelling() or parent.children
-                                       or parent.active or self._active_delegates < limit)
+                await changed.wait_for(
+                    lambda: (
+                        parent.closed
+                        or parent.task.cancelling()
+                        or parent.children
+                        or parent.active
+                        or self._active_delegates < limit
+                    )
+                )
                 if not (parent.closed or parent.task.cancelling() or parent.children or parent.active):
                     parent.active = True
                     self._active_delegates += 1
@@ -142,8 +149,17 @@ class AgentRuntime(Component):
         """Send one prompt to the orchestrator, continuing its session. `workflow` names the turn in traces."""
 
     @abstractmethod
-    async def judge(self, name: str, rubric: str, evidence: str, *, tools: list[str], max_turns: int | None,
-                    review_workspace: ReviewWorkspace | None = None, model: str | None = None) -> Verdict:
+    async def judge(
+        self,
+        name: str,
+        rubric: str,
+        evidence: str,
+        *,
+        tools: list[str],
+        max_turns: int | None,
+        review_workspace: ReviewWorkspace | None = None,
+        model: str | None = None,
+    ) -> Verdict:
         """Ask an isolated judge agent for a verdict. It has the named scaffold tools and no session, so it sees
         only the rubric, the evidence and what it checks itself. With review_workspace, bind every tool to that
         snapshot and omit workflow metadata from model inputs. With model, use that model through the run's
@@ -161,8 +177,9 @@ class AgentRuntime(Component):
 
     @classmethod
     @abstractmethod
-    async def probe(cls, env: Mapping[str, str], prompt: str, telemetry: Telemetry, *,
-                    options: Options | None = None) -> str:
+    async def probe(
+        cls, env: Mapping[str, str], prompt: str, telemetry: Telemetry, *, options: Options | None = None
+    ) -> str:
         """One model call using optional validated runtime settings, without running the drop-in's loop."""
 
 

@@ -28,6 +28,7 @@ Strict where a wrong guess would corrupt the trace, tolerant everywhere else:
 The line shapes are those codex 0.153.4 (installed by codex-acp 1.10.0) writes,
 checked against ae240-test's rollouts.
 """
+
 from __future__ import annotations
 
 import json
@@ -138,9 +139,22 @@ class Unrecognized:
     payload: object
 
 
-Event = (SessionStarted | TurnStarted | TurnSettings | TurnCompleted | TurnAborted | UserMessage
-         | AssistantMessage | Reasoning | ResponseCompleted | ToolRequested | ToolReturned | InstantCall
-         | ItemCompleted | Unrecognized)
+Event = (
+    SessionStarted
+    | TurnStarted
+    | TurnSettings
+    | TurnCompleted
+    | TurnAborted
+    | UserMessage
+    | AssistantMessage
+    | Reasoning
+    | ResponseCompleted
+    | ToolRequested
+    | ToolReturned
+    | InstantCall
+    | ItemCompleted
+    | Unrecognized
+)
 
 
 def line_kind(line: dict) -> str:
@@ -229,9 +243,12 @@ def _usage(raw: object) -> Usage | None:
     match raw:
         case dict():
             cached, reasoning = raw.get("cached_input_tokens"), raw.get("reasoning_output_tokens")
-            return Usage(input=_excluding(raw.get("input_tokens"), cached),
-                         output=_excluding(raw.get("output_tokens"), reasoning),
-                         cached_input=cached, reasoning_output=reasoning)
+            return Usage(
+                input=_excluding(raw.get("input_tokens"), cached),
+                output=_excluding(raw.get("output_tokens"), reasoning),
+                cached_input=cached,
+                reasoning_output=reasoning,
+            )
         case _:
             return None
 
@@ -344,11 +361,15 @@ class RolloutReader:
             case AssistantMessage(text=text):
                 self._model_output(turn, at).text.append(text)
             case InstantCall(call_id=call_id, name=name, arguments=arguments):
-                self._add_call(turn, at, ToolCall(call_id or f"call-{len(turn.tool_calls)}", name, clip(arguments), at,
-                                                  finished=at))
+                self._add_call(
+                    turn,
+                    at,
+                    ToolCall(call_id or f"call-{len(turn.tool_calls)}", name, clip(arguments), at, finished=at),
+                )
             case ToolRequested(call_id=call_id, name=name, arguments=arguments, namespace=namespace):
-                self._add_call(turn, at, ToolCall(call_id or f"call-{len(turn.tool_calls)}", name, clip(arguments), at,
-                                                  namespace))
+                self._add_call(
+                    turn, at, ToolCall(call_id or f"call-{len(turn.tool_calls)}", name, clip(arguments), at, namespace)
+                )
             case ItemCompleted(name=name, started=started, ended=ended, input=item_input, output=output, failed=failed):
                 turn.records.append(Record(name, started or at, ended or at, clip(item_input), clip(output), failed))
             case Unrecognized(kind=kind, payload=payload):

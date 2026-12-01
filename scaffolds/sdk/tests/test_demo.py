@@ -31,11 +31,17 @@ def test_the_pristine_demo_lists_its_placeholders(tmp_path, capsys):
 
 
 def test_the_resolved_demo_assembles(tmp_path, capsys):
-    assert main(["check", "--drop-in", str(resolved_copy(tmp_path)), "--state-dir", str(tmp_path / "state")],
-                env=CHECK_ENV) == 0
+    assert (
+        main(
+            ["check", "--drop-in", str(resolved_copy(tmp_path)), "--state-dir", str(tmp_path / "state")], env=CHECK_ENV
+        )
+        == 0
+    )
     out = capsys.readouterr().out
-    assert ("product_manager: tools [read_file, write_file, list_files, rest, site_tests, site_preview, "
-            "budget_status, engineer] mcp [slack]") in out
+    assert (
+        "product_manager: tools [read_file, write_file, list_files, rest, site_tests, site_preview, "
+        "budget_status, engineer] mcp [slack]"
+    ) in out
     assert "engineer: coding agent codex" in out
     assert "phase clarify: gates [spec_written] max_iterations 2" in out
     assert "phase implement: gates [site_tests_pass, verification_logged] max_iterations 3" in out
@@ -59,10 +65,8 @@ def use_fakes(root: Path) -> None:
     toml = root / "scaffold.toml"
     text = toml.read_text()
     replacements = {
-        'command = "npx"\nargs = ["-y", "slack-mcp-server@1.3.0", "--transport", "stdio"]':
-            f'command = "{sys.executable}"\nargs = ["{FAKE_SLACK}"]',
-        'SLACK_MCP_XOXB_TOKEN = "${SLACK_BOT_TOKEN}"':
-            'SLACK_MCP_XOXB_TOKEN = "${SLACK_BOT_TOKEN}", FAKE_SLACK_LOG = "${FAKE_SLACK_LOG}"',
+        'command = "npx"\nargs = ["-y", "slack-mcp-server@1.3.0", "--transport", "stdio"]': f'command = "{sys.executable}"\nargs = ["{FAKE_SLACK}"]',
+        'SLACK_MCP_XOXB_TOKEN = "${SLACK_BOT_TOKEN}"': 'SLACK_MCP_XOXB_TOKEN = "${SLACK_BOT_TOKEN}", FAKE_SLACK_LOG = "${FAKE_SLACK_LOG}"',
         'type = "codex"': 'type = "scripted"\nresponse = "Added location with tests."',
         'sandbox = "workspace-write"\n': "",
     }
@@ -79,8 +83,11 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):
     spec = "# Request\n\n- [ ] Events have an optional free-text location\n"
     pm = ScriptedModel(
         call("conversations_history", {"channel_id": "C0DEMO"}, "p1"),
-        call("conversations_add_message", {"channel_id": "C0DEMO", "thread_ts": THREAD,
-                                           "payload": "Should location be required?"}, "p2"),
+        call(
+            "conversations_add_message",
+            {"channel_id": "C0DEMO", "thread_ts": THREAD, "payload": "Should location be required?"},
+            "p2",
+        ),
         call("rest", {"seconds": 60, "reason": "waiting for the requester"}, "p3"),
         call("conversations_replies", {"channel_id": "C0DEMO", "thread_ts": THREAD}, "p4"),
         call("write_file", {"path": "REQUEST.md", "content": spec}, "p5"),
@@ -88,29 +95,40 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):
         call("engineer", {"brief": "TASK: add an optional location field"}, "p6"),
         call("site_tests", {}, "p7"),
         call("site_preview", {"page": "index"}, "p8"),
-        call("write_file", {"path": "LOG.md", "content": "## 2026-09-29T12:00Z — Verification\n- **What:** ok\n"},
-             "p9"),
+        call(
+            "write_file", {"path": "LOG.md", "content": "## 2026-09-29T12:00Z — Verification\n- **What:** ok\n"}, "p9"
+        ),
         call("conversations_add_message", {"channel_id": "C0DEMO", "thread_ts": THREAD, "payload": "Done."}, "p10"),
-        say("Location added; tests pass."))
+        say("Location added; tests pass."),
+    )
     slept = []
 
     async def sleep(seconds):
         slept.append(seconds)
 
-    rc = main(["run", "--drop-in", str(root), "--state-dir", str(tmp_path / "state")],
-              env={**CHECK_ENV, "FAKE_SLACK_LOG": str(log)}, sleep=sleep,
-              runtime_overrides={"models": {"product_manager": pm}})
+    rc = main(
+        ["run", "--drop-in", str(root), "--state-dir", str(tmp_path / "state")],
+        env={**CHECK_ENV, "FAKE_SLACK_LOG": str(log)},
+        sleep=sleep,
+        runtime_overrides={"models": {"product_manager": pm}},
+    )
     assert rc == 0
     assert capsys.readouterr().out.startswith("loop completed in phase implement")
     assert slept == [60]
     tools = [json.loads(line)["tool"] for line in log.read_text().splitlines()]
-    assert tools == ["conversations_history", "conversations_add_message", "conversations_replies",
-                     "conversations_add_message"]
+    assert tools == [
+        "conversations_history",
+        "conversations_add_message",
+        "conversations_replies",
+        "conversations_add_message",
+    ]
     assert "This is the **implement** phase." in str(pm.inputs[6])
     assert "<h1>Events</h1>" in str(pm.inputs[9])
     state = json.loads((tmp_path / "state/state.json").read_text())
     assert [(r["phase"], [g["passed"] for g in r["gates"]]) for r in state["history"]] == [
-        ("clarify", [True]), ("implement", [True, True])]
+        ("clarify", [True]),
+        ("implement", [True, True]),
+    ]
 
 
 def test_the_slack_app_can_list_every_conversation_type_the_slack_mcp_server_caches_at_boot():
@@ -119,4 +137,4 @@ def test_the_slack_app_can_list_every_conversation_type_the_slack_mcp_server_cac
     manifest = (DEMO / "slack-app-manifest.yaml").read_text()
     scopes = {line.strip().removeprefix("- ") for line in manifest.splitlines() if line.strip().startswith("- ")}
     assert {"im:read", "mpim:read", "channels:read", "groups:read"} <= scopes
-    assert 'slack-mcp-server@1.3.0' in (DEMO / "scaffold.toml").read_text()
+    assert "slack-mcp-server@1.3.0" in (DEMO / "scaffold.toml").read_text()

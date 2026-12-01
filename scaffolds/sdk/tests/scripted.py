@@ -31,13 +31,24 @@ def current_task(brief: str) -> str:
 
 
 def call(name: str, arguments: dict, call_id: str) -> ResponseFunctionToolCall:
-    return ResponseFunctionToolCall(arguments=json.dumps(arguments), call_id=call_id, name=name,
-                                    type="function_call", id=f"fc_{call_id}", status="completed")
+    return ResponseFunctionToolCall(
+        arguments=json.dumps(arguments),
+        call_id=call_id,
+        name=name,
+        type="function_call",
+        id=f"fc_{call_id}",
+        status="completed",
+    )
 
 
 def say(text: str) -> ResponseOutputMessage:
-    return ResponseOutputMessage(id="msg_1", role="assistant", status="completed", type="message",
-                                 content=[ResponseOutputText(annotations=[], text=text, type="output_text")])
+    return ResponseOutputMessage(
+        id="msg_1",
+        role="assistant",
+        status="completed",
+        type="message",
+        content=[ResponseOutputText(annotations=[], text=text, type="output_text")],
+    )
 
 
 class ScriptedModel(Model):
@@ -59,13 +70,26 @@ class ScriptedModel(Model):
         with response_span() as span:
             span.span_data.input = input
             span.span_data.response = Response(
-                id="resp_scripted", created_at=0, model="scripted", object="response", output=output,
-                instructions=system_instructions, parallel_tool_calls=True, tool_choice="auto", tools=[],
-                usage=ResponseUsage(input_tokens=10, output_tokens=5, total_tokens=15,
-                                    input_tokens_details=InputTokensDetails(cached_tokens=0, cache_write_tokens=0),
-                                    output_tokens_details=OutputTokensDetails(reasoning_tokens=0)))
-        return ModelResponse(output=output, response_id=None,
-                             usage=Usage(requests=1, input_tokens=10, output_tokens=5, total_tokens=15))
+                id="resp_scripted",
+                created_at=0,
+                model="scripted",
+                object="response",
+                output=output,
+                instructions=system_instructions,
+                parallel_tool_calls=True,
+                tool_choice="auto",
+                tools=[],
+                usage=ResponseUsage(
+                    input_tokens=10,
+                    output_tokens=5,
+                    total_tokens=15,
+                    input_tokens_details=InputTokensDetails(cached_tokens=0, cache_write_tokens=0),
+                    output_tokens_details=OutputTokensDetails(reasoning_tokens=0),
+                ),
+            )
+        return ModelResponse(
+            output=output, response_id=None, usage=Usage(requests=1, input_tokens=10, output_tokens=5, total_tokens=15)
+        )
 
     def stream_response(self, *args, **kwargs):
         raise NotImplementedError
@@ -91,11 +115,22 @@ class ScriptedCodingAgent(CodingAgent):
     type_name = "scripted"
     Options = ScriptedCodingOptions
 
-    def __init__(self, name: str, options: ScriptedCodingOptions, *,
-                 developer_instructions: str | Callable[[], str] = "",
-                 research_context: Callable[[], str] = lambda: "", system_prompt: str = "") -> None:
-        super().__init__(name, options, developer_instructions=developer_instructions, research_context=research_context,
-                         system_prompt=system_prompt)
+    def __init__(
+        self,
+        name: str,
+        options: ScriptedCodingOptions,
+        *,
+        developer_instructions: str | Callable[[], str] = "",
+        research_context: Callable[[], str] = lambda: "",
+        system_prompt: str = "",
+    ) -> None:
+        super().__init__(
+            name,
+            options,
+            developer_instructions=developer_instructions,
+            research_context=research_context,
+            system_prompt=system_prompt,
+        )
         self.briefs: list[str] = []
         self.instructions: list[str] = []
 
@@ -103,19 +138,24 @@ class ScriptedCodingAgent(CodingAgent):
         if self.mailbox:
             messages = self.mailbox.pending()
             if messages:
-                brief += '\n\n' + json.dumps(messages)
-                self.mailbox.store.delivered([message['id'] for message in messages])
+                brief += "\n\n" + json.dumps(messages)
+                self.mailbox.store.delivered([message["id"] for message in messages])
         self.briefs.append(brief)
         self.instructions.append(self.developer_instructions)
         for rel, content in self.options.writes.items():
             ctx.workspace.write_file(rel, content)
         previous = self.usage_so_far if self.mailbox else TokenUsage()
-        return CodingResult(completed=True, final_response=self.options.response,
-                            usage=TokenUsage(requests=1, input_tokens=previous.input_tokens + 100,
-                                             output_tokens=previous.output_tokens + 50))
+        return CodingResult(
+            completed=True,
+            final_response=self.options.response,
+            usage=TokenUsage(
+                requests=1, input_tokens=previous.input_tokens + 100, output_tokens=previous.output_tokens + 50
+            ),
+        )
 
 
 def tool_outputs(model_input) -> list[str]:
     """The tool results in what a scripted model was sent."""
-    return [item["output"] for item in model_input
-            if isinstance(item, dict) and item.get("type") == "function_call_output"]
+    return [
+        item["output"] for item in model_input if isinstance(item, dict) and item.get("type") == "function_call_output"
+    ]

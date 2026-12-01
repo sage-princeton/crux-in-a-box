@@ -1,4 +1,5 @@
 """Open only regular files beneath an untrusted Linux directory tree."""
+
 import contextlib
 import os
 import stat

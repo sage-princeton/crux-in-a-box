@@ -27,7 +27,14 @@ Usage:
     python3 redact_banners.py --dataset dataset.jsonl
     python3 redact_banners.py --verify-only
 """
-import argparse, json, os, re, shutil, subprocess, sys
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
 
 import pypdf
 from pypdf.generic import DecodedStreamObject, NameObject
@@ -37,8 +44,8 @@ TJ_ARRAY = re.compile(rb"\[(?:[^\[\]\\]|\\.)*\]\s*TJ")
 LITERAL = re.compile(rb"\((?:[^()\\]|\\.)*\)")
 # Words in a TJ array are separated by kerning (-250), not space characters, so
 # the concatenated literals read "PublishedasaconferencepaperatICLR2017".
-BANNER_TEXT = re.compile(r"^(published|underreview|accepted)asa.{0,24}?paperaticlr", re.I)
-BANNER_ANY = re.compile(r"(published|under review|accepted)\s+as\s+a\s+.{0,30}?paper\s+at\s+iclr", re.I)
+BANNER_TEXT = re.compile(r"^(published|underreview|accepted)asa.{0,24}?paperaticlr", re.IGNORECASE)
+BANNER_ANY = re.compile(r"(published|under review|accepted)\s+as\s+a\s+.{0,30}?paper\s+at\s+iclr", re.IGNORECASE)
 
 
 def array_text(arr):
@@ -92,8 +99,7 @@ def redact_pdf(src, dst):
 
 
 def banner_report(path):
-    txt = subprocess.run(["pdftotext", "-layout", path, "-"],
-                         capture_output=True, text=True).stdout
+    txt = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
     pages = txt.split("\f")
     forms = set()
     hits = 0
@@ -140,8 +146,7 @@ def main():
     if not args.verify_only:
         with open(args.dataset, "w") as f:
             for r in rows:
-                r["pdf_redacted_path"] = os.path.abspath(
-                    os.path.join(args.out_dir, f"{r['id']}.pdf"))
+                r["pdf_redacted_path"] = os.path.abspath(os.path.join(args.out_dir, f"{r['id']}.pdf"))
                 f.write(json.dumps(r) + "\n")
         print(f"recorded pdf_redacted_path in {args.dataset}")
 

@@ -45,8 +45,10 @@ def shell_result(status: int | str, output: str) -> str:
 def timed_out(timeout_seconds: float, output: str) -> str:
     """The status line leads, so prefix checks fail, and closes the output read before the kill, so tails show it."""
     newline = "\n" if output and not output.endswith("\n") else ""
-    return (shell_result(f"timeout after {timeout_seconds:g}s", output)
-            + f"{newline}killed at the {timeout_seconds:g}s timeout")
+    return (
+        shell_result(f"timeout after {timeout_seconds:g}s", output)
+        + f"{newline}killed at the {timeout_seconds:g}s timeout"
+    )
 
 
 # TODO: add runtime monitoring guardrails, especially for write_file and run_shell.
@@ -98,8 +100,14 @@ class Workspace:
         return "\n".join(found)
 
     def run_shell(self, command: str, timeout_seconds: float) -> str:
-        process = subprocess.Popen(["bash", "-c", command], cwd=self.root, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        process = subprocess.Popen(
+            ["bash", "-c", command],
+            cwd=self.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
         try:
             output, _ = process.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
@@ -110,8 +118,14 @@ class Workspace:
 
     async def run_shell_async(self, command: str, timeout_seconds: float) -> str:
         process = await asyncio.create_subprocess_exec(
-            "bash", "-c", command, cwd=self.root, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT, start_new_session=True)
+            "bash",
+            "-c",
+            command,
+            cwd=self.root,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+            start_new_session=True,
+        )
         output = bytearray()
 
         async def collect() -> None:  # reads into output as it arrives, so a timeout keeps what was read
@@ -140,14 +154,21 @@ class Workspace:
         with (jobs / name).open("ab") as stream:
             stream.write(f"$ {command}\n".encode())
             stream.flush()
-            process = subprocess.Popen(["bash", "-c", 'bash -c "$1"; echo "exit_code=$?"', "bash", command],
-                                       cwd=self.root, stdin=subprocess.DEVNULL, stdout=stream,
-                                       stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen(
+                ["bash", "-c", 'bash -c "$1"; echo "exit_code=$?"', "bash", command],
+                cwd=self.root,
+                stdin=subprocess.DEVNULL,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
         threading.Thread(target=process.wait, daemon=True).start()  # reap it, so kill -0 fails once it ends
-        return (f"started background job pid={process.pid} log={log}\n"
-                f"running? kill -0 {process.pid} (succeeds while it runs)\n"
-                f"output: tail -n 50 {log} (ends with exit_code=<n> when it finishes)\n"
-                f"stop: kill -- -{process.pid}")
+        return (
+            f"started background job pid={process.pid} log={log}\n"
+            f"running? kill -0 {process.pid} (succeeds while it runs)\n"
+            f"output: tail -n 50 {log} (ends with exit_code=<n> when it finishes)\n"
+            f"stop: kill -- -{process.pid}"
+        )
 
 
 class ReviewWorkspace(Workspace):
@@ -170,10 +191,12 @@ class ReviewWorkspace(Workspace):
                 if not parts or Path(source).is_absolute() or ".." in parts:
                     raise ValueError("invalid source")
                 for part in parts[:-1]:
-                    descriptors.append(os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-                                               dir_fd=descriptors[-1]))
-                descriptors.append(os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
-                                           dir_fd=descriptors[-1]))
+                    descriptors.append(
+                        os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptors[-1])
+                    )
+                descriptors.append(
+                    os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=descriptors[-1])
+                )
                 if not stat.S_ISREG(os.fstat(descriptors[-1]).st_mode):
                     raise ValueError("not a regular file")
                 with os.fdopen(os.dup(descriptors[-1]), "rb") as file:
@@ -243,12 +266,15 @@ class RunContext:
         snapshot = self.resources.snapshot(self.budget.model_resource) if self.resources else None
         metrics = snapshot.metrics if snapshot else {}
         cost, tokens = metrics.get("cost_usd"), metrics.get("total_tokens")
-        return {"model_cost_usd": cost.value if cost and cost.unit == "USD" else None,
-                "reported_tokens": tokens.value if tokens and tokens.unit == "tokens" else None}
+        return {
+            "model_cost_usd": cost.value if cost and cost.unit == "USD" else None,
+            "reported_tokens": tokens.value if tokens and tokens.unit == "tokens" else None,
+        }
 
     def budget_exhausted(self) -> bool:
-        return (self.budget.exhausted(self.usage, now=self.now(), **self.model_usage())
-                or bool(self.resources and self.resources.exhausted()))
+        return self.budget.exhausted(self.usage, now=self.now(), **self.model_usage()) or bool(
+            self.resources and self.resources.exhausted()
+        )
 
     async def budget_status(self, *, force: bool = False) -> str:
         await self.refresh_resources(force=force)

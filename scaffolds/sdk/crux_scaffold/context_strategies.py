@@ -50,9 +50,16 @@ class ContextStrategy(Component, ABC):
         return SQLiteSession(session_id, ctx.state_dir / "sessions.sqlite")
 
     async def select_for_call(
-        self, items: list[Any], *, ctx: RunContext, session_id: str | None,
-        request_context: dict[str, Any], agent: Agent, model_provider: ModelProvider,
-        prepare_input: Callable[[ModelInputData], ModelInputData], research_context: Callable[[], str],
+        self,
+        items: list[Any],
+        *,
+        ctx: RunContext,
+        session_id: str | None,
+        request_context: dict[str, Any],
+        agent: Agent,
+        model_provider: ModelProvider,
+        prepare_input: Callable[[ModelInputData], ModelInputData],
+        research_context: Callable[[], str],
         prepare_request: Callable[[list[Any]], ModelInputData] | None = None,
     ) -> list[Any]:
         """Select history before inference without changing the durable store.
@@ -100,7 +107,7 @@ class TrimRecent(ContextStrategy):
     def select(self, items: list[Any]) -> list[Any]:
         if len(items) <= self.options.max_items:
             return items
-        recent = items[-self.options.max_items:]
+        recent = items[-self.options.max_items :]
         for index, item in enumerate(recent):
             if isinstance(item, dict) and item.get("role") == "user":
                 return recent[index:]
@@ -134,6 +141,7 @@ class CompactionOptions(Options):
     :ivar image_tokens: Estimated tokens per image, independent of encoded payload size.
     :ivar summary_max_tokens: Ceiling for each chunk's generation budget, including reasoning tokens.
     """
+
     context_window_tokens: int = Field(128000, ge=1, strict=True)
     trigger_tokens: int | None = Field(None, ge=1, strict=True)
     keep_recent_items: int = Field(20, ge=1, strict=True)
@@ -148,6 +156,7 @@ class CompactionCheckpoint(Options):
     :ivar prefix_sha256: Digest of those items in canonical JSON encoding.
     :ivar summary: Plain-text handoff returned by the run model.
     """
+
     covered_items: int = Field(ge=1, strict=True)
     prefix_sha256: str
     summary: str = Field(min_length=1)
@@ -165,7 +174,7 @@ class CompactionCheckpoint(Options):
         :param items: Current original conversation history.
         :returns: Whether this checkpoint can safely replace its covered prefix.
         """
-        return self.covered_items <= len(items) and self.prefix_sha256 == _history_digest(items[:self.covered_items])
+        return self.covered_items <= len(items) and self.prefix_sha256 == _history_digest(items[: self.covered_items])
 
     def save(self, path: Path) -> None:
         """Atomically replace a checkpoint without changing conversation storage.
@@ -197,8 +206,11 @@ def _estimated_bytes(value: Any, image_tokens: int) -> int:
     if isinstance(value, dict):
         if value.get("type") in ("input_image", "image_url"):
             return image_tokens * 4
-        return 2 + max(0, len(value) - 1) + sum(
-            len(_serialized(key)) + 1 + _estimated_bytes(item, image_tokens) for key, item in value.items())
+        return (
+            2
+            + max(0, len(value) - 1)
+            + sum(len(_serialized(key)) + 1 + _estimated_bytes(item, image_tokens) for key, item in value.items())
+        )
     if isinstance(value, list):
         return 2 + max(0, len(value) - 1) + sum(_estimated_bytes(item, image_tokens) for item in value)
     return len(_serialized(value))
@@ -229,8 +241,9 @@ def _exchange_boundaries(items: list[Any]) -> list[int]:
         elif kind == "function_call_output":
             pending.discard(item["call_id"])
         next_item = items[index + 1] if index + 1 < len(items) else {}
-        if not pending and (kind == "function_call_output" or
-                            item.get("role") == "assistant" and next_item.get("role") == "user"):
+        if not pending and (
+            kind == "function_call_output" or item.get("role") == "assistant" and next_item.get("role") == "user"
+        ):
             boundaries.append(index + 1)
     return boundaries
 
@@ -244,11 +257,21 @@ def since_restart(items: list[Any], restart_tools: set[str]) -> list[Any]:
     """
     if not restart_tools:
         return items
-    succeeded = {item.get("call_id") for item in items if isinstance(item, dict)
-                 and item.get("type") == "function_call_output" and str(item.get("output")).startswith(RESTARTED)}
-    calls = [index for index, item in enumerate(items) if isinstance(item, dict)
-             and item.get("type") == "function_call" and item.get("name") in restart_tools
-             and item.get("call_id") in succeeded]
+    succeeded = {
+        item.get("call_id")
+        for item in items
+        if isinstance(item, dict)
+        and item.get("type") == "function_call_output"
+        and str(item.get("output")).startswith(RESTARTED)
+    }
+    calls = [
+        index
+        for index, item in enumerate(items)
+        if isinstance(item, dict)
+        and item.get("type") == "function_call"
+        and item.get("name") in restart_tools
+        and item.get("call_id") in succeeded
+    ]
     if not calls:
         return items
     boundaries = _exchange_boundaries(items)
@@ -258,15 +281,17 @@ def since_restart(items: list[Any], restart_tools: set[str]) -> list[Any]:
         return items  # A parallel tool is still pending; do not sever its call/result pair.
     batch = items[start:end]
     restart_id = items[calls[-1]]["call_id"]
-    result = next(item["output"] for item in batch
-                  if item.get("type") == "function_call_output" and item["call_id"] == restart_id)
+    result = next(
+        item["output"] for item in batch if item.get("type") == "function_call_output" and item["call_id"] == restart_id
+    )
     content = [{"type": "input_text", "text": f"# Context restart handoff\n\n{result}"}]
     names = {item["call_id"]: item["name"] for item in batch if item.get("type") == "function_call"}
     for item in batch:
         if item.get("type") != "function_call_output" or item["call_id"] == restart_id:
             continue
-        content.append({"type": "input_text", "text":
-                        f"\nCompleted parallel tool {names[item['call_id']]} ({item['call_id']}):"})
+        content.append(
+            {"type": "input_text", "text": f"\nCompleted parallel tool {names[item['call_id']]} ({item['call_id']}):"}
+        )
         output = item["output"]
         content.extend(output if isinstance(output, list) else [{"type": "input_text", "text": str(output)}])
     # A reset starts a new user turn, not a leading model/tool batch that providers may reject.
@@ -293,9 +318,16 @@ class Compaction(ContextStrategy):
     Options = CompactionOptions
 
     async def select_for_call(
-        self, items: list[Any], *, ctx: RunContext, session_id: str | None,
-        request_context: dict[str, Any], agent: Agent, model_provider: ModelProvider,
-        prepare_input: Callable[[ModelInputData], ModelInputData], research_context: Callable[[], str],
+        self,
+        items: list[Any],
+        *,
+        ctx: RunContext,
+        session_id: str | None,
+        request_context: dict[str, Any],
+        agent: Agent,
+        model_provider: ModelProvider,
+        prepare_input: Callable[[ModelInputData], ModelInputData],
+        research_context: Callable[[], str],
         prepare_request: Callable[[list[Any]], ModelInputData] | None = None,
     ) -> list[Any]:
         """Reuse a valid handoff or summarize the next completed history prefix.
@@ -335,18 +367,26 @@ class Compaction(ContextStrategy):
             if cut is None:
                 if fits(selected):
                     return selected
-                raise ContextLimitExceededError("compaction cannot fit the request below the token threshold; "
-                                                "history and checkpoint are unchanged")
-            summary = (await self._summarize(
-                prefix + items[covered:cut], ctx=ctx, agent=agent, model_provider=model_provider,
-                instructions=request_context["instructions"], prepare_input=prepare_input,
-            )).strip()
+                raise ContextLimitExceededError(
+                    "compaction cannot fit the request below the token threshold; history and checkpoint are unchanged"
+                )
+            summary = (
+                await self._summarize(
+                    prefix + items[covered:cut],
+                    ctx=ctx,
+                    agent=agent,
+                    model_provider=model_provider,
+                    instructions=request_context["instructions"],
+                    prepare_input=prepare_input,
+                )
+            ).strip()
             if not summary:
                 raise RuntimeError("compaction returned an empty summary; history is unchanged")
             request_context["resources"] = await ctx.budget_status()
             request_context["research"] = research_context()
-            checkpoint = CompactionCheckpoint(covered_items=cut, summary=summary,
-                                              prefix_sha256=_history_digest(items[:cut]))
+            checkpoint = CompactionCheckpoint(
+                covered_items=cut, summary=summary, prefix_sha256=_history_digest(items[:cut])
+            )
             prefix = [checkpoint.item()]
             covered = cut
             selected = prefix + items[covered:]
@@ -373,7 +413,9 @@ class Compaction(ContextStrategy):
         return min(self.options.trigger_tokens or ceiling, ceiling)
 
     def _request_fits(
-        self, selected: list[Any], request_context: dict[str, Any],
+        self,
+        selected: list[Any],
+        request_context: dict[str, Any],
         prepare_request: Callable[[list[Any]], ModelInputData] | None,
     ) -> bool:
         """Check the combined request against the configured token trigger.
@@ -390,7 +432,11 @@ class Compaction(ContextStrategy):
         return estimate_tokens(content, image_tokens=self.options.image_tokens) < self._token_limit()
 
     def _retention_boundary(
-        self, items: list[Any], covered: int, prefix: list[Any], fits: Callable[[list[Any]], bool],
+        self,
+        items: list[Any],
+        covered: int,
+        prefix: list[Any],
+        fits: Callable[[list[Any]], bool],
     ) -> int | None:
         """Retain preferred recent exchanges only when they leave room for a handoff.
 
@@ -408,11 +454,15 @@ class Compaction(ContextStrategy):
             return None
         target = len(items) - self.options.keep_recent_items
         preferred = max((index for index in recent if index <= target), default=(recent or boundaries)[0])
-        return next((index for index in boundaries if index >= preferred and
-                     fits(prefix + items[index:])), None)
+        return next((index for index in boundaries if index >= preferred and fits(prefix + items[index:])), None)
 
     async def _summarize(
-        self, items: list[Any], *, ctx: RunContext, agent: Agent, model_provider: ModelProvider,
+        self,
+        items: list[Any],
+        *,
+        ctx: RunContext,
+        agent: Agent,
+        model_provider: ModelProvider,
         instructions: str | None,
         prepare_input: Callable[[ModelInputData], ModelInputData],
     ) -> str:
@@ -426,8 +476,9 @@ class Compaction(ContextStrategy):
         :param prepare_input: Runtime cache formatting callback.
         :returns: Returned plain-text handoff, excluding reasoning content.
         """
-        output_ceiling = min(self.options.summary_max_tokens,
-                             agent.model_settings.max_tokens or self.options.summary_max_tokens)
+        output_ceiling = min(
+            self.options.summary_max_tokens, agent.model_settings.max_tokens or self.options.summary_max_tokens
+        )
         output_reserve = min(output_ceiling, 8192, max(1, self.options.context_window_tokens // 10))
         total_limit = self.options.context_window_tokens * 9 // 10
         input_limit = total_limit - output_reserve
@@ -440,11 +491,19 @@ class Compaction(ContextStrategy):
 
         def request(prefix: list, start: int, cut: int) -> ModelInputData:
             """Render a candidate with fixed instructions, prior summary and the handoff prompt."""
-            return prepare_input(ModelInputData(input=[*prefix, *items[start:cut],
-                {"role": "user", "content": COMPACTION_PROMPT}], instructions=instructions))
+            return prepare_input(
+                ModelInputData(
+                    input=[*prefix, *items[start:cut], {"role": "user", "content": COMPACTION_PROMPT}],
+                    instructions=instructions,
+                )
+            )
 
         while covered < len(items):
-            prefix = [CompactionCheckpoint(covered_items=covered, prefix_sha256="", summary=summary).item()] if covered else []
+            prefix = (
+                [CompactionCheckpoint(covered_items=covered, prefix_sha256="", summary=summary).item()]
+                if covered
+                else []
+            )
             candidates = [cut for cut in boundaries if cut > covered]
 
             low, high = 0, len(candidates)
@@ -455,16 +514,21 @@ class Compaction(ContextStrategy):
                 else:
                     high = middle
             if low == 0:
-                raise ContextLimitExceededError("compaction summary cannot fit a complete exchange; reduce tool output "
-                                                "or standing instructions, or correct the configured context window")
+                raise ContextLimitExceededError(
+                    "compaction summary cannot fit a complete exchange; reduce tool output "
+                    "or standing instructions, or correct the configured context window"
+                )
             cut = candidates[low - 1]
             data = request(prefix, covered, cut)
             input_tokens = size(data)
             output_limit = min(output_ceiling, total_limit - input_tokens)
             settings = replace(agent.model_settings, max_tokens=output_limit)
             try:
-                summary = (await self._summary_call(data, ctx=ctx, agent=agent, model_provider=model_provider,
-                                                    settings=settings)).strip()
+                summary = (
+                    await self._summary_call(
+                        data, ctx=ctx, agent=agent, model_provider=model_provider, settings=settings
+                    )
+                ).strip()
             except (BadRequestError, RequestSizeExceededError) as exc:
                 if isinstance(exc, BadRequestError) and not _context_overflow(exc):
                     raise
@@ -476,8 +540,15 @@ class Compaction(ContextStrategy):
             covered = cut
         return summary
 
-    async def _summary_call(self, request: ModelInputData, *, ctx: RunContext, agent: Agent,
-                            model_provider: ModelProvider, settings: ModelSettings) -> str:
+    async def _summary_call(
+        self,
+        request: ModelInputData,
+        *,
+        ctx: RunContext,
+        agent: Agent,
+        model_provider: ModelProvider,
+        settings: ModelSettings,
+    ) -> str:
         """Meter one bounded handoff call using the run model and its reasoning settings.
 
         :param request: Prepared, size-checked summary request.
@@ -491,27 +562,53 @@ class Compaction(ContextStrategy):
         model = agent.model
         if not isinstance(model, Model):
             model = model_provider.get_model(model)
-        with ctx.telemetry.generation(source, ctx.model, {
-            "instructions": request.instructions, "input": request.input,
-            "model_settings": settings.to_json_dict(), "tools": [],
-        }) as outcome:
+        with ctx.telemetry.generation(
+            source,
+            ctx.model,
+            {
+                "instructions": request.instructions,
+                "input": request.input,
+                "model_settings": settings.to_json_dict(),
+                "tools": [],
+            },
+        ) as outcome:
             response = await model.get_response(
-                system_instructions=request.instructions, input=request.input, model_settings=settings,
-                tools=[], output_schema=None, handoffs=[], tracing=ModelTracing.DISABLED,
-                previous_response_id=None, conversation_id=None, prompt=None,
+                system_instructions=request.instructions,
+                input=request.input,
+                model_settings=settings,
+                tools=[],
+                output_schema=None,
+                handoffs=[],
+                tracing=ModelTracing.DISABLED,
+                previous_response_id=None,
+                conversation_id=None,
+                prompt=None,
             )
             usage = response.usage
             outcome.output = [item.model_dump(mode="json") for item in response.output]
-            outcome.usage = TokenUsage(requests=1, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
-                                       cached_input_tokens=usage.input_tokens_details.cached_tokens,
-                                       cache_write_input_tokens=usage.input_tokens_details.cache_write_tokens,
-                                       reasoning_output_tokens=usage.output_tokens_details.reasoning_tokens)
-            ctx.usage.add(source, usage.input_tokens, usage.output_tokens,
-                          cached_input_tokens=outcome.usage.cached_input_tokens,
-                          cache_write_input_tokens=outcome.usage.cache_write_input_tokens,
-                          reasoning_output_tokens=outcome.usage.reasoning_output_tokens)
-            return "\n".join(part.text for item in response.output if item.type == "message"
-                             for part in item.content if part.type == "output_text")
+            outcome.usage = TokenUsage(
+                requests=1,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                cached_input_tokens=usage.input_tokens_details.cached_tokens,
+                cache_write_input_tokens=usage.input_tokens_details.cache_write_tokens,
+                reasoning_output_tokens=usage.output_tokens_details.reasoning_tokens,
+            )
+            ctx.usage.add(
+                source,
+                usage.input_tokens,
+                usage.output_tokens,
+                cached_input_tokens=outcome.usage.cached_input_tokens,
+                cache_write_input_tokens=outcome.usage.cache_write_input_tokens,
+                reasoning_output_tokens=outcome.usage.reasoning_output_tokens,
+            )
+            return "\n".join(
+                part.text
+                for item in response.output
+                if item.type == "message"
+                for part in item.content
+                if part.type == "output_text"
+            )
 
 
 def _context_overflow(error: BadRequestError) -> bool:
@@ -522,7 +619,9 @@ def _context_overflow(error: BadRequestError) -> bool:
         if isinstance(detail, dict):
             code = detail.get("code")
             if isinstance(code, str) and code.lower() in {
-                "context_length_exceeded", "context_window_exceeded", "input_too_long"
+                "context_length_exceeded",
+                "context_window_exceeded",
+                "input_too_long",
             }:
                 return True
             pending.extend(detail.get(field) for field in ("error", "message"))
@@ -535,12 +634,21 @@ def _context_overflow(error: BadRequestError) -> bool:
                 decoded = json.loads(detail)
             except json.JSONDecodeError:
                 text = detail.lower()
-                if any(phrase in text for phrase in ("maximum context length", "exceeds the context window",
-                                                     "exceeded the context window")):
+                if any(
+                    phrase in text
+                    for phrase in (
+                        "maximum context length",
+                        "exceeds the context window",
+                        "exceeded the context window",
+                    )
+                ):
                     return True
                 # Google's INVALID_ARGUMENT also covers auth/schema errors; require its input-limit message.
-                if re.search(r"\binput token count(?:\s*\([\d,\s]+\))?\s+exceeds\s+(?:the\s+)?"
-                             r"maximum number of tokens allowed\b", text):
+                if re.search(
+                    r"\binput token count(?:\s*\([\d,\s]+\))?\s+exceeds\s+(?:the\s+)?"
+                    r"maximum number of tokens allowed\b",
+                    text,
+                ):
                     return True
             else:
                 pending.append(decoded)

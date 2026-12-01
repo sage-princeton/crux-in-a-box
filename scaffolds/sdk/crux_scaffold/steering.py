@@ -18,14 +18,19 @@ from crux_scaffold.errors import InvalidDropInError, ToolError
 from crux_scaffold.telemetry import Telemetry
 
 TIMESTAMP = r"^(?:0|[0-9]+\.[0-9]{6})$"
-READ_FAILURE = ("read_failed: check MCP credentials, channel membership, read scopes and the Slack MCP CSV schema; "
-                "cursor unchanged; retry at the next boundary")
+READ_FAILURE = (
+    "read_failed: check MCP credentials, channel membership, read scopes and the Slack MCP CSV schema; "
+    "cursor unchanged; retry at the next boundary"
+)
 UNCERTAIN = "uncertain: verify the channel before creating a new request_id; this request will not be resent"
 # slack-mcp-server v1.3.0 tools that list messages. Bot tokens get only history and replies.
-MESSAGE_TOOLS = frozenset({"conversations_history", "conversations_replies", "conversations_search_messages",
-                           "conversations_unreads"})
-WITHHELD = ("withheld: this Slack listing could not be limited to messages after the run start, so none of it is "
-            "shown; continue without it")
+MESSAGE_TOOLS = frozenset(
+    {"conversations_history", "conversations_replies", "conversations_search_messages", "conversations_unreads"}
+)
+WITHHELD = (
+    "withheld: this Slack listing could not be limited to messages after the run start, so none of it is "
+    "shown; continue without it"
+)
 
 
 class SteeringOptions(Options):
@@ -46,16 +51,33 @@ class Escalation(Options):
 
 
 class Steering:
-    def __init__(self, options: SteeringOptions, state_dir: Path, transport: Any, telemetry: Telemetry,
-                 *, recipient: str = "orchestrator") -> None:
+    def __init__(
+        self,
+        options: SteeringOptions,
+        state_dir: Path,
+        transport: Any,
+        telemetry: Telemetry,
+        *,
+        recipient: str = "orchestrator",
+    ) -> None:
         self.options, self.transport, self.telemetry = options, transport, telemetry
         self.recipient = recipient
         self.path = state_dir / "steering.json"
         self.lock = asyncio.Lock()
         source = {**options.model_dump(exclude={"poll_interval_seconds", "max_pages"}), "recipient": recipient}
         try:
-            self.state = json.loads(self.path.read_text()) if self.path.exists() else {
-                "version": 1, "source": source, "cursor": options.after_ts, "inbox": [], "outbox": {}, "status": "new"}
+            self.state = (
+                json.loads(self.path.read_text())
+                if self.path.exists()
+                else {
+                    "version": 1,
+                    "source": source,
+                    "cursor": options.after_ts,
+                    "inbox": [],
+                    "outbox": {},
+                    "status": "new",
+                }
+            )
             if isinstance(self.state["source"], dict):
                 self.state["source"].pop("operator_ids", None)
             if self.state["version"] != 1 or self.state["source"] != source:
@@ -64,8 +86,10 @@ class Steering:
                 if request["status"] == "sending":
                     request["status"] = UNCERTAIN
         except (ValueError, KeyError, TypeError):
-            raise InvalidDropInError("steering state is invalid or belongs to another source/policy; "
-                                     "restore its configuration or use a new state directory") from None
+            raise InvalidDropInError(
+                "steering state is invalid or belongs to another source/policy; "
+                "restore its configuration or use a new state directory"
+            ) from None
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -74,9 +98,12 @@ class Steering:
         temporary.replace(self.path)
 
     def event(self, name: str, **metadata: Any) -> None:
-        self.telemetry.record(f"steering:{name}", "span", None,
-                              {"channel": self.options.channel_id, "thread": self.options.thread_ts,
-                               "agent": self.recipient, **metadata})
+        self.telemetry.record(
+            f"steering:{name}",
+            "span",
+            None,
+            {"channel": self.options.channel_id, "thread": self.options.thread_ts, "agent": self.recipient, **metadata},
+        )
 
     def pending(self) -> list[dict]:
         return [message for message in self.state["inbox"] if message["delivery"] == "pending"]
@@ -108,7 +135,7 @@ class Steering:
                 if Decimal(message["ts"]) <= cursor or message["ts"] in known:
                     continue
                 thread = message["thread"]
-                in_scope = (not thread or thread == (self.options.thread_ts or message["ts"]))
+                in_scope = not thread or thread == (self.options.thread_ts or message["ts"])
                 if message["user"] and not message["bot"] and in_scope:
                     message["delivery"] = "pending"
                     self.state["inbox"].append(message)
@@ -131,15 +158,17 @@ class Steering:
             if self.options.thread_ts:
                 arguments["thread_ts"] = self.options.thread_ts
             result = await self.transport.call_tool(
-                "conversations_replies" if self.options.thread_ts else "conversations_history", arguments)
+                "conversations_replies" if self.options.thread_ts else "conversations_history", arguments
+            )
             if result.is_error:
                 raise ValueError("MCP read failed")
             text = "\n".join(block.text for block in result.content if block.type == "text")
             page, cursor = _parse_page(text)
             messages.extend(page)
             # History is newest first; replies are oldest first and must traverse every page.
-            reached_previous = (not self.options.thread_ts and any(
-                Decimal(message["ts"]) <= Decimal(self.state["cursor"]) for message in page))
+            reached_previous = not self.options.thread_ts and any(
+                Decimal(message["ts"]) <= Decimal(self.state["cursor"]) for message in page
+            )
             if not cursor or reached_previous:
                 return messages
             if cursor in seen_cursors:
@@ -158,15 +187,24 @@ class Steering:
             self.state["outbox"][request.request_id] = entry
             self.save()
             self.event("escalation", request_id=request.request_id, status="sending")
-            arguments = {"channel_id": self.options.channel_id, "thread_ts": self.options.thread_ts or "",
-                         "payload": (f"[Agent escalation from {self.recipient}: {request.request_id}]\n"
-                                     f"Failed: {request.failure}\nDiagnosis: {request.diagnosis}\n"
-                                     f"Requested operator action: {request.requested_action}\n"
-                                     f"Work continuing meanwhile: {request.meanwhile}"), "content_type": "text/plain"}
+            arguments = {
+                "channel_id": self.options.channel_id,
+                "thread_ts": self.options.thread_ts or "",
+                "payload": (
+                    f"[Agent escalation from {self.recipient}: {request.request_id}]\n"
+                    f"Failed: {request.failure}\nDiagnosis: {request.diagnosis}\n"
+                    f"Requested operator action: {request.requested_action}\n"
+                    f"Work continuing meanwhile: {request.meanwhile}"
+                ),
+                "content_type": "text/plain",
+            }
             try:
                 result = await self.transport.call_tool("conversations_add_message", arguments)
-                entry["status"] = ("rejected: check MCP posting permissions; verify the channel before using a new "
-                                   "request_id") if result.is_error else "posted"
+                entry["status"] = (
+                    ("rejected: check MCP posting permissions; verify the channel before using a new request_id")
+                    if result.is_error
+                    else "posted"
+                )
             except Exception:  # noqa: BLE001 - Any posting failure may have occurred after Slack accepted it.
                 entry["status"] = UNCERTAIN
             finally:
@@ -175,15 +213,29 @@ class Steering:
             return f"Escalation {request.request_id}: {entry['status']}"
 
     def envelope(self, message: dict) -> dict:
-        return {"role": "user", "content": json.dumps({
-            "kind": "operator_steering", "message_id": message["ts"], "source": message["user"],
-            "channel": self.options.channel_id, "thread": self.options.thread_ts, "text": message["text"]})}
+        return {
+            "role": "user",
+            "content": json.dumps(
+                {
+                    "kind": "operator_steering",
+                    "message_id": message["ts"],
+                    "source": message["user"],
+                    "channel": self.options.channel_id,
+                    "thread": self.options.thread_ts,
+                    "text": message["text"],
+                }
+            ),
+        }
 
 
 def is_envelope(item: Any) -> bool:
     """Whether a conversation item is a delivered operator steering message (see Steering.envelope)."""
-    return (isinstance(item, dict) and item.get("role") == "user" and isinstance(item.get("content"), str)
-            and item["content"].startswith('{"kind": "operator_steering"'))
+    return (
+        isinstance(item, dict)
+        and item.get("role") == "user"
+        and isinstance(item.get("content"), str)
+        and item["content"].startswith('{"kind": "operator_steering"')
+    )
 
 
 def within_run(tool: str, text: str, after_ts: str) -> str | None:
@@ -230,7 +282,14 @@ def _parse_page(text: str) -> tuple[list[dict], str]:
     for row in reader:
         if None in row or any(value is None for value in row.values()) or not re.fullmatch(TIMESTAMP, row["MsgID"]):
             raise ValueError("invalid Slack MCP message")
-        messages.append({"ts": row["MsgID"], "user": row["UserID"], "text": row["Text"],
-                         "thread": row.get("ThreadTs", ""), "bot": bool(row.get("BotName", ""))})
+        messages.append(
+            {
+                "ts": row["MsgID"],
+                "user": row["UserID"],
+                "text": row["Text"],
+                "thread": row.get("ThreadTs", ""),
+                "bot": bool(row.get("BotName", "")),
+            }
+        )
         cursor = row["Cursor"]
     return messages, cursor

@@ -52,17 +52,29 @@ OUTPUT="${3:-./gog-home.tar.gz}"
 SERVICES="${GOG_SERVICES:-gmail}"
 
 # ---- Preflight ----
-command -v gog >/dev/null 2>&1 \
-  || { echo "Error: 'gog' is not installed. Install it first: brew install openclaw/tap/gogcli (see https://gogcli.sh/install.html)" >&2; exit 1; }
-command -v tar >/dev/null 2>&1 \
-  || { echo "Error: 'tar' is required but not found." >&2; exit 1; }
+command -v gog >/dev/null 2>&1 ||
+  {
+    echo "Error: 'gog' is not installed. Install it first: brew install openclaw/tap/gogcli (see https://gogcli.sh/install.html)" >&2
+    exit 1
+  }
+command -v tar >/dev/null 2>&1 ||
+  {
+    echo "Error: 'tar' is required but not found." >&2
+    exit 1
+  }
 
-[ -f "$CLIENT_JSON" ] \
-  || { echo "Error: client secret JSON not found: $CLIENT_JSON" >&2; exit 1; }
+[ -f "$CLIENT_JSON" ] ||
+  {
+    echo "Error: client secret JSON not found: $CLIENT_JSON" >&2
+    exit 1
+  }
 
 case "$GOG_ACCOUNT_EMAIL" in
-  *@*.*) : ;;
-  *) echo "Error: '$GOG_ACCOUNT_EMAIL' does not look like an email address." >&2; exit 1 ;;
+*@*.*) : ;;
+*)
+  echo "Error: '$GOG_ACCOUNT_EMAIL' does not look like an email address." >&2
+  exit 1
+  ;;
 esac
 
 if [ -z "${GOG_KEYRING_PASSWORD:-}" ]; then
@@ -83,7 +95,8 @@ fi
 # movable to another machine.
 # Strip any trailing slash from TMPDIR so we don't build a '//' path that
 # wouldn't string-prefix-match gog's normalized 'config path' output below.
-_TMPDIR="${TMPDIR:-/tmp}"; _TMPDIR="${_TMPDIR%/}"
+_TMPDIR="${TMPDIR:-/tmp}"
+_TMPDIR="${_TMPDIR%/}"
 GOG_HOME="$(cd "$(mktemp -d "${_TMPDIR}/gog-bootstrap.XXXXXX")" && pwd -P)"
 export GOG_HOME
 export GOG_KEYRING_BACKEND="file"
@@ -99,15 +112,15 @@ trap cleanup EXIT
 # required: it reports the GOG_HOME-relative path from 'gog config path'.
 GOG_CFG_PATH="$(gog config path 2>/dev/null || true)"
 case "$GOG_CFG_PATH" in
-  "$GOG_HOME"/*) : ;;  # good — config resolves under our GOG_HOME
-  *)
-    echo "Error: this gog build does not honor GOG_HOME (config path resolved to" >&2
-    echo "         '${GOG_CFG_PATH:-unknown}', not under '$GOG_HOME')." >&2
-    echo "       Upgrade to gog v0.28.0+ (brew upgrade openclaw/tap/gogcli, or" >&2
-    echo "       download from https://github.com/openclaw/gogcli/releases)." >&2
-    echo "       Current: $(gog --version 2>&1 | head -1)" >&2
-    exit 1
-    ;;
+"$GOG_HOME"/*) : ;; # good — config resolves under our GOG_HOME
+*)
+  echo "Error: this gog build does not honor GOG_HOME (config path resolved to" >&2
+  echo "         '${GOG_CFG_PATH:-unknown}', not under '$GOG_HOME')." >&2
+  echo "       Upgrade to gog v0.28.0+ (brew upgrade openclaw/tap/gogcli, or" >&2
+  echo "       download from https://github.com/openclaw/gogcli/releases)." >&2
+  echo "       Current: $(gog --version 2>&1 | head -1)" >&2
+  exit 1
+  ;;
 esac
 
 echo "▸ GOG_HOME (temp):   $GOG_HOME"

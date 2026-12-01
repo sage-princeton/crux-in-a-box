@@ -29,13 +29,22 @@ def configured(root, tmp_path, *, extra="", agent_reads=False):
     add_fake_slack(root)
     if not agent_reads:
         # The runtime must start the steering server even when the model has no Slack tools.
-        edit(root, "scaffold.toml", '\nmcp_servers = ["slack"]', '')
-    edit(root, "scaffold.toml", 'tools = ["read_file", "write_file", "rest"]',
-         'tools = ["read_file", "write_file", "rest", "escalate"]')
-    edit(root, "scaffold.toml", 'env = { FAKE_SLACK_LOG =',
-         'env = { FAKE_SLACK_INBOX = "${FAKE_SLACK_INBOX}", FAKE_SLACK_LOG =')
+        edit(root, "scaffold.toml", '\nmcp_servers = ["slack"]', "")
+    edit(
+        root,
+        "scaffold.toml",
+        'tools = ["read_file", "write_file", "rest"]',
+        'tools = ["read_file", "write_file", "rest", "escalate"]',
+    )
+    edit(
+        root,
+        "scaffold.toml",
+        "env = { FAKE_SLACK_LOG =",
+        'env = { FAKE_SLACK_INBOX = "${FAKE_SLACK_INBOX}", FAKE_SLACK_LOG =',
+    )
     with (root / "scaffold.toml").open("a") as config:
-        config.write('''
+        config.write(
+            """
 [runtime]
 type = "openai-agents"
 
@@ -44,23 +53,33 @@ server = "slack"
 channel_id = "C123"
 after_ts = "1.000000"
 poll_interval_seconds = 2
-''' + extra)
+"""
+            + extra
+        )
     source = tmp_path / "inbox.csv"
     inbox(source)
-    return {"CRUX_MODEL": "unscripted", "FAKE_SLACK_LOG": str(tmp_path / "slack.jsonl"),
-            "SLACK_BOT_TOKEN": "fake", "FAKE_SLACK_INBOX": str(source)}
+    return {
+        "CRUX_MODEL": "unscripted",
+        "FAKE_SLACK_LOG": str(tmp_path / "slack.jsonl"),
+        "SLACK_BOT_TOKEN": "fake",
+        "FAKE_SLACK_INBOX": str(source),
+    }
 
 
 def messages(items):
-    return [json.loads(item["content"]) for item in items if isinstance(item, dict)
-            and item.get("role") == "user" and str(item.get("content", "")).startswith('{"kind": "operator_steering"')]
+    return [
+        json.loads(item["content"])
+        for item in items
+        if isinstance(item, dict)
+        and item.get("role") == "user"
+        and str(item.get("content", "")).startswith('{"kind": "operator_steering"')
+    ]
 
 
 @pytest.mark.parametrize("context", ["persistent", "trim_recent"])
 def test_no_model_polling_is_needed_and_delivery_survives_restart(drop_in_dir, assemble, tmp_path, context):
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"',
-         f'orchestrator = "pm"\n\n[context]\ntype = "{context}"')
+    edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', f'orchestrator = "pm"\n\n[context]\ntype = "{context}"')
     inbox(tmp_path / "inbox.csv", ("2.000000", "Use the restored dataset"))
     pm = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "read"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
@@ -85,6 +104,7 @@ def test_no_model_polling_is_needed_and_delivery_survives_restart(drop_in_dir, a
         assert "<resource_status>" not in str(history)
         assert len(messages(pm2.inputs[0])) == 1
         assert sum(is_standing_context(item) for item in pm2.inputs[0]) == 0
+
     asyncio.run(resumed())
 
 
@@ -97,6 +117,7 @@ def test_rest_wakes_for_steering_and_charges_only_waited_time(drop_in_dir, assem
     async def sleep(seconds):
         sleeps.append(seconds)
         inbox(tmp_path / "inbox.csv", ("2.000000", "Proceed now"), user="U_OTHER")
+
     scaffold.context.sleep = sleep
     asyncio.run(scaffold.run())
     assert sleeps == [2]
@@ -111,38 +132,57 @@ def test_pending_steering_wakes_rest_without_sleep(drop_in_dir, assemble, tmp_pa
     env = configured(drop_in_dir, tmp_path)
     inbox(tmp_path / "inbox.csv", ("2.000000", "Proceed"))
     scaffold = assemble(drop_in_dir, env=env)
+
     async def check():
         async with scaffold.runtime:
             result = await scaffold.runtime.assembly.tools["rest"].invoke(
-                scaffold.context, RestArguments(seconds=30, reason="reply"))
+                scaffold.context, RestArguments(seconds=30, reason="reply")
+            )
             assert "Rested 0s" in result
+
     asyncio.run(check())
 
 
 def test_escalation_reply_arrives_while_agent_continues_work(drop_in_dir, assemble, tmp_path):
     env = configured(drop_in_dir, tmp_path)
-    pm = ScriptedModel(call("escalate", {"request_id": "data-down", "failure": "Dataset offline",
-                                         "diagnosis": "Connection refused", "requested_action": "Restore it",
-                                         "meanwhile": "Write offline tests"}, "escalate"),
-                       call("write_file", {"path": "offline.md", "content": "Independent work"}, "write"),
-                       say("response received"))
+    pm = ScriptedModel(
+        call(
+            "escalate",
+            {
+                "request_id": "data-down",
+                "failure": "Dataset offline",
+                "diagnosis": "Connection refused",
+                "requested_action": "Restore it",
+                "meanwhile": "Write offline tests",
+            },
+            "escalate",
+        ),
+        call("write_file", {"path": "offline.md", "content": "Independent work"}, "write"),
+        say("response received"),
+    )
     telemetry = Recorder()
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env, telemetry=telemetry)
     original = scaffold.context.workspace.write_file
+
     def write(path, content):
         result = original(path, content)
         inbox(tmp_path / "inbox.csv", ("2.000000", "Dataset restored; continue"))
         return result
+
     scaffold.context.workspace.write_file = write
     asyncio.run(scaffold.run())
     assert "posted" in tool_outputs(pm.inputs[1])[0]
     assert [m["text"] for m in messages(pm.inputs[2])] == ["Dataset restored; continue"]
     assert (drop_in_dir / "workspace/offline.md").read_text() == "Independent work"
-    posts = [json.loads(line) for line in (tmp_path / "slack.jsonl").read_text().splitlines()
-             if '"tool": "conversations_add_message"' in line]
+    posts = [
+        json.loads(line)
+        for line in (tmp_path / "slack.jsonl").read_text().splitlines()
+        if '"tool": "conversations_add_message"' in line
+    ]
     assert len(posts) == 1 and "Work continuing meanwhile" in posts[0]["payload"]
     assert {"steering:escalation", "steering:escalation_outcome", "steering:received", "steering:delivered"} <= {
-        event[0] for event in telemetry.events}
+        event[0] for event in telemetry.events
+    }
     assert "Dataset offline" not in json.dumps(telemetry.events)
     assert "Dataset restored" not in json.dumps(telemetry.events)
 
@@ -151,12 +191,14 @@ def test_conversation_write_before_crash_is_reconciled_without_duplicate(drop_in
     env = configured(drop_in_dir, tmp_path)
     inbox(tmp_path / "inbox.csv", ("2.000000", "Only once"))
     first = assemble(drop_in_dir, env=env)
+
     async def interrupted():
         async with first.runtime:
             steering = first.context.steering
             await steering.poll()
             await first.runtime.session.add_items([steering.envelope(steering.pending()[0])])
             # Simulates a crash before the inbox's delivery marker was committed.
+
     asyncio.run(interrupted())
     pm = ScriptedModel(say("recovered"))
     asyncio.run(assemble(drop_in_dir, {"pm": pm}, env=env).run())
@@ -185,8 +227,9 @@ def test_transport_status_changes_only_the_trailing_context(drop_in_dir, assembl
 
     steering.poll = poll
     history = [{"role": "user", "content": "question"}, {"role": "assistant", "content": "answer"}]
-    data = CallModelData(ModelInputData(input=history, instructions="fixed"),
-                         scaffold.runtime.agents["pm"], scaffold.context)
+    data = CallModelData(
+        ModelInputData(input=history, instructions="fixed"), scaffold.runtime.agents["pm"], scaffold.context
+    )
 
     async def check():
         failed = await scaffold.runtime._select_input(data)
@@ -209,22 +252,26 @@ def test_compaction_cannot_hide_oversized_replayed_steering(drop_in_dir, assembl
     :param tmp_path: Isolated steering state.
     """
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, 'scaffold.toml', 'orchestrator = "pm"',
-         'orchestrator = "pm"\n[context]\ntype = "compaction"\ntrigger_tokens = 6000\nkeep_recent_items = 1')
-    pm = ScriptedModel(say('must not summarize an irreducible request'))
-    scaffold = assemble(drop_in_dir, {'pm': pm}, env=env)
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'orchestrator = "pm"',
+        'orchestrator = "pm"\n[context]\ntype = "compaction"\ntrigger_tokens = 6000\nkeep_recent_items = 1',
+    )
+    pm = ScriptedModel(say("must not summarize an irreducible request"))
+    scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     runtime = scaffold.runtime
     runtime.build()
-    runtime.session = scaffold.strategy.session('pm', scaffold.context)
+    runtime.session = scaffold.strategy.session("pm", scaffold.context)
     scaffold.context.steering.poll = AsyncMock()
-    pinned = {'role': 'user', 'content': 'Operator request: ' + 'x' * 24000}
+    pinned = {"role": "user", "content": "Operator request: " + "x" * 24000}
     runtime._steering_items = [pinned]
-    history = [pinned, {'role': 'assistant', 'content': 'Acknowledged'}, {'role': 'user', 'content': 'Continue'}]
-    data = CallModelData(ModelInputData(input=history, instructions='fixed'), runtime.agents['pm'], scaffold.context)
-    with pytest.raises(RuntimeError, match='cannot fit'):
+    history = [pinned, {"role": "assistant", "content": "Acknowledged"}, {"role": "user", "content": "Continue"}]
+    data = CallModelData(ModelInputData(input=history, instructions="fixed"), runtime.agents["pm"], scaffold.context)
+    with pytest.raises(RuntimeError, match="cannot fit"):
         asyncio.run(runtime._select_input(data))
     assert not pm.inputs
-    assert not list(scaffold.context.state_dir.glob('compaction-*.json'))
+    assert not list(scaffold.context.state_dir.glob("compaction-*.json"))
 
 
 @pytest.mark.parametrize("change", ["undefined_server", "missing_policy", "bad_policy"])
@@ -233,9 +280,9 @@ def test_invalid_steering_fails_before_any_model_call(drop_in_dir, assemble, tmp
     if change == "undefined_server":
         edit(drop_in_dir, "scaffold.toml", 'server = "slack"', 'server = "unknown"')
     elif change == "missing_policy":
-        edit(drop_in_dir, "scaffold.toml", '[runtime.steering]', '[unused]')
+        edit(drop_in_dir, "scaffold.toml", "[runtime.steering]", "[unused]")
     else:
-        edit(drop_in_dir, "scaffold.toml", 'poll_interval_seconds = 2', 'poll_interval_seconds = 0')
+        edit(drop_in_dir, "scaffold.toml", "poll_interval_seconds = 2", "poll_interval_seconds = 0")
     with pytest.raises(InvalidDropInError):
         assemble(drop_in_dir, env=env)
 
@@ -255,6 +302,7 @@ def test_messages_arriving_during_a_coding_call_wait_for_its_return(drop_in_dir,
         result = await execute(brief, ctx)
         finished.append(True)
         return result
+
     engineer.execute = long_call
     asyncio.run(scaffold.run())
     assert finished == [True]
@@ -280,15 +328,18 @@ def test_session_failure_leaves_delivery_pending_and_reports_recovery(drop_in_di
     async def check():
         async with scaffold.runtime:
             original = scaffold.runtime.session.add_items
+
             async def failed_write(items):
                 if messages(items):
                     raise OSError("private transport information")
                 await original(items)
+
             scaffold.runtime.session.add_items = failed_write
             with pytest.raises(InvalidDropInError, match="delivery_failed"):
                 await scaffold.runtime.run("continue", workflow="check")
         assert scaffold.context.steering.pending()[0]["text"] == "Keep this pending"
         assert "private transport" not in scaffold.context.steering.path.read_text()
+
     asyncio.run(check())
     assert not pm.inputs
 
@@ -311,17 +362,24 @@ def test_escalate_without_steering_is_a_configuration_error(drop_in_dir, assembl
 
 @pytest.mark.parametrize("background", [False, True])
 def test_missing_transport_tool_fails_before_model_and_records_actionable_status(
-        drop_in_dir, assemble, tmp_path, background):
+    drop_in_dir, assemble, tmp_path, background
+):
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", 'type = "openai-agents"',
-         f'type = "openai-agents"\nbackground_coding = {str(background).lower()}')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'type = "openai-agents"',
+        f'type = "openai-agents"\nbackground_coding = {str(background).lower()}',
+    )
     pm = ScriptedModel(say("must not be called"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     scaffold.runtime.build()
     server = scaffold.runtime.servers["slack"]
     original = server.list_tools
+
     async def missing_history(*args, **kwargs):
         return [tool for tool in await original(*args, **kwargs) if tool.name != "conversations_history"]
+
     server.list_tools = missing_history
     with pytest.raises(InvalidDropInError, match="missing tools: conversations_history"):
         asyncio.run(scaffold.run())
@@ -332,17 +390,23 @@ def test_missing_transport_tool_fails_before_model_and_records_actionable_status
 
 def test_phase_interval_wakes_for_steering(drop_in_dir, assemble, tmp_path):
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", 'continue_prompt = "prompts/continue.md"',
-         'continue_prompt = "prompts/continue.md"\ngates = ["ready"]\nmax_iterations = 2\ninterval_seconds = 30')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'continue_prompt = "prompts/continue.md"',
+        'continue_prompt = "prompts/continue.md"\ngates = ["ready"]\nmax_iterations = 2\ninterval_seconds = 30',
+    )
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[gates.ready]\ntype = "command"\ncommand = "test -f ready"\n')
     pm = ScriptedModel(say("waiting"), say("resumed"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     sleeps = []
+
     async def sleep(seconds):
         sleeps.append(seconds)
         inbox(tmp_path / "inbox.csv", ("2.000000", "Ready; continue"))
         (drop_in_dir / "workspace/ready").touch()
+
     scaffold.context.sleep = sleep
     assert asyncio.run(scaffold.run()).status == "completed"
     assert sleeps == [2]
@@ -372,11 +436,13 @@ def test_fixed_thread_steering_uses_replies_without_exposing_slack_tools(drop_in
 
 def test_steering_arrives_while_a_background_coding_task_keeps_working(drop_in_dir, assemble, tmp_path):
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", 'type = "openai-agents"',
-         'type = "openai-agents"\nbackground_coding = true')
-    pm = ScriptedModel(call("engineer", {"brief": "independent task"}, "code"),
-                       call("write_file", {"path": "ack.txt", "content": "Operator reply received"}, "ack"),
-                       call("engineer_result", {"wait": True}, "result"), say("done"))
+    edit(drop_in_dir, "scaffold.toml", 'type = "openai-agents"', 'type = "openai-agents"\nbackground_coding = true')
+    pm = ScriptedModel(
+        call("engineer", {"brief": "independent task"}, "code"),
+        call("write_file", {"path": "ack.txt", "content": "Operator reply received"}, "ack"),
+        call("engineer_result", {"wait": True}, "result"),
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     engineer = scaffold.coding_agents["engineer"]
     execute, write = engineer.execute, scaffold.context.workspace.write_file
@@ -403,7 +469,6 @@ def test_steering_arrives_while_a_background_coding_task_keeps_working(drop_in_d
     assert not scaffold.runtime._coding_tasks
 
 
-
 def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_dir, assemble, tmp_path):
     """Verify compaction checkpoint survives steering inserted during turn.
 
@@ -412,14 +477,22 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
     :param tmp_path: Isolated temporary directory.
     """
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"',
-         'orchestrator = "pm"\n[context]\ntype = "compaction"\ntrigger_tokens = 10000\nkeep_recent_items = 2')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'orchestrator = "pm"',
+        'orchestrator = "pm"\n[context]\ntype = "compaction"\ntrigger_tokens = 10000\nkeep_recent_items = 2',
+    )
     (drop_in_dir / "workspace/bulk.txt").write_text("evidence " * 2200)
     inbox(tmp_path / "inbox.csv", ("2.000000", "Use the restored dataset"))
-    pm = ScriptedModel(call("read_file", {"path": "bulk.txt"}, "one"),
-                       call("read_file", {"path": "bulk.txt"}, "two"), say("handoff includes operator request"),
-                       say("done"))
+    pm = ScriptedModel(
+        call("read_file", {"path": "bulk.txt"}, "one"),
+        call("read_file", {"path": "bulk.txt"}, "two"),
+        say("handoff includes operator request"),
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
+
     async def run():
         """Exercise the test conversation and inspect durable state.
 
@@ -428,6 +501,7 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
         async with scaffold.runtime as runtime:
             await runtime.run("TASK-SENTINEL", workflow="main")
             return await runtime.session.get_items()
+
     stored = asyncio.run(run())
     assert len(stored) == 7 and len(messages(stored)) == 1
     assert str(pm.inputs[0]).count("TASK-SENTINEL") == 1
@@ -436,6 +510,7 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
     assert checkpoint["covered_items"] == 4
     resumed = ScriptedModel(say("recalled"))
     second = assemble(drop_in_dir, {"pm": resumed}, env=env)
+
     async def restart():
         """Resume the same durable session with a fresh runtime.
 
@@ -443,6 +518,7 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
         """
         async with second.runtime as runtime:
             await runtime.run("Continue", workflow="resume")
+
     asyncio.run(restart())
     assert "handoff includes operator request" in str(resumed.inputs[0])
     assert '"one"' not in json.dumps(resumed.inputs[0])
@@ -492,4 +568,5 @@ def test_steering_reads_unfiltered_pages_while_agents_see_the_run_only(drop_in_d
             steering = await scaffold.context.steering.transport.call_tool("conversations_replies", arguments)
             assert "Thread parent" not in agent.content[0].text and not agent.is_error
             assert "Thread parent" in steering.content[0].text
+
     asyncio.run(check())

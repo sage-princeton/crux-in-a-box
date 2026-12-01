@@ -16,12 +16,16 @@ from scripted import ScriptedModel, call, say
 
 def submission_pdf():
     stream = b"BT /F1 16 Tf 40 180 Td (Result: 42) Tj ET 0 0 1 rg 40 40 80 80 re f"
-    objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
-               b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-               (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 240] "
-                b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"),
-               b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-               b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"]
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 240] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+    ]
     data, offsets = b"%PDF-1.4\n", [0]
     for i, obj in enumerate(objects, 1):
         offsets.append(len(data))
@@ -39,17 +43,24 @@ def configure_blind(root, extra=""):
     (source / "draft.pdf").write_bytes(submission_pdf())
     (source / "data.csv").write_text("result\n42\n")
     (root / "workspace/LOG.md").write_text("PRIVATE previous review: expected score 10")
-    edit(root, "scaffold.toml", 'continue_prompt = "prompts/continue.md"',
-         'continue_prompt = "prompts/continue.md"\ngates = ["revision_7"]\nmax_iterations = 2')
+    edit(
+        root,
+        "scaffold.toml",
+        'continue_prompt = "prompts/continue.md"',
+        'continue_prompt = "prompts/continue.md"\ngates = ["revision_7"]\nmax_iterations = 2',
+    )
     with (root / "scaffold.toml").open("a") as config:
-        config.write('''
+        config.write(
+            """
 [gates.revision_7]
 type = "llm_judge"
 rubric = "rubric.md"
 blind = true
 artifacts = { "submission.pdf" = "author/revision-7/draft.pdf", "data.csv" = "author/revision-7/data.csv" }
 tools = ["read_file", "list_files", "read_pdf"]
-''' + extra)
+"""
+            + extra
+        )
 
 
 class Evaluations(NullTelemetry):
@@ -62,26 +73,45 @@ class Evaluations(NullTelemetry):
 
 def test_blind_review_through_the_runtime_is_restricted_fresh_and_metered(drop_in_dir, assemble):
     configure_blind(drop_in_dir)
-    verdicts = [Verdict(passed=False, feedback="FIRST_REVIEW", next_prompt="Revise."),
-                Verdict(passed=True, feedback="Figure and data agree.", next_prompt=None)]
+    verdicts = [
+        Verdict(passed=False, feedback="FIRST_REVIEW", next_prompt="Revise."),
+        Verdict(passed=True, feedback="Figure and data agree.", next_prompt=None),
+    ]
     turns = []
     for i, verdict in enumerate(verdicts):
-        turns.extend([call("list_files", {"path": "."}, f"list{i}"),
-                      call("read_file", {"path": "LOG.md"}, f"denied{i}"),
-                      call("read_file", {"path": "data.csv"}, f"data{i}"),
-                      call("read_pdf", {"path": "submission.pdf", "page": 1}, f"pdf{i}"),
-                      say(verdict.model_dump_json())])
+        turns.extend(
+            [
+                call("list_files", {"path": "."}, f"list{i}"),
+                call("read_file", {"path": "LOG.md"}, f"denied{i}"),
+                call("read_file", {"path": "data.csv"}, f"data{i}"),
+                call("read_pdf", {"path": "submission.pdf", "page": 1}, f"pdf{i}"),
+                say(verdict.model_dump_json()),
+            ]
+        )
     judge = ScriptedModel(*turns)
     telemetry = Evaluations()
-    scaffold = assemble(drop_in_dir, {"pm": ScriptedModel(say("AUTHOR_OUTPUT"), say("SECOND_OUTPUT")),
-                                      "judge": judge}, telemetry=telemetry)
+    scaffold = assemble(
+        drop_in_dir,
+        {"pm": ScriptedModel(say("AUTHOR_OUTPUT"), say("SECOND_OUTPUT")), "judge": judge},
+        telemetry=telemetry,
+    )
     assert asyncio.run(scaffold.run()).status == "completed"
     for first_input in (judge.inputs[0], judge.inputs[5]):
-        assert first_input == [{"role": "user", "content":
-                                "Available submission artifacts:\n- data.csv\n- submission.pdf"}]
+        assert first_input == [
+            {"role": "user", "content": "Available submission artifacts:\n- data.csv\n- submission.pdf"}
+        ]
     received = str(judge.inputs) + str(judge.instructions)
-    for forbidden in ("AUTHOR_OUTPUT", "SECOND_OUTPUT", "PRIVATE", "revision-7", "revision_7", "Phase",
-                      str(drop_in_dir), "expected score", "resource_status"):
+    for forbidden in (
+        "AUTHOR_OUTPUT",
+        "SECOND_OUTPUT",
+        "PRIVATE",
+        "revision-7",
+        "revision_7",
+        "Phase",
+        str(drop_in_dir),
+        "expected score",
+        "resource_status",
+    ):
         assert forbidden not in received
     assert "FIRST_REVIEW" not in str(judge.inputs[5:])
     assert "error: artifact unavailable" in received
@@ -93,10 +123,14 @@ def test_blind_review_through_the_runtime_is_restricted_fresh_and_metered(drop_i
     assert [row[3]["feedback"] for row in records] == [v.feedback for v in verdicts]
 
 
-@pytest.mark.parametrize("replacement", [
-    'tools = ["write_file"]', 'tools = ["budget_status"]',
-    'tools = ["custom_check"]',
-])
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        'tools = ["write_file"]',
+        'tools = ["budget_status"]',
+        'tools = ["custom_check"]',
+    ],
+)
 def test_blind_mode_rejects_unrestricted_tools_before_any_model_call(drop_in_dir, assemble, replacement):
     configure_blind(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file", "list_files", "read_pdf"]', replacement)
@@ -106,15 +140,24 @@ def test_blind_mode_rejects_unrestricted_tools_before_any_model_call(drop_in_dir
         assemble(drop_in_dir)
 
 
-@pytest.mark.parametrize("change", [
-    {"inspect": ["LOG.md"]}, {"artifacts": {}}, {"artifacts": {"../round-2": "x"}},
-    {"artifacts": {"paper": "../LOG.md"}}, {"artifacts": {"paper": "/etc/passwd"}},
-    {"blind": False, "artifacts": {"paper": "x"}}, {"blind": "yes"},
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"inspect": ["LOG.md"]},
+        {"artifacts": {}},
+        {"artifacts": {"../round-2": "x"}},
+        {"artifacts": {"paper": "../LOG.md"}},
+        {"artifacts": {"paper": "/etc/passwd"}},
+        {"blind": False, "artifacts": {"paper": "x"}},
+        {"blind": "yes"},
+    ],
+)
 def test_invalid_evidence_policies_are_configuration_errors(change):
     with pytest.raises(InvalidDropInError):
-        GATES.create("review", {"type": "llm_judge", "rubric": "rubric.md", "blind": True,
-                                "artifacts": {"paper": "paper.md"}, **change})
+        GATES.create(
+            "review",
+            {"type": "llm_judge", "rubric": "rubric.md", "blind": True, "artifacts": {"paper": "paper.md"}, **change},
+        )
 
 
 def test_a_tool_alias_cannot_replace_a_blind_reader_with_a_shell(drop_in_dir, assemble):
@@ -132,8 +175,16 @@ def test_direct_runtime_calls_also_enforce_blind_tool_access(drop_in_dir, assemb
     judge = ScriptedModel()
     scaffold = assemble(drop_in_dir, {"judge": judge})
     with pytest.raises(InvalidDropInError, match="blind.*tools"):
-        asyncio.run(scaffold.runtime.judge("review", "rubric", "evidence", tools=["write_file"], max_turns=2,
-                                          review_workspace=ReviewWorkspace({"data.csv": b"42"})))
+        asyncio.run(
+            scaffold.runtime.judge(
+                "review",
+                "rubric",
+                "evidence",
+                tools=["write_file"],
+                max_turns=2,
+                review_workspace=ReviewWorkspace({"data.csv": b"42"}),
+            )
+        )
     assert judge.inputs == []
 
 
@@ -198,9 +249,11 @@ def test_snapshot_survives_source_changes_and_returns_only_generic_errors(drop_i
 
 def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assemble):
     configure_blind(drop_in_dir)
-    judge = ScriptedModel(call("read_pdf", {"path": "data.csv", "page": 1}, "bad"),
-                          call("read_pdf", {"path": "submission.pdf", "page": 2}, "page"),
-                          say(json.dumps({"passed": False, "feedback": "no", "next_prompt": None})))
+    judge = ScriptedModel(
+        call("read_pdf", {"path": "data.csv", "page": 1}, "bad"),
+        call("read_pdf", {"path": "submission.pdf", "page": 2}, "page"),
+        say(json.dumps({"passed": False, "feedback": "no", "next_prompt": None})),
+    )
     scaffold = assemble(drop_in_dir, {"judge": judge})
     gate = scaffold.loop.gates["revision_7"]
     ctx = GateContext(scaffold.context, scaffold.drop_in, scaffold.runtime, "build", 1, "secret")
@@ -212,16 +265,27 @@ def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assem
 
 def test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model(drop_in_dir, assemble):
     configure_blind(drop_in_dir)
-    judges = {name: ScriptedModel(call("read_pdf", {"path": "submission.pdf", "page": 1}, f"pdf-{name}"),
-                                  say(Verdict(passed=True, feedback=f"by {name}", next_prompt=None).model_dump_json()))
-              for name in ("vendor/one", "vendor/two")}
+    judges = {
+        name: ScriptedModel(
+            call("read_pdf", {"path": "submission.pdf", "page": 1}, f"pdf-{name}"),
+            say(Verdict(passed=True, feedback=f"by {name}", next_prompt=None).model_dump_json()),
+        )
+        for name in ("vendor/one", "vendor/two")
+    }
     scaffold = assemble(drop_in_dir, {"judge": ScriptedModel(), **judges})
     snapshot = ReviewWorkspace.snapshot(scaffold.context.workspace, {"submission.pdf": "author/revision-7/draft.pdf"})
 
     async def review(model):
         async with scaffold.runtime:
-            return await scaffold.runtime.judge("panel", "Review.", "Available submission artifacts:\n- submission.pdf",
-                                                tools=["read_pdf"], max_turns=4, review_workspace=snapshot, model=model)
+            return await scaffold.runtime.judge(
+                "panel",
+                "Review.",
+                "Available submission artifacts:\n- submission.pdf",
+                tools=["read_pdf"],
+                max_turns=4,
+                review_workspace=snapshot,
+                model=model,
+            )
 
     assert [asyncio.run(review(name)).feedback for name in judges] == ["by vendor/one", "by vendor/two"]
     for judge in judges.values():

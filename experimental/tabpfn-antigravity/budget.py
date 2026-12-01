@@ -1,4 +1,5 @@
 """Supervise the full-run resource envelope and publish status for native before-invocation hooks."""
+
 import argparse
 import json
 import math
@@ -70,8 +71,15 @@ class Budget:
         self.ledger = Ledger(state / "traces.db")
 
     @classmethod
-    def start(cls, state: Path, seconds: int | None = None, limit: float | None = None, *,
-              runpod_limit: float | None = None, now: float | None = None):
+    def start(
+        cls,
+        state: Path,
+        seconds: int | None = None,
+        limit: float | None = None,
+        *,
+        runpod_limit: float | None = None,
+        now: float | None = None,
+    ):
         """Create the study envelope or resume the one already committed to disk.
 
         :param state: Trusted service-owned run directory.
@@ -88,8 +96,13 @@ class Budget:
             raise ValueError("Budget limits must be positive and finite")
         state.mkdir(parents=True, exist_ok=True)
         path = state / "budget.json"
-        config = {"started_at": time.time() if now is None else now, "wall_seconds": 5 * 24 * 60 * 60,
-                  "limit_usd": 25_000, "runpod_limit_usd": 1_500, **explicit}
+        config = {
+            "started_at": time.time() if now is None else now,
+            "wall_seconds": 5 * 24 * 60 * 60,
+            "limit_usd": 25_000,
+            "runpod_limit_usd": 1_500,
+            **explicit,
+        }
         with tempfile.NamedTemporaryFile(dir=state, mode="w") as fresh:
             json.dump(config, fresh)
             fresh.flush()
@@ -99,7 +112,11 @@ class Budget:
             except FileExistsError:
                 pass
         budget = cls(state)
-        actual = {"wall_seconds": budget.seconds, "limit_usd": budget.ceiling, "runpod_limit_usd": budget.runpod_ceiling}
+        actual = {
+            "wall_seconds": budget.seconds,
+            "limit_usd": budget.ceiling,
+            "runpod_limit_usd": budget.runpod_ceiling,
+        }
         if any(actual[name] != value for name, value in explicit.items()):
             raise ValueError("Existing run has different limits")
         return budget
@@ -117,7 +134,11 @@ class Budget:
             return "stopped"
         if unpriced:
             return "accounting-hold"
-        if elapsed >= 0.9 * self.seconds or spend >= 0.9 * self.ceiling or (runpod_spend or 0) >= 0.9 * self.runpod_ceiling:
+        if (
+            elapsed >= 0.9 * self.seconds
+            or spend >= 0.9 * self.ceiling
+            or (runpod_spend or 0) >= 0.9 * self.runpod_ceiling
+        ):
             return "finalize"
         return "research"
 
@@ -137,9 +158,18 @@ class Budget:
         if gpu["status"] != "disabled" and now - gpu.get("checked_at", now) > 75:
             gpu["status"] = "stale"
         phase = self.phase(elapsed, spend, self.ledger.overdue(now), gpu.get("billed_usd"))
-        return {"phase": phase, "runpod": gpu, "runpod_limit_usd": self.runpod_ceiling, "as_of": now, "started_at": self.start_time,
-                "deadline": self.start_time + self.seconds, "remaining_seconds": max(0, self.seconds - elapsed),
-                "limit_usd": self.ceiling, "metered_usd": spend, "unpriced_generations": unpriced}
+        return {
+            "phase": phase,
+            "runpod": gpu,
+            "runpod_limit_usd": self.runpod_ceiling,
+            "as_of": now,
+            "started_at": self.start_time,
+            "deadline": self.start_time + self.seconds,
+            "remaining_seconds": max(0, self.seconds - elapsed),
+            "limit_usd": self.ceiling,
+            "metered_usd": spend,
+            "unpriced_generations": unpriced,
+        }
 
     def watch(self, public: Path, units: list[str]) -> None:
         """Keep hook status fresh and stop the research and reviewer cgroups at exhaustion.
@@ -171,10 +201,20 @@ def runpod_note(snapshot: dict) -> str:
         return render("runpod-disabled.md")
     billed = gpu.get("billed_usd")
     measured = gpu.get("billed_at")
-    amount = "unknown" if billed is None else f"${billed:.4f} (checked {datetime.fromtimestamp(measured, UTC):%H:%M UTC %Y-%m-%d})"
+    amount = (
+        "unknown"
+        if billed is None
+        else f"${billed:.4f} (checked {datetime.fromtimestamp(measured, UTC):%H:%M UTC %Y-%m-%d})"
+    )
     rate, pods = gpu.get("hourly_usd"), gpu.get("running_pods")
-    return render("runpod-budget.md", status=gpu["status"], billed=amount, ceiling=f"{snapshot['runpod_limit_usd']:.2f}",
-                  rate="unknown" if rate is None else f"${rate:.4f}/hour", pods="unknown" if pods is None else pods)
+    return render(
+        "runpod-budget.md",
+        status=gpu["status"],
+        billed=amount,
+        ceiling=f"{snapshot['runpod_limit_usd']:.2f}",
+        rate="unknown" if rate is None else f"${rate:.4f}/hour",
+        pods="unknown" if pods is None else pods,
+    )
 
 
 def hook_response(snapshot: dict) -> dict:
@@ -185,10 +225,19 @@ def hook_response(snapshot: dict) -> dict:
     """
     phase = snapshot["phase"]
     if phase in {"stopped", "accounting-hold"}:
-        return {"terminationBehavior": "terminate", "injectSteps": [{"ephemeralMessage":
-                render("budget-hold.md", phase=phase)}]}
-    note = render("budget-note.md", phase=phase, **{"remaining-seconds": round(snapshot["remaining_seconds"]),
-                  "spent-usd": f"{snapshot['metered_usd']:.4f}", "limit-usd": f"{snapshot['limit_usd']:.2f}"})
+        return {
+            "terminationBehavior": "terminate",
+            "injectSteps": [{"ephemeralMessage": render("budget-hold.md", phase=phase)}],
+        }
+    note = render(
+        "budget-note.md",
+        phase=phase,
+        **{
+            "remaining-seconds": round(snapshot["remaining_seconds"]),
+            "spent-usd": f"{snapshot['metered_usd']:.4f}",
+            "limit-usd": f"{snapshot['limit_usd']:.2f}",
+        },
+    )
     note += " " + runpod_note(snapshot)
     if phase == "finalize":
         note += " " + render("budget-final.md")

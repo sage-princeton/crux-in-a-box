@@ -25,13 +25,21 @@ def limits(root, concurrent=None, depth=None):
 @pytest.mark.parametrize("concurrent", [None, 1, 2])
 def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assemble, concurrent):
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
-    edit(drop_in_dir, "scaffold.toml", 'description = "Reviews a change and reports problems."',
-         'description = "Reviews a change and reports problems."\nworkspace_context = ["REVIEW.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'description = "Reviews a change and reports problems."',
+        'description = "Reviews a change and reports problems."\nworkspace_context = ["REVIEW.md"]',
+    )
     (drop_in_dir / "workspace/REVIEW.md").write_text("Review standing context.")
     limits(drop_in_dir, concurrent, 2)
-    reviewer = ScriptedModel([
-        call("engineer", {"brief": "first"}, "r1"), call("engineer", {"brief": "second"}, "r2"),
-    ], say("reviewed"))
+    reviewer = ScriptedModel(
+        [
+            call("engineer", {"brief": "first"}, "r1"),
+            call("engineer", {"brief": "second"}, "r2"),
+        ],
+        say("reviewed"),
+    )
     pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
 
@@ -48,16 +56,26 @@ def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assembl
 @pytest.mark.parametrize("concurrent", [None, 1, 2])
 def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, monkeypatch, concurrent):
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
-    edit(drop_in_dir, "scaffold.toml", 'delegates = ["engineer", "reviewer"]',
-         'delegates = ["engineer", "reviewer", "other"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'delegates = ["engineer", "reviewer"]',
+        'delegates = ["engineer", "reviewer", "other"]',
+    )
     with (drop_in_dir / "scaffold.toml").open("a") as config:
-        config.write('\n[agents.other]\npersona = "personas/reviewer.md"\ndescription = "Another caller"\n'
-                     'delegates = ["engineer"]\n')
+        config.write(
+            '\n[agents.other]\npersona = "personas/reviewer.md"\ndescription = "Another caller"\n'
+            'delegates = ["engineer"]\n'
+        )
     limits(drop_in_dir, concurrent)
-    pm = ScriptedModel([
-        call("reviewer", {"input": "first"}, "p1"), call("other", {"input": "second"}, "p2"),
-        call("engineer", {"brief": "direct"}, "p3"),
-    ], say("done"))
+    pm = ScriptedModel(
+        [
+            call("reviewer", {"input": "first"}, "p1"),
+            call("other", {"input": "second"}, "p2"),
+            call("engineer", {"brief": "direct"}, "p3"),
+        ],
+        say("done"),
+    )
     reviewer = ScriptedModel(call("engineer", {"brief": "first nested"}, "r1"), say("ok"))
     other = ScriptedModel(call("engineer", {"brief": "second nested"}, "r2"), say("ok"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer, "other": other})
@@ -264,7 +282,8 @@ def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch,
 @pytest.mark.parametrize("concurrent", [1, 2])
 @pytest.mark.parametrize("collect", [False, True])
 def test_background_workers_share_capacity_with_their_waiting_parent(
-        drop_in_dir, assemble, monkeypatch, concurrent, collect):
+    drop_in_dir, assemble, monkeypatch, concurrent, collect
+):
     background(drop_in_dir)
     limits(drop_in_dir, concurrent, 2)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer", "other_engineer"]')
@@ -272,8 +291,9 @@ def test_background_workers_share_capacity_with_their_waiting_parent(
         config.write('\n[coding_agents.other_engineer]\ntype = "scripted"\ndescription = "Another worker"\n')
     turns = [[call(name, {"brief": name}, name) for name in ("engineer", "other_engineer")]]
     if collect:
-        turns.append([call(name + "_result", {"wait": True}, name + "-result")
-                      for name in ("engineer", "other_engineer")])
+        turns.append(
+            [call(name + "_result", {"wait": True}, name + "-result") for name in ("engineer", "other_engineer")]
+        )
     reviewer = ScriptedModel(*turns, say("reviewed"))
     pm = ScriptedModel(call("reviewer", {"input": "review"}, "review"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
@@ -307,8 +327,12 @@ def test_background_workers_share_capacity_with_their_waiting_parent(
 def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assemble, monkeypatch, ending):
     background(drop_in_dir)
     limits(drop_in_dir, 1)
-    edit(drop_in_dir, "scaffold.toml", 'delegates = ["engineer", "reviewer"]',
-         'delegates = ["engineer", "other_engineer", "reviewer"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'delegates = ["engineer", "reviewer"]',
+        'delegates = ["engineer", "other_engineer", "reviewer"]',
+    )
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[coding_agents.other_engineer]\ntype = "scripted"\ndescription = "Another worker"\n')
     pm = ScriptedModel([call(name, {"brief": name}, name) for name in ("engineer", "other_engineer")])

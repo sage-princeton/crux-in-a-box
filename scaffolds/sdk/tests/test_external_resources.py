@@ -28,15 +28,25 @@ def context(state_dir=None):
 
 
 def aws_group(cost="2.50", quantity="3.0", usage_type="USE1-BoxUsage:t3.medium", unit="Hrs"):
-    return {"Keys": ["Name$run-one", usage_type], "Metrics": {
-        "UnblendedCost": {"Amount": cost, "Unit": "USD"},
-        "UsageQuantity": {"Amount": quantity, "Unit": unit},
-    }}
+    return {
+        "Keys": ["Name$run-one", usage_type],
+        "Metrics": {
+            "UnblendedCost": {"Amount": cost, "Unit": "USD"},
+            "UsageQuantity": {"Amount": quantity, "Unit": unit},
+        },
+    }
 
 
 def aws_page(groups=None, token=None):
-    result = {"ResultsByTime": [{"TimePeriod": {"Start": "2026-10-14", "End": "2026-10-15"},
-                                 "Estimated": True, "Groups": groups if groups is not None else [aws_group()]}]}
+    result = {
+        "ResultsByTime": [
+            {
+                "TimePeriod": {"Start": "2026-10-14", "End": "2026-10-15"},
+                "Estimated": True,
+                "Groups": groups if groups is not None else [aws_group()],
+            }
+        ]
+    }
     if token:
         result["NextPageToken"] = token
     return result
@@ -58,8 +68,9 @@ def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
         elif "get-cost-and-usage" in command:
             specification = json.loads(command[command.index("--cli-input-json") + 1])
             filters = specification["Filter"]["And"]
-            assert {"Tags": {"Key": "Name", "Values": ["run-one"],
-                             "MatchOptions": ["EQUALS", "CASE_SENSITIVE"]}} in filters
+            assert {
+                "Tags": {"Key": "Name", "Values": ["run-one"], "MatchOptions": ["EQUALS", "CASE_SENSITIVE"]}
+            } in filters
             assert {"Dimensions": {"Key": "LINKED_ACCOUNT", "Values": ["123456789012"]}} in filters
             assert {"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Elastic Compute Cloud - Compute"]}} in filters
             assert specification["TimePeriod"] == {"Start": "2026-10-14", "End": "2026-10-16"}
@@ -70,8 +81,19 @@ def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
                 return subprocess.CompletedProcess(command, 1, "", "private-test-value")
             specification = json.loads(command[command.index("--cli-input-json") + 1])
             assert {"Name": "tag:Name", "Values": ["run-one"]} in specification["Filters"]
-            result = {"Reservations": [{"Instances": [{"InstanceId": "i-one", "State": {"Name": "running"},
-                       "Tags": [{"Key": "Name", "Value": "run-one"}]}]}]}
+            result = {
+                "Reservations": [
+                    {
+                        "Instances": [
+                            {
+                                "InstanceId": "i-one",
+                                "State": {"Name": "running"},
+                                "Tags": [{"Key": "Name", "Value": "run-one"}],
+                            }
+                        ]
+                    }
+                ]
+            }
         else:
             raise AssertionError(command)
         return subprocess.CompletedProcess(command, 0, json.dumps(result), "")
@@ -81,16 +103,44 @@ def mock_aws(monkeypatch, pages, *, auth_failure=False, live_failure=False):
 
 
 def billing(pod, *, amount=2.5, records=True):
-    rows = [{"podId": pod, "startTime": "2026-10-14T12:00:00Z", "endTime": "2026-10-14T13:00:00Z",
-             "totalAmount": amount, "gpuAmount": amount - 0.5, "cpuAmount": 0, "diskAmount": 0.5}] if records else []
-    return {"records": rows, "metadata": {"recordCount": len(rows), "query": {
-        "podId": pod, "startTime": "2026-10-14T12:00:00Z", "endTime": "2026-10-15T16:00:00Z",
-        "bucketSize": "hour"}}}
+    rows = (
+        [
+            {
+                "podId": pod,
+                "startTime": "2026-10-14T12:00:00Z",
+                "endTime": "2026-10-14T13:00:00Z",
+                "totalAmount": amount,
+                "gpuAmount": amount - 0.5,
+                "cpuAmount": 0,
+                "diskAmount": 0.5,
+            }
+        ]
+        if records
+        else []
+    )
+    return {
+        "records": rows,
+        "metadata": {
+            "recordCount": len(rows),
+            "query": {
+                "podId": pod,
+                "startTime": "2026-10-14T12:00:00Z",
+                "endTime": "2026-10-15T16:00:00Z",
+                "bucketSize": "hour",
+            },
+        },
+    }
 
 
 def pod(pod_id, *, status="RUNNING", count=2, run_slug="run-one"):
-    return {"id": pod_id, "status": status, "gpu": {"count": count}, "cost": 1.25 if status == "RUNNING" else 0,
-            "env": {"CRUX_RUN_SLUG": run_slug, "SECRET": "private-pod-secret"}, "runtime": {"uptime": 3600}}
+    return {
+        "id": pod_id,
+        "status": status,
+        "gpu": {"count": count},
+        "cost": 1.25 if status == "RUNNING" else 0,
+        "env": {"CRUX_RUN_SLUG": run_slug, "SECRET": "private-pod-secret"},
+        "runtime": {"uptime": 3600},
+    }
 
 
 def pod_page(*pods, cursor=None):
@@ -116,22 +166,32 @@ def mock_runpod(monkeypatch, responses):
 
 
 def test_runpod_discovers_only_owned_pods_created_after_initial_refresh(monkeypatch, tmp_path):
-    requests = mock_runpod(monkeypatch, [pod_page(pod("foreign", run_slug="run-two")),
-                                        pod_page(pod("foreign", run_slug="run-two"), pod("new-pod")),
-                                        billing("new-pod")])
+    requests = mock_runpod(
+        monkeypatch,
+        [
+            pod_page(pod("foreign", run_slug="run-two")),
+            pod_page(pod("foreign", run_slug="run-two"), pod("new-pod")),
+            billing("new-pod"),
+        ],
+    )
     provider = Runpod("gpu", RunpodOptions())
     assert asyncio.run(provider.read(context(tmp_path))).metrics["cost_usd"].value == 0
     result = asyncio.run(provider.read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 2.5
     assert result.metrics["running_gpus"].value == 2
-    queried = [parse_qs(urlsplit(r.full_url).query)["podId"] for r in requests
-               if urlsplit(r.full_url).path == "/v2/billing/pods"]
+    queried = [
+        parse_qs(urlsplit(r.full_url).query)["podId"]
+        for r in requests
+        if urlsplit(r.full_url).path == "/v2/billing/pods"
+    ]
     assert queried == [["new-pod"]]
 
 
 def test_runpod_retains_discovered_ids_after_termination_and_process_restart(monkeypatch, tmp_path):
-    mock_runpod(monkeypatch, [pod_page(pod("short-lived")), billing("short-lived"),
-                             pod_page(), billing("short-lived", amount=4)])
+    mock_runpod(
+        monkeypatch,
+        [pod_page(pod("short-lived")), billing("short-lived"), pod_page(), billing("short-lived", amount=4)],
+    )
     first = Runpod("gpu", RunpodOptions())
     asyncio.run(first.read(context(tmp_path)))
     restored = Runpod("gpu", RunpodOptions())
@@ -155,8 +215,14 @@ def test_runpod_persists_discovery_before_a_billing_failure(monkeypatch, tmp_pat
 
 def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monkeypatch, tmp_path):
     untagged = {**pod("untagged"), "name": "run-one-training", "env": {}}
-    requests = mock_runpod(monkeypatch, [pod_page(untagged, pod("foreign", run_slug="run-one-extra"), cursor="next"),
-                                        pod_page(pod("owned")), billing("owned")])
+    requests = mock_runpod(
+        monkeypatch,
+        [
+            pod_page(untagged, pod("foreign", run_slug="run-one-extra"), cursor="next"),
+            pod_page(pod("owned")),
+            billing("owned"),
+        ],
+    )
     result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 2.5
     assert parse_qs(urlsplit(requests[0].full_url).query) == {"includeClusterPods": ["true"], "limit": ["100"]}
@@ -164,12 +230,17 @@ def test_runpod_discovers_across_pages_with_exact_marker_not_name_or_prefix(monk
     assert json.loads(next(tmp_path.rglob("*.json")).read_text())["pod_ids"] == ["owned"]
 
 
-@pytest.mark.parametrize("failure", [pod_page(cursor="same"),
-                                   pod_page(pod("owned")), {"pods": [], "pagination": {"hasNextPage": True}},
-                                   TimeoutError()])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pod_page(cursor="same"),
+        pod_page(pod("owned")),
+        {"pods": [], "pagination": {"hasNextPage": True}},
+        TimeoutError(),
+    ],
+)
 def test_runpod_keeps_discovered_ids_when_a_later_discovery_page_fails(monkeypatch, tmp_path, failure):
-    mock_runpod(monkeypatch, [pod_page(pod("owned"), cursor="same"), failure,
-                             pod_page(), billing("owned")])
+    mock_runpod(monkeypatch, [pod_page(pod("owned"), cursor="same"), failure, pod_page(), billing("owned")])
     with pytest.raises((ValueError, KeyError)):
         asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
@@ -193,16 +264,17 @@ def test_runpod_never_reuses_inventory_for_another_run_or_silently_discards_corr
 
 
 def test_runpod_does_not_bill_a_known_pod_reassigned_to_another_run(monkeypatch, tmp_path):
-    mock_runpod(monkeypatch, [pod_page(pod("owned")), billing("owned"),
-                             pod_page(pod("owned", run_slug="another-run"))])
+    mock_runpod(monkeypatch, [pod_page(pod("owned")), billing("owned"), pod_page(pod("owned", run_slug="another-run"))])
     asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     with pytest.raises(ResourceReadError, match="changed ownership"):
         asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
 
 
 def test_runpod_retains_discovery_during_pending_billing_and_recovers_after_restart(monkeypatch, tmp_path):
-    mock_runpod(monkeypatch, [pod_page(), pod_page(pod("new")), billing("new", records=False),
-                             pod_page(), billing("new", amount=4)])
+    mock_runpod(
+        monkeypatch,
+        [pod_page(), pod_page(pod("new")), billing("new", records=False), pod_page(), billing("new", amount=4)],
+    )
     monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions())})
     ctx = context(tmp_path)
     asyncio.run(monitor.refresh(ctx, force=True))
@@ -217,8 +289,7 @@ def test_runpod_retains_discovery_during_pending_billing_and_recovers_after_rest
 
 
 def test_runpod_failed_inventory_replace_preserves_saved_ids_and_skips_billing(monkeypatch, tmp_path):
-    requests = mock_runpod(monkeypatch, [pod_page(pod("first")), billing("first"),
-                                        pod_page(pod("second"))])
+    requests = mock_runpod(monkeypatch, [pod_page(pod("first")), billing("first"), pod_page(pod("second"))])
     asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     path = next(tmp_path.rglob("*.json"))
     before = path.read_bytes()
@@ -255,8 +326,10 @@ def test_aws_authentication_failure_stops_before_cost_requests_and_hides_errors(
     assert "private-test-value" not in str(error.value)
 
 
-@pytest.mark.parametrize("groups", [[aws_group(cost="NaN")], [aws_group(cost="-1")],
-                                    [{**aws_group(), "Keys": ["Name$another-run", "BoxUsage"]}]])
+@pytest.mark.parametrize(
+    "groups",
+    [[aws_group(cost="NaN")], [aws_group(cost="-1")], [{**aws_group(), "Keys": ["Name$another-run", "BoxUsage"]}]],
+)
 def test_aws_rejects_invalid_cost_or_wrong_run(monkeypatch, groups):
     mock_aws(monkeypatch, [aws_page(groups)])
     with pytest.raises(ValueError):
@@ -289,7 +362,7 @@ def test_aws_retains_billing_when_live_instances_are_unavailable(monkeypatch):
 def test_aws_executes_a_real_cli_process_with_explicit_profile_and_context_environment(tmp_path):
     executable = tmp_path / "aws"
     log = tmp_path / "calls.jsonl"
-    executable.write_text(f'''#!{sys.executable}
+    executable.write_text(f"""#!{sys.executable}
 import json, os, sys
 arguments = sys.argv[1:]
 assert arguments[:2] == ["--profile", "test-profile"]
@@ -304,7 +377,7 @@ elif "describe-instances" in arguments:
 else:
     raise AssertionError(arguments)
 print(json.dumps(result))
-''')
+""")
     executable.chmod(0o755)
     ctx = context()
     ctx.env = {**ENV, "PATH": str(tmp_path), "CLI_LOG": str(log)}
@@ -318,8 +391,10 @@ print(json.dumps(result))
 
 
 def test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hours(monkeypatch, tmp_path):
-    requests = mock_runpod(monkeypatch, [pod_page(pod("pod-one"), pod("pod-two", status="EXITED")),
-                                        billing("pod-one"), billing("pod-two", amount=4)])
+    requests = mock_runpod(
+        monkeypatch,
+        [pod_page(pod("pod-one"), pod("pod-two", status="EXITED")), billing("pod-one"), billing("pod-two", amount=4)],
+    )
     result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 6.5
     assert result.metrics["gpu_cost_usd"].value == 5.5
@@ -338,8 +413,9 @@ def test_runpod_scopes_each_pod_and_shows_current_resources_not_invented_gpu_hou
 
 def test_runpod_accepts_equivalent_time_formats_and_additional_query_metadata(tmp_path, monkeypatch):
     body = billing("pod-one")
-    body["metadata"]["query"].update(startTime="2026-10-14T12:00:00.000Z",
-                                       endTime="2026-10-15T16:00:00+00:00", lastN=None)
+    body["metadata"]["query"].update(
+        startTime="2026-10-14T12:00:00.000Z", endTime="2026-10-15T16:00:00+00:00", lastN=None
+    )
     mock_runpod(monkeypatch, [pod_page(pod("pod-one")), body])
     result = asyncio.run(Runpod("gpu", RunpodOptions()).read(context(tmp_path)))
     assert result.metrics["cost_usd"].value == 2.5
@@ -362,9 +438,18 @@ def test_runpod_missing_billing_is_pending_not_free_compute(tmp_path, monkeypatc
 
 
 def test_runpod_monitor_tracks_new_pods_while_billing_is_pending_then_recovers(tmp_path, monkeypatch):
-    mock_runpod(monkeypatch, [pod_page(), pod_page(pod("new-pod")), billing("new-pod", records=False),
-                             pod_page(pod("new-pod")), billing("new-pod", records=False),
-                             pod_page(pod("new-pod")), billing("new-pod")])
+    mock_runpod(
+        monkeypatch,
+        [
+            pod_page(),
+            pod_page(pod("new-pod")),
+            billing("new-pod", records=False),
+            pod_page(pod("new-pod")),
+            billing("new-pod", records=False),
+            pod_page(pod("new-pod")),
+            billing("new-pod"),
+        ],
+    )
     monitor = ResourceMonitor({"gpu": Runpod("gpu", RunpodOptions(limits={"cost_usd": 2}))})
     ctx = context(tmp_path)
 
@@ -441,16 +526,15 @@ def test_provider_validation_fails_before_calls_without_credentials_or_scope(mon
         RunpodOptions(pod_ids=["pod-one"])
 
 
-def test_declared_compute_providers_reach_every_model_call_and_reuse_cached_billing(
-        monkeypatch, drop_in_dir, assemble):
+def test_declared_compute_providers_reach_every_model_call_and_reuse_cached_billing(monkeypatch, drop_in_dir, assemble):
     with (drop_in_dir / "scaffold.toml").open("a") as configuration:
-        configuration.write('''
+        configuration.write("""
 [resources.aws]
 type = "aws-compute"
 
 [resources.gpu]
 type = "runpod"
-''')
+""")
     aws_calls = mock_aws(monkeypatch, [aws_page()])
     pod_requests = mock_runpod(monkeypatch, [pod_page(pod("pod-one")), billing("pod-one", amount=4)])
     monkeypatch.setattr(external_resources.shutil, "which", lambda *args, **kwargs: "/test/aws")

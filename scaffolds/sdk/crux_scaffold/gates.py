@@ -54,8 +54,9 @@ class Gate(Component):
     async def check(self, ctx: GateContext) -> GateResult:
         result = await self.evaluate(ctx)
         # "evaluator" is a Langfuse observation type, not part of a formal or versioned spec yet (AE-247).
-        ctx.run.telemetry.record(f"gate:{self.name}", "evaluator",
-                                 {"phase": ctx.phase, "iteration": ctx.iteration}, result.model_dump())
+        ctx.run.telemetry.record(
+            f"gate:{self.name}", "evaluator", {"phase": ctx.phase, "iteration": ctx.iteration}, result.model_dump()
+        )
         return result
 
     @property
@@ -87,8 +88,11 @@ class CommandGate(Gate):
 
     async def evaluate(self, ctx: GateContext) -> GateResult:
         output = ctx.run.workspace.run_shell(self.options.command, self.options.timeout_seconds)
-        return GateResult(gate=self.name, passed=output.startswith("exit_code=0\n"),
-                          feedback=f"$ {self.options.command}\n{output[-MAX_FEEDBACK_CHARS:]}")
+        return GateResult(
+            gate=self.name,
+            passed=output.startswith("exit_code=0\n"),
+            feedback=f"$ {self.options.command}\n{output[-MAX_FEEDBACK_CHARS:]}",
+        )
 
 
 class JudgeOptions(Options):
@@ -152,8 +156,9 @@ class LlmJudgeGate(Gate):
         verdict, _ = await self.review(ctx, ctx.drop_in.read(self.options.rubric), self.evidence(ctx))
         return GateResult(gate=self.name, **verdict)
 
-    async def review(self, ctx: GateContext, rubric: str, evidence: str,
-                     review_workspace: ReviewWorkspace | None = None) -> tuple[dict, list[dict]]:
+    async def review(
+        self, ctx: GateContext, rubric: str, evidence: str, review_workspace: ReviewWorkspace | None = None
+    ) -> tuple[dict, list[dict]]:
         """A verdict's fields (passed, feedback, next_prompt) from one judge on the run's model, or with `models` a
         panel's combined verdict and one record per reviewer."""
         options = {"tools": self.tools, "max_turns": count_limit(self.options.max_turns)}
@@ -166,7 +171,8 @@ class LlmJudgeGate(Gate):
     def evidence(self, ctx: GateContext) -> str:
         if self.options.blind:
             return "Available submission artifacts:\n" + "\n".join(
-                f"- {name}" for name in sorted(self.options.artifacts))
+                f"- {name}" for name in sorted(self.options.artifacts)
+            )
         parts = [f"# Phase `{ctx.phase}`, iteration {ctx.iteration}: the agent's final output\n\n{ctx.last_output}"]
         for rel in self.options.inspect:
             try:
@@ -177,15 +183,17 @@ class LlmJudgeGate(Gate):
         return "\n\n".join(parts)
 
 
-async def judge_panel(runtime: AgentRuntime, name: str, rubric: str, evidence: str, models: list[str],
-                      **options) -> tuple[dict, list[dict]]:
+async def judge_panel(
+    runtime: AgentRuntime, name: str, rubric: str, evidence: str, models: list[str], **options
+) -> tuple[dict, list[dict]]:
     """Ask each model for an independent verdict on the same evidence; the panel passes when a majority passes.
 
     The feedback carries every review in full, numbered rather than named, and states the count. A reviewer whose
     call fails counts against acceptance; if every reviewer fails, the first error is raised, as for one judge.
     Each record names its reviewer's model and whether it completed."""
-    results = await asyncio.gather(*(runtime.judge(name, rubric, evidence, model=model, **options) for model in models),
-                                   return_exceptions=True)
+    results = await asyncio.gather(
+        *(runtime.judge(name, rubric, evidence, model=model, **options) for model in models), return_exceptions=True
+    )
     errors = [result for result in results if isinstance(result, BaseException)]
     if any(not isinstance(error, Exception) for error in errors):
         raise next(error for error in errors if not isinstance(error, Exception))  # cancellation is not a review
@@ -195,7 +203,10 @@ async def judge_panel(runtime: AgentRuntime, name: str, rubric: str, evidence: s
     for number, (model, result) in enumerate(zip(models, results, strict=True), 1):
         if isinstance(result, Exception):
             record = {"reviewer": number, "model": model, "completed": False, "passed": False}
-            stance, text = f"did not complete: {type(result).__name__}", "This reviewer failed before reaching a verdict."
+            stance, text = (
+                f"did not complete: {type(result).__name__}",
+                "This reviewer failed before reaching a verdict.",
+            )
         else:
             record = {"reviewer": number, "model": model, "completed": True, "passed": result.passed}
             stance = "recommends acceptance" if result.passed else "does not recommend acceptance"
@@ -203,7 +214,9 @@ async def judge_panel(runtime: AgentRuntime, name: str, rubric: str, evidence: s
         records.append(record)
         sections.append(f"## Reviewer {number} ({stance})\n\n{text}")
     passes, needed = sum(record["passed"] for record in records), len(models) // 2 + 1
-    feedback = (f"Panel review: {passes} of {len(models)} reviewers recommend acceptance; {needed} "
-                f"{'is' if needed == 1 else 'are'} needed. The reviewers worked independently on the same "
-                "submission; each review follows in full.\n\n" + "\n\n".join(sections))
+    feedback = (
+        f"Panel review: {passes} of {len(models)} reviewers recommend acceptance; {needed} "
+        f"{'is' if needed == 1 else 'are'} needed. The reviewers worked independently on the same "
+        "submission; each review follows in full.\n\n" + "\n\n".join(sections)
+    )
     return {"passed": passes >= needed, "feedback": feedback, "next_prompt": None}, records

@@ -18,7 +18,8 @@ def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop
     assert (outcome.status, outcome.final_output) == ("completed", "Engineer finished.")
     assert list(map(current_task, engineer.briefs)) == ["TASK: write NOTE.md"]
     assert engineer.developer_instructions == (
-        "# Standing context: workspace/ENGINEERING.md\n\nEngineering standing context.")
+        "# Standing context: workspace/ENGINEERING.md\n\nEngineering standing context."
+    )
     assert (scaffold.drop_in.workspace / "site/NOTE.md").read_text() == "done"
     assert tool_outputs(pm.inputs[-1]) == ["[coding agent completed]\nwrote site/NOTE.md"]
 
@@ -34,15 +35,26 @@ def test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context(d
 
 
 def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, assemble):
-    edit(drop_in_dir, "scaffold.toml", 'description = "Reviews a change and reports problems."',
-         'description = "Reviews a change and reports problems."\nworkspace_context = ["REQUEST.md"]')
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/ENGINEERING.md"]',
-         'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["REQUEST.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'description = "Reviews a change and reports problems."',
+        'description = "Reviews a change and reports problems."\nworkspace_context = ["REQUEST.md"]',
+    )
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/ENGINEERING.md"]',
+        'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["REQUEST.md"]',
+    )
     reviewer = ScriptedModel(say("first review"), say("second review"))
-    pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"),
-                       call("write_file", {"path": "REQUEST.md", "content": "New acceptance criteria."}, "p2"),
-                       call("reviewer", {"input": "review again"}, "p3"),
-                       call("engineer", {"brief": "implement"}, "p4"), say("done"))
+    pm = ScriptedModel(
+        call("reviewer", {"input": "review"}, "p1"),
+        call("write_file", {"path": "REQUEST.md", "content": "New acceptance criteria."}, "p2"),
+        call("reviewer", {"input": "review again"}, "p3"),
+        call("engineer", {"brief": "implement"}, "p4"),
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
     asyncio.run(scaffold.run())
     assert "Not created yet" in str(reviewer.inputs[0])
@@ -61,8 +73,9 @@ def test_subagent_out_of_turns_reports_an_error_to_its_caller(drop_in_dir, assem
 
 
 def test_tool_errors_are_returned_to_the_model(drop_in_dir, assemble):
-    pm = ScriptedModel(call("read_file", {"path": "../secrets"}, "p1"), call("read_file", {"pth": "x"}, "p2"),
-                       say("ok"))
+    pm = ScriptedModel(
+        call("read_file", {"path": "../secrets"}, "p1"), call("read_file", {"pth": "x"}, "p2"), say("ok")
+    )
     asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())
     assert tool_outputs(pm.inputs[1]) == ["error: ../secrets is outside the workspace"]
     assert "Extra inputs are not permitted" in tool_outputs(pm.inputs[2])[1]
@@ -86,8 +99,9 @@ def test_unknown_tool_type_is_a_config_error(drop_in_dir, assemble):
 
 def test_agent_can_run_a_shell_command_and_read_its_result(drop_in_dir, assemble):
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file", "write_file", "rest"]', 'tools = ["run_shell"]')
-    pm = ScriptedModel(call("run_shell", {"command": "printf shell-ok > RESULT.txt; cat RESULT.txt"}, "p1"),
-                       say("done"))
+    pm = ScriptedModel(
+        call("run_shell", {"command": "printf shell-ok > RESULT.txt; cat RESULT.txt"}, "p1"), say("done")
+    )
     outcome = asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())
     assert outcome.status == "completed"
     assert (drop_in_dir / "workspace/RESULT.txt").read_text() == "shell-ok"
@@ -97,9 +111,9 @@ def test_agent_can_run_a_shell_command_and_read_its_result(drop_in_dir, assemble
 def test_every_agent_takes_the_run_model_and_effort_from_the_env(drop_in_dir, assemble):
     scaffold = assemble(drop_in_dir, env={"CRUX_MODEL": "gpt-test", "CRUX_REASONING_EFFORT": "low"})
     scaffold.runtime.build()
-    assert {name: (agent.model, agent.model_settings.reasoning.effort)
-            for name, agent in scaffold.runtime.agents.items()} == {"pm": ("gpt-test", "low"),
-                                                                     "reviewer": ("gpt-test", "low")}
+    assert {
+        name: (agent.model, agent.model_settings.reasoning.effort) for name, agent in scaffold.runtime.agents.items()
+    } == {"pm": ("gpt-test", "low"), "reviewer": ("gpt-test", "low")}
 
 
 def test_a_run_without_crux_model_is_a_config_error(drop_in_dir, assemble):
@@ -107,14 +121,17 @@ def test_a_run_without_crux_model_is_a_config_error(drop_in_dir, assemble):
         assemble(drop_in_dir, env={}).runtime.build()
 
 
-@pytest.mark.parametrize("anchor,setting", [
-    ("max_turns = 4", 'model = "gpt-other"'),
-    ("max_turns = 4", 'reasoning_effort = "high"'),
-    ('type = "scripted"', 'model = "gpt-other"'),
-    ('type = "scripted"', 'reasoning_effort = "high"'),
-    ('orchestrator = "pm"', '[runtime]\ntype = "openai-agents"\nmodel = "gpt-other"'),
-    ('orchestrator = "pm"', '[runtime]\ntype = "openai-agents"\nreasoning_effort = "high"'),
-])
+@pytest.mark.parametrize(
+    "anchor,setting",
+    [
+        ("max_turns = 4", 'model = "gpt-other"'),
+        ("max_turns = 4", 'reasoning_effort = "high"'),
+        ('type = "scripted"', 'model = "gpt-other"'),
+        ('type = "scripted"', 'reasoning_effort = "high"'),
+        ('orchestrator = "pm"', '[runtime]\ntype = "openai-agents"\nmodel = "gpt-other"'),
+        ('orchestrator = "pm"', '[runtime]\ntype = "openai-agents"\nreasoning_effort = "high"'),
+    ],
+)
 def test_a_drop_in_cannot_set_a_model_or_effort(drop_in_dir, assemble, anchor, setting):
     if anchor.startswith("orchestrator"):
         (drop_in_dir / "scaffold.toml").write_text((drop_in_dir / "scaffold.toml").read_text() + "\n" + setting + "\n")
@@ -128,11 +145,18 @@ def test_mcp_server_gets_its_declared_env_but_not_the_scaffold_secrets(drop_in_d
     add_fake_slack(drop_in_dir)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-scaffold-only")
     log = tmp_path / "slack.jsonl"
-    pm = ScriptedModel(call("conversations_history", {"channel_id": "C123"}, "p1"),
-                       call("conversations_add_message", {"channel_id": "C123", "payload": "Which pages?"}, "p2"),
-                       say("asked"))
-    asyncio.run(assemble(drop_in_dir, {"pm": pm}, env={"CRUX_MODEL": "unscripted", "FAKE_SLACK_LOG": str(log),
-                                                   "SLACK_BOT_TOKEN": "xoxb-test"}).run())
+    pm = ScriptedModel(
+        call("conversations_history", {"channel_id": "C123"}, "p1"),
+        call("conversations_add_message", {"channel_id": "C123", "payload": "Which pages?"}, "p2"),
+        say("asked"),
+    )
+    asyncio.run(
+        assemble(
+            drop_in_dir,
+            {"pm": pm},
+            env={"CRUX_MODEL": "unscripted", "FAKE_SLACK_LOG": str(log), "SLACK_BOT_TOKEN": "xoxb-test"},
+        ).run()
+    )
     entries = [json.loads(line) for line in log.read_text().splitlines()]
     assert [entry["tool"] for entry in entries] == ["conversations_history", "conversations_add_message"]
     assert entries[0]["saw_openai_key"] is False
@@ -145,8 +169,9 @@ def test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools(drop
     pm = ScriptedModel()
     scaffold = assemble(drop_in_dir, {"judge": judge, "pm": pm})
     scaffold.runtime.build()
-    result = asyncio.run(scaffold.runtime.judge("request_met", "Pass if tested.", "The evidence.",
-                                                tools=["read_file"], max_turns=4))
+    result = asyncio.run(
+        scaffold.runtime.judge("request_met", "Pass if tested.", "The evidence.", tools=["read_file"], max_turns=4)
+    )
     assert result == verdict
     assert judge.instructions == ["Pass if tested.", "Pass if tested."]
     assert "The evidence." in str(judge.inputs[0])
@@ -159,8 +184,7 @@ def test_a_judge_that_runs_out_of_turns_fails_with_the_reason(drop_in_dir, assem
     judge = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"j{i}") for i in range(3)])
     scaffold = assemble(drop_in_dir, {"judge": judge})
     scaffold.runtime.build()
-    result = asyncio.run(scaffold.runtime.judge("request_met", "rubric", "evidence", tools=["read_file"],
-                                                max_turns=2))
+    result = asyncio.run(scaffold.runtime.judge("request_met", "rubric", "evidence", tools=["read_file"], max_turns=2))
     assert (result.passed, result.next_prompt) == (False, None)
     assert "judge ran out of turns (2)" in result.feedback
 

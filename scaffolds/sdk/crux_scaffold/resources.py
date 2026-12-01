@@ -71,8 +71,9 @@ class ResourceMonitor:
 
     async def refresh(self, ctx: RunContext, force: bool = False) -> None:
         async with self._lock:
-            await asyncio.gather(*(self._refresh(name, provider, ctx, force)
-                                   for name, provider in self.providers.items()))
+            await asyncio.gather(
+                *(self._refresh(name, provider, ctx, force) for name, provider in self.providers.items())
+            )
 
     async def _refresh(self, name: str, provider: ResourceProvider, ctx: RunContext, force: bool) -> None:
         now = ctx.now()
@@ -91,8 +92,12 @@ class ResourceMonitor:
                 missing = previous.metrics.keys() - result.metrics.keys()
                 if missing and not result.metrics:
                     raise ResourceReadError("latest refresh returned incomplete measurements")
-                retained = {key: previous.metrics[key].model_copy(update={
-                    "as_of": previous.metrics[key].as_of or previous.as_of, "stale": True}) for key in missing}
+                retained = {
+                    key: previous.metrics[key].model_copy(
+                        update={"as_of": previous.metrics[key].as_of or previous.as_of, "stale": True}
+                    )
+                    for key in missing
+                }
                 result = result.model_copy(update={"metrics": {**retained, **result.metrics}})
             self._snapshots[name] = result
             self._statuses[name] = "fresh"
@@ -111,10 +116,13 @@ class ResourceMonitor:
         return self._statuses.get(name, "unavailable")
 
     def exhausted(self) -> bool:
-        return any(metric.value >= provider.options.limits[key]
-                   for name, provider in self.providers.items()
-                   if (snapshot := self.snapshot(name)) is not None
-                   for key, metric in snapshot.metrics.items() if key in provider.options.limits)
+        return any(
+            metric.value >= provider.options.limits[key]
+            for name, provider in self.providers.items()
+            if (snapshot := self.snapshot(name)) is not None
+            for key, metric in snapshot.metrics.items()
+            if key in provider.options.limits
+        )
 
     def describe(self, now: datetime) -> str:
         if not self.providers:
@@ -146,8 +154,10 @@ class ResourceMonitor:
                     if metric is not None:
                         measured = metric.as_of or snapshot.as_of
                         age = max(0, (now - measured).total_seconds())
-                        line += (f"; stale last known {metric.value:g} {metric.unit} "
-                                 f"as_of {_timestamp(measured)}; age {age:.0f}s")
+                        line += (
+                            f"; stale last known {metric.value:g} {metric.unit} "
+                            f"as_of {_timestamp(measured)}; age {age:.0f}s"
+                        )
                 else:
                     line = f"    {key}: {metric.value:g} {metric.unit}"
                     if limit is not None:
@@ -168,8 +178,9 @@ class LangfuseResource(ResourceProvider):
     Options = LangfuseOptions
 
     def validate(self, env: Mapping[str, str]) -> None:
-        missing = [key for key in (self.options.url_env, self.options.token_env, "RUN_SLUG")
-                   if not env.get(key, "").strip()]
+        missing = [
+            key for key in (self.options.url_env, self.options.token_env, "RUN_SLUG") if not env.get(key, "").strip()
+        ]
         if missing:
             raise InvalidDropInError(f"resource '{self.name}' needs environment variable(s): {', '.join(missing)}")
         try:
@@ -191,15 +202,19 @@ class LangfuseResource(ResourceProvider):
         request = urllib.request.Request(
             ctx.env[self.options.url_env],
             data=json.dumps({"run_slug": slug, "from_timestamp": started.isoformat()}).encode(),
-            headers={"Authorization": f"Bearer {ctx.env[self.options.token_env]}",
-                     "Content-Type": "application/json", "Accept": "application/json"}, method="POST")
+            headers={
+                "Authorization": f"Bearer {ctx.env[self.options.token_env]}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
         with urllib.request.urlopen(request, timeout=self.options.timeout_seconds) as response:
             raw = response.read(1_048_577)
         if len(raw) > 1_048_576:
             raise ValueError("resource response is too large")
         payload = json.loads(raw)
-        if (payload["source"] != "langfuse" or payload["run_slug"] != slug
-                or payload["environment"] != slug.lower()):
+        if payload["source"] != "langfuse" or payload["run_slug"] != slug or payload["environment"] != slug.lower():
             raise ValueError("resource response does not match this run")
         start = _parse_timestamp(payload["from_timestamp"])
         end = _parse_timestamp(payload["to_timestamp"])
@@ -208,8 +223,12 @@ class LangfuseResource(ResourceProvider):
             raise ValueError("resource response does not match the requested time window")
         observations = payload["observations"]
         has_data = payload["has_data"]
-        if (type(has_data) is not bool or type(observations) is not int or observations < 0
-                or has_data != (observations > 0)):
+        if (
+            type(has_data) is not bool
+            or type(observations) is not int
+            or observations < 0
+            or has_data != (observations > 0)
+        ):
             raise ValueError("invalid resource observation count")
         if not has_data:
             return ResourceSnapshot(as_of=end, metrics={}, note="no observations yet")
@@ -219,8 +238,11 @@ class LangfuseResource(ResourceProvider):
             if type(value) is not int or value < 0:
                 raise ValueError("invalid resource token count")
             metrics[key] = ResourceMetric(value=value, unit="tokens")
-        return ResourceSnapshot(as_of=end, metrics=metrics,
-                                note="Langfuse reported usage; delayed exports and unpriced models may understate it")
+        return ResourceSnapshot(
+            as_of=end,
+            metrics=metrics,
+            note="Langfuse reported usage; delayed exports and unpriced models may understate it",
+        )
 
 
 def _timestamp(value: datetime) -> str:

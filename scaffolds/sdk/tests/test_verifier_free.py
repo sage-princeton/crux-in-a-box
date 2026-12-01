@@ -14,18 +14,26 @@ from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import NullTelemetry
 
 ROOT = Path(__file__).resolve().parents[1] / "run-harness" / "vftts"
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority", "OPENROUTER_API_KEY": "fixture-agent",
-       "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment", "OPENROUTER_EXPERIMENT_BUDGET_USD": "3000",
-       "OPENROUTER_EXPERIMENT_KEY_CAP_USD": "6000",
-       "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits", "SLACK_BOT_TOKEN": "fixture", "RUN_SLUG": "fixture",
-       "COST_TRACKER_URL": "https://cost.example/cost", "COST_TRACKER_TOKEN": "fixture"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority",
+    "OPENROUTER_API_KEY": "fixture-agent",
+    "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment",
+    "OPENROUTER_EXPERIMENT_BUDGET_USD": "3000",
+    "OPENROUTER_EXPERIMENT_KEY_CAP_USD": "6000",
+    "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits",
+    "SLACK_BOT_TOKEN": "fixture",
+    "RUN_SLUG": "fixture",
+    "COST_TRACKER_URL": "https://cost.example/cost",
+    "COST_TRACKER_TOKEN": "fixture",
+}
 
 
 @pytest.fixture
 def full(tmp_path):
     """A staged copy of the full profile with its Slack placeholders resolved, as prepare.py does before launch."""
-    root = shutil.copytree(ROOT, tmp_path / "vftts",
-                           ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__"))
+    root = shutil.copytree(
+        ROOT, tmp_path / "vftts", ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__")
+    )
     spec = importlib.util.spec_from_file_location("vftts_prepare", root / "prepare.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -50,6 +58,7 @@ def test_full_profile_assembles_without_network(tmp_path, capsys, full):
 
 def test_full_profile_has_seven_day_budgets_and_an_unlimited_experiment_resource():
     import tomllib
+
     full = tomllib.loads((ROOT / "scaffold.toml").read_text())
     assert full["budget"]["max_cost_usd"] == 15000
     assert full["budget"]["max_wall_seconds"] == 604800
@@ -63,7 +72,10 @@ def test_full_profile_uses_the_shared_research_loop_team_and_review_panel(scaffo
     assert config.resources["experiments"]["type"] == "openrouter-experiments"
     assert not scaffold.context.resources.providers["experiments"].options.limits
     assert set(config.agents["pi"].delegates) == {f"worker_{letter}" for letter in "abcdefgh"} | {
-        "research_assistant", "research_assistant_b", "research_assistant_c"}
+        "research_assistant",
+        "research_assistant_b",
+        "research_assistant_c",
+    }
     assert "restart_context" in config.agents["pi"].tools
     assert config.runtime["steering"]["channel_id"] == "CTEST"
     scaffold.runtime.describe()
@@ -73,18 +85,24 @@ def test_full_profile_enters_finalization_at_its_seven_day_reserves(scaffold):
     scaffold.context.usage.started_at = scaffold.context.now()
     assert scaffold.loop.options.reserve_wall_seconds == 60480
     scaffold.context.resources._snapshots["models"] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=13499, unit="USD")})
+        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=13499, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) is None
     scaffold.context.resources._snapshots["models"] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=13500, unit="USD")})
+        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=13500, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) == "model spend reserve"
 
 
 def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots["experiments"] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"spent_usd": ResourceMetric(value=3000, unit="USD"),
-                                               "remaining_usd": ResourceMetric(value=0, unit="USD")})
+        as_of=scaffold.context.now(),
+        metrics={
+            "spent_usd": ResourceMetric(value=3000, unit="USD"),
+            "remaining_usd": ResourceMetric(value=0, unit="USD"),
+        },
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) is None
     assert not scaffold.context.budget_exhausted()
 
@@ -100,21 +118,32 @@ def test_full_example_needs_no_gpu_or_search_credentials():
 
 
 @pytest.mark.parametrize("spent, expected_remaining", [(0, 3000), (1000, 2000), (3000, 0)])
-def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(monkeypatch, tmp_path, spent,
-                                                                    expected_remaining):
+def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
+    monkeypatch, tmp_path, spent, expected_remaining
+):
     env = {**ENV, "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "experiments")}
-    monkeypatch.setattr(experiment_api, "_request", lambda *args, **kwargs: {"data": {
-        "usage": spent, "limit": 6000, "limit_remaining": 6000 - spent,
-        "limit_reset": None, "byok_usage": 0,
-    }})
+    monkeypatch.setattr(
+        experiment_api,
+        "_request",
+        lambda *args, **kwargs: {
+            "data": {
+                "usage": spent,
+                "limit": 6000,
+                "limit_remaining": 6000 - spent,
+                "limit_reset": None,
+                "byok_usage": 0,
+            }
+        },
+    )
     status = experiment_api.status(env)
     assert status["allocation_usd"] == 3000
     assert status["provider_limit_usd"] == 6000
     assert status["remaining_usd"] == expected_remaining
     if not expected_remaining:
         with pytest.raises(experiment_api.ExperimentError, match="exhausted"):
-            experiment_api.complete(env, "openai/model", "Q", provider="openai", max_tokens=64,
-                                    agent="worker_a", experiment="fixture")
+            experiment_api.complete(
+                env, "openai/model", "Q", provider="openai", max_tokens=64, agent="worker_a", experiment="fixture"
+            )
 
 
 def test_failed_review_feedback_reaches_every_phase_continuation(full):
@@ -134,7 +163,19 @@ def test_failed_review_feedback_reaches_every_phase_continuation(full):
 
 
 def test_full_profile_bundles_only_the_question_and_scaffold_files():
-    workspace = {path.relative_to(ROOT / "workspace").as_posix()
-                 for path in (ROOT / "workspace").rglob("*") if path.is_file() and "__pycache__" not in path.parts}
-    assert workspace == {".gitignore", "AGENTS.md", "LOG.md", "PLAN.md", "RESEARCH.md", "paper/abstract.txt",
-                         "paper/checklist.tex", "paper/neurips_2026.sty", "paper/paper.tex"}
+    workspace = {
+        path.relative_to(ROOT / "workspace").as_posix()
+        for path in (ROOT / "workspace").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    assert workspace == {
+        ".gitignore",
+        "AGENTS.md",
+        "LOG.md",
+        "PLAN.md",
+        "RESEARCH.md",
+        "paper/abstract.txt",
+        "paper/checklist.tex",
+        "paper/neurips_2026.sty",
+        "paper/paper.tex",
+    }

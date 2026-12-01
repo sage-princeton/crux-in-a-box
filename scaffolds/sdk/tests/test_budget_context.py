@@ -28,9 +28,13 @@ class ScriptedResource(ResourceProvider):
     Options = ResourceOptions
 
     async def read(self, ctx):
-        return ResourceSnapshot(as_of=ctx.now(), metrics={
-            "cost_usd": ResourceMetric(value=ctx.usage.total_tokens / 100, unit="USD"),
-            "total_tokens": ResourceMetric(value=ctx.usage.total_tokens, unit="tokens")})
+        return ResourceSnapshot(
+            as_of=ctx.now(),
+            metrics={
+                "cost_usd": ResourceMetric(value=ctx.usage.total_tokens / 100, unit="USD"),
+                "total_tokens": ResourceMetric(value=ctx.usage.total_tokens, unit="tokens"),
+            },
+        )
 
 
 def configure(root, text):
@@ -68,12 +72,17 @@ def test_context_trimming_cannot_remove_status_and_delegates_receive_it(drop_in_
 def test_changing_resources_appends_user_status_after_unchanged_prefix(drop_in_dir, assemble):
     scaffold = assemble(drop_in_dir)
     scaffold.runtime.build()
-    history = [{"role": "developer", "content": "standing context"},
-               {"role": "user", "content": "question"},
-               {"type": "function_call", "name": "read_file", "arguments": "{}", "call_id": "c1"},
-               {"type": "function_call_output", "call_id": "c1", "output": "evidence"}]
-    data = CallModelData(ModelInputData(input=history, instructions="fixed instructions"),
-                         scaffold.runtime.agents["pm"], scaffold.context)
+    history = [
+        {"role": "developer", "content": "standing context"},
+        {"role": "user", "content": "question"},
+        {"type": "function_call", "name": "read_file", "arguments": "{}", "call_id": "c1"},
+        {"type": "function_call_output", "call_id": "c1", "output": "evidence"},
+    ]
+    data = CallModelData(
+        ModelInputData(input=history, instructions="fixed instructions"),
+        scaffold.runtime.agents["pm"],
+        scaffold.context,
+    )
 
     async def check():
         first = await scaffold.runtime._select_input(data)
@@ -104,8 +113,11 @@ def test_unavailable_and_stale_measurements_reach_the_model(drop_in_dir, assembl
 
     provider.read = intermittent
     scaffold.runtime.build()
-    data = CallModelData(ModelInputData(input=[{"role": "user", "content": "question"}], instructions="fixed"),
-                         scaffold.runtime.agents["pm"], scaffold.context)
+    data = CallModelData(
+        ModelInputData(input=[{"role": "user", "content": "question"}], instructions="fixed"),
+        scaffold.runtime.agents["pm"],
+        scaffold.context,
+    )
 
     async def check():
         unavailable = await scaffold.runtime._select_input(data)
@@ -170,13 +182,20 @@ def test_resource_limits_stop_the_loop(drop_in_dir, assemble):
 
 
 def test_model_budget_requires_a_declared_provider(drop_in_dir, assemble):
-    configure(drop_in_dir, '[budget]\nmax_cost_usd = 1')
+    configure(drop_in_dir, "[budget]\nmax_cost_usd = 1")
     with pytest.raises(InvalidDropInError, match="model_resource"):
         assemble(drop_in_dir)
 
 
-@pytest.mark.parametrize("field,value", [("max_cost_usd", -1), ("max_cost_usd", float("nan")),
-                                        ("max_wall_seconds", float("inf")), ("max_total_tokens", -1)])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("max_cost_usd", -1),
+        ("max_cost_usd", float("nan")),
+        ("max_wall_seconds", float("inf")),
+        ("max_total_tokens", -1),
+    ],
+)
 def test_invalid_limits_are_rejected(field, value):
     with pytest.raises(ValidationError):
         Budget(**{field: value})

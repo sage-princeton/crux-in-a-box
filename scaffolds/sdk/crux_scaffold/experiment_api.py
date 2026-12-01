@@ -93,9 +93,13 @@ def _database(env: Mapping[str, str], root: Path | None = None) -> Iterator[sqli
     path = directory / "receipts.sqlite3"
     with closing(sqlite3.connect(path, timeout=30)) as connection, connection:
         path.chmod(0o600)
-        connection.execute("CREATE TABLE IF NOT EXISTS identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1), "
-                           "run TEXT, fingerprint TEXT, allocation REAL)")
-        connection.execute("CREATE TABLE IF NOT EXISTS receipts (generation_id TEXT PRIMARY KEY, cost REAL, payload TEXT)")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1), "
+            "run TEXT, fingerprint TEXT, allocation REAL)"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS receipts (generation_id TEXT PRIMARY KEY, cost REAL, payload TEXT)"
+        )
         binding = env[KEY] + "\0" + env.get(BILLING, "credits")
         identity = (env["RUN_SLUG"], hashlib.sha256(binding.encode()).hexdigest(), float(env[BUDGET]))
         connection.execute("INSERT OR IGNORE INTO identity VALUES (1, ?, ?, ?)", identity)
@@ -108,9 +112,9 @@ def _request(env: Mapping[str, str], path: str, payload: dict | None = None, *, 
     body = json.dumps(payload).encode() if payload else None
     if body is not None and len(body) > MAX_REQUEST_BYTES:
         raise ExperimentError("experiment request exceeds 20000000 bytes; reduce prompt or images")
-    request = urllib.request.Request(BASE + path, data=body,
-                                     headers={"Authorization": f"Bearer {env[KEY]}",
-                                              "Content-Type": "application/json"})
+    request = urllib.request.Request(
+        BASE + path, data=body, headers={"Authorization": f"Bearer {env[KEY]}", "Content-Type": "application/json"}
+    )
     for attempt in range(3 if payload else 1):
         try:
             with _HTTP.open(request, timeout=timeout) as response:
@@ -129,19 +133,24 @@ def _request(env: Mapping[str, str], path: str, payload: dict | None = None, *, 
                         metadata = {}
                 except (ValueError, AttributeError):
                     metadata = {}
-            transient = (error.code in {429, 500, 502, 503, 504}
-                         or (error.code == 402 and metadata.get("limit_source") == "openrouter_in_flight_budget"))
+            transient = error.code in {429, 500, 502, 503, 504} or (
+                error.code == 402 and metadata.get("limit_source") == "openrouter_in_flight_budget"
+            )
             try:
-                delay = max(2 ** attempt, float(error.headers.get("Retry-After", "0")))
+                delay = max(2**attempt, float(error.headers.get("Retry-After", "0")))
             except (ValueError, TypeError):
-                delay = 2 ** attempt
+                delay = 2**attempt
             if transient and payload and attempt < 2 and math.isfinite(delay) and delay <= 30:
                 time.sleep(delay)
                 continue
             if transient:
-                raise ExperimentError("experiment provider temporarily unavailable; retry later on the same key") from None
-            raise ExperimentError("experiment request rejected; check experiment key, credits and permissions; "
-                                  "agent inference remains separate") from None
+                raise ExperimentError(
+                    "experiment provider temporarily unavailable; retry later on the same key"
+                ) from None
+            raise ExperimentError(
+                "experiment request rejected; check experiment key, credits and permissions; "
+                "agent inference remains separate"
+            ) from None
         except (OSError, ValueError):
             # A timeout can have been billed. Do not silently resubmit an ambiguous request.
             raise ExperimentError("experiment provider response unavailable; reconcile usage before retrying") from None
@@ -167,23 +176,34 @@ def status(env: Mapping[str, str], *, root: Path | None = None) -> dict:
     except (KeyError, TypeError):
         raise ExperimentError("experiment usage response incomplete; new experiments paused") from None
     paced_spend = max(spent + byok, database_usage)
-    return {"purpose": "experiments", "run_slug": env["RUN_SLUG"], "allocation_usd": allocation,
-            "spent_usd": paced_spend, "provider_usage_usd": spent, "provider_limit_usd": cap,
-            "billing_mode": mode, "provider_byok_usage_usd": byok,
-            "remaining_usd": min(max(0, allocation - paced_spend), remaining, *remaining_limits),
-            "receipt_cost_usd": database_usage, "unattributed_usd": max(0, spent + byok - database_usage),
-            "account_balance_usd": None, "as_of": datetime.now(UTC).isoformat(),
-            "note": "One shared experiment pool; lifetime key usage counts toward this run. "
-                    "Run allowance is cooperative; the provider cap is the billing backstop. "
-                    "Settlement may lag. BYOK meters upstream inference separately from OpenRouter charges; "
-                    "these are provider-reported amounts, not invoice reconciliation. "
-                    "Account funds and in-flight commitments are unknown."}
+    return {
+        "purpose": "experiments",
+        "run_slug": env["RUN_SLUG"],
+        "allocation_usd": allocation,
+        "spent_usd": paced_spend,
+        "provider_usage_usd": spent,
+        "provider_limit_usd": cap,
+        "billing_mode": mode,
+        "provider_byok_usage_usd": byok,
+        "remaining_usd": min(max(0, allocation - paced_spend), remaining, *remaining_limits),
+        "receipt_cost_usd": database_usage,
+        "unattributed_usd": max(0, spent + byok - database_usage),
+        "account_balance_usd": None,
+        "as_of": datetime.now(UTC).isoformat(),
+        "note": "One shared experiment pool; lifetime key usage counts toward this run. "
+        "Run allowance is cooperative; the provider cap is the billing backstop. "
+        "Settlement may lag. BYOK meters upstream inference separately from OpenRouter charges; "
+        "these are provider-reported amounts, not invoice reconciliation. "
+        "Account funds and in-flight commitments are unknown.",
+    }
 
 
 def record(env: Mapping[str, str], receipt: dict) -> None:
     with _database(env) as database:
-        database.execute("INSERT OR IGNORE INTO receipts VALUES (?, ?, ?)",
-                         (receipt["generation_id"], number(receipt["cost_usd"]), json.dumps(receipt)))
+        database.execute(
+            "INSERT OR IGNORE INTO receipts VALUES (?, ?, ?)",
+            (receipt["generation_id"], number(receipt["cost_usd"]), json.dumps(receipt)),
+        )
 
 
 def _content(prompt: str, image_files: Sequence[Path]) -> str | list[dict]:
@@ -203,20 +223,33 @@ def _content(prompt: str, image_files: Sequence[Path]) -> str | list[dict]:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(io.BytesIO(data)) as picture:
-                    mime = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp",
-                            "GIF": "image/gif"}.get(picture.format)
+                    mime = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp", "GIF": "image/gif"}.get(
+                        picture.format
+                    )
                     if mime is None:
                         raise ValueError
                     picture.verify()
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-            raise ExperimentError("experiment image unavailable or invalid; use local PNG, JPEG, WebP or GIF files") from None
-        parts.append({"type": "image_url", "image_url": {
-            "url": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}})
+            raise ExperimentError(
+                "experiment image unavailable or invalid; use local PNG, JPEG, WebP or GIF files"
+            ) from None
+        parts.append(
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}}
+        )
     return parts
 
 
-def complete(env: Mapping[str, str], model: str, prompt: str, *, provider: str, max_tokens: int,
-             agent: str, experiment: str, image_files: Sequence[Path] = ()) -> dict:
+def complete(
+    env: Mapping[str, str],
+    model: str,
+    prompt: str,
+    *,
+    provider: str,
+    max_tokens: int,
+    agent: str,
+    experiment: str,
+    image_files: Sequence[Path] = (),
+) -> dict:
     if not 1 <= max_tokens <= 32768 or not prompt.strip():
         raise ExperimentError("experiment needs a nonempty prompt and max_tokens between 1 and 32768")
     if any(not re.fullmatch(r"[A-Za-z0-9_./:@-]{1,160}", v) for v in (model, provider, agent, experiment)):
@@ -225,10 +258,17 @@ def complete(env: Mapping[str, str], model: str, prompt: str, *, provider: str, 
     current = status(env)
     if current["remaining_usd"] <= 0:
         raise ExperimentError("experiment credit exhausted; continue analysis and writing with agent inference")
-    result = _request(env, "chat/completions", {
-        "model": model, "messages": [{"role": "user", "content": content}], "max_tokens": max_tokens,
-        "provider": {"only": [provider], "allow_fallbacks": False},
-    }, timeout=180)
+    result = _request(
+        env,
+        "chat/completions",
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": max_tokens,
+            "provider": {"only": [provider], "allow_fallbacks": False},
+        },
+        timeout=180,
+    )
     identifier = result.get("id")
     usage = result.get("usage", {})
     if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", identifier):
@@ -238,20 +278,32 @@ def complete(env: Mapping[str, str], model: str, prompt: str, *, provider: str, 
         raise ExperimentError("experiment usage receipt missing or unexpected billing mode; reconcile before retrying")
     openrouter_cost = number(usage["cost"])
     upstream_cost = number(usage.get("cost_details", {}).get("upstream_inference_cost")) if expected_byok else 0
-    receipt = {"generation_id": identifier, "cost_usd": openrouter_cost + upstream_cost, "agent": agent,
-               "openrouter_cost_usd": openrouter_cost, "upstream_cost_usd": upstream_cost,
-               "billing_mode": env.get(BILLING, "credits"),
-               "experiment": experiment, "run_slug": env["RUN_SLUG"], "model": model, "provider": provider,
-               "input_tokens": usage.get("prompt_tokens"), "output_tokens": usage.get("completion_tokens"),
-               "image_count": len(image_files),
-               "purpose": "experiments", "as_of": datetime.now(UTC).isoformat()}
+    receipt = {
+        "generation_id": identifier,
+        "cost_usd": openrouter_cost + upstream_cost,
+        "agent": agent,
+        "openrouter_cost_usd": openrouter_cost,
+        "upstream_cost_usd": upstream_cost,
+        "billing_mode": env.get(BILLING, "credits"),
+        "experiment": experiment,
+        "run_slug": env["RUN_SLUG"],
+        "model": model,
+        "provider": provider,
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
+        "image_count": len(image_files),
+        "purpose": "experiments",
+        "as_of": datetime.now(UTC).isoformat(),
+    }
     record(env, receipt)
     try:
         answer = result["choices"][0]["message"]["content"]
         if not isinstance(answer, str) or not answer:
             raise ValueError
     except (KeyError, IndexError, TypeError, ValueError):
-        raise ExperimentError("experiment returned no usable answer; billed usage retained, do not treat it as success") from None
+        raise ExperimentError(
+            "experiment returned no usable answer; billed usage retained, do not treat it as success"
+        ) from None
     return {"answer": answer, "receipt": receipt}
 
 
@@ -271,10 +323,14 @@ class OpenRouterExperiments(ResourceProvider):
 
     async def read(self, ctx: RunContext) -> ResourceSnapshot:
         report = await asyncio.to_thread(status, ctx.env, root=ctx.workspace.root)
-        return ResourceSnapshot(as_of=datetime.fromisoformat(report["as_of"]),
-                                metrics={key: ResourceMetric(value=report[key], unit="USD") for key in (
-                                    "allocation_usd", "spent_usd", "remaining_usd", "receipt_cost_usd", "unattributed_usd")},
-                                note=f"Billing mode: {report['billing_mode']}. {report['note']}")
+        return ResourceSnapshot(
+            as_of=datetime.fromisoformat(report["as_of"]),
+            metrics={
+                key: ResourceMetric(value=report[key], unit="USD")
+                for key in ("allocation_usd", "spent_usd", "remaining_usd", "receipt_cost_usd", "unattributed_usd")
+            },
+            note=f"Billing mode: {report['billing_mode']}. {report['note']}",
+        )
 
 
 def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:
@@ -285,15 +341,31 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) ->
     for name in ("model", "provider", "agent", "experiment"):
         call.add_argument("--" + name, required=True)
     call.add_argument("--prompt-file", type=Path, required=True)
-    call.add_argument("--image-file", type=Path, action="append", default=[],
-                      help="local PNG/JPEG/WebP/GIF input; repeat for multiple images in order")
+    call.add_argument(
+        "--image-file",
+        type=Path,
+        action="append",
+        default=[],
+        help="local PNG/JPEG/WebP/GIF input; repeat for multiple images in order",
+    )
     call.add_argument("--max-tokens", type=int, required=True)
     args = parser.parse_args(argv)
     env = dict(os.environ) if env is None else env
     try:
-        result = (status(env) if args.command == "status" else complete(
-            env, args.model, args.prompt_file.read_text(), provider=args.provider, max_tokens=args.max_tokens,
-            agent=args.agent, experiment=args.experiment, image_files=args.image_file))
+        result = (
+            status(env)
+            if args.command == "status"
+            else complete(
+                env,
+                args.model,
+                args.prompt_file.read_text(),
+                provider=args.provider,
+                max_tokens=args.max_tokens,
+                agent=args.agent,
+                experiment=args.experiment,
+                image_files=args.image_file,
+            )
+        )
     except (ExperimentError, InvalidDropInError) as error:
         print(str(error))
         return 2

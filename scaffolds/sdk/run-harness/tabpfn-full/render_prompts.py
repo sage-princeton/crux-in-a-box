@@ -33,37 +33,69 @@ from crux_scaffold.telemetry import NullTelemetry
 TARGET = HERE / "PROMPTS.md"
 # Stand-ins for the run's placeholders and credentials: assembling the scaffold calls nothing.
 SLACK = {"{{SLACK_CHANNEL_ID}}": "C0PROMPTS", "{{SLACK_AFTER_TS}}": "1700000000.000000"}
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon", "CRUX_REASONING_EFFORT": "high", "RUN_SLUG": "tabpfn-prompts",
-       "OPENROUTER_API_KEY": "unused", "SLACK_BOT_TOKEN": "unused", "COST_TRACKER_URL": "https://cost.invalid/cost",
-       "COST_TRACKER_TOKEN": "unused", "RUNPOD_API_KEY": "unused"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon",
+    "CRUX_REASONING_EFFORT": "high",
+    "RUN_SLUG": "tabpfn-prompts",
+    "OPENROUTER_API_KEY": "unused",
+    "SLACK_BOT_TOKEN": "unused",
+    "COST_TRACKER_URL": "https://cost.invalid/cost",
+    "COST_TRACKER_TOKEN": "unused",
+    "RUNPOD_API_KEY": "unused",
+}
 # Lines that stay on their own when paragraphs are unwrapped: headings, list items, table rows, fences and LaTeX.
 STRUCTURAL = re.compile(r"^(#|- |\* |\d+\. |\||```|\\)")
 
 # The review gate's messages in tabpfn_extensions.py: (message, when it's sent). None: recorded, never sent.
 GATE_MESSAGES = [
-    (("Submission incomplete or invalid. Build the paper and submit REVIEW_REQUEST.json; finalization also needs the "
-      "README, reproduction command, HTML, evidence manifest and report."),
-     ("A file the gate needs is missing or unreadable: no PDF yet, no `REVIEW_REQUEST.json`, no `paper.aux`, a "
-      "missing deliverable. In the research phase this follows every turn that ends without a review request.")),
-    ("Continue research; request review with the current PDF SHA-256.",
-     "`REVIEW_REQUEST.json` exists but names a different PDF."),
+    (
+        (
+            "Submission incomplete or invalid. Build the paper and submit REVIEW_REQUEST.json; finalization also needs the "
+            "README, reproduction command, HTML, evidence manifest and report."
+        ),
+        (
+            "A file the gate needs is missing or unreadable: no PDF yet, no `REVIEW_REQUEST.json`, no `paper.aux`, a "
+            "missing deliverable. In the research phase this follows every turn that ends without a review request."
+        ),
+    ),
+    (
+        "Continue research; request review with the current PDF SHA-256.",
+        "`REVIEW_REQUEST.json` exists but names a different PDF.",
+    ),
     ("The plain-text paper/abstract.txt must contain 1–200 words.", "The abstract is empty or longer than 200 words."),
-    ("Rebuild paper/paper.tex; the crux:main-end label must be on main-body page 1–9.",
-     "The label is missing from `paper.aux` or lies past page 9."),
-    ("The submission must contain 1–32 total pages, including references and appendices.",
-     "The PDF is longer than 32 pages."),
-    ("The PDF changed during review; collect writers and submit the current PDF.",
-     "`paper/paper.pdf` changed while the reviewer was reading it."),
-    ("Missing final deliverable: `<path>`",
-     "`README.md`, `reproduce.sh`, `paper/paper.tex`, `results/index.html` or `COMPLETION_REPORT.md` is empty."),
-    ("Update COMPLETION_REPORT.md with final PDF SHA-256 `<digest>` and unedited review `<review path>`.",
-     "The report doesn't name the current PDF hash and review path."),
-    ("evidence/claims.json must list the paper's claims and their evidence.", "The manifest isn't a non-empty JSON list."),
-    ("Every evidence claim needs a claim, re-verification command, artifact path and matching sha256.",
-     "An entry is incomplete or its artifact's hash doesn't match."),
+    (
+        "Rebuild paper/paper.tex; the crux:main-end label must be on main-body page 1–9.",
+        "The label is missing from `paper.aux` or lies past page 9.",
+    ),
+    (
+        "The submission must contain 1–32 total pages, including references and appendices.",
+        "The PDF is longer than 32 pages.",
+    ),
+    (
+        "The PDF changed during review; collect writers and submit the current PDF.",
+        "`paper/paper.pdf` changed while the reviewer was reading it.",
+    ),
+    (
+        "Missing final deliverable: `<path>`",
+        "`README.md`, `reproduce.sh`, `paper/paper.tex`, `results/index.html` or `COMPLETION_REPORT.md` is empty.",
+    ),
+    (
+        "Update COMPLETION_REPORT.md with final PDF SHA-256 `<digest>` and unedited review `<review path>`.",
+        "The report doesn't name the current PDF hash and review path.",
+    ),
+    (
+        "evidence/claims.json must list the paper's claims and their evidence.",
+        "The manifest isn't a non-empty JSON list.",
+    ),
+    (
+        "Every evidence claim needs a claim, re-verification command, artifact path and matching sha256.",
+        "An entry is incomplete or its artifact's hash doesn't match.",
+    ),
     ("Headline reproduction failed; inspect REPRODUCTION_STATUS.json.", "`bash reproduce.sh` exited non-zero."),
-    ("Reproduction changed the paper; submit the rebuilt PDF for review.",
-     "Running `reproduce.sh` changed `paper/paper.pdf`."),
+    (
+        "Reproduction changed the paper; submit the rebuilt PDF for review.",
+        "Running `reproduce.sh` changed `paper/paper.pdf`.",
+    ),
     ("Final package recorded; accepted=`<true or false>`. Review: `<path>`", None),
 ]
 
@@ -87,8 +119,11 @@ def check_gate_messages():
     tree = ast.parse((HERE / "tabpfn_extensions.py").read_text())
     found = []
     for function in ast.walk(tree):
-        if (isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef)
-                and function.name in {"paper_problem", "package_problem", "evaluate"}):
+        if isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef) and function.name in {
+            "paper_problem",
+            "package_problem",
+            "evaluate",
+        }:
             for node in ast.walk(function):
                 if isinstance(node, ast.Return):
                     literal = literal_prefix(node.value)
@@ -107,8 +142,10 @@ def check_gate_messages():
     missing = [prefix for prefix, whole in found if not any(matches(row, (prefix, whole)) for row in rows)]
     stale = [row for row in rows if not any(matches(row, literal) for literal in found)]
     if missing or stale:
-        raise ValueError(f"tabpfn_extensions.py gate messages changed; update GATE_MESSAGES in render_prompts.py "
-                         f"(not listed: {missing}; no longer in the code: {stale})")
+        raise ValueError(
+            f"tabpfn_extensions.py gate messages changed; update GATE_MESSAGES in render_prompts.py "
+            f"(not listed: {missing}; no longer in the code: {stale})"
+        )
 
 
 def unwrap(text):
@@ -117,8 +154,14 @@ def unwrap(text):
     for line in text.rstrip("\n").split("\n"):
         if line.startswith("```"):
             fenced = not fenced
-        if not fenced and lines and line.strip() and lines[-1].strip() and not STRUCTURAL.match(line) \
-                and not STRUCTURAL.match(lines[-1]):
+        if (
+            not fenced
+            and lines
+            and line.strip()
+            and lines[-1].strip()
+            and not STRUCTURAL.match(line)
+            and not STRUCTURAL.match(lines[-1])
+        ):
             lines[-1] += " " + line.strip()
         else:
             lines.append(line)
@@ -198,23 +241,41 @@ Section 6 shows the largest piece of text generated around these prompts: the sc
 """)
 
     doc.add("## 1. PI (orchestrator)")
-    doc.file("personas/pi.md", "The PI's persona: its system instructions on every model call, after the scaffold's "
-             "generated setup section (section 6).")
+    doc.file(
+        "personas/pi.md",
+        "The PI's persona: its system instructions on every model call, after the scaffold's "
+        "generated setup section (section 6).",
+    )
     doc.file("PROMPT.md", "The PI's first message of the run (research phase).")
-    doc.file("prompts/research-continue.md", "Every later message in the research phase, after the gate has run.",
-             "`$iteration` (the iteration just finished) and `$feedback` (replaced by the gate's feedback: the "
-             "reviewer's full review or one of the gate messages below).")
-    doc.file("prompts/finalize.md", "The PI's first message of the finalize phase.",
-             "the deliverables the final gate checks: `README.md`, `reproduce.sh`, `results/index.html`, "
-             "`COMPLETION_REPORT.md` (naming the final PDF's SHA-256 and the review path) and `evidence/claims.json` "
-             "as a list of entries with `claim`, `artifact`, `sha256` and `command`.")
-    doc.file("prompts/finalize-continue.md", "Every later message in the finalize phase.",
-             "`$phase`, `$iteration` and `$feedback`.")
+    doc.file(
+        "prompts/research-continue.md",
+        "Every later message in the research phase, after the gate has run.",
+        "`$iteration` (the iteration just finished) and `$feedback` (replaced by the gate's feedback: the "
+        "reviewer's full review or one of the gate messages below).",
+    )
+    doc.file(
+        "prompts/finalize.md",
+        "The PI's first message of the finalize phase.",
+        "the deliverables the final gate checks: `README.md`, `reproduce.sh`, `results/index.html`, "
+        "`COMPLETION_REPORT.md` (naming the final PDF's SHA-256 and the review path) and `evidence/claims.json` "
+        "as a list of entries with `claim`, `artifact`, `sha256` and `command`.",
+    )
+    doc.file(
+        "prompts/finalize-continue.md",
+        "Every later message in the finalize phase.",
+        "`$phase`, `$iteration` and `$feedback`.",
+    )
 
-    delegates = [(name, config["agents"][name]["description"]) for name in config["agents"]["pi"]["delegates"]
-                 if name in config["agents"]]
-    delegates += [(name, config["coding_agents"][name]["description"]) for name in config["agents"]["pi"]["delegates"]
-                  if name in config["coding_agents"]]
+    delegates = [
+        (name, config["agents"][name]["description"])
+        for name in config["agents"]["pi"]["delegates"]
+        if name in config["agents"]
+    ]
+    delegates += [
+        (name, config["coding_agents"][name]["description"])
+        for name in config["agents"]["pi"]["delegates"]
+        if name in config["coding_agents"]
+    ]
     rows = "\n".join(f"| `{name}` | {description} |" for name, description in delegates)
     doc.add(f"""
 ### Delegate descriptions (`scaffold.toml`)
@@ -240,33 +301,45 @@ What the PI is told, through `$feedback`, when a review gate stops before or aft
     files = ", ".join(f"`{rel}`" for rel in worker["context"])
     dynamic = ", ".join(f"`{rel}`" for rel in worker.get("workspace_context", []))
     doc.add("## 2. Research assistants and Codex workers")
-    doc.file("personas/ra.md", "The research assistants' system instructions on every call. The Codex workers "
-             "get the same text as part of their developer instructions.")
-    doc.file(worker["system_prompt"], "The Codex workers' system prompt on every call, in place of Codex's built-in "
-             "one, which is written for an interactive coding session with a person. The rest of each worker request, "
-             f"in order: a developer message with the scaffold's developer instructions ({files}), then Codex's list "
-             "of its bundled skills and a note on its sandbox permissions; a user message with a block describing the "
-             "environment (working directory, shell, date and timezone); and a user message with the research context "
-             f"(workflow state and {dynamic}), then \"# Current task\" and the PI's brief.")
+    doc.file(
+        "personas/ra.md",
+        "The research assistants' system instructions on every call. The Codex workers "
+        "get the same text as part of their developer instructions.",
+    )
+    doc.file(
+        worker["system_prompt"],
+        "The Codex workers' system prompt on every call, in place of Codex's built-in "
+        "one, which is written for an interactive coding session with a person. The rest of each worker request, "
+        f"in order: a developer message with the scaffold's developer instructions ({files}), then Codex's list "
+        "of its bundled skills and a note on its sandbox permissions; a user message with a block describing the "
+        "environment (working directory, shell, date and timezone); and a user message with the research context "
+        f'(workflow state and {dynamic}), then "# Current task" and the PI\'s brief.',
+    )
 
     doc.add("## 3. Reviewer")
-    doc.file("prompts/review.md", "The reviewer's system instructions, for both the research and the final review. Its "
-             "only other input is the line \"Available submission artifacts: - submission.pdf\" and what it reads "
-             "from the PDF.",
-             "the last paragraph's rules, which the gate depends on: the whole review goes in `feedback`, `passed` is "
-             "true exactly when the paper should be accepted (now Overall 5 or 6), and `next_prompt` is null. Also "
-             "keep an \"Overall\" score and a \"Recommendation\" line if you want the calibration scripts in "
-             "`verifier-calibration` to keep scoring reviews.")
+    doc.file(
+        "prompts/review.md",
+        "The reviewer's system instructions, for both the research and the final review. Its "
+        'only other input is the line "Available submission artifacts: - submission.pdf" and what it reads '
+        "from the PDF.",
+        "the last paragraph's rules, which the gate depends on: the whole review goes in `feedback`, `passed` is "
+        "true exactly when the paper should be accepted (now Overall 5 or 6), and `next_prompt` is null. Also "
+        'keep an "Overall" score and a "Recommendation" line if you want the calibration scripts in '
+        "`verifier-calibration` to keep scoring reviews.",
+    )
 
     doc.add("""
 ## 4. Standing context (PI, research assistant and Codex workers)
 
 These files are inserted into every agent's context. `PLAN.md` is reread whenever the context is refreshed, because the PI rewrites it during the run.
 """)
-    doc.file("workspace/AGENTS.md", "The operating rules for every agent.",
-             "the build command, `abstract.txt` as plain text, the `\\label{crux:main-end}` label, the limits the gate "
-             "checks (main body at most 9 pages, abstract at most 200 words), the `REVIEW_REQUEST.json` format "
-             "`{\"paper_sha256\": \"...\"}`, and the `CRUX_RUN_SLUG` marker on RunPod pods.")
+    doc.file(
+        "workspace/AGENTS.md",
+        "The operating rules for every agent.",
+        "the build command, `abstract.txt` as plain text, the `\\label{crux:main-end}` label, the limits the gate "
+        "checks (main body at most 9 pages, abstract at most 200 words), the `REVIEW_REQUEST.json` format "
+        '`{"paper_sha256": "..."}`, and the `CRUX_RUN_SLUG` marker on RunPod pods.',
+    )
     doc.file("workspace/RESEARCH.md", "The research question.")
     doc.file("workspace/PLAN.md", "The starting plan template, which the PI replaces with its own plan.")
 
@@ -277,9 +350,13 @@ Not inserted into any prompt, but the agents read and rewrite them.
 """)
     doc.file("workspace/LOG.md", "The header of the PI's append-only research log.")
     doc.file("workspace/paper/abstract.txt", "The placeholder abstract.")
-    doc.file("workspace/paper/paper.tex", "The starter paper. Its line breaks are kept because it's LaTeX.",
-             "valid LaTeX, `\\input{abstract.txt}` inside the abstract and `\\label{crux:main-end}` right after the main "
-             "body.", wrap=False)
+    doc.file(
+        "workspace/paper/paper.tex",
+        "The starter paper. Its line breaks are kept because it's LaTeX.",
+        "valid LaTeX, `\\input{abstract.txt}` inside the abstract and `\\label{crux:main-end}` right after the main "
+        "body.",
+        wrap=False,
+    )
 
     pi_setup, ra_setup = scaffold_setup()
     doc.add("""
@@ -287,15 +364,23 @@ Not inserted into any prompt, but the agents read and rewrite them.
 
 These blocks don't come from this drop-in's prompt files, so rewording them takes a scaffold change, as noted under each. They are exact: their line breaks are the model's.
 """)
-    doc.block("Scaffold setup (PI)", "The top of the PI's system instructions on every call, before `personas/pi.md` "
-              "(a `---` line separates them). The scaffold writes it from `scaffold.toml`, so the loop, gates, "
-              "delegates, tools, limits and Slack settings follow the configuration; the run fills in the Slack values "
-              "shown in angle brackets. Its wording is in `crux_scaffold/scaffold.py` and is shared by every "
-              "drop-in. From this drop-in, `[preamble] append = \"...\"` in `scaffold.toml` adds text after it, and "
-              "`[preamble] enabled = false` removes it, including the operator-steering rules, together with the "
-              "research assistant's setup below.", pi_setup)
-    doc.block("Scaffold setup (research assistant)", "Appended to the research assistant's system instructions, "
-              "after `personas/ra.md`, on every call. Same source and switches as the PI's setup.", ra_setup)
+    doc.block(
+        "Scaffold setup (PI)",
+        "The top of the PI's system instructions on every call, before `personas/pi.md` "
+        "(a `---` line separates them). The scaffold writes it from `scaffold.toml`, so the loop, gates, "
+        "delegates, tools, limits and Slack settings follow the configuration; the run fills in the Slack values "
+        "shown in angle brackets. Its wording is in `crux_scaffold/scaffold.py` and is shared by every "
+        'drop-in. From this drop-in, `[preamble] append = "..."` in `scaffold.toml` adds text after it, and '
+        "`[preamble] enabled = false` removes it, including the operator-steering rules, together with the "
+        "research assistant's setup below.",
+        pi_setup,
+    )
+    doc.block(
+        "Scaffold setup (research assistant)",
+        "Appended to the research assistant's system instructions, "
+        "after `personas/ra.md`, on every call. Same source and switches as the PI's setup.",
+        ra_setup,
+    )
     return doc.text()
 
 

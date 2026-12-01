@@ -77,8 +77,13 @@ class NetworkPolicyTests(unittest.TestCase):
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
         title = re.compile(r"(?i)language\s+models\s+forecast\s+inductively")
         try:
-            listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "scaffolds/sdk"],
-                                    capture_output=True, check=True).stdout.decode().split("\0")
+            listed = (
+                subprocess.run(
+                    ["git", "-C", str(REPO), "ls-files", "-z", "scaffolds/sdk"], capture_output=True, check=True
+                )
+                .stdout.decode()
+                .split("\0")
+            )
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("git checkout unavailable")
         found = []
@@ -87,8 +92,11 @@ class NetworkPolicyTests(unittest.TestCase):
                 text = (REPO / name).read_text()
             except (OSError, UnicodeDecodeError):
                 continue
-            found += [(name, pattern.pattern) for pattern in (*policy.patterns, *policy.content_patterns, title)
-                      if pattern.search(text)]
+            found += [
+                (name, pattern.pattern)
+                for pattern in (*policy.patterns, *policy.content_patterns, title)
+                if pattern.search(text)
+            ]
         self.assertGreater(len(listed), 100)
         self.assertEqual(found, [])
 
@@ -97,19 +105,19 @@ class NetworkPolicyTests(unittest.TestCase):
         poster = base64.urlsafe_b64encode(b"https://neurips.cc/virtual/2026/loc/atlanta/176526").decode().rstrip("=")
         blocked = {
             "Bing RSS item": "<item><title>A study | OpenReview</title>"
-                             "<link>https://openreview.net/forum?id=E6Pjxklgz0</link></item>",
+            "<link>https://openreview.net/forum?id=E6Pjxklgz0</link></item>",
             "highlighted title": "<h2><a>Can <strong>Language Models</strong> Forecast <strong>Inductively"
-                                 "</strong>&#63;</a></h2>",
+            "</strong>&#63;</a></h2>",
             "Bing redirect link": f'<a href="https://www.bing.com/ck/a?!&amp;&amp;p=1f&amp;u=a1{poster}&amp;ntb=1">'
-                                  "Workshop poster</a>",
+            "Workshop poster</a>",
             "DuckDuckGo redirect": '<a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fneurips.cc%2Fvirtual%2F2026%2F'
-                                   'loc%2Fatlanta%2F176526&amp;rut=9">Poster</a>',
+            'loc%2Fatlanta%2F176526&amp;rut=9">Poster</a>',
             "GitHub search": '{"items": [{"full_name": "liv-daliberti/social_sim", "stargazers_count": 3}]}',
             "OpenReview search": '{"notes": [{"id": "nzHvoaCYuB", "forum": "nzHvoaCYuB"}]}',
         }
         allowed = {
             "related work": "<item><title>Approaching human-level forecasting with language models</title>"
-                            "<link>https://arxiv.org/abs/2402.18563</link></item>",
+            "<link>https://arxiv.org/abs/2402.18563</link></item>",
             "echoed query": "<title>inductive forecasting language models - Search</title>",
             "another poster": "https://neurips.cc/virtual/2026/poster/1765260",
         }
@@ -122,13 +130,29 @@ class NetworkPolicyTests(unittest.TestCase):
 
     def test_only_search_and_index_hosts_are_inspected(self):
         policy = proxy.Policy.load(MODULE.parent / "network-policies" / "inductive-forecasting.toml")
-        for host in ("www.bing.com", "bing.com", "html.duckduckgo.com", "api.github.com", "api2.openreview.net",
-                     "export.arxiv.org", "www.bing.com."):
+        for host in (
+            "www.bing.com",
+            "bing.com",
+            "html.duckduckgo.com",
+            "api.github.com",
+            "api2.openreview.net",
+            "export.arxiv.org",
+            "www.bing.com.",
+        ):
             with self.subTest(host=host):
                 self.assertTrue(policy.inspects(host))
         # Model, telemetry, chat, GPU and package traffic always streams through unchecked.
-        for host in ("openrouter.ai", "huggingface.co", "slack.com", "api.runpod.io", "pypi.org",
-                     "raw.githubusercontent.com", "notbing.com", "bing.com.example.org", None):
+        for host in (
+            "openrouter.ai",
+            "huggingface.co",
+            "slack.com",
+            "api.runpod.io",
+            "pypi.org",
+            "raw.githubusercontent.com",
+            "notbing.com",
+            "bing.com.example.org",
+            None,
+        ):
             with self.subTest(host=host):
                 self.assertFalse(policy.inspects(host))
 

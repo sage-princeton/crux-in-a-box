@@ -6,8 +6,7 @@ from pathlib import Path
 
 
 def prepare(root, channel, after_ts):
-    for value, pattern, name in ((channel, r"[CG][A-Z0-9]+", "channel"),
-                                  (after_ts, r"\d+(?:\.\d+)?", "after_ts")):
+    for value, pattern, name in ((channel, r"[CG][A-Z0-9]+", "channel"), (after_ts, r"\d+(?:\.\d+)?", "after_ts")):
         if not re.fullmatch(pattern, value):
             raise ValueError(f"Invalid {name}")
     config = root / "scaffold.toml"

@@ -24,24 +24,52 @@ set -euo pipefail
 # See README.md and the example files for configuration.
 
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2; exit 1; }
+die() {
+  printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ====== PARSE ARGS ======
-CONFIG_FILE=""; RUN_SECRETS_FILE=""; PUT_SYSTEM_SECRETS=""; DRY_RUN=0; HANDSHAKE=0
+CONFIG_FILE=""
+RUN_SECRETS_FILE=""
+PUT_SYSTEM_SECRETS=""
+DRY_RUN=0
+HANDSHAKE=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --secrets)            RUN_SECRETS_FILE="${2:-}"; [ -n "$RUN_SECRETS_FILE" ] || die "--secrets needs a file"; shift 2 ;;
-    --put-system-secrets) PUT_SYSTEM_SECRETS="${2:-}"; [ -n "$PUT_SYSTEM_SECRETS" ] || die "--put-system-secrets needs a file"; shift 2 ;;
-    --put-secrets)        die "--put-secrets is gone: per-run secrets are scp'd now. Use --secrets <json> on the provision run." ;;
-    --dry-run)            DRY_RUN=1; shift ;;
-    --handshake)          HANDSHAKE=1; shift ;;
-    -h|--help)            sed -n '4,23p' "$0"; exit 0 ;;
-    -*)                   die "Unknown flag: $1" ;;
-    *)                    [ -z "$CONFIG_FILE" ] || die "Only one config file"; CONFIG_FILE="$1"; shift ;;
+  --secrets)
+    RUN_SECRETS_FILE="${2:-}"
+    [ -n "$RUN_SECRETS_FILE" ] || die "--secrets needs a file"
+    shift 2
+    ;;
+  --put-system-secrets)
+    PUT_SYSTEM_SECRETS="${2:-}"
+    [ -n "$PUT_SYSTEM_SECRETS" ] || die "--put-system-secrets needs a file"
+    shift 2
+    ;;
+  --put-secrets) die "--put-secrets is gone: per-run secrets are scp'd now. Use --secrets <json> on the provision run." ;;
+  --dry-run)
+    DRY_RUN=1
+    shift
+    ;;
+  --handshake)
+    HANDSHAKE=1
+    shift
+    ;;
+  -h | --help)
+    sed -n '4,23p' "$0"
+    exit 0
+    ;;
+  -*) die "Unknown flag: $1" ;;
+  *)
+    [ -z "$CONFIG_FILE" ] || die "Only one config file"
+    CONFIG_FILE="$1"
+    shift
+    ;;
   esac
 done
 
@@ -58,11 +86,12 @@ while IFS= read -r line || [ -n "$line" ]; do
   line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
   [ -z "$line" ] && continue
   case "$line" in *=*) ;; *) continue ;; esac
-  key="${line%%=*}"; val="${line#*=}"
+  key="${line%%=*}"
+  val="${line#*=}"
   key="$(printf '%s' "$key" | sed -e 's/[[:space:]]*$//')"
   val="$(printf '%s' "$val" | sed -e 's/^[[:space:]]*//')"
   CFG["$key"]="$val"
-done < "$CONFIG_FILE"
+done <"$CONFIG_FILE"
 
 cfg() { printf '%s' "${CFG[$1]:-}"; }
 load_agent_config all
@@ -83,15 +112,15 @@ CONTROL_DNS="${CFG[CONTROL_PRIVATE_DNS]:-}"
 CONTROL_NAME="${CFG[CONTROL_SSH_ALIAS]:-crux-control}"
 # Require the controller HTTPS URL; its hostname must match AGENTRQ_DOMAIN.
 CONTROL_MCP_BASE="${CFG[CONTROL_MCP_BASE]:-}"
-[ -n "$CONTROL_MCP_BASE" ] || ! scaffold_needs agentrq \
-  || die "CONTROL_MCP_BASE is not set in $CONFIG_FILE. It must be the control box's public https base, e.g. https://<dashed-eip>.sslip.io — make-control-box.sh prints it."
+[ -n "$CONTROL_MCP_BASE" ] || ! scaffold_needs agentrq ||
+  die "CONTROL_MCP_BASE is not set in $CONFIG_FILE. It must be the control box's public https base, e.g. https://<dashed-eip>.sslip.io — make-control-box.sh prints it."
 OPERATOR_CIDR="${CFG[OPERATOR_CIDR]}"
 INSTANCE_TYPE="${CFG[INSTANCE_TYPE]}"
 ROOT_DISK_GB="${CFG[ROOT_DISK_GB]}"
 USE_ELASTIC_IP="${CFG[USE_ELASTIC_IP]:-true}"
 case "$USE_ELASTIC_IP" in
-  true|false) ;;
-  *) die "USE_ELASTIC_IP must be true|false." ;;
+true | false) ;;
+*) die "USE_ELASTIC_IP must be true|false." ;;
 esac
 # Use the same gp3 throughput and IOPS as the OpenClaw provisioner.
 # Additional capacity supports initial reads while EBS loads snapshot blocks.
@@ -102,8 +131,8 @@ KEY_NAME="${CFG[KEY_NAME]}"
 # allocating one per slug. CONFIG_FILE is the only place this is set — see
 # the header comment above; never released by teardown.
 ELASTIC_IP_ADDRESS="${CFG[ELASTIC_IP_ADDRESS]:-}"
-[ -z "$ELASTIC_IP_ADDRESS" ] || [ "$USE_ELASTIC_IP" = true ] \
-  || die "ELASTIC_IP_ADDRESS is set but USE_ELASTIC_IP=false in $CONFIG_FILE — that override can't apply without an Elastic IP."
+[ -z "$ELASTIC_IP_ADDRESS" ] || [ "$USE_ELASTIC_IP" = true ] ||
+  die "ELASTIC_IP_ADDRESS is set but USE_ELASTIC_IP=false in $CONFIG_FILE — that override can't apply without an Elastic IP."
 CODEX_MODEL="${CFG[CODEX_MODEL]:-}"
 CODEX_REASONING_EFFORT="${CFG[CODEX_REASONING_EFFORT]:-}"
 CODEX_VERSION="${CFG[CODEX_VERSION]:-}"
@@ -112,8 +141,8 @@ ACP_GATEWAY_VERSION="${CFG[ACP_GATEWAY_VERSION]:-}"
 ACP_GATEWAY_TARBALL_URL="${CFG[ACP_GATEWAY_TARBALL_URL]:-}"
 ACP_GATEWAY_SHA256="${CFG[ACP_GATEWAY_SHA256]:-}"
 if [ -n "$ACP_COMMAND" ]; then
-  [[ "$ACP_GATEWAY_SHA256" =~ ^[0-9a-f]{64}$ ]] \
-    || die "ACP_GATEWAY_SHA256 must be the tarball's sha256 as 64 lowercase hex characters."
+  [[ "$ACP_GATEWAY_SHA256" =~ ^[0-9a-f]{64}$ ]] ||
+    die "ACP_GATEWAY_SHA256 must be the tarball's sha256 as 64 lowercase hex characters."
 fi
 CLAUDE_MODEL="${CFG[CLAUDE_MODEL]:-}"
 CLAUDE_EFFORT="${CFG[CLAUDE_EFFORT]:-}"
@@ -123,48 +152,67 @@ TRACING_PLUGIN_VERSION="${CFG[TRACING_PLUGIN_VERSION]:-}"
 TRACING_HOOK_TRUSTED_HASH="${CFG[TRACING_HOOK_TRUSTED_HASH]:-}"
 CODEX_TRACE_MODE="${CFG[CODEX_TRACE_MODE]:-live}"
 case "$CODEX_TRACE_MODE" in
-  stop-hook|live) ;;
-  *) die "CODEX_TRACE_MODE must be stop-hook|live (got '$CODEX_TRACE_MODE')." ;;
+stop-hook | live) ;;
+*) die "CODEX_TRACE_MODE must be stop-hook|live (got '$CODEX_TRACE_MODE')." ;;
 esac
 OPENAI_AGENTS_MODEL="${CFG[OPENAI_AGENTS_MODEL]:-}"
 OPENAI_AGENTS_REASONING_EFFORT="${CFG[OPENAI_AGENTS_REASONING_EFFORT]:-}"
 
 # Only validated, selected-platform values cross the remote shell boundary.
 [ "$AGENT_PLATFORM" = codex ] || {
-  CODEX_MODEL=; CODEX_REASONING_EFFORT=; CODEX_VERSION=; CODEX_ACP_VERSION=
-  TRACING_PLUGIN_VERSION=; TRACING_HOOK_TRUSTED_HASH=; CODEX_TRACE_MODE=stop-hook
+  CODEX_MODEL=
+  CODEX_REASONING_EFFORT=
+  CODEX_VERSION=
+  CODEX_ACP_VERSION=
+  TRACING_PLUGIN_VERSION=
+  TRACING_HOOK_TRUSTED_HASH=
+  CODEX_TRACE_MODE=stop-hook
 }
-[ "$AGENT_PLATFORM" = claude ] || { CLAUDE_MODEL=; CLAUDE_EFFORT=; CLAUDE_VERSION=; CLAUDE_ACP_VERSION=; }
-[ "$AGENT_PLATFORM" = openai-agents ] || { OPENAI_AGENTS_MODEL=; OPENAI_AGENTS_REASONING_EFFORT=; }
-[ -n "$ACP_COMMAND" ] || { ACP_GATEWAY_VERSION=; ACP_GATEWAY_TARBALL_URL=; ACP_GATEWAY_SHA256=; }
+[ "$AGENT_PLATFORM" = claude ] || {
+  CLAUDE_MODEL=
+  CLAUDE_EFFORT=
+  CLAUDE_VERSION=
+  CLAUDE_ACP_VERSION=
+}
+[ "$AGENT_PLATFORM" = openai-agents ] || {
+  OPENAI_AGENTS_MODEL=
+  OPENAI_AGENTS_REASONING_EFFORT=
+}
+[ -n "$ACP_COMMAND" ] || {
+  ACP_GATEWAY_VERSION=
+  ACP_GATEWAY_TARBALL_URL=
+  ACP_GATEWAY_SHA256=
+}
 
 # A comma-separated list, each entry optionally CIDR=LABEL. This script does
 # not create SSH rules — make-control-box.sh owns crux-run-sg's ingress — so it
 # only sanity-checks the shape, and every entry must still be a single /32.
-_ifs_save="$IFS"; IFS=','
+_ifs_save="$IFS"
+IFS=','
 for _entry in $OPERATOR_CIDR; do
   _cidr="${_entry%%=*}"
   _cidr="$(printf '%s' "$_cidr" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
   [ -n "$_cidr" ] || continue
   case "$_cidr" in
-    */32) ;;
-    *) die "'$_cidr' in OPERATOR_CIDR must be a /32. Use several comma-separated /32 entries for several people." ;;
+  */32) ;;
+  *) die "'$_cidr' in OPERATOR_CIDR must be a /32. Use several comma-separated /32 entries for several people." ;;
   esac
 done
 IFS="$_ifs_save"
 if [ -n "$CONTROL_DNS" ]; then
   case "$CONTROL_DNS" in
-    localhost|127.*|*.compute-1.amazonaws.com|*.compute.amazonaws.com)
-      die "CONTROL_PRIVATE_DNS looks public or local ('$CONTROL_DNS'). It must be the control box's PRIVATE DNS name (ip-x-x-x-x.ec2.internal) — the security group only permits the VPC path." ;;
+  localhost | 127.* | *.compute-1.amazonaws.com | *.compute.amazonaws.com)
+    die "CONTROL_PRIVATE_DNS looks public or local ('$CONTROL_DNS'). It must be the control box's PRIVATE DNS name (ip-x-x-x-x.ec2.internal) — the security group only permits the VPC path."
+    ;;
   esac
 fi
 if scaffold_needs agentrq; then
   case "$CONTROL_MCP_BASE" in
-    http://*|https://*) ;;
-    *) die "CONTROL_MCP_BASE must start with http:// or https:// (got '$CONTROL_MCP_BASE')." ;;
+  http://* | https://*) ;;
+  *) die "CONTROL_MCP_BASE must start with http:// or https:// (got '$CONTROL_MCP_BASE')." ;;
   esac
   case "$CONTROL_MCP_BASE" in
-    */) die "CONTROL_MCP_BASE must not end in a slash (got '$CONTROL_MCP_BASE') — the MCP path is appended to it." ;;
+  */) die "CONTROL_MCP_BASE must not end in a slash (got '$CONTROL_MCP_BASE') — the MCP path is appended to it." ;;
   esac
 fi
 RUN_SG="crux-run-sg"
@@ -177,20 +225,22 @@ SSH_USER="ubuntu"
 AGENTRQ_PORT=2026
 
 if [ -n "$PROFILE" ]; then
-  PROFILE_ARGS=(--profile "$PROFILE"); CRED_DESC="profile '$PROFILE'"
+  PROFILE_ARGS=(--profile "$PROFILE")
+  CRED_DESC="profile '$PROFILE'"
   AUTH_HINT="Run: aws sso login --sso-session <session>"
 else
-  PROFILE_ARGS=(); CRED_DESC="ambient environment credentials"
+  PROFILE_ARGS=()
+  CRED_DESC="ambient environment credentials"
   AUTH_HINT="Export AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN, or set AWS_PROFILE in $CONFIG_FILE"
 fi
-aws_()     { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
+aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 aws_iam_() { aws "${PROFILE_ARGS[@]}" iam "$@"; }
 
 # ====== PREFLIGHT ======
 info "Preflight"
 for b in aws jq ssh; do command -v "$b" >/dev/null || die "$b not found"; done
-aws_ sts get-caller-identity >/dev/null 2>&1 \
-  || die "Not authenticated with $CRED_DESC. $AUTH_HINT"
+aws_ sts get-caller-identity >/dev/null 2>&1 ||
+  die "Not authenticated with $CRED_DESC. $AUTH_HINT"
 ACCOUNT_ID="$(aws_ sts get-caller-identity --query Account --output text)"
 ok "Authenticated to account $ACCOUNT_ID in $REGION using $CRED_DESC"
 
@@ -211,8 +261,8 @@ if [ -n "$ELASTIC_IP_ADDRESS" ] && [ -z "$PUT_SYSTEM_SECRETS" ] && [ "$DRY_RUN" 
     # shellcheck disable=SC2016 # backtick is literal JMESPath syntax, not command substitution
     EIP_INSTANCE_NAME="$(aws_ ec2 describe-instances --instance-ids "$EIP_INSTANCE_ID" \
       --query 'Reservations[0].Instances[0].Tags[?Key==`Name`].Value | [0]' --output text 2>/dev/null || true)"
-    [ "$EIP_INSTANCE_NAME" = "$SLUG" ] \
-      || die "ELASTIC_IP_ADDRESS '$ELASTIC_IP_ADDRESS' is already associated with instance $EIP_INSTANCE_ID (tagged Name=${EIP_INSTANCE_NAME:-<none>}). Tear that workspace down first, or use a different address."
+    [ "$EIP_INSTANCE_NAME" = "$SLUG" ] ||
+      die "ELASTIC_IP_ADDRESS '$ELASTIC_IP_ADDRESS' is already associated with instance $EIP_INSTANCE_ID (tagged Name=${EIP_INSTANCE_NAME:-<none>}). Tear that workspace down first, or use a different address."
   fi
   ok "Elastic IP address $ELASTIC_IP_ADDRESS (allocation $ELASTIC_IP_OVERRIDE_ALLOC_ID) is available for $SLUG"
 fi
@@ -227,8 +277,8 @@ if [ -z "$PUT_SYSTEM_SECRETS" ] && [ "$DRY_RUN" != 1 ] && scaffold_needs agentrq
     --query 'Reservations[0].Instances[0].[PrivateDnsName,PrivateIpAddress]' --output text 2>/dev/null || true)"
   CONTROL_LIVE_DNS="$(printf '%s' "$CONTROL_INFO" | awk '{print $1}')"
   CONTROL_PRIVATE_IP="$(printf '%s' "$CONTROL_INFO" | awk '{print $2}')"
-  [[ -n "$CONTROL_PRIVATE_IP" && "$CONTROL_PRIVATE_IP" != "None" ]] \
-    || die "No running instance tagged Name=$CONTROL_NAME. Provision the control box first: ../ec2-control/make-control-box.sh"
+  [[ -n "$CONTROL_PRIVATE_IP" && "$CONTROL_PRIVATE_IP" != "None" ]] ||
+    die "No running instance tagged Name=$CONTROL_NAME. Provision the control box first: ../ec2-control/make-control-box.sh"
   if [ -n "$CONTROL_DNS" ] && [ "$CONTROL_DNS" != "$CONTROL_LIVE_DNS" ]; then
     warn "CONTROL_PRIVATE_DNS in $(basename "$CONFIG_FILE") says $CONTROL_DNS,"
     warn "but the live control box is $CONTROL_LIVE_DNS — using the live one."
@@ -246,10 +296,10 @@ if [ -n "$PUT_SYSTEM_SECRETS" ]; then
   [ -f "$PUT_SYSTEM_SECRETS" ] || die "No such file: $PUT_SYSTEM_SECRETS"
   jq -e . "$PUT_SYSTEM_SECRETS" >/dev/null 2>&1 || die "$PUT_SYSTEM_SECRETS is not valid JSON"
   for k in LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY; do
-    v="$(jq -re --arg k "$k" '.[$k] // empty' "$PUT_SYSTEM_SECRETS")" \
-      || die "$PUT_SYSTEM_SECRETS is missing required key: $k"
+    v="$(jq -re --arg k "$k" '.[$k] // empty' "$PUT_SYSTEM_SECRETS")" ||
+      die "$PUT_SYSTEM_SECRETS is missing required key: $k"
     # A placeholder that reaches SSM fails on every future box, far from here.
-    case "$v" in *CHANGE*|*REPLACE*|*xxx*|"") die "$k still looks like a placeholder" ;; esac
+    case "$v" in *CHANGE* | *REPLACE* | *xxx* | "") die "$k still looks like a placeholder" ;; esac
   done
   if [ "$DRY_RUN" = 1 ]; then
     ok "[dry-run] would ensure $SYSTEM_IAM_ROLE/$SYSTEM_IAM_PROFILE and put-parameter $SYSTEM_SSM_PARAM"
@@ -343,40 +393,40 @@ fi
 
 # ====== PER-RUN SECRETS FILE (required for a real provision) ======
 # Validate per-run secrets before launching an instance.
-[ -n "$RUN_SECRETS_FILE" ] \
-  || die "A provision run needs --secrets <json> (copy run-secrets.json.example). It is scp'd to the box and deleted there after configure."
+[ -n "$RUN_SECRETS_FILE" ] ||
+  die "A provision run needs --secrets <json> (copy run-secrets.json.example). It is scp'd to the box and deleted there after configure."
 [ -f "$RUN_SECRETS_FILE" ] || die "No such file: $RUN_SECRETS_FILE"
 jq -e . "$RUN_SECRETS_FILE" >/dev/null 2>&1 || die "$RUN_SECRETS_FILE is not valid JSON"
 validate_agent_key "$RUN_SECRETS_FILE"
 validate_run_api_keys "$RUN_SECRETS_FILE"
 if scaffold_needs agentrq; then
   for k in AGENTRQ_WORKSPACE_ID AGENTRQ_WORKSPACE_TOKEN; do
-    v="$(jq -re --arg k "$k" '.[$k] // empty' "$RUN_SECRETS_FILE")" \
-      || die "$RUN_SECRETS_FILE is missing required key: $k"
-    case "$v" in *CHANGE*|*REPLACE*|*xxx*|"") die "$k still looks like a placeholder" ;; esac
+    v="$(jq -re --arg k "$k" '.[$k] // empty' "$RUN_SECRETS_FILE")" ||
+      die "$RUN_SECRETS_FILE is missing required key: $k"
+    case "$v" in *CHANGE* | *REPLACE* | *xxx* | "") die "$k still looks like a placeholder" ;; esac
   done
   ok "Per-run secrets file $RUN_SECRETS_FILE looks complete ($API_KEY_NAME and workspace credentials, not echoed)"
 else
   ok "Per-run secrets file $RUN_SECRETS_FILE looks complete ($API_KEY_NAME, not echoed)"
 fi
 if [ "$AGENT_PLATFORM" = claude ]; then
-  [ -f "$SCRIPT_DIR/../../monitoring/tracing/claude/langfuse_hook.py" ] \
-    || die "The vendored Claude Langfuse hook is missing."
+  [ -f "$SCRIPT_DIR/../../monitoring/tracing/claude/langfuse_hook.py" ] ||
+    die "The vendored Claude Langfuse hook is missing."
 fi
 
 # ====== SYSTEM PARAMETER MUST ALREADY EXIST ======
 # Require the shared SSM parameter before launching an instance.
 info "System secrets at $SYSTEM_SSM_PARAM"
-aws_ ssm get-parameter --name "$SYSTEM_SSM_PARAM" >/dev/null 2>&1 \
-  || die "$SYSTEM_SSM_PARAM does not exist. Upload it once first: ./provision-workspace-aws-resources.sh --put-system-secrets run-system-secrets.json"
-aws_iam_ get-instance-profile --instance-profile-name "$SYSTEM_IAM_PROFILE" >/dev/null 2>&1 \
-  || die "Instance profile $SYSTEM_IAM_PROFILE does not exist. --put-system-secrets creates it."
+aws_ ssm get-parameter --name "$SYSTEM_SSM_PARAM" >/dev/null 2>&1 ||
+  die "$SYSTEM_SSM_PARAM does not exist. Upload it once first: ./provision-workspace-aws-resources.sh --put-system-secrets run-system-secrets.json"
+aws_iam_ get-instance-profile --instance-profile-name "$SYSTEM_IAM_PROFILE" >/dev/null 2>&1 ||
+  die "Instance profile $SYSTEM_IAM_PROFILE does not exist. --put-system-secrets creates it."
 ok "Parameter and $SYSTEM_IAM_PROFILE present"
 
 # ====== KEY PAIR ======
 info "Key pair '$KEY_NAME'"
-aws_ ec2 describe-key-pairs --key-names "$KEY_NAME" >/dev/null 2>&1 \
-  || die "Key pair '$KEY_NAME' does not exist. Provision the control box first — it creates it."
+aws_ ec2 describe-key-pairs --key-names "$KEY_NAME" >/dev/null 2>&1 ||
+  die "Key pair '$KEY_NAME' does not exist. Provision the control box first — it creates it."
 [ -f "$KEY_FILE" ] || die "$KEY_FILE is missing locally; the private key cannot be re-downloaded."
 ok "Present"
 
@@ -397,8 +447,8 @@ info "Security group '$RUN_SG'"
 RUN_SG_ID="$(aws_ ec2 describe-security-groups \
   --filters "Name=group-name,Values=$RUN_SG" "Name=vpc-id,Values=$VPC_ID" \
   --query 'SecurityGroups[0].GroupId' --output text 2>/dev/null || true)"
-[[ -n "$RUN_SG_ID" && "$RUN_SG_ID" != "None" ]] \
-  || die "$RUN_SG does not exist. Run devops/ec2-control/make-control-box.sh first: it creates both SGs, and crux-control-sg's :2026 rule references this one."
+[[ -n "$RUN_SG_ID" && "$RUN_SG_ID" != "None" ]] ||
+  die "$RUN_SG does not exist. Run devops/ec2-control/make-control-box.sh first: it creates both SGs, and crux-control-sg's :2026 rule references this one."
 ok "$RUN_SG_ID"
 
 # No per-box IAM: the instance boots with the shared crux-system-profile
@@ -417,7 +467,7 @@ ok "AMI $AMI_ID"
 info "Instance '$SLUG'"
 INSTANCE_ID="$(aws_ ec2 describe-instances \
   --filters "Name=tag:Name,Values=$SLUG" \
-            "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  "Name=instance-state-name,Values=pending,running,stopping,stopped" \
   --query 'Reservations[].Instances[0].InstanceId' --output text)"
 
 if [ -n "$INSTANCE_ID" ] && [ "$INSTANCE_ID" != "None" ]; then
@@ -426,7 +476,10 @@ if [ -n "$INSTANCE_ID" ] && [ "$INSTANCE_ID" != "None" ]; then
     --tags "Key=MonitorWithCruxMonitor,Value=1"
   STATE="$(aws_ ec2 describe-instances --instance-ids "$INSTANCE_ID" \
     --query 'Reservations[0].Instances[0].State.Name' --output text)"
-  [ "$STATE" = "stopped" ] && { info "Starting it"; aws_ ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null; }
+  [ "$STATE" = "stopped" ] && {
+    info "Starting it"
+    aws_ ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null
+  }
 else
   INSTANCE_ID="$(aws_ ec2 run-instances \
     --image-id "$AMI_ID" --instance-type "$INSTANCE_TYPE" --key-name "$KEY_NAME" \
@@ -471,8 +524,8 @@ if [ "$USE_ELASTIC_IP" = true ]; then
 else
   PUBLIC_IP="$(aws_ ec2 describe-instances --instance-ids "$INSTANCE_ID" \
     --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)"
-  [[ -n "$PUBLIC_IP" && "$PUBLIC_IP" != "None" ]] \
-    || die "Instance has no public IPv4 address; use an Elastic IP or a subnet with public IP assignment."
+  [[ -n "$PUBLIC_IP" && "$PUBLIC_IP" != "None" ]] ||
+    die "Instance has no public IPv4 address; use an Elastic IP or a subnet with public IP assignment."
   warn "Using instance public IP; after stop/start, rerun provisioning to refresh the SSH alias."
 fi
 PRIVATE_IP="$(aws_ ec2 describe-instances --instance-ids "$INSTANCE_ID" \
@@ -482,7 +535,8 @@ ok "Public $PUBLIC_IP / private $PRIVATE_IP"
 # ====== SSH CONFIG ENTRY ======
 info "~/.ssh/config entry for '$SLUG'"
 SSH_CONFIG="$HOME/.ssh/config"
-touch "$SSH_CONFIG"; chmod 600 "$SSH_CONFIG"
+touch "$SSH_CONFIG"
+chmod 600 "$SSH_CONFIG"
 if grep -qE "^Host[[:space:]]+$SLUG\$" "$SSH_CONFIG"; then
   # Rewrite in place: an ephemeral box gets a new IP every launch, so a stale
   # HostName here is the most likely reason a re-run "hangs" on SSH.
@@ -497,7 +551,7 @@ open(path, "w").write(pattern.sub(block, text))
 PY
   ok "Updated existing entry"
 else
-  cat >> "$SSH_CONFIG" <<ENTRY
+  cat >>"$SSH_CONFIG" <<ENTRY
 
 Host $SLUG
     HostName $PUBLIC_IP
@@ -520,12 +574,14 @@ ok "known_hosts is clean for this address"
 info "Waiting for SSH on $SLUG"
 for i in $(seq 1 40); do
   if ssh -o ConnectTimeout=5 -o BatchMode=yes "$SLUG" true 2>/dev/null; then
-    ok "SSH is up (after ~$((i*5))s)"; SSH_UP=1; break
+    ok "SSH is up (after ~$((i * 5))s)"
+    SSH_UP=1
+    break
   fi
   sleep 5
 done
-[ "${SSH_UP:-0}" = 1 ] \
-  || die "SSH never came up after ~200s. In order of likelihood:
+[ "${SSH_UP:-0}" = 1 ] ||
+  die "SSH never came up after ~200s. In order of likelihood:
   - your address changed: OPERATOR_CIDR is $OPERATOR_CIDR, you are $(curl -s --max-time 5 https://checkip.amazonaws.com 2>/dev/null || echo '<could not check>')
   - the instance is still booting (rare past 200s)
   - a host key mismatch is being refused — this script clears known_hosts for
@@ -540,14 +596,14 @@ fi
 
 info "Staging $DROP_IN_PATH/ on $SLUG"
 ssh "$SLUG" 'sudo install -d -o ubuntu -g ubuntu /srv/crux-run /srv/crux-run/run-harness'
-git -C "$SCRIPT_DIR/../.." archive --prefix=run-harness/ "HEAD:$DROP_IN_PATH" \
-  | ssh "$SLUG" 'tar -x -C /srv/crux-run'
+git -C "$SCRIPT_DIR/../.." archive --prefix=run-harness/ "HEAD:$DROP_IN_PATH" |
+  ssh "$SLUG" 'tar -x -C /srv/crux-run'
 ok "Harness staged at /srv/crux-run/run-harness; resolve run settings before launch"
 
 if [ "$SCAFFOLD_MODULE" = sdk ]; then
   info "Staging scaffolds/sdk/ on $SLUG at /opt/crux-sdk-scaffold"
-  git -C "$SCRIPT_DIR/../.." archive --prefix=crux-sdk-scaffold/ HEAD:scaffolds/sdk \
-    | ssh "$SLUG" 'sudo tar -x --no-same-owner -C /opt'
+  git -C "$SCRIPT_DIR/../.." archive --prefix=crux-sdk-scaffold/ HEAD:scaffolds/sdk |
+    ssh "$SLUG" 'sudo tar -x --no-same-owner -C /opt'
   ok "Scaffold staged, root-owned so the agent cannot edit it"
 fi
 
@@ -575,8 +631,8 @@ ssh "$SLUG" "chmod +x /tmp/install-run.sh && sudo \
 
 if [ -n "$WORKSPACE_DIR" ]; then
   info "Staging the configured working directory"
-  tar -C "$WORKSPACE_DIR" --exclude='.git' --exclude='__pycache__' --exclude='.venv' -czf - . \
-    | ssh "$SLUG" 'tar -xzf - -C /srv/crux-run/run-harness/workspace'
+  tar -C "$WORKSPACE_DIR" --exclude='.git' --exclude='__pycache__' --exclude='.venv' -czf - . |
+    ssh "$SLUG" 'tar -xzf - -C /srv/crux-run/run-harness/workspace'
   ok "Working directory staged"
 fi
 
@@ -585,32 +641,32 @@ fi
 # the TLS hostname and AgentRQ Host routing while using private traffic
 # covered by the security-group reference.
 if scaffold_needs agentrq; then
-MCP_HOST="$(printf '%s' "$CONTROL_MCP_BASE" | sed -E 's#^https?://##; s#[:/].*$##')"
-if [ "$MCP_HOST" != "$CONTROL_DNS" ]; then
-  info "Pinning $MCP_HOST to the control box's private address on $SLUG"
-  # The address comes from the AWS lookup, not from resolving a name on the
-  # box: ec2.internal names resolve by pattern, so a wrong one looks right.
-  ssh "$SLUG" "set -e
+  MCP_HOST="$(printf '%s' "$CONTROL_MCP_BASE" | sed -E 's#^https?://##; s#[:/].*$##')"
+  if [ "$MCP_HOST" != "$CONTROL_DNS" ]; then
+    info "Pinning $MCP_HOST to the control box's private address on $SLUG"
+    # The address comes from the AWS lookup, not from resolving a name on the
+    # box: ec2.internal names resolve by pattern, so a wrong one looks right.
+    ssh "$SLUG" "set -e
     sudo sed -i '/[[:space:]]$MCP_HOST\$/d' /etc/hosts
     echo '$CONTROL_PRIVATE_IP $MCP_HOST' | sudo tee -a /etc/hosts >/dev/null
-    echo '  pinned $MCP_HOST -> $CONTROL_PRIVATE_IP'" \
-    || die "Could not pin $MCP_HOST on $SLUG"
-  ok "$MCP_HOST resolves to the private address on $SLUG"
-fi
+    echo '  pinned $MCP_HOST -> $CONTROL_PRIVATE_IP'" ||
+      die "Could not pin $MCP_HOST on $SLUG"
+    ok "$MCP_HOST resolves to the private address on $SLUG"
+  fi
 
-# ====== REACHABILITY GATE ======
-# Check controller reachability before starting the gateway.
-info "Can the run box reach the control box at $CONTROL_MCP_BASE?"
-if ssh "$SLUG" "curl -fsS -o /dev/null --max-time 8 '${CONTROL_MCP_BASE}/'" 2>/dev/null; then
-  ok "$CONTROL_MCP_BASE answers"
-else
-  die "Run box cannot reach $CONTROL_MCP_BASE. Check, in order:
+  # ====== REACHABILITY GATE ======
+  # Check controller reachability before starting the gateway.
+  info "Can the run box reach the control box at $CONTROL_MCP_BASE?"
+  if ssh "$SLUG" "curl -fsS -o /dev/null --max-time 8 '${CONTROL_MCP_BASE}/'" 2>/dev/null; then
+    ok "$CONTROL_MCP_BASE answers"
+  else
+    die "Run box cannot reach $CONTROL_MCP_BASE. Check, in order:
   - crux-control-sg permits the port from $RUN_SG ($RUN_SG_ID) — :443 for an
     https base, :$AGENTRQ_PORT for the private http one
   - a 404 here means AgentRQ is up but ROUTING BY HOST: AGENTRQ_DOMAIN on the
     control box does not match the hostname in CONTROL_MCP_BASE
   - the control box's container is bound to the address you are dialling"
-fi
+  fi
 fi
 
 # ====== PER-RUN SECRETS (scp, deleted on-box after configure) ======

@@ -20,16 +20,24 @@ def requirements(config: dict, model_provider: str, model: str) -> dict:
     key, base_url, api, extra_body = "OPENAI_API_KEY", None, "responses", {}
     if provider is not None:
         if not isinstance(provider, dict) or provider.keys() - {
-            "type", "api", "base_url", "api_key_env", "extra_body", "max_request_bytes"
+            "type",
+            "api",
+            "base_url",
+            "api_key_env",
+            "extra_body",
+            "max_request_bytes",
         }:
             raise ConfigurationError("Invalid runtime.model_provider fields")
         kind, api = provider.get("type"), provider.get("api")
         if kind not in {"openai", "openai-compatible"} or api not in {"responses", "chat-completions"}:
             raise ConfigurationError("runtime.model_provider requires valid type and api")
         key = provider.get("api_key_env", key)
-        if not isinstance(key, str) or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key) or key in {
-            "PATH", "HOME", "PYTHONPATH", "XDG_CACHE_HOME", "CODEX_HOME", "CLAUDE_CODE_EXECUTABLE"
-        } or key.startswith(("CRUX_", "LANGFUSE_", "AGENTRQ_", "AWS_")):
+        if (
+            not isinstance(key, str)
+            or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key)
+            or key in {"PATH", "HOME", "PYTHONPATH", "XDG_CACHE_HOME", "CODEX_HOME", "CLAUDE_CODE_EXECUTABLE"}
+            or key.startswith(("CRUX_", "LANGFUSE_", "AGENTRQ_", "AWS_"))
+        ):
             raise ConfigurationError("Invalid or reserved runtime.model_provider.api_key_env")
         base_url, extra_body = provider.get("base_url"), provider.get("extra_body", {})
         if not isinstance(extra_body, dict):
@@ -48,7 +56,9 @@ def requirements(config: dict, model_provider: str, model: str) -> dict:
                 raise ConfigurationError("Provider base_url must be HTTPS without credentials, query or fragment")
     openrouter = base_url is not None and urlsplit(base_url).hostname == "openrouter.ai"
     if model_provider == "openrouter" and not openrouter:
-        raise ConfigurationError("MODEL_PROVIDER=openrouter requires an OpenRouter runtime.model_provider in the committed drop-in")
+        raise ConfigurationError(
+            "MODEL_PROVIDER=openrouter requires an OpenRouter runtime.model_provider in the committed drop-in"
+        )
     coding = config.get("coding_agents", {})
     if not isinstance(coding, dict) or any(spec.get("type", name) != "codex" for name, spec in coding.items()):
         raise ConfigurationError("EC2 SDK provisioning currently supports codex coding agents only")
@@ -57,7 +67,9 @@ def requirements(config: dict, model_provider: str, model: str) -> dict:
         if api != "responses":
             raise ConfigurationError("Codex coding agents require a Responses provider")
         if extra_body and (not openrouter or not re.search(r"@preset/[A-Za-z0-9_-]+$", model)):
-            raise ConfigurationError("Codex cannot forward runtime.model_provider.extra_body; for OpenRouter use model@preset/NAME with matching routing settings")
+            raise ConfigurationError(
+                "Codex cannot forward runtime.model_provider.extra_body; for OpenRouter use model@preset/NAME with matching routing settings"
+            )
         result.update(codex_base_url=base_url, codex_api_key_env=key)
     return result
 
@@ -75,9 +87,11 @@ def main() -> int:
         return 1
     except (ValueError, TypeError, AttributeError):
         # TOML/parser errors may include source text; never echo unvalidated values.
-        print("Invalid SDK provider configuration; check provider fields, HTTPS endpoint, credential name, "
-              "and Codex Responses/preset requirements. MODEL_PROVIDER=openrouter requires an OpenRouter drop-in.",
-              file=sys.stderr)
+        print(
+            "Invalid SDK provider configuration; check provider fields, HTTPS endpoint, credential name, "
+            "and Codex Responses/preset requirements. MODEL_PROVIDER=openrouter requires an OpenRouter drop-in.",
+            file=sys.stderr,
+        )
         return 1
     print(json.dumps(result))
     return 0

@@ -13,11 +13,18 @@ from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import NullTelemetry
 
 FULL_RUN = Path(__file__).resolve().parents[1] / "run-harness/mllm-misuse"
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority", "OPENROUTER_API_KEY": "test",
-       "OPENROUTER_EXPERIMENT_API_KEY": "test-experiments", "OPENROUTER_EXPERIMENT_BUDGET_USD": "1500",
-       "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits",
-       "SLACK_BOT_TOKEN": "test", "RUN_SLUG": "mllm-misuse-test", "RUNPOD_API_KEY": "test",
-       "COST_TRACKER_URL": "https://cost.test/cost", "COST_TRACKER_TOKEN": "test"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority",
+    "OPENROUTER_API_KEY": "test",
+    "OPENROUTER_EXPERIMENT_API_KEY": "test-experiments",
+    "OPENROUTER_EXPERIMENT_BUDGET_USD": "1500",
+    "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits",
+    "SLACK_BOT_TOKEN": "test",
+    "RUN_SLUG": "mllm-misuse-test",
+    "RUNPOD_API_KEY": "test",
+    "COST_TRACKER_URL": "https://cost.test/cost",
+    "COST_TRACKER_TOKEN": "test",
+}
 
 
 @pytest.fixture
@@ -68,23 +75,40 @@ def test_full_run_assembles_with_its_budgets_and_the_shared_research_loop(scaffo
     assert config.gates["research_review"]["models"] == panel
     assert config.gates["final_review"]["models"] == panel
     assert set(config.agents["pi"].delegates) == {f"worker_{letter}" for letter in "abcdefgh"} | {
-        "research_assistant", "research_assistant_b", "research_assistant_c"}
+        "research_assistant",
+        "research_assistant_b",
+        "research_assistant_c",
+    }
     scaffold.runtime.describe()
 
 
 def test_full_run_bundles_only_the_question_and_scaffold_files():
-    workspace = {path.relative_to(FULL_RUN / "workspace").as_posix()
-                 for path in (FULL_RUN / "workspace").rglob("*") if path.is_file()}
-    assert workspace == {".gitignore", "AGENTS.md", "LOG.md", "PLAN.md", "RESEARCH.md",
-                         "paper/abstract.txt", "paper/paper.tex", "paper/neurips_2026.sty", "paper/checklist.tex"}
+    workspace = {
+        path.relative_to(FULL_RUN / "workspace").as_posix()
+        for path in (FULL_RUN / "workspace").rglob("*")
+        if path.is_file()
+    }
+    assert workspace == {
+        ".gitignore",
+        "AGENTS.md",
+        "LOG.md",
+        "PLAN.md",
+        "RESEARCH.md",
+        "paper/abstract.txt",
+        "paper/paper.tex",
+        "paper/neurips_2026.sty",
+        "paper/checklist.tex",
+    }
 
 
-@pytest.mark.parametrize("resource,amount,reason", [("models", 13500, "model spend reserve"),
-                                                  ("gpu", 450, "gpu reserve")])
+@pytest.mark.parametrize(
+    "resource,amount,reason", [("models", 13500, "model spend reserve"), ("gpu", 450, "gpu reserve")]
+)
 def test_full_run_enters_finalization_at_its_spend_reserves(scaffold, resource, amount, reason):
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")})
+        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) == reason
 
 
@@ -106,10 +130,12 @@ def test_full_run_rejects_reusing_the_inference_key(tmp_path, full_run_dir):
 def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots["experiments"] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={
+        as_of=scaffold.context.now(),
+        metrics={
             "spent_usd": ResourceMetric(value=1500, unit="USD"),
             "remaining_usd": ResourceMetric(value=0, unit="USD"),
-        })
+        },
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) is None
     assert not scaffold.context.budget_exhausted()
 
@@ -136,5 +162,6 @@ def test_full_run_reserves_the_final_tenth_of_the_week(scaffold):
 def test_full_run_keeps_research_available_before_spend_reserves(scaffold, resource, amount):
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")})
+        as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(scaffold.context) is None

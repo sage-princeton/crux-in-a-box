@@ -23,9 +23,16 @@ from crux_scaffold.telemetry import NullTelemetry
 from scripted import ScriptedModel, call, say
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "run-harness/tabpfn-full"
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority", "CRUX_REASONING_EFFORT": "high", "OPENROUTER_API_KEY": "test",
-       "RUN_SLUG": "tabpfn-test", "SLACK_BOT_TOKEN": "test",
-       "COST_TRACKER_URL": "https://cost.test/cost", "COST_TRACKER_TOKEN": "test", "RUNPOD_API_KEY": "test"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority",
+    "CRUX_REASONING_EFFORT": "high",
+    "OPENROUTER_API_KEY": "test",
+    "RUN_SLUG": "tabpfn-test",
+    "SLACK_BOT_TOKEN": "test",
+    "COST_TRACKER_URL": "https://cost.test/cost",
+    "COST_TRACKER_TOKEN": "test",
+    "RUNPOD_API_KEY": "test",
+}
 
 
 @pytest.fixture
@@ -33,8 +40,7 @@ def scaffold(tmp_path):
     root = tmp_path / "tabpfn"
     shutil.copytree(EXAMPLE, root)
     path = root / "scaffold.toml"
-    path.write_text(path.read_text().replace("{{SLACK_CHANNEL_ID}}", "CTEST")
-                    .replace("{{SLACK_AFTER_TS}}", "0"))
+    path.write_text(path.read_text().replace("{{SLACK_CHANNEL_ID}}", "CTEST").replace("{{SLACK_AFTER_TS}}", "0"))
     return Scaffold(DropInDirectory.load(root), ENV, state_dir=tmp_path / "state", telemetry=NullTelemetry())
 
 
@@ -78,7 +84,7 @@ def test_carbon_provider_and_context_build_without_openai_credentials(scaffold):
     assert set(scaffold.drop_in.config.agents) == {"pi"} | assistants
     assert set(scaffold.drop_in.config.agents["pi"].delegates) == workers | assistants
     tools = {tool.name for tool in scaffold.runtime.agents["pi"].tools}
-    assert workers | assistants | {'delegate_inbox'} <= tools
+    assert workers | assistants | {"delegate_inbox"} <= tools
     assert not {f"{name}_result" for name in workers | assistants} & tools
     assert scaffold.context.model == "google/gemini-4-carbon@preset/ai-studio-priority"
     assert scaffold.context.reasoning_effort == "high"
@@ -86,19 +92,26 @@ def test_carbon_provider_and_context_build_without_openai_credentials(scaffold):
 
 def test_carbon_provisioning_accepts_plain_model_for_codex():
     script = EXAMPLE.parents[3] / "devops/ec2-workspaces/sdk_config.py"
-    result = subprocess.run([sys.executable, str(script), "--model-provider", "openrouter",
-                             "--model", ENV["CRUX_MODEL"]],
-                            input=(EXAMPLE / "scaffold.toml").read_text(), text=True, capture_output=True, check=False)
+    result = subprocess.run(
+        [sys.executable, str(script), "--model-provider", "openrouter", "--model", ENV["CRUX_MODEL"]],
+        input=(EXAMPLE / "scaffold.toml").read_text(),
+        text=True,
+        capture_output=True,
+        check=False,
+    )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == {
-        "api_key_env": "OPENROUTER_API_KEY", "coding_agent": "codex",
-        "codex_base_url": "https://openrouter.ai/api/v1", "codex_api_key_env": "OPENROUTER_API_KEY",
+        "api_key_env": "OPENROUTER_API_KEY",
+        "coding_agent": "codex",
+        "codex_base_url": "https://openrouter.ai/api/v1",
+        "codex_api_key_env": "OPENROUTER_API_KEY",
     }
 
 
 def test_unrequested_or_invalid_paper_never_calls_reviewer(scaffold):
     async def judge(*args, **kwargs):
         pytest.fail("Reviewer must not run")
+
     scaffold.runtime.judge = judge
     gate = scaffold.loop.gates["research_review"]
     assert not asyncio.run(gate.check(gate_context(scaffold))).passed
@@ -115,8 +128,12 @@ def script_panel(scaffold, *passed, rounds=1):
     judges = {}
     for model, accept in zip(PANEL, passed, strict=True):
         overall = 5 if accept else 2
-        verdict = Verdict(passed=accept, next_prompt=None, feedback=f"Overall: {overall}\n\nSCORES quality=3 "
-                          f"clarity=2 significance=3 originality=3 overall={overall} confidence=4 path=revise")
+        verdict = Verdict(
+            passed=accept,
+            next_prompt=None,
+            feedback=f"Overall: {overall}\n\nSCORES quality=3 "
+            f"clarity=2 significance=3 originality=3 overall={overall} confidence=4 path=revise",
+        )
         turns = [call("read_pdf", {"path": "submission.pdf", "page": 1}, "pdf"), say(verdict.model_dump_json())]
         judges[model] = ScriptedModel(*turns * rounds)
     scaffold.runtime.models.update(judges)
@@ -145,8 +162,10 @@ def test_review_is_a_blind_archived_cached_panel_bound_to_pdf(scaffold):
     assert len(archived) == 1
     record = json.loads(archived[0].read_text())
     assert record["paper_sha256"] == digest
-    assert record["panel"] == [{"reviewer": number, "model": model, "completed": True, "passed": accept}
-                               for number, (model, accept) in enumerate(zip(PANEL, (True, False, True)), 1)]
+    assert record["panel"] == [
+        {"reviewer": number, "model": model, "completed": True, "passed": accept}
+        for number, (model, accept) in enumerate(zip(PANEL, (True, False, True)), 1)
+    ]
     # The authors see every review; which model wrote which stays in the state directory.
     published = json.loads(workspace.read_file(f"reviews/{archived[0].name}"))
     assert published == {"paper_sha256": digest, "verdict": record["verdict"]}
@@ -155,8 +174,15 @@ def test_review_is_a_blind_archived_cached_panel_bound_to_pdf(scaffold):
     # One history row per distinct review, kept in the state directory and rendered for the PI.
     history = json.loads((scaffold.context.state_dir / "tabpfn/review_history.json").read_text())
     assert len(history) == 1 and history[0]["direction"] == "dir1 | test"
-    assert history[0]["reviewers"][1] == {"quality": 3, "clarity": 2, "significance": 3, "originality": 3,
-                                          "overall": 2, "confidence": 4, "path": "revise"}
+    assert history[0]["reviewers"][1] == {
+        "quality": 3,
+        "clarity": 2,
+        "significance": 3,
+        "originality": 3,
+        "overall": 2,
+        "confidence": 4,
+        "path": "revise",
+    }
     table = workspace.read_file("REVIEW_HISTORY.md")
     assert "dir1 / test" in table and "5, 2, 5" in table and not any(model in table for model in PANEL)
     workspace.write_file("REVIEW_REQUEST.json", json.dumps({"paper_sha256": "old"}))
@@ -189,29 +215,38 @@ def test_latest_review_survives_compaction(tmp_path, harness, formatting):
     root = tmp_path / harness
     shutil.copytree(EXAMPLE.parent / harness, root)
     config = root / "scaffold.toml"
-    config.write_text(config.read_text().replace("{{SLACK_CHANNEL_ID}}", "CTEST")
-                      .replace("{{SLACK_AFTER_TS}}", "0"))
+    config.write_text(config.read_text().replace("{{SLACK_CHANNEL_ID}}", "CTEST").replace("{{SLACK_AFTER_TS}}", "0"))
     scaffold = Scaffold(DropInDirectory.load(root), ENV, state_dir=tmp_path / "state", telemetry=NullTelemetry())
     submit(scaffold)
-    scores = {"Quality": "2", "Clarity": "2", "Significance": "2", "Originality": "3",
-              "Overall": "2", "Confidence": "5", "Recommendation": "Reject"}
+    scores = {
+        "Quality": "2",
+        "Clarity": "2",
+        "Significance": "2",
+        "Originality": "3",
+        "Overall": "2",
+        "Confidence": "5",
+        "Recommendation": "Reject",
+    }
     separator = "  " if formatting == "inline" else "\n\n"
     ratings = separator.join(f"**{name}:** {value}" for name, value in scores.items())
     if formatting == "table":
         ratings = "| Criterion | Rating |\n| --- | --- |\n" + "\n".join(
-            f"| {name} | {value} |" for name, value in scores.items())
+            f"| {name} | {value} |" for name, value in scores.items()
+        )
     elif formatting == "bold_values":
         ratings = separator.join(f"**{name}:** **{value}**" for name, value in scores.items())
-    feedback = separator.join([
-        # Longer than any real review (10.6k-14k characters); three must fit in the pinned review status.
-        "**Summary:** " + "Full reviewer discussion. " * 600,
-        "**Strengths:** (1) *Useful problem:* Context for the review.",
-        "**Weaknesses:**",
-        "1. *Confounded baselines:* Detailed reviewer evidence.",
-        "2. **Missing ablation:** More detailed evidence.",
-        "(3) *Binomial noise:* More detailed evidence.",
-        ratings,
-    ])
+    feedback = separator.join(
+        [
+            # Longer than any real review (10.6k-14k characters); three must fit in the pinned review status.
+            "**Summary:** " + "Full reviewer discussion. " * 600,
+            "**Strengths:** (1) *Useful problem:* Context for the review.",
+            "**Weaknesses:**",
+            "1. *Confounded baselines:* Detailed reviewer evidence.",
+            "2. **Missing ablation:** More detailed evidence.",
+            "(3) *Binomial noise:* More detailed evidence.",
+            ratings,
+        ]
+    )
     verdict = Verdict(passed=False, feedback=feedback, next_prompt=None)
 
     async def judge(*args, **kwargs):
@@ -232,21 +267,33 @@ def test_latest_review_survives_compaction(tmp_path, harness, formatting):
     assert not asyncio.run(gate.check(gate_context(scaffold))).passed
     assert json.loads(workspace.read_file("REVIEW_STATUS.json")) == status
     (root / "prompts/review.md").write_text("Updated review rubric")
-    verdict = Verdict(passed=True, feedback="Overall (1-6): 5\nRecommendation: Accept\n### Remaining limitation",
-                      next_prompt=None)
+    verdict = Verdict(
+        passed=True, feedback="Overall (1-6): 5\nRecommendation: Accept\n### Remaining limitation", next_prompt=None
+    )
     assert asyncio.run(gate.check(gate_context(scaffold))).passed
     latest = json.loads(workspace.read_file("REVIEW_STATUS.json"))
     assert latest["review_path"] != status["review_path"]
     assert latest["verdict"]["passed"] and latest["verdict"]["feedback"].count(verdict.feedback) == 3
 
     scaffold.context.resources = scaffold.context.steering = None
-    scaffold.strategy.options = scaffold.strategy.options.model_copy(update={"trigger_tokens": 50000,
-                                                                            "keep_recent_items": 1})
+    scaffold.strategy.options = scaffold.strategy.options.model_copy(
+        update={"trigger_tokens": 50000, "keep_recent_items": 1}
+    )
     summary = ScriptedModel(say("The review was lost from this handoff."))
-    history = [{"role": "user", "content": feedback * 10}, {"role": "assistant", "content": "Old review received."},
-               {"role": "user", "content": "Finalize"}]
-    selected = asyncio.run(scaffold.runtime._select_input(CallModelData(
-        model_data=ModelInputData(input=history, instructions=""), agent=Agent(name="pi", model=summary), context=None)))
+    history = [
+        {"role": "user", "content": feedback * 10},
+        {"role": "assistant", "content": "Old review received."},
+        {"role": "user", "content": "Finalize"},
+    ]
+    selected = asyncio.run(
+        scaffold.runtime._select_input(
+            CallModelData(
+                model_data=ModelInputData(input=history, instructions=""),
+                agent=Agent(name="pi", model=summary),
+                context=None,
+            )
+        )
+    )
     assert "compaction:pi" in scaffold.context.usage.by_source
     tail = selected.input[-1]["content"]
     assert json.dumps(latest, indent=2) in tail
@@ -278,25 +325,30 @@ def test_reserve_interrupts_research_and_persists_final_phase(scaffold, monkeypa
     ctx.resources = None
     ctx.budget = ctx.budget.model_copy(update={"max_wall_seconds": 2})
     ctx.usage.started_at = ctx.now()
-    scaffold.loop.options = scaffold.loop.options.model_copy(update={"reserve_wall_seconds": 1.95, "poll_seconds": 0.01})
+    scaffold.loop.options = scaffold.loop.options.model_copy(
+        update={"reserve_wall_seconds": 1.95, "poll_seconds": 0.01}
+    )
     scaffold.loop.gates["final_review"] = SimpleNamespace(check=check)
-    outcome = asyncio.run(scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, ctx,
-                                            scaffold.state, scaffold.store))
+    outcome = asyncio.run(
+        scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, ctx, scaffold.state, scaffold.store)
+    )
     assert outcome.status == "completed"
     assert calls == ["research", "finalize"]
     assert scaffold.store.load().phase_index == 2
     assert json.loads(ctx.workspace.read_file("FINALIZATION_REASON.json")) == {"reason": "time reserve"}
 
 
-@pytest.mark.parametrize("resource,amount,expected", [("models", 13_500, "model spend reserve"),
-                                                      ("gpu", 900, "gpu reserve")])
+@pytest.mark.parametrize(
+    "resource,amount,expected", [("models", 13_500, "model spend reserve"), ("gpu", 900, "gpu reserve")]
+)
 def test_reported_spend_enters_reserve(scaffold, resource, amount, expected):
     from crux_scaffold.resources import ResourceMetric, ResourceSnapshot
 
     ctx = scaffold.context
     ctx.usage.started_at = ctx.now()
     ctx.resources._snapshots[resource] = ResourceSnapshot(
-        as_of=ctx.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")})
+        as_of=ctx.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")}
+    )
     assert scaffold.loop.reserve_reason(ctx) == expected
 
 
@@ -326,8 +378,9 @@ def test_completed_run_stays_completed_after_deadline(scaffold, monkeypatch):
     monkeypatch.setattr(sys.modules["crux_drop_in.tabpfn_extensions"], "cleanup_pods", lambda env: {})
     scaffold.context.usage.started_at = scaffold.context.now() - timedelta(days=8)
     scaffold.state.phase_index = 2
-    outcome = asyncio.run(scaffold.loop.run(SimpleNamespace(), scaffold.drop_in, scaffold.context,
-                                            scaffold.state, scaffold.store))
+    outcome = asyncio.run(
+        scaffold.loop.run(SimpleNamespace(), scaffold.drop_in, scaffold.context, scaffold.state, scaffold.store)
+    )
     assert outcome.status == "completed"
 
 
@@ -340,10 +393,14 @@ def test_cleanup_deletes_only_exact_run_owned_pods_and_checks_pagination(scaffol
         if method == "DELETE":
             return {}
         if "cursor=next" in path:
-            return {"pods": [{"id": "ours", "env": {"CRUX_RUN_SLUG": "tabpfn-test"}}],
-                    "pagination": {"hasNextPage": False, "nextCursor": None}}
-        return {"pods": [{"id": "other", "env": {"CRUX_RUN_SLUG": "other-run"}}],
-                "pagination": {"hasNextPage": True, "nextCursor": "next"}}
+            return {
+                "pods": [{"id": "ours", "env": {"CRUX_RUN_SLUG": "tabpfn-test"}}],
+                "pagination": {"hasNextPage": False, "nextCursor": None},
+            }
+        return {
+            "pods": [{"id": "other", "env": {"CRUX_RUN_SLUG": "other-run"}}],
+            "pagination": {"hasNextPage": True, "nextCursor": "next"},
+        }
 
     outcome = extension.cleanup_pods(ENV, request=request)
     assert outcome == {"terminated": ["ours"], "failed": [], "discovery_complete": True}
@@ -363,14 +420,27 @@ def test_final_gate_preserves_reject_and_requires_current_evidence(scaffold):
     assert not asyncio.run(gate.check(ctx)).passed
     workspace = scaffold.context.workspace
     status = json.loads(workspace.read_file("REVIEW_STATUS.json"))
-    for path, text in {"README.md": "Run bash reproduce.sh", "reproduce.sh": "echo evidence",
-                       "results/index.html": "<html lang='en'><title>Results</title><h1>Results</h1></html>",
-                       "COMPLETION_REPORT.md": f"{digest}\n{status['review_path']}\nReject",
-                       "evidence/result.txt": "evidence"}.items():
+    for path, text in {
+        "README.md": "Run bash reproduce.sh",
+        "reproduce.sh": "echo evidence",
+        "results/index.html": "<html lang='en'><title>Results</title><h1>Results</h1></html>",
+        "COMPLETION_REPORT.md": f"{digest}\n{status['review_path']}\nReject",
+        "evidence/result.txt": "evidence",
+    }.items():
         workspace.write_file(path, text)
-    workspace.write_file("evidence/claims.json", json.dumps([
-        {"claim": "Test only", "artifact": "evidence/result.txt", "command": "cat evidence/result.txt",
-         "sha256": hashlib.sha256(b"evidence").hexdigest()}]))
+    workspace.write_file(
+        "evidence/claims.json",
+        json.dumps(
+            [
+                {
+                    "claim": "Test only",
+                    "artifact": "evidence/result.txt",
+                    "command": "cat evidence/result.txt",
+                    "sha256": hashlib.sha256(b"evidence").hexdigest(),
+                }
+            ]
+        ),
+    )
     assert not asyncio.run(gate.check(ctx)).passed
     (scaffold.context.state_dir / "tabpfn/reserve.json").write_text('{"reason":"time reserve"}')
     workspace.write_file("reproduce.sh", "exit 1")
