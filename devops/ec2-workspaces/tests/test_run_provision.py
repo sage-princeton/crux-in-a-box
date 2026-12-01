@@ -52,7 +52,7 @@ class RunProvisionTests(unittest.TestCase):
                        {"apt_packages": "curl"}, {"tools": [self.tool() | {"name": "../x"}]},
                        {"tools": [self.tool() | {"sha256": "bad"}]},
                        *[{"tools": [self.tool() | {"url": url}]} for url in
-                         ("http://example.test/x", "https://user:pass@example.test/x", "https://example.test/x?token=x")],
+                         ("http://example.test/x", "https://operator@example.test/x", "https://example.test/x?token=x")],
                        {"tools": [self.tool(member="../x")]}, {"tools": [self.tool(), self.tool()]},
                        {"checks": [{"name": "probe", "argv": "echo"}]},
                        {"checks": [{"name": "probe", "argv": ["echo"], "timeout_seconds": True}]}]:

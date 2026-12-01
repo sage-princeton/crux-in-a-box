@@ -242,7 +242,7 @@ def test_cache_expires_and_unknown_limited_metric_is_reported():
 
 
 @pytest.mark.parametrize("env", [{}, {**ENV, "COST_TRACKER_URL": "http://tracker.example"},
-                                  {**ENV, "COST_TRACKER_URL": "https://user:pass@tracker.example"},
+                                  {**ENV, "COST_TRACKER_URL": "https://operator@tracker.example"},
                                   {**ENV, "RUN_SLUG": ""}])
 def test_langfuse_validates_configuration_before_running(env):
     with pytest.raises(InvalidDropInError):
