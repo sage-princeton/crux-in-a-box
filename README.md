@@ -25,24 +25,7 @@ component's dependencies.
 
 ## Development
 
-From the repository root, install the test dependencies in a Python 3.12 virtual environment:
-
-```sh
-python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt \
-  -r devops/ec2-workspaces/requirements-network-proxy.txt
-```
-
-Run the repository tests and Python lint:
-
-```sh
-python -m pytest -q -rs
-python -m ruff check .
-```
-
-Pytest discovers `test_*.py` and `*_test.py` across the repository. The
-[monitoring service](monitoring/README.md#development) runs its own checks.
-See [DevOps](devops/ec2-workspaces/README.md#development) to run just the
-provisioning checks. CI scans complete PR commit ranges with TruffleHog.
+See [Contributing](CONTRIBUTING.md) for development setup, the repository quality checks, tests, and pull requests. See [Monitoring](monitoring/README.md#development) for monitoring service checks.
 
 ## Layout
 
