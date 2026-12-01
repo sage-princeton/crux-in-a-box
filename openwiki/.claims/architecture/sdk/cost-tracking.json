@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1681cdda1b4bb3fb34d988c73d468b2a446723a31720645a38ce1af883c94e93",
+  "claims": [
+    {
+      "id": "claim_2b621c7fe2f440908febac9fcb24dd94",
+      "statement": "SDK token accounting is stored in a persisted UsageLedger that groups TokenUsage by source and totals only input plus output tokens, while retaining cache-read, cache-write, reasoning-output, and request counters as separate usage details.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/usage.py#L9-L37",
+          "version": "repo-lines-v1:sha256:d089928d29b9646d69bddc6a19fc7a19a472a667778b7909ecaa07b2855088b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTZmZDM1NTg1ZjJjNGNhNjk3YjQ0ZTQxNzg3YTVlMGY1ZWZmYWNkZmRhZjM5Mzc5ZjEzOGFhOTRmNmM2ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlOWUzOTU1YmY5MmJiNWRkMzhmYzlmZmI1YzFmYjczODk1NmRiZThiMzY5ODQ4OTNkYWIwZjkzYzM3NDMwODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2NTY5YThlNTcyOGU5MzdlYmZmYzEzMGIyM2I3Yzk0M2ZhMmJhYzgzMTFmZWJhMGE0MzdlMmU2YzUzMDBjOWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f38ccc04f2b84859936d7f1ca3972e1e",
+      "statement": "Budget token enforcement and reporting use the maximum of local ledger tokens and externally reported model tokens, never their sum, while model-spend enforcement only applies when a non-null external model_cost_usd is available.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/usage.py#L39-L89",
+          "version": "repo-lines-v1:sha256:e2de3cd396fd92b2f3b823155d3a0b733f405f12ef41a5213313a80d905b0ab1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjZjhhYjUzN2E3ODc2NDIxNWNiZTNhMjUxYmY3ZWQzMWQwZjUyMzI5NzY0NGZlNzA1YzJmNGVmZDU1NWM5ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0M2JmN2FmMmYwMjRkMTk3NGViZDFlMmE2ZDE4NzFkODQ2Mjg0NWQzMzMwYmFjOTBiZmMzNjFlMjFhNDQ2MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3OWU0MWFjZDY2YmJhMTg3MzdlMTRiMDBkYjRlZWVjNDg2ODY5MWMwMDUzY2IwZThiNmVmODQ2Y2I3NGQ5ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0OWU5OWI5N2VlNGVmMWJmN2FkNjhkYWE1NmUzODVjNjUxZmExZGVlY2M2Mjk4ODVlYjQ4Y2FkMDcwYjFlNzMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_budget_context.py#L182-L190",
+          "version": "repo-lines-v1:sha256:1706c2f8b96be99c3054b6c4dfcb091b34d3ad3031eb1def15668615e11e76ce:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA3NDZlMDFmMTRkZGRkYTY4OGNmYTMzMzMwNTI5ZTFmNjMwYzViNjI3ODMyMDE1ZGQzZjY5YjViMWMwNjk4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTlhMDAxY2QxOWY2MGM0MDFlZWYxNDM0ZDE1NDVkMDMyMjkzNjFkMTBjODI5M2E1ZmNjM2UzZDMxMzQ2NjhlMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGUzYjdlMjA0ODhhODQwNzZlNmE2M2M4YmUxOTJhMDY3NTM0NDhiNWY0OGU4N2NiZTM2ODNmZjFkYTJiNDRjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6b4a203c01342639810803c208ff30b",
+      "statement": "The built-in phased loop refreshes resources and checks RunContext.budget_exhausted before each iteration, returning budget_exhausted without starting the next model iteration when a budget or resource limit is already exhausted.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L108-L116",
+          "version": "repo-lines-v1:sha256:351482dfbcb7e5dd7fa34fafbeb2fe1df40df0738fc97e19882c42337e1f17be:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVlZDMzMjExZDA0MWMyMmFhZDQyMDJmYTYxY2NjM2VkNmQ5NzU1MzZhMzk2NzQ2NmZhYjM0ZjQ5ZmM3OGU5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ2MzM5MGRjN2UyZjhhZmI1ODMzODE4MDMxNzk0YWRhOTc0MzNhODY2MzViYTA3OWE1YTVhYzQwYmVjMWQ1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQyMzU2NmU3MGRjNzdiNDg5OWQwMGMxNmIxOWYxM2E5NTg1OTVhM2ZiNDMxNGVjZDg5NzVkMTcxNWUzOTFjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWQwYjgxNmJjMTI4MjYzZTBkZTBkZTE3Yzc0NTViNWIxMjE0ODQ3MmRhODBiYmI4MjFmZDhkODQxMzEyMWZlNiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_budget_context.py#L129-L139",
+          "version": "repo-lines-v1:sha256:43e7112cbad9bb9ae9ecebbfb40f3ba18287e5cf005a114ef24ef8ea68a470c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMGIzMTM0Nzk3YjY3MGQyMDI1M2UyNzdiNmFmMjBlM2U5ZjQyYzRlNDhmMjVlYzIyNTBiZjU5ZDY4ZDU4NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMzc3Y2NiZTc1MmMwMTg2YzFjZTg5MWM5YjkxZDNkNDY5NzBiNjEzNWE2ZDdjOGFlM2Y2ZWEzOTMxNDIyOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1YjQ3YzZlOGU2ODQ1OTI1YmI4MGE1OWUyMmQ4YzUxNzljY2JlZWZlNDNlMmM2ZjAyODg4NjUzZjcwNWI2MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3OTY4MjNkNDY5ZjU1NGQwMDg5ZWQ5YjI4NWUyYzBmMmIyYjdkMzlkZjNhNzBhMDc1MzI1ODhmZmQyNjEzYmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5f098e757fdf495689a177dbf19f185b",
+      "statement": "RunContext obtains model spend and reported model tokens from the configured budget.model_resource snapshot, combines Budget exhaustion with ResourceMonitor exhaustion, and makes budget_status force-refresh resources before rendering token, dollar, time, and external-resource status.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/tools.py#L247-L254",
+          "version": "repo-lines-v1:sha256:0c28dafed1389f589406cb9a706df120dc2c5c2e76c4f610c4afbbca01c30012:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk2YmQ4NzA4OGZhOWNhMzI4OTg5YmE1YjZkZjVjODcyZDYwNzNjYzI0ZTc4YmRiM2UzMDc2ZWM3MjIwODdlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmM1YWI2ZjcxMjg5MWFkNjU2MmIzMmE2MjdkNjRjOGIwMjUxNmJjMjViN2Q5YjU1NmY4ZTk2ZjdkMWIzZGY2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTlkM2Y4MjVmNzMzYTIxODIwZDIyNzMxOTI1NTg2YjA5ZjQ4NTAxODU0YjcyMTllMTI5NTY3ODMyNmNlZWFhYiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L241-L260",
+          "version": "repo-lines-v1:sha256:4271886e9b577d0a24cee0947858d71b60dc1e4ff080432dabb629427a589858:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZjAzNDhhMzg0ZjFjOTEyOWE0MDUwMmM4ODY1ODIyYzdmMGRiOTk5ZjA5MDEzNmVlZWU4M2UyODk5ZGQ1NGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNGJmM2NhYzQxMTBjMWNhNDgwYzhkZWRlOTZlYjA3MzYwZjE1MDkyMjZhNWFmYzVmNWYzN2NjNDZhNzE1MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NTIzMzhkM2M4ZDRiM2I2MTlhN2IyMWJkMDJhZGI5MzFmMzk2MDQxNTg1ZmY3M2I3Mzc5MzkxZGRlODVjM2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_34c2fc7bc98343ec83b19901fbaefc40",
+      "statement": "ResourceMonitor refreshes providers concurrently under per-provider refresh intervals and timeouts, caches successful snapshots, marks skipped fresh snapshots as cached, marks failed providers with prior snapshots as stale and providers without snapshots as unavailable, and hides unsanitized provider exceptions from reports.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/resources.py#L55-L108",
+          "version": "repo-lines-v1:sha256:8c81720918361306f992fdbe63f4ad09f5ec84cde3c3649077032781944f075f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjNzA2NTVhMDI0OTg1MzI0MWVjMjRhMTQzZDNkMWY1ZTY2NTZiODE4YzE0Yzk0Y2E3NDFhNTU1ODkzOGNjOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTQ1MzAxMjNmNjYyMmZiZWJjZWZmM2E3Y2M1MjdhOGVjODVkNDI0OGNmZjU0ZWFiZDJkYTkwM2Y1YWZkNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYjUyMzE2MGVkZjJjMzE4ZWQ2NGYxMDg2MjJjYTdkMDMyZGI3MWQ0YmZhMDg1NGNmNmQyMTYwMDQ1MmM0NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZmIyNDQ5NWI2YTQyYjE5MWY3ODY2M2IwYjJmYzMxZDQ2OWQ5ODQ4YjFlNDJjM2IxMGJlMmY5NTIwODJmNGMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_resources.py#L61-L115",
+          "version": "repo-lines-v1:sha256:9e2008160c66cfa8b4c991379260df99f833e6c60c9e1e048329c3e90af7b68c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkZTNkZDYyMDBmMTE3MDY0Nzc1YzNiYjliMTRiZmZhZjU1MDRkNWYyNGRjYTNjNjUyNDM0YmI5YTg3ZDk0MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczZmI5NmU4ZmUzOTY2MDgzM2JiZWI5OTg2OGJlMTllOWQ5NTZlYzRlMTdhYTNlM2ZmNDBkMWFhNmQwYzkzZTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b37f6af3bdf140e5b8cb541196206c6c",
+      "statement": "The Langfuse resource provider validates HTTPS cost-tracker configuration plus RUN_SLUG, posts the run slug and exact run start timestamp with a bearer token, verifies that the response matches the run and time window, and returns cost_usd and token metrics only when observations exist; no observations produce an empty metric set with a 'no observations yet' note.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/resources.py#L148-L212",
+          "version": "repo-lines-v1:sha256:92cc66251f63f570accab83bed0f5b04b03c2b6752531975eabdcd3be73ddd02:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MjZkZGUwZWI2NzljNTkzNzZlMWNkYTYxNWJjM2Q1OGEzYTQzNDc2NTNkNzc5YzM4MjliYTgxZGU5NTI2YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMWMwZWNiOGFhODZhZmQxNGZkZDg5Njg3NTExZDJhZGY5MzdjMWU1OWFhMmE5ZWI3YzNiYWQwYmYxNTI5N2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NjI1NDJlOWFiYjg2MGE3MDc2YjZjZmNhNWY3MDhkMDNhOGMyYjc4MzQ5Yzk4YzBkZTBmMDJmNjczYThmMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNjcyMjc1YzlkYzgyMDYzOGI1YjFiMTQ0NzgxZWI1MDI3OTZjMGM5Yjk1YTA5Mjc5NWIwNWJiODJjMmM4NDcifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_resources.py#L193-L230",
+          "version": "repo-lines-v1:sha256:b6df708cf7f47812fcbef5e63704c0da1f67d0f28d28190a15e09a1e8dc2491c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMTgyY2NmNDZjM2JmYTZlN2VhY2RiZTgxMDk3YTQzMzgwOGMwYzFiZWIzNzNkYmUwNDQ4NWQ4ZTUxMzMyMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjMzY1OTRjNThkNTY2MGIzNjRlYmE3NTIxZGQwOGEwMDdiNDVmNjFkMzY0YWY4N2JmZDQ2ZGI1YWI5NmFjMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyOWJmYWIwOTljZDZkZGI5YmFjOTc4MDdjMWZjZTAyZjlmMGRiMDM3MDBjNjQ1MDYxY2U3NjIxZDIwMDQ2ZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1NDZiYzI1M2U0ZjVhYTkwYjUwOTdmMGQ3MjY3MGVmNmYzNzAyYmJjMmVmZWUyM2UwYzY1NmI1Y2ViN2ZiYjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38ddcd18cb344c738f87d4549fbe0508",
+      "statement": "The AWS compute resource validates AWS CLI access and required environment variables, authenticates with STS before Cost Explorer queries, scopes EC2 compute cost and usage to account, region, service, and a case-sensitive run tag, and separately attempts a live running instance count.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/external_resources.py#L62-L210",
+          "version": "repo-lines-v1:sha256:7db7afa0f5175f988085ceb3ecd522c0950f5815408c1b718117df1d93f913be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyMGRlNmNlMzZkNDgxZTY5NmJjM2FkODMwN2U0ZjcyMzE2MzBhOTgxNDk1NzcyNWRhOWI4OWNmYzNlNzFhZjkzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOWRmMjIzNWJkOTFlZGZhMWRkZjNhZjI1ZDM4ZWM0ZjkxZTMxZjgyMzIwODQ5MWI2NmU0NGVhMGVkMTBjMjJiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxYWRmYjEzNjNhYWYzYTIxYTU4NGIwYTE4ZTYwNmMyMTE5Y2JhNTRlMDI3NmRkNTVlZTA5ZmNkN2Y3MjdiMTMzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzMTJkOTJlMWVmZTY0ZGI1NzUwOTZlODdmN2U2NDBlZGI1YTA5NDNiZWY4OGM0NzgwNWVkOTkwMThlNTNkNzhlIn0"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_external_resources.py#L223-L318",
+          "version": "repo-lines-v1:sha256:4c57f004bc433fdd518f03fe0879bde104af0dd5838bd7b228e6831718c4bccb:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYjlkZTZhOGYxYWE2MWYxMjRlYzllY2U5ZjczOGJmNmY0YWIxZTM0NjFjMTdkYjRhM2ExM2JkOTgxZDI2ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMzdiZDE0OWYxZTYyZDU0YWIxMzllOTQxYTM1NTE2NDNiY2M4NTEyNmZlYjRiMmZmZmNkOTZkY2FkN2NjODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyMGQyMjRhNjg2ZjM5YWRlMDlkOGM2NWM0MDYzMmE4YjE0Nzg1M2Q4NTczZDA3OGRlOTcwODFlYjQxOTg0YmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc0c1ed1d081402a873679d08606e7c6",
+      "statement": "The Runpod resource discovers pods only by an exact CRUX_RUN_SLUG ownership marker, persists discovered pod IDs in the run state directory, binds that inventory to the run slug and start time, and refuses to reuse inventories or pods that appear to belong to another run.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/external_resources.py#L229-L334",
+          "version": "repo-lines-v1:sha256:a380946abbdf5f5cc7ce61c52887c107efdaae9abb3767f7a384f09ea6f8b5b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YTk0NTM3MWJhNDg2NmEwNzJhYTA2OTIwMzQ3NjJiOTZkZWMzZTkyZjRlZDQxMmU4OGEwYTg0ZThhYjJkNTI5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiMzA1MGM0OTJiZjRlNzIyODJhZDYyMDE5MjRkZWQzZDg4ODNjZGYzYTRkYmNhZTBhNGYyYWUxMmMwMWVmZmMxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyYzA2NzIzZDMyZWEwOGVkODA3ZDczM2Q2NTI5ZTAwN2ZmM2ViNDk0ZjA1ZjIzNzQ1NTdkMjExMmNlNDA2ZjE0In0"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_external_resources.py#L129-L195",
+          "version": "repo-lines-v1:sha256:8720896fb9653ceb326422b12f6dda06801af4617265ab7f019c518280f6d0bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZWYwOWEyMTcyMzNiNzcyM2ZmNjlhYjk5N2JkNjA1YWU0OTc1ZjY3YmIwMTE3ODdhYTM2NTgxNmY0NmFmZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhM2QzZjhhNjdjNzliNzJkMTQ1ZWZhODhjYjA4MDNhMzZjODU1OWUxZDhjMDYzNTA0MWY5M2FmZTIzODVlMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1OWMxYjBiYzQxNmViNTBkYjE4MzM4OGFiZjE3MWNlNmY4Mzk5NjBmM2RkMGQ0NjljOGRlMTZiOTFlNDU0YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0Y2QzNTUxZWUwMjc5NTlhYWUzNDFkMjVkY2ZlZDY3NmY5ODk3YTM1MmY1ZGEwOWUzZjllOTRmNzUwYWNkMDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3d8c7726636d46c9ba6d6b20af2750f6",
+      "statement": "Runpod reports live running pods, running GPUs, and current hourly USD immediately, but reports billed cost_usd, GPU cost, CPU cost, and disk cost only after every tracked pod has billing rows; pending billing leaves total cost unknown or stale rather than zero.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/external_resources.py#L336-L401",
+          "version": "repo-lines-v1:sha256:b4ad30cdc51cde12ac531a2e3b4f2487badc303d386d78d28315492441f989de:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxZjhhZGU2ODA2MmYxMDhmNjBmNDhlNjlkYjZjMGEzOGQ3NWY1ZjQyOTNhMWEwZGY1MTJkNWQ1M2Q2MzVjNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjN2I5ZjliODgxMTA3MGI2ZjViYWQ2ZDQ3MDZlZjA1NmU3NTMzNjQzYjYxMjhmODc3YjVkY2E5N2FiNjZkNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwOTI4MzU1Mjc4MzdjYjFmMTY3MTk4OGY4MGNmOGI4ODYwZGIxZTk0NDg5MTQ5OTAwY2E0MzZjNzFkMDA0NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_external_resources.py#L321-L406",
+          "version": "repo-lines-v1:sha256:9b5ddff775054ae2165bf5b49cfaa2f8e96b9073ce51f3cb8c4535157a0ce13b:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZTVhNmU0ODEzZDhlNTRmMmU2MTRlYTgyZWNjYTkyMzk3NDg4NDZhYjQ1NDY0MWFmYThiZjBlOTc5OWYzZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYWZkMDdkMjliYWIxM2M5YjMxZjBmZGZkNGM1YjZiMTVhNzg4OWM2MDE3ZDdjYTQ5MTNhMjU2YzZiZGUzMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxOWFiNDc4OGMxMmY0NmQwOTkxZDI3ZjhlYjRhNmVkYjEyMjRmM2U5ODYzM2M5YTdiNzYzY2Q3YzAxZTM5ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmMTllMTcwNjliYWVjYWU3ODNlMjZiYTU4NGU4MTg2ODJlZDU2NmUyOTdmYTllODQzYTUzZTFlZGUxMTdmNTgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

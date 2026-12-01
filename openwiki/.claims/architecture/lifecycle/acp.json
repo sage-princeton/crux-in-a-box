@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:29f3b20701815db75069c316830533135f3b748794d5a37fe5a05198e5c7a902",
+  "claims": [
+    {
+      "id": "claim_ebf9e5bd0939460e8bfd796b1a4ef28a",
+      "statement": "The AgentRQ control plane is provisioned as a persistent controller whose EC2 resources include security groups, an IAM role/profile, an Elastic IP, and a separate data EBS volume mounted at /srv/agentrq; configure-control.sh mounts that volume, preserves any existing filesystem, creates _storage and _certs, and runs the pinned AgentRQ container with those directories mounted.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-control/configure-control.sh#L17-L131",
+          "version": "repo-lines-v1:sha256:0fc59caec76d32c7916d9599c75acf6360bea655a0a014d6ffd7b1ae7a405f61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyZjUwMTE2ZTJmNTBiZmQwNzA1MzdlNjA2ODM2NzY0OWExYTk0NDQ1Y2FjYzhkNjVkMTQxOGU1MjRjNzlhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3MTM5OTAwNjA1NjM5NTRmOTM3NjVhZDM3NmQzZDA3NmRhZWQwNGE1MmJhYWVkZjg2YzFiZjNiYjBmYmZmZTFmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzMDliZDZjZTAxZWZkOWNmN2Q5OGRhYjgzYzBhZjQ2ZmZlODA3NGJjODc2ZTk2ZGM4YWU4OTg3YWIxMjY5NWQ4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NTlhNGZhOGZiNzE0ZDJmNWExZDQyM2VkZjhlNjI4NDYwZmUzOTQwNmFlZDRhMTA1YjcxMTYzMTJiMjhjZGQxIn0"
+        },
+        {
+          "resource": "repo://devops/ec2-control/make-control-box.sh#L229-L331",
+          "version": "repo-lines-v1:sha256:17329b92509bf3d2ee884a1ed71cb3505c864d050ea11bffaadf251f8604bc03:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmZmJiMTRkNjMwN2E0M2NkN2ZiNmQ1ZTQyMTE5NjdlNTA5NjhmNWRmNTAzZTAyNzNkYjQ0YjY1ZDg1OTM4NTEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiMDNmMjczZmJiZmVlYzM1MDViM2YyYWJhNGI3NWMwNjc1MDMxYWE0MmJjZWJlOWQ1YjBkMjdmZmY0NTE0ODczIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiZmQ1NGQxMjBlZWVmNjFjYmMxNTE1OWIwZTg1YTNhYjFjOWU4NDFiMDVlMjMwMzRjYmQ1YjJhZWI4MjhiYzQwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxMWU0Y2I4MjcwZWRjMDNjMWRmNTdiOTcxMTllMmEwN2ExNjM1N2EwMTZjYjFmNjhkMjFlMTQyYTlkOTUxM2UzIn0"
+        },
+        {
+          "resource": "repo://devops/ec2-control/make-control-box.sh#L361-L499",
+          "version": "repo-lines-v1:sha256:ce3253d23059800bee90d307331ebd5a2da2f7750a2bf5f9e03623e43886d2dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZWNiOWZkNTE0NzYxOTJiZjY3ZGVhNGNjZTkwMjA4ZjBjNzQwNTBjNTU3ZmI4ZTkwODM2N2NiNGI2N2Y0MWE3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4MjIxYWM2NmJlNzE1NThjOTIxZmI0NGNmYjY2Zjc5OTc2OTlhZWE3NTRkOTE3NzYzODgyZDZkOWVkZGM4MzZlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NGMxZTdjZWZkYjIwYmM3MjczYmRkOWI2MGVhZjFiYmRlYTgzMWViYjQxZGMxYmZjZDQxYTZlMjBiMzFjZDE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5cd0b3946fb848dd92a6b922c6ad0401",
+      "statement": "For Codex and Claude platforms, workspace creation is performed over SSH by bootstrap-workspace.sh, which logs into AgentRQ with the root token, verifies the session cookie via /api/v1/auth/user, creates a workspace rooted at /srv/crux-run, and emits secret JSON containing the workspace id, token, and path-form MCP URL.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-control/bootstrap-workspace.sh#L35-L142",
+          "version": "repo-lines-v1:sha256:31b9628e521ea01b927c7da53b0dded3712f63c4fa1e6f2b0f06441b0c8ad0c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YzZhZmExZjBiYTVhNmUyYjdiMTQ4MzlmMTFiZmIxOTc5YzgyZTk1ZGJhNzFkNjcwNjU4Y2I5YjRkNmU1MjFjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxMzQwZGVmZWI0ODhkMTkyOGVjYjc3MDQxMzc1NTliOTU3MjkzYTNkNzExMzMzZDRlNmQyMzFlMTAxMjEzY2FlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh#L199-L229",
+          "version": "repo-lines-v1:sha256:b2c210dea98e97d398556d4e0bd83993adee4524319260976618781f43167cad:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzOWY2N2EwOGNkZjE2MDZhMmI3YWFkZWFjYjBkNTNjODUzYzkwMTM1MjA5Nzc1NmIyZjc5ODBiMzZmNmE1YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5YmNiNzRlZjdlMWI1ODVmOTlhZWQ4NDdkN2FmOWQyMGI5YmJlMTExZTAxMTIyZDljMWE2MjAxOGJkZmMyNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYjFkMjRlNjRlYjcyYWRkMGEyZTFiYmQzMmUyMzRjODg1Y2VjMDAzNzQxYzJjOWRkZWYwYmE3ODE4ZDhiMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyOWM4MmUxOTc3Mjk2MzBlNWZjYjk4NGNjYmNiODAwNzRlZWI0MmMyMzUwMTVlYzEyMTI5M2NkOWMxZTExNDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e80da59a39645f3a02e3d2c48f38036",
+      "statement": "The ACP scaffold writes /srv/crux-run/.mcp.json with the AgentRQ workspace MCP URL containing the workspace token, locks it to mode 600, and requires the gateway service to run from /srv/crux-run so acp-gateway can discover that file.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L131-L150",
+          "version": "repo-lines-v1:sha256:82c3a3927aa05b35f0bea1f1da585aec27a280f7dc951106a0d06920a4d20f81:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYTU4NTZkYTgxMDEwY2YwMjA5ZWIyMWQ5OWQ2YmQ0MTU4MjljZGIzNjZmZDVhN2U4NjVhM2Q1MDFiNzEwMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMTdjZDIxZDFhYmJiMTgzYTI4NGYxMzdjMzg0NTVkMjM3NTc3NjVhZDU5MmRjN2RkNzM5YzhhZmE2YTE1ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNmY2YjkyYTA1MDllMDgzYjFhZmFiZjkwMzYyYzhmY2M5MzAzOWQzMmRmMWFhNmM2MGE1YmMwZjQ5MmM3OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwNmNhZDc4OWNiYTViNWQ3MmUwODZiZGUwMmM5ZmMzNTMxZjdhZDFmOGYxZDMxMzYwY2MwYTA1YWE0NDIzMzgifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L468-L485",
+          "version": "repo-lines-v1:sha256:73a1a5b0c83a4114c9f3f7567cf6d93988147b8f3de580e226f224efdcee33cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZTQ1MGU4Y2M1NjFjOGYxYmQ5YzNiNTJiYTFiYWE0YTRiMGM0ODk5MjYyNjRjMjY1NjZhMDAwOTAxMWU3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNmM2M2NmZjMzYmNmYTNiNmEyZDZkMGM5ZGQxOTUyMWRlZGFhMzUxMTQ2YjFhNjQyZDJiZmM5Y2Y1YTFlMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYzc4Mzc1OThjNWJmYzQ1ZjQxYzgxYTgzN2RlNjUxNjUyY2UwN2IyYWM0YjI2YzJjMDQzNTUzZjViOWIwNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZmQ4OGIxNjFhZmIyY2QxYzZlNzMyOTI1MjcxM2NiNmNjOWEzNWY1YzgzOGQ4NWZlYTA0ZDUxYTk1NjEyNGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef0002bae9c548d08b560338cb1f7e6c",
+      "statement": "After tracing verification, the ACP scaffold installs crux-acp-gateway.service as a restarting systemd service running acp-gateway with the selected ACP adapter, then requires the service to remain active; in live Codex mode it also installs and requires crux-codex-live-trace.service to be active.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L457-L535",
+          "version": "repo-lines-v1:sha256:ae5186aeb7c8af39f686599db95ec529e05fb36e05ab093d57d455d2a399bf55:eyJzZWxlY3RlZExpbmVDb3VudCI6NzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2M2ZmYTZkZjE1MjA3ZDY3ZDg0YTQ5ZWU4MDhlNTkxN2NkOTQ2MTY2NDJmNzE2ODA5MmI3ODhiMjY4ODU0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4YWJmZmI2MjhkNzRlMjdjYjBmZjliYjg2OTc5NWJhNzNjZTI2NmVmOTY5OTA4YTJhY2YwZDZlYWNlOGMzZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

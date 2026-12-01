@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de150a26e9133360c8856c1c3c111bd43f09b1f8bd276d9c71e7b38d9b06d149",
+  "pageVersion": "sha256:59ebc957ccfb8054f61d6b1a20e4a274fd183a66034bd2104243424067f67e5b",
   "claims": [
     {
       "id": "claim_d12797a5c0924c8b9f24d48dff38c73d",
@@ -61,20 +61,6 @@
       ]
     },
     {
-      "id": "claim_6667c7bc098c4ffbb6d7aa1c9489f239",
-      "statement": "The SDK crux_scaffold composition root builds runtime, context strategy, loop, gates, tools, resources, and coding agents from the drop-in configuration through registries, and the registry mechanism resolves declared component types with validated options.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/components.py#L1-L67",
-          "version": "repo-lines-v1:sha256:91cd0e988d04e87694e057b2aeae4bede0f751e2e66c79f8586f14bf96e769eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5OWYyZGE2N2Q2MWQ0ODU0MjU5YzQ5MDE4MGYyZDA3MzgxZWY0NjBjNGMzN2IzNjdiYTA0YTJlNzk0YTIyMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljYjA5MjgwZWUwNzgxOTQ1ZTQ4ZDQwNDFiZDJkZmFhZTY5MWFkMmVhYmY1ZDNjYmEwODQ2YzcyMTZjYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5ODdiZTA5MzVjOWY4NmVlMjVmYmE3OTA2ZmVjMDU2NzBhZDcxODdjNzhkNjExOWIyYWU2NDUxYmUzY2RlZmUifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L27-L69",
-          "version": "repo-lines-v1:sha256:f8f096605c6c20230ba86b68b733846de039b70fe0a8f5dbfd7285a3bf6278ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNGZjNWE2MTRhNzk4ODcxNTg0MTRmMGY3MjI1MmI3ODg3OWMwNTAwZjkzYzc4OGFiOTBiNDhhYTc0ODg0ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YzhjYmI5NjJkMjQzNTZkZTlmZTNmMWE5Y2ZjOWEyMTRiNTE5MTM2OGI3OGZhNmU3NTdiNmFmMDFkMjU5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjNjcyOGRjZjEzNWY1NDJjNGFlZGUxZTI4MmFjOThiMGM2NzYxMzU1MTEzZDdiZjQ3OWEyYzQ4ZDEyNGZjNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2MjMxMTViYWYyNjY0ODA3NDhmOWEzOWRmMzRiNGExYjIzMjhiZDA3Y2MyMjM2MTIyMTY3ZTYyOGE0ZjBmZTYifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_ec8a8189fc0f4319bb19d1a845b985e2",
       "statement": "The SDK loop persists RunState in state.json under the chosen state directory, loads it on startup, saves it after each iteration and on scaffold shutdown, and records restart metadata so a restarted run resumes completed loop progress while unfinished work may rerun.",
       "evidence": [
@@ -93,88 +79,22 @@
       ]
     },
     {
-      "id": "claim_c26777e54f5b45c5bd79e5b953999d26",
-      "statement": "Run boxes receive shared Langfuse credentials from /crux/system/env, and both ACP and SDK scaffolds configure traces using the run slug as the Langfuse environment.",
+      "id": "claim_2a2a9c5c397646c89b0f2cdbec1a80ee",
+      "statement": "The provisioning path validates drop-in inputs against committed HEAD before staging them: load_drop_in_path requires a workspace directory, requires scaffold.toml for SDK drop-ins, loads SDK provider config, and validates an optional provision.json through run_provision.py.",
       "evidence": [
         {
-          "resource": "repo://devops/ec2-workspaces/configure-run.sh#L61-L69",
-          "version": "repo-lines-v1:sha256:a18c65e8f293f1f3aaf98b4f8010fefd6927ae02f7ad740e7184e71fecbab763:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM1YWRkYTMyMjNiM2JkMjIwNTdkODlhZWM0MzlmMjIzZTBjNTIzMzUwYzViODhhMTBjY2YyNmQ5Y2Q1Mjc1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRkNjdiYzBjYTZiMWM3ZTAzNjg0MDIxNWQyZGEzZmEzODJhYWViN2NlOWU0OTFhMmRlMTZjMjM2NDliMGIwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA0ZGE4OTNlMzQ0ZjE5YWViNDRlMmIxZmFjMmU0NGFhNDA3MGRmMmFhYmQ0ZTUzZDU0NzI1MzdmYjY0NWY5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVkNzk1ZDlhNWEwNTMzYzYxYjc1MDk2ZTcxNTViZmNiMmMzNjRjMTdlODZkMTRkMTAyMTAyNjA5ZjZiODJmYyJ9"
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L156-L176",
+          "version": "repo-lines-v1:sha256:83f124ebea031f374ab20c30821ed3f45147beb91fe94c4228faed2e4873ee68:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmZTk1ZjZhODkzOTJjYmJkYmRjZGNmYjg3ZTYxZDk0ZDU3ZmM1ZjAzM2Q3ZjhlNzQ1YjhiNzdkODRhMTcyNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjZGJlMjdiYWY5NmIzYjliNGU1YzdjZjUzM2EyOTAzZmFlMWQ5YWMzNTQ1NThlN2ZjYjg3NjZlMjM1MmNiMmUifQ"
         },
         {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L171-L180",
-          "version": "repo-lines-v1:sha256:56bc8b1beea3da7ec92e61c4e2987d2afed44b0979cd151eb04ebe0c77716dec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1NWJlMWM5MTM4MmU4ZTg0MDBlZmFjNTA3MDk1ZjQwNjVlNWY0MjlhNDUxMDUyNGM5ODQwMDI0ZDQyYWEzM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMzQ3OTg2NDI5ZWQ5ZGVlY2JlNmE1YTIwYmYyMDZmODZkM2EzZGI4NDkyNDcxMzRiMmYyMTE3MmFlMWMwNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmODkxYWZhZjRlY2I4NDY4Y2U4YTc2ZjU3NDI4YTI4ZDBlYmNhMjQ3YWUxZjljMjYyMTUyOWMzNTMwOWEyYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlODM1ZGQ5Y2E5NzU4Y2I0ZjdjZjc4NjNjOTgxMDhhYmQwMzNjMGI3OGU0MjZhOGQ3ZTZkMGZhOTA4YmIwMzgifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L62-L66",
-          "version": "repo-lines-v1:sha256:b925054f0b647cc77c1eed2f214433746303b95759d96d1691408153466da25f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk0MjJmYTAxMzljZmE5YmUwNGQxYjRmMzRjYzBjOGNiZWQ2MDBkMWU1MDY0OTUxYjE5NDViN2ViNmY3MDkxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU5Y2YxZGI0ZDA3MDk5MGMyNjZhOTcyZjVhMjI4MWE0ODc3MWJjODZjMzExNGNjNWU5NjA3ZWVhNDI3NDY3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDkwYjVkNzFiNzE2MTlmOGRjNTBmYThkZjJkZGFkN2FkNTA4ZDVjYzNhOTFlZmY2ZjE0ODZhNWVhZDZlOWJjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGU4N2Q0NThiZTE4MDY3OGFjM2I5YjQ0MzU3MjVmMTY3OGEyMTE4YzJmYmJlNGE1NDZhYzRhOGIzYTk4M2EwYyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_1c3b51587b994ca6b3a1bc6b8355acc0",
-      "statement": "Monitoring is passive with respect to runs: it inventories EC2 instances excluding the controller and monitor, maps a unique EC2 Name tag to a Langfuse environment, collects Langfuse observations, and archives the whole run workspace without executing suggested commands or changing the run.",
-      "evidence": [
-        {
-          "resource": "repo://monitoring/service/collection.py#L144-L184",
-          "version": "repo-lines-v1:sha256:8a9c7edeca846721d35f183e790a34ad8033779aa9d4d73290c99502231d491c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNmM3OTYwZmVkMWVhYjdkZTczOThiYWIwZDk2ODExY2I0YTk1OTZmMmUxNTg5NDZmOWMxZDUyN2NiZDBmZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNDg4MThlZjlmYjNkYzk2NzBjMGFmN2U0ZjZkMzY0ZTM0NGRhMjhkYWE3MzEzMjc3ZmJiZjg4YjAzN2E2OGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzNGI4NWUzZDNiMjQ0NDg4NDViNTM0ODYwNjYzMGE5OWVkNjA1YzM4ZjRjZWI3NTRhYWYxNmJiNWExN2MyM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiNTE1ZmEwMGU0MjY4YWJkZjAyZTViMzY3NWZmYmViNzVhYzAyZWEwNGExODliZTAzOWYxNmZiOTQyNzY4NWYifQ"
-        },
-        {
-          "resource": "repo://monitoring/service/fleet.py#L14-L16",
-          "version": "repo-lines-v1:sha256:8e1b06d23fe91a9b5200af6a5f0b948fea2bf9ae284d55c9a809b0593027ce87:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc1MzVmM2ZiZjMyNWQ1OTRjZTcwYmY4OGQxZDk4ZjVlOWYwOTI4N2VkNGZlZGRmYjcxNGFkOTE2YzE2ODAyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjI1YTU3YWZlNDdlMTk2MTQxNWQzZDQ4OGQ3NjE2YjEwNDE0ODgyMTAwN2I1NGUxMjlhZWRkZDE4ZTFlMmE5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWU0ZTNkNTQwYzg3NjhlMzVmOTA1NjJjNWEyMTE4NTY2ZjMwNDQ5Y2E3ZTc0NjJjNDI4NjcyZTQ3YmM1NGRlZiJ9"
-        },
-        {
-          "resource": "repo://monitoring/service/fleet.py#L28-L55",
-          "version": "repo-lines-v1:sha256:049f772a24b073d4e5b87d54c9f860dad1638bb68e4285fb00644026c6f94016:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZDJlYzQxYmYxMDhjZWQyZTE2YzU0ODVkOGU4Y2MzNTIzMjZlMzZjY2ZmNmQwZjA2NDZhYWIxMzNkY2Q4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTZkNWE5ZTQ5NGVhYTEwM2Y0ODNhZWQ0MGRhNDY1NGMyYTAyZDYyY2FmYmJkOTU1MzUyODRiZDQ5ZTdkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwYzdiNjI0ODdmZGE4MzU3ZDAyZmVkZmI4ZTg0NjQ5YjNlZjQ1ZGNlN2E2OThjZjk3NGQ0MDEyOGEyMTE1NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiYTY0OGMxNjI3ZDg5ZjM5YTQwNTVkZDA5NTZjZjBlZTQyYjZiZGJjYjRlYjdmZWI2MTdhMmQyMzk2NzE0YzEifQ"
-        },
-        {
-          "resource": "repo://monitoring/service/workspace_copy.py#L1-L12",
-          "version": "repo-lines-v1:sha256:a4f2e998991869b7aa652bacb57b58aae7faffd367fc08aab02bb7c1558e391f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMzI2ODUwMjA1NGJmODMwMWQyNmNjYzY0MTdkNThlNWRlMTIwNjliM2MzYjgzMWY2Mjk4YmZmZmYzYjJmNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlZjFhNWExOTQ4OTI0MGIzNmM5MzJkOTE1Yzc3M2Q1MDIzY2NhYjJlNWE0OTk5MTk2NWQ2NzkzZjk3NDMxN2YifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_f95d46150c58492ba166580d7d225f81",
-      "statement": "Teardown is scoped to one run box: it terminates the instance, releases its non-override Elastic IP, removes its SSH alias, and explicitly keeps the control box, shared security group, key pair, IAM role/profile, /crux/system/env, and any AgentRQ workspace.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L3-L7",
-          "version": "repo-lines-v1:sha256:f69584412597222268a1eadff06a6681493f412af7a3d19bf1902be9a58a2007:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU2NDI3NjFkZmY4YTAxNTc2ZDU0YWZmZjc2ZjU4NzljMWIzYzQwZDJkZjQ4ZDA2MDMyOWY0MzJmZWFjYTllOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzI2OWZkZDg4MWYyYThmZmY4MDRhZWQ5ZDE4ZTQ0ODdjMjk3ODkxMjcyMDIwNDA0NWVhZDBhMGM1NDcyYjI1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk5OGM2MjczNmU2NmFiMDlhMjdhY2U1NTgzZmMzMDgxM2Y4MzExY2RkYTQ0ZDNkY2VlMTgyZjdlMjBjZjlmYiJ9"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L61-L69",
-          "version": "repo-lines-v1:sha256:fc4d700a53066996ae4789aec6a71284e970f66047dd2d7f65d7d6e94f2fc7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmZWMyNzJlNzZmMjQ4YTkzY2RlNzE3NzZmMzkzMjEwNjhlYWZjMzI4NzM3NWY3YTZhODI0ZGU5ODc3ODBlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNlNjdmMmZkZGZiNDRmNzcyZTE4NWM0MzkxY2UwZmQxYzQxOGE1NjVjMWUxNzUxMWNhZDUxNjM3ZmI5MmQ1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTA2NGQxMjIzNzE4ZDVkZGYyMzUwY2ZjMzY5MDMxN2U3ZDc2NTkzOWU4MDMzMDhkODQ3ZTFlYTZjNmQyNzI1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDRjYjJlYzhjODdlNmRmYzg5NDY3NTlmNzkyMzc3MWVhNDNmNmU5MmY0OTQ3ZWI3ZGQ3MDcxZWIyNzQ0NTMzZiJ9"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh#L78-L103",
-          "version": "repo-lines-v1:sha256:ffc1e7d6b14db0a7d4d32b1addda25043916e11e21b4b756e7f026cf62ecdb40:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMDgxY2RhYjc5NDUzYTc1ZDYzMWFjOWZiN2ViOTAzZjgwOWE2YzI1YmUxZmJiM2Q5OTlmY2FhMGM4MTg5M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjODc2YjBmMWQ4MmM4NDFlODNmYjA4OWNlZWY3NGZkZTg0ZWJiZGU4MjQyNjBiZDY4MmJjYzcxMzViYTRlOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZjM3NTQxOTVhYzVlNTdhNTZkMjUzZWI0ZmZjNjg4OTVhMWU0ZmYyNzY5NDI5M2UyMmVmZDc5ODdjNDZiOTAifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_6ca95572704645948689ff62f9293ecb",
-      "statement": "The shared AgentRQ control plane is configured as durable controller state under /srv/agentrq, uses SQLite at /_storage/agentrq.db, and currently runs the pinned image agentrq/agentrq:0.13.4@sha256:da4dd7cd017d15a1bceb158bceb238856c638aea826fc2121b530a26b39c2736; rollback guidance pairs the image/unit with the matching private AgentRQ data volume or database snapshot, credentials, and certificates.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-control/configure-control.sh#L22-L27",
-          "version": "repo-lines-v1:sha256:b8c880f1a7455b73768c366d87247fa20908a716ed2c695675855b9bb8e3368d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVhZGVlODg4NWVmOWVmMWRiYTBhNTc4Njg5ZWQ5NTliNjk1NTkzZjRmNWZiNWU2N2MwNGY5OTMyMmRmZjk1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDk4ZTBmNmQ1ZDhiNzUzM2MzMDY4Mzc5YTliNzJiMDIwNTgxZTMzY2U1MTRmYWUzYzQ1ZWZkNGQ5MzkzMDU2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FkY2U4YzdjMTJlMGRjNDQ4M2NjYjJhNzliMzlhMTM1MjA0MDJhYjQyMjc4OTRhZWQ2MmIwOWRhZDQ4Mzc4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjA2M2FkNzQwYzRiZmMyNTdmODE3YzVjODRhZDA3M2JjN2RmMzk3NjBjYzhhMzE5ZjMzZTUwYjcwNmM1OWY2NCJ9"
-        },
-        {
-          "resource": "repo://devops/ec2-control/configure-control.sh#L50-L71",
-          "version": "repo-lines-v1:sha256:c938287132ebd7cd402a8ef7a5536d175de0f6fb862fd012debefd3649a911d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYWNlMGFmNTc5NTljYmJmNDU0NTgzMDhiNDI1NDJmZmQyYzAwNmI5OWVhNDcxMjk5ZjQ1Y2ExNzA3OGNkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzMxZTkwNDk5MjBlMWNmZjg1OGRiMWQ5NTI4NjcwNTI5M2U1Y2NhZGZjYWUwODMxNjdlZTBmOTY4OGZlZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiMTQzM2MyNjlkMjIzNzQzNzBjODYxOGFlNDM3NGVkZWZkNDI1ODRmMDYyODVjMzQ5NjBhMjg2ZDE4YTkxYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNDUzNTljODU3OTNjZTE1MjUwYTVjODY3N2JhOGYzYzg5ODNlOWQwMTY2N2IwNWRhNTliZDBlODNjYTYwZDAifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-control/configure-control.sh#L91-L113",
-          "version": "repo-lines-v1:sha256:6b91bbe212bdbd3f040d30aa3dbc11d9147a98ff5de3b97ac767e0d2008da11f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhYjc1MmE1NTNlZWQ5OThjNGEzYzlkOTQzNzBjNzU4MTM0N2RmMzVkMGY4MmFkYzk0MjAyMGYxZTExNWZlZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ODBiYTBmYThmNjhkODllMGRkNjc0YTcxMWJiYmVlYTA3ZjkzNDc2NmZjZjEwN2IyZjZmNThhZTJjYjYzMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxOWZjMjdhMWQ3OTAzMTU3NmVkMjFiZTA3OTQwMjE3NTVhYjA1NzA3YTY2OGVmNmQ2MDA0YWQxZGFlN2Y0OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjOTYxMjg4ZjI3YWE4ODRhYWJmMGM4NmQxMjlhYmEwYWNmMTFlZjZiZDNiOWMxYzVmNjEwMmEwM2MwMzdkZTQifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-control/placeholders-control.txt.example#L19-L27",
-          "version": "repo-lines-v1:sha256:8a2607ec9c1099f62ac777931c9ab120c8103106e6fb3f2102b7631575a51644:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU5YTRkNDJkM2ZlYjdjZjYxODFjYjY2MTMwYTE5MjU4NTQwY2MzMWZkNjllYWNhZjA2NTMxOGI0YTQ0NGFmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI0YTdjZTY1NjAxY2FhMDUwYmI0Y2E5NDZhNTQ1YTk0MTgwYjU0YjU1Y2RlZmU4MDBhZTkyNzdjNzY4NGQwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzA4ZGY2MDdmODllZWM2OTM3YTRlYzdiMjQ2NjMzZGIwNjlhNjg5ZGI2NjYwZTE4MDllNDczNDIzNjY1ZWYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk1NjM3ZmViNzkzODRiODc1NjQ0MmU4NTFhMzdlNmZkNDE3NjUwODRiNDUyNGJhNTMyNDM4Y2JmNjdiMjYzMyJ9"
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L299-L344",
+          "version": "repo-lines-v1:sha256:f01858f1aa4d7f17704099425d19dc52b4fc7a4c16e4deab3a7e5abfa4d2845c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkMmY3MTRhY2Y4MzU1Y2I1ZjE3Mzc0NjQ0MGY5MjgzZjhmOWJiMzY2ZWNhZGJhYjU2ZDJhODI0OTIzYzQ3ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyOGMyNzMzNmI0OGIzMzk1NzE0Y2EzN2NhNmE5MjhkMTY4MjQyYTdhMTgwOWUyNmI1ZTAyNGM3MmYzODRiZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4OWVhZGU2ZGZhNThhYmEwZDkxZjI3NzkwODExMThmNDkxZmZiYmRmN2UyNDQ3MzlhYTIyYmZiOWNkMDU5OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3OWRiYWM4ZjQ4N2YwNWFlMTkzMjZlZjU0Y2UxOGIyNzZjMGZjZDFlZTgwZjg0NzEwNWMyNGRhMmRiZWUwMmMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:36:45.953Z"
+    "at": "2026-12-01T00:29:24.266Z"
   }
 }

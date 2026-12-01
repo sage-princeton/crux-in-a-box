@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:af2b52b8113de78e2264a215568c503d283c86aa7f8fef8ba05afd2c84e19022",
+  "claims": [
+    {
+      "id": "claim_7fa59dd4f2124090bdcc0c026f2c8a4a",
+      "statement": "During scaffold assembly, the scaffold creates Tool instances for every tool referenced by agents or gates and validates each gate's tool policy before constructing the agent runtime.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L49-L78",
+          "version": "repo-lines-v1:sha256:29cd50d6406a2be8dfc1f5d622d37c117acdc5b9cad479e652d7613a04e7cb48:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmNiNzlhZjYyNDg1YjY0ZDBkNzgxN2M5OWYzZTZkNzI5ZTNkODcyODk2YzI2NDg5MzhmYTU4NjczMDlkZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZmY5ZDVjNjI1YTUyMDBiMDQ4NzViN2JlM2QwNDYwOTJkMzg2NjY3ZjQ0YWU2ODIzMzdhZmFlNTFhODUwYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2N2VlZmIxZThkYTViMjcwMTEwZDZjODhlZWIzMzhhOGFiODhkMGNkMjE1YzdlZjNiMThkMTQ0MWM0M2FkOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYjY1MWVjMzZlMTU0MGUyYWVmYWQzOWQ2OGU2NjdhYTdiNDlkZTMyNmUxMmZlNTdlMzQxMTM2NzBlMzUyZWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b0e528b9cd234f58aabea977914c3fd0",
+      "statement": "OpenAIAgentsRuntime.build gives each configured SDK agent only its declared scaffold tools, declared delegate tools, declared MCP servers, and any generated background-coding or interactive-delegate communication tools required by runtime options.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L176-L235",
+          "version": "repo-lines-v1:sha256:4ed845ce13bde95d15907bcba5049f6d1b94683ba407e09e91b5d095df117c37:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NzYzODEyMTgyYjRmMjZlZjMxZDFmMDM3NDIzOGU3MDNlNmJjYjkxZWE4ZGEzZWJjMGRhMzg5NjcyYTJhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NDU4NjA3ZDdjYzI0ODdlYjA4NmVjNThhMWQ5ZDEzMTI0NzExMmVkNWU2ZTE5ZmUzNDc2NGU5YjhiNDFhNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4MDczNjE4ZjVkODlhOWQzOTUxNzkwODE5NDYyNzY0NGI5YmQ0YmNjNjg2OGE3NjdiOGRjM2Y2N2IwMTliYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMWM4NGRjN2Q0NGRjMmMxNzc0OTMyOTcyZTJmZGRjMTk5MmVmOTMzM2I3ZGExMzhjYWIzZDQ2ZTVkNDA2ZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2ddda58faab435eac91e14a46ec2044",
+      "statement": "MCP servers are stdio processes declared with command, args, timeout, explicit env, and selected inherited env; environment resolution copies only named inherited variables and substituted ${VAR} values, failing if a required referenced variable is missing.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L888-L894",
+          "version": "repo-lines-v1:sha256:455a1f6c71a2bef8967a669aa3d089f24bb303f35538066a85ee48fd37369cc6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYyODY4NDBkNDVjZWMxMDYwMWM0ZjcxNmRiMDEwYzgyNThiMTI1Y2NmZGU0OThjOTQ4YTk3M2YyNGU3OTQ2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM4ZTI2OTlhOTg5M2VjZWUwZTkwY2RkYzM2ZGMzMTliY2M5M2Q2NmZmYTc4YjNjMGI2NzNlNjRkZTY0ZWM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM1ODJlZTYxNTY5ZjNlNDE0MzY5YWY1OTkxZmQwOWUxMDA2NGU5Njc4NjFjMzBkZjY0YTg1NGI5ZjQ5YmU1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTlkY2QxYzc0MDEyNzEwM2E5OTg2Yzc4Y2JhMmFhMWNkNGUyYzY2ZTRmMzY5OGRmYWYyODcwY2JjNWM4YmQ2NSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/config.py#L40-L57",
+          "version": "repo-lines-v1:sha256:175a9d6be2a485dc6502217227bc043d524a6e71de7714e0106aa08315a328af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNjJmNDdjMWY1Nzc1MTdlNzU5MTBjMTIzZjhhMGE5N2E2MDkxMGM4NGExZGM3NmYwN2ViYzg0ZWJjMTVlYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YjA4MzE0ZWIwMDQzMzA5YTliMjliMDFmZjQ5ZGRjYmU4NGRiYjc5MWQzMWVlNTM4MTJmZWM4ZDYyYTNjOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwNDg1YjZlOTM4M2E2MGNlNGY4ZWUzNTVhYWQzZTFiYjQyNDQ4OWRkMWM0ZTUwYjQyYTU0YjgyODk5NmViYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNjE3MDNhYjUwZGE1NzYyOGRkZjgzZjI0ZWUwODY0NDVhZjQ3OTFmYjA5YTA1NWUyYTI3OTcyMDdmZDA4MTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7097ea7105cd43b8bf5820c72ced2d27",
+      "statement": "Scaffold tools are Component subclasses with typed Pydantic Arguments, and built-in file, PDF, shell, fixed command, rest, restart_context, budget_status, and escalate tools are registered in the TOOLS registry.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/tools.py#L1-L267",
+          "version": "repo-lines-v1:sha256:106418ed96f282b8886bb5af01a572a6225d339d572f6226ee44e8273ff8a203:eyJzZWxlY3RlZExpbmVDb3VudCI6MjY3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwNGU2NjE1YmE1MTk0ZjViNzVkMjUzZDFhOTYxY2NiN2FkZDM3N2M1ZmVjZjk0MzIxNDY3YmYwMjg2ZDA5OGVhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4MDMyMWRkNjRkOGZjNjZkZGY1MGQ0ZTkyNDkzMGE2OTM4OGY4ZGMwY2FhZDEyYjFkYjA0ZWQ1Mzc4ZTg1ZTVkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_32bcd9ed21bb42a3a208819960323c5a",
+      "statement": "The OpenAI Agents runtime wraps scaffold tools as strict FunctionTool objects, converts ToolImage outputs to model-visible PNG data URLs, and returns ToolError or ValidationError as textual `error:` tool results instead of propagating those exceptions to the model call.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L754-L778",
+          "version": "repo-lines-v1:sha256:898f9281486d4d4b9f92367adfaf078fa8727df7685c9277fe2641976612de4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4OWYxNTRlZWQ1MTNlMmY1ZWZkYzMzYTQxMGJmMGJmMzEyZTkwN2FlMDNmNTA2YTA3MDNkMjZiZjRjZWUxNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNGEzZmUyN2UyMTFiMzlkMmNhZTEzOGM4NzRiNmViNzFmZjQ2YzNiMWZhYmRhOWMzNDA2MzNlMjhjZDYyZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0Njg2Y2Q5ODlhNTQ2YTZiNTU3ODJjN2I0ZWE4NjAwMzBhYTQ0ZGZmNWNlM2EwYzA1MTBlMmI1ZjZlMWRjN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiZmJiMGU3NmUwYjI5N2MyZTkzMDZiM2RkODEzZTQwOTJkNzUwMmEyMDNmNmU0NTIxYjdhZDM0MDExZjY5YzAifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_runtime.py#L65-L70",
+          "version": "repo-lines-v1:sha256:232d48b3c299da8799778a17819d422ccde78be9326115b60c94045ada7b417a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk0ZDY2Y2I1OTlkMjJjMTg2N2IwNmUzYWY2YTUzNGJkOGQyZGIwNDU4MzJkMzM2ZGJjYWViYTA1ZTRjODRjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU5ZDQwZjVhMjExMWViZTRhMjQ4ODIxMDNmODRkMGFiZTI3N2UzNTE4MzRmYzIzNzU3ZTIxNTA4YTU3ZGI3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUyYWRkY2I0MGUwMzhkZmE5ODEzOTJkNjU0MGY2MjY2N2JiZGUwMTc5YWE3NWYyYzEzYTlhZTUzNTc4MmZmZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60b1ec6bd52c44efa2962fa2f11376c7",
+      "statement": "Workspace file APIs resolve requested paths against the workspace root and reject absolute paths, parent traversal, and symlink escapes before reads, writes, listings, or byte reads proceed.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L43-L83",
+          "version": "repo-lines-v1:sha256:7925474d26858a7194581bece5bcd215c59da762a77cf360986f8a6f156fd3a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MDMyNmQyODAxNzk0ODhiMDAyNzU1OGY3ZWQwODE3MjRjMDVkYTY3ZTM4MDM2OTZlNDlkYTk3YTdmYTU1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1N2QzNDgwYmQxMjk5NDg1OTQyNWY1MDk2M2Y2ZDgwOWM5M2M1YjU1YTAyYTJmMGFhZWVkYmQwOGI2MDk1OGMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_workspace.py#L13-L32",
+          "version": "repo-lines-v1:sha256:ec2f4e2f295f636a05bb51be74f5da462e6f8b431187e3e946ed4f376df55d7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MGRlNzQ1ZWQ2MTk2YTBkZGI3YjY4OTNiMTM1ZWFkODRhMGRhZWJiYzJhYTFjODY3NzViMGZiMzMyN2YzMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NGRhZjVhNzliMjdjNmRiOTEwOTFhMDYzNTVhY2IzYmExM2JiMTcyOGQ0M2NmYzY0ZTUyZmQ2ODYxYzQyOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyNjFhZmU3ZjY4NGQyZTg3ZTIzYTNmMWE0NmMzZjEwOGIxMjU0ZDcwZmFjYjRmZTNjYjQxOTBjOTg5YjIyMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwY2FiZTYwYjE2ODg5ZGYyOTJlMjVmOTE2NDA2ZjMxOWQ1ZWQxMDNmNzg1Yzc1YzU1MDU4OTRmYzJjODA3NDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e912b7fa9154947adb1b789ee358c53",
+      "statement": "Delegating to another SDK agent wraps that agent as an Agents SDK tool under its own max-turn limit, while delegating to a coding agent exposes a brief-only tool that runs the configured CodingAgent; background coding adds generated `<delegate>_result` tools for checking or collecting results.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L780-L873",
+          "version": "repo-lines-v1:sha256:6d0cb2446ab588bbbb1ea0523dfaf39d80c31b319c3d50d459b1fe2466a15652:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYjkzYWY4ZmQ3NDFiZWVmZmNiM2U4ODUwMWEwNTA4NmM1YTJhMWUwMzMxYTA0NGM2YTVjOWYxMWE5NzZkMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMGJhYmIxNTI4MWJlNzk4NTVlMzAzMTA4MDY5NWJiY2E0NWRjYmZhM2IxMDQ2MzdjNWVkZmQxMDYwMjQ1NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZWMzM2NjZTlkMTBmOTllMDEyYzE3ZWFkOWNlZTBjY2ExZmZlYTg2NTBiOWFmNDcyZGU0NTRlMzZkMzAwNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NDc3ZTE3NjRlMGE4Y2ZjYjk1ZGU3NjUyZDg0NGI0YjFiOTY4ZTAxZTI0MDg5ZDJiZWFhMTVmMzE2NGI5OWEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_runtime.py#L12-L32",
+          "version": "repo-lines-v1:sha256:e358f30511193052982ebcae3f3d6ed5baff92980346346bef15adb85c35ce21:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNDg2Njk0MjAyNzk3NzZjNzI4NTBlNGQyMjIwNWZmOWYzMDRhYmIwOWQ3NWFiZWE1NTdjYmJjMmEzMmIzNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZDk2YjRiOWZlZDE3NTMwZTNkYjgxYmE2YTdmOGMyMjg5OWIwN2I2ZTRjMDVhYTBiNGY1YWQ4ZTg5MTZkNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjNDlhMjFlNGZkZWY5NThkODIzYWYyZDM5Zjc5ZjJjN2RlNGY2MmQzOTc4MWM3MmI3MWI3Y2RiMzNhMDg4NWMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

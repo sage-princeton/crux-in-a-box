@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:549e47c85fc1bb9ed5be2a03ce9426a5df641f8bd7f01d24d7ec7a6d9695e0c8",
+  "pageVersion": "sha256:3e3aab76a28619a445bb02436c5de87911a752422848867e05ff4afff9266e55",
   "claims": [
     {
       "id": "claim_fb767adb977145a181db5d83dc3dd4cb",
@@ -93,50 +93,6 @@
       ]
     },
     {
-      "id": "claim_ff3f5d592eb54807acdfd69f6a5fc347",
-      "statement": "For EC2 SDK runs, AGENT_PLATFORM=openai-agents selects the sdk scaffold module, provisioning stages the committed drop-in under /srv/crux-run/run-harness, installs scaffold code under /opt/crux-sdk-scaffold, keeps run state under /srv/crux-run/state, and installs a crux-sdk-run.service that runs crux_scaffold run without starting it automatically; optional WORKSPACE_DIR content is copied over the staged run-harness workspace after the committed drop-in is archived from HEAD.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L161-L181",
-          "version": "repo-lines-v1:sha256:713f957e2f1436ed17399b90098627610d6b0ba904a55066d507e55d96e5d74e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmOTJiZTczOWUyNzU3ODQ4YTZlMjJiMzNhMmUzNzNiNjRmNTZhNjc1MjJkNWY3Mzc5YWI0MjE2ZGZiOTdiMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNmUwZTAxODE1YjljMTJlY2M0OTIwOTcyYmJlYTY1YWY0ZmRlMWI2ODBjMzM2OTA3ZTU4M2NlMWQzYzhhZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxM2I2ZWE2Mzg5NGViZDdkMDAzY2EzM2UxMDg0ZDY2YjhiYTMzOTNiNWZlYjFmNGFmZmM4YjMyY2U2ZDZiNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1MjIwNzBkYzU2YzIzZTM5YzMyODYwOTg0OWJjM2M2OWVkZWU2N2JhNDkyOTE1ODJmZTI0ZGQzZGY2NjNjMGQifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L19-L28",
-          "version": "repo-lines-v1:sha256:ae1733c52eb91294b201c1088dd92a3423cee86102e9c8a6819a9508ea7e6834:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNjg4NzY1MmUyZDZjNzgxYWM1OWQ3Njc4MjFkYWRlOTQ4MDY0N2IwN2IxNjU3NTFhYzAwMjU0MDlhNzQ1YWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OWU3NzJlODMxYTU3NjJjNDVmMTIzMjVjMGRmZmU4YzFkYjA1YWE2M2Q3Y2U1N2M5NzFlNzQ0ZDhhMGI2ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNWU2MzQ4NTZkNTgwMjM2OWVhOTU0OGI3Mjk5OTdhMmExZDgxYjdlYWQ1MzdlOTQ1ZDk2ZTNiZjU3ZmY3OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlM2Q5M2IyOTY4NDQ1MGQzMmJkMDJiYjA2Mjg2YjUzMTNiYzhkZjdkYmIyNGRjNDBjYzQ5MTNjY2EwYzIwYmIifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L541-L580",
-          "version": "repo-lines-v1:sha256:8ee533d6430a2a97086983ab68f122b537fa252bf3ddb8339fe2b91ec3dbed8b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNTMyMDVlYjAxMDY3MjcyOTY1ZmY3ZGNlMzk2MzY5NzQzOWIwNjVjYjFlYWM4NzdhYThlYjgzNjk3MWM4NTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NzhlNTMzOTIwOWQwMmQwMmRmYzhhYmNjZjRlYTI1M2U0YzNhMTk2NmUzNzg2Nzk0ZjRkZTg2ZjFhZDAxMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ODAyMWQwNzlkY2NmYTk4NjExZmY3NThlNTI5ZjY5YTU3MWI5NzRkNGQzOWNiNDFkMzhjZWNiMWMxNWM1YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlYmViZWRmODA1YzNjYTM5ZDQyNGEwZWI0ZGNmODI3NzYxYmZjOWY4YjJiZDdiNGU1OGFmODc5OTFjOTRlYjAifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L1-L8",
-          "version": "repo-lines-v1:sha256:18d95e8034445ce9b1176c199c132b255b41383e813cd74f1c2b647c2b675a57:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTAyOTAwZGUxMTBlODhhMzNlNGY4OGE5MGYyOTliMGRhMzZlODk2ZmYyZTE3M2VkN2FmMzA4YjkzZDgwNzI0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhiNzNmYjI0NDY3ZDY1NGM3ZmNjZmJkOGU4MThlMTY2N2MxZmMxOWRhYWU1Y2Y5ZTIwNGVhMTJkN2Q3NzZkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWYxYTdkZTY5NTdmNDA4MmVmOGJjMTNmNzdmYzI4MmE1NGQ0MjI5ZDk2YjhlZWNiMWNiZDcyNGY5NTQ1YmM5ZSJ9"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L124-L152",
-          "version": "repo-lines-v1:sha256:ee43bfddedbb53838500fec765f0062b04425d94f12bba234a115506a805caa9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMDE3ZTU0ZDE3MDgyM2VhYWViMWJjMzRhODhlZjFlOTBlMjEwMzFkYjNhMjQ2M2M4ZjQ4NzE3YzM1Mzg2ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllNGU1MDAwZjZiZmQ5Nzc3YTAwNDhmZTY4ZGJjOGYwYjY5MzcyYmE0ZGI1MjVjOGUyYmEwNDk4ZWI2YzY4OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_bd9673d1bac845638dfab7d04e41b12d",
-      "statement": "SDK provider credential selection is owned by the drop-in runtime.model_provider: sdk_config.py validates the committed provider configuration, returns api_key_env, and the SDK scaffold copies that selected secret into the run environment; OpenRouter provisioning requires an OpenRouter-compatible provider in the committed drop-in.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L152-L164",
-          "version": "repo-lines-v1:sha256:ebcaca047c561801186a14b8b567b83db7cb9810d2ba8b9fef45e81cea07df05:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMTcyZDYwNjI0OWE0Zjg3ZGU3MzUwY2VjNGM5NGI0NDI2NWNjMWM1MDc1MTYzNTI0YTZiYmM0OGViMmY2NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNWM3ZGZmMmVmZTkzOWFiZTMzZGFhOTViNTYzMmJiOGViYmE2OTUyMGM1MzBiZmQzYWYxZTM4Nzk3MzVhNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkY2RhMjk1MDYyZTE3OWZjYjgzOWM2NTExZWMyNTNiNTRiZTA2ZjgxMWE3YzExNmNjMDAxMjlkMWI3ODdmNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhYWIxZWQ3MDU5ODY0YmY3M2EyMmYyNjJkZjdhY2E4YmU5NGY5OTQyMjdjMjQ0MjIwNmUwZDU1N2Y3ZTBiN2MifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L51-L72",
-          "version": "repo-lines-v1:sha256:fe00a60dcebff1cf8bce83a179e17d5d4aa0101b77007f074462e9781d669bc1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JiYWY3ODk1ZGE2ZGNjNGFlNTAyNWVkZmFkNmVjMDEwMmI4OGE0MjQ4NGM5ODIzYjU2NWVmMGExMTI0ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjYwNjE4NjE4YjFjODVkZGM5MzYyYjI1NzBmNmJmZDI2MTc0YjVlZDI4NWU5Y2Y2ODMwMGYzMjQ2OTMxMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlMGU4YTgwN2QxN2QxOGJlM2ExNmRkNDUzMTIxMDVmN2IxYTI5YjNkNTY3NDA0Y2JmY2I2NmU4NTIwYjZhNmYifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/sdk_config.py#L13-L64",
-          "version": "repo-lines-v1:sha256:9fe6a072ea49157fb1f293bb6fcbf065d7b3b2e5a40ec2a2da4957f962523df1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ZDJkNzAyMmE5NzM4ZTdkYzhiYmFmYmE3OWRhOGI3ZWJkYTE1MjQzNWRkNmMxZTU3MDlhMGVkOTlkNTk0NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlOWY2MDlmMjc1MDYxODE3ZDUxYTFiZmJhMDYwMjYzNTIzYTczMDFmZThjZGFiMjFlNGRkZmNkN2MzZTVkMDcifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_a39f20e0fa164558b4dea93fb01f54d5",
       "statement": "The SDK CLI check command loads the drop-in and assembles Scaffold like run, then prints the assembly description without invoking any model calls.",
       "evidence": [
@@ -155,36 +111,6 @@
       ]
     },
     {
-      "id": "claim_c72e807439554a61ba819a7d9bb46885",
-      "statement": "Before model calls, SDK scaffold assembly can fail on configuration and wiring errors such as invalid schema references, unresolved placeholders, missing workspace/context/extensions, unsafe context paths, missing provider environment variables, invalid budget resource configuration, undefined steering server, or gate/tool validation failures.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L181-L198",
-          "version": "repo-lines-v1:sha256:137470a8636d0d34de047fb8a42ad9f58a82a3ca1e7c083254af65c2ebe7e585:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MjhiOTU4MWY2MGQ3M2RkZWVlMjkzYWFjNzc1ZTQ3NzVkYzI4ZWExZGYzYjI0YjQyYThhMTIyMzI4YzMyZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NWNiMTAxZWE1YmZlZTVjODM2YjRhMzljODQxM2U4MjFkNzljYTQ0ODQxYTg0NWRhNmNmM2RkYThiNTEwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MWMwMGRlNzFjOGY1MDM5MWM4ZTM2NDdjMGMzZDliYjI5YjYwMThjNGRlOWZlZGMyN2VlM2Y4ZjA1MWUwNjUifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L926-L934",
-          "version": "repo-lines-v1:sha256:4b217ede5006076604cb791f2f2415839018f5a87accf6ff727961d1c4d3b438:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjI5NjBhYzVjNDc1M2NkOGNiMWU0MWRlYjViMWI4MzA2ZWU5ODI5MmUyNjAzNTM0YWQ2Y2Y3MTc3NzJmMzE4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgzNzkyYzRlM2ViNjliMzRjY2E0ODk5OTlmYzA1ODViN2ViMTgyNTFkZDZkNmY3MTcwOGMzZWYyMzE4YzM2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNmYWIzNDFjMTc5ODU5ZTEzZjQ3N2IzNGM0YmYyNzUxMWU0NjAzMDczNjk2NDU2YzAzMDFiMDBjY2RhNjg5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM4Y2Q2ZDYxYjA1NzIwZWQ5MDRkMzcwN2U1ZDk1ZjEyMmY5M2FmNzU4YjE2NmU1YWRkYTgyMzkwN2IxZmY4NyJ9"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/config.py#L105-L137",
-          "version": "repo-lines-v1:sha256:9c2f0c566cd4b98b5f4346c3cd1219288f581d3a09b7188c85298fb84269818a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMzExOWExZWVkNmY0YWE1MjI3NGE0Njg5ZDRlN2YzYWY2NDdmZGEzZGY1OTBhOGEyNjMzZjNhNjBiMDI2OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNjc0N2FlODZjN2IyMjVkZmIxMWNmZTM5NmM2ZmQ2OWJmMDU3MTY3ODBhNmRlMjk2MDQ5ZDMxYzJiODE0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMTM1MTlmYjMxYmIxYWEzMTZhYjQ4MTA0MjEzMmQ4YTVmMzkyZDI1ZTk2YWU3NWExMjE3NjVhY2VkYjVlM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1N2UxNWJhYjE4NjUyYmNjMDc3ZmZmNTFkYjViNTljZjU2NDk5NjQzNWY4NTA2OTZhMDE3NmJmMWQxZjkxYTEifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py#L29-L38",
-          "version": "repo-lines-v1:sha256:cc4ac715745b9f4d4e9e6c8916ddf271d83aae9e25d638717158124b39957f4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYmZlNjNkOTFjOGVmYTBjMjNmNWNkZDQyYWViYjdlZWY1ODRmMmQ1ODg3MmI1OTI5NmQ3Njk1YjZiNDM5ODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMmI5YTVhN2YzYmY4ODA0MGU0NDhjZGM2YmI4Njg1ZjEzY2M0NzA3OTU5ZGE1NTUxNGJiMGU1NDUxZWFhMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlYWFkZTZmMzZjNmZlZmZmZGU2ZDkwMDczMWNmM2FmYTFmMjEyNDJmZGNlOGFjM2YxNWZkZTcwMjgwY2QwYTYifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L32-L73",
-          "version": "repo-lines-v1:sha256:d606d8416d28d9aadc531510f4480764f5a4f3e01f07c7566a306ae088f1b92f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OTc0YTQ3ZGJlOWIwM2Q1ZGZjODkyYzg2MTA4MDBmZDdlODJhZDM3Zjk5OWI3OTFhY2Y4YzE4MDRmOWZjY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ZmEzMjI0YzU5OGUyYjdkZGNiNDczNTI3ZDY5NTkwNTgyMmM4Y2MwZWFiN2U2MDcxNTM1ODY1N2UzMTMzY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxMzFlZDY0MmRkMTlmODUzMjNmZTUxZTE3ZDBhNTkxZmNhYzAzZjMxYjc0ZDIxNjJjM2NkODUzODNjMjNlZDcifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L27-L43",
-          "version": "repo-lines-v1:sha256:1f888ce1870144af8ebcc1115fffe9f89627b35c3e29f85389efd26b3af4c9d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDBkODYyMWY3MWNlM2Q4ZjM0Zjk5NDZkOWYxMzA0NjU2ODMxNjdhNTI0MmY1MDY5NjFjOGJmMzdlM2QzN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZjllNTZiZGQ4ZWRmYjAwMTE3NmFlYjQ5MTA2NmQ5YjM5YTU4ZWVjNzNkNjI3ZjlkYzQ5NGU3NmVhNGYyOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjYTRhM2FkOGEyNGU4MTRjYzA1YWVhMDUyNTE1YTFmYmIzNWM4ZTRiYzVjMTcwNDdjZTY5ZWZmNzEzMTllOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3NzBhMDUyNjFiNjQxOTBjOTE4MWYzY2RlMzhhNDIyMDk5NDc4ZmZhODBjYjNkYWRiNzRmOGNhM2U3ZWIyNjYifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_a79f43cbe2df48c4b2394244f337888a",
       "statement": "The local SDK CLI accepts any local drop-in path for check or run, while the EC2 provisioning path requires DROP_IN_PATH to be a relative repository path present in committed HEAD with a workspace directory and, for openai-agents, a scaffold.toml.",
       "evidence": [
@@ -197,10 +123,32 @@
           "version": "repo-lines-v1:sha256:6310a631f9e815553db2823b83ba6332f0f65124f0c5d27be3884e16a9db0b51:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2RjNjJjNGEyYWY5YTdjY2MwYjc4YmVlYzU1ZTk1YTI1ZTkyYWE1YTBkNzAyZTA4NDBmZGViOWIxOTVhY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhODk3MTI1ZmI1ZWM0ZGExYzg5MDZlMjY0M2YzMDMwMDc3OWNjY2I5NDFiOWYxYjMxZWJkZDliZTFjZTZiZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyNzg2Y2E4MjM1ODI3MTc1OWMyOTgxNzE5YTdjNGFmMDhiMDdjZWIzYThlM2Q1NzMyMDE1NGZmNjRmZGM3YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTU1ODQ0YWRmN2ZjYmE1NTRjMjVmNDU3NmZmNTM5Mjc1Y2MyMmQxYzM2NmMyMDk5YzVlYmQ3ZTMxZWNlNGEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c381a04c2753417bb25f16c61bad28b3",
+      "statement": "EC2 provisioning validates a committed drop-in's provision.json before launch, stages it to /etc/crux-provision.json or writes an empty version-1 manifest, and the SDK scaffold checks the manifest before installing crux-sdk-run.service and again through run_provision.py exec when the service starts.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L171-L175",
+          "version": "repo-lines-v1:sha256:d1a662aac8a03afd9fa016cd9097b699f04ccc35ad57d205cb051ec8bd7a9c83:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVmYzkwZmY4YTQ0MTRjNTQ0MWQwZjY3N2M1Y2JmZGEzOGI0NzRlNTFiZmQ1NTlhNTU1OWRlMGY4NzcwNTUyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M1YjEzZjY0Mzc5MDAzYmZhOTY1MTExNDczOTY1MDhlZWJiNDc0MDRjMDk1MDQzMmRjNDliZjFhMzFjYmUwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmYxNWY2NGNmYWQ1MTNkMWY5ZGE4Yjc1YTM5NGY1OTI3NmJiYzUwNTA1MWMxZDZlMmJiZmM2MjE1YzA1ZGQxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ3MmJkOTE0NDAzMDhlODNiODVlYTQyZGIxMTJiM2Q1OGRjYjJmODU0ZmFhMGM0MjA4ZjJkOTBlZjliNWZkZSJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L553-L565",
+          "version": "repo-lines-v1:sha256:8c9f0911b9814bddaf4c1e69f5e7ecedd20d6ec58153c75607d9ae8dd580f1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MTAwOTBmM2ZiNjNmYjdhNGYzMTA0OGQ3MDUzOTAwMmNiODE1ZmViMDczYzFhNDMwNzJkYTI4N2JlZGQ2MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZWE1MmIxMzc2ZjQ5ZmQzZjJiMjcwMTU5Njg3YmU1MzViMDcxMmMwNWE4M2MzNzQxN2IxZjJiNGMzNzVlNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNTljNDhkOTc2MmIwNjZkMDUxZGQxYTM4ZmViMmQzYzc1ZDZmZGM3MmQ5NmZhZTZhMzRmN2ZmMzI2Mzc4ZTkifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L101-L110",
+          "version": "repo-lines-v1:sha256:b9e36d44957340dc6ab62d02d8a415bfb864d8a6ab458c4aab8e5d1baeb1a1b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YjAwYTE1MDBhOWU1ZGZlZWM2Zjg3OWY0MDk2NGEwNzgzY2ZlZjA2MGMwMTJlZGFjZGRiYmMzZjM4OWY3N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MWEyZGUzMzJlZDhkNmUxOWNhNWZiZTE3ZWM0MmYwMWYyMjYzM2JhMzRjMjRjNTg1ZmI0ZDYwZTlmNDFlM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlOWQzMGIyMGUxMTAzYzAyZWJjMDk4YTlmZThkYTQzNTU5NWRiZWUyMjQwOWY1NzAwYTg1MzM4OTU0ZWZlMjYifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L142-L152",
+          "version": "repo-lines-v1:sha256:33256d95a46b7240b373728e883397cf5230742d521228004d6d33654d901c89:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNWY5NzQzZjU0YzQxZmEyZWZmNjcxMDk2ODY0ODRkNjJkODk5YTVkOGUzNDEzYmE0MjE4OWM3NjFhYTYxZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkYWFhOTc3ZDE5NTg3YjUxZGVkNDEwNGFiNjQyYzdiNGZlMGYwMTIxNWY2Zjk2NjU0MjhhYzNkNWJhZjZhYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:36:15.080Z"
+    "at": "2026-12-01T00:29:24.266Z"
   }
 }

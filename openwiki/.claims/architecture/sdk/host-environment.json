@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8dd4269f419f5b6b7c3463bf01c9235cce549b92864ac07b36053b1e98de55f7",
+  "claims": [
+    {
+      "id": "claim_5bfdfafde1564930b61e92634a4afee2",
+      "statement": "The SDK scaffold defines /opt/crux-sdk-scaffold as a root-owned scaffold location, /srv/crux-run/run-harness as the drop-in directory, and /srv/crux-run/state as the restartable loop/session state directory used by the installed service.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L1-L8",
+          "version": "repo-lines-v1:sha256:18d95e8034445ce9b1176c199c132b255b41383e813cd74f1c2b647c2b675a57:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTAyOTAwZGUxMTBlODhhMzNlNGY4OGE5MGYyOTliMGRhMzZlODk2ZmYyZTE3M2VkN2FmMzA4YjkzZDgwNzI0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhiNzNmYjI0NDY3ZDY1NGM3ZmNjZmJkOGU4MThlMTY2N2MxZmMxOWRhYWU1Y2Y5ZTIwNGVhMTJkN2Q3NzZkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWYxYTdkZTY5NTdmNDA4MmVmOGJjMTNmNzdmYzI4MmE1NGQ0MjI5ZDk2YjhlZWNiMWNiZDcyNGY5NTQ1YmM5ZSJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L119-L150",
+          "version": "repo-lines-v1:sha256:9decaf0f55a7b6afd8d8a81855c1b3722c5ec27b7e73140aa43351e0ef021f43:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMjBiMzUxYzg4ZjY5ZWJhNWVkYjJlOWY3NGNlNTU3NTI4MTIzY2U5NThlNzRiNTk0NTZiMjRiNmU3YWU1MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MzI0YTAwZGRhMWM0NGU3OTYyMGQ2M2I5M2U3ZmE0NjYyZDE5ODZmZmFjYTJhN2VmOTUwOGM1MjkzMmUxMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhYTdlMWFjMzY3YWZkYmFmMzBjMDJlMDZjMDk3ZDhmNGEwZGJhYWE4OTM3MzZkYWUzOThlMjNlYWZmZTcxMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNTczZjk1NmYwN2JmNjdlMTk2NzU1NzFjYjFjMDU5ZDE5ZGVmOTgwZjY3OTE3ZjQ1N2I2ZWNlMTZjNmM3OGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb350c67f63b44fa9e581f1a5aa2cf83",
+      "statement": "The SDK service environment file /etc/crux-run.env is written mode 600 and contains the selected provider credential, allowed per-run API keys, PATH with /opt/crux-run-tools/bin first, HOME, XDG_CACHE_HOME, Langfuse settings, run slug, model settings, PYTHONPATH, and optional Codex provider forwarding settings.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L119-L155",
+          "version": "repo-lines-v1:sha256:aa962b863af3a080738b23f7d808a741dbe55d2a34c412b5d6c629cc5dc4d680:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYTI5YjU3MGIzNDZjOTUzZjBkNmJiMTE1NjhiZTQ0M2M3ZjkwOWE4MmIxYmJiMjk3NDNkY2U1NWQ5NzczM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MzlmMzg3Y2ViZjRhMTY1MjYzODhkMTVmMTVlOGI5Nzg3NDQ0ZmM2ZmQ3NzE4MWFmMGJiODdmMjllZDY4ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3OGYyMWEzY2JkYjMwOTkxMjEwYmNmNDM3M2YyNzJiYzAyZGE4MDQxOGVjMDBjZGJjODAwNmJkMjZkNzg4MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmNjkzNGY4NzgyNmRlNWY3NWI4ZWVhOWU0YWU5NThiNTUyMGQ0NDIwM2ViMGRmOTlkY2ExYjU4ZmNmMWQyMWQifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/configure-run.sh#L73-L87",
+          "version": "repo-lines-v1:sha256:34cd1c53a569e4fdb93ab68816ebd776c2560624147c6399a717e4bb9d98eb10:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MmFlMzlkYTM1MzY1YmMwMDM3NWNkNTIzZWQ4N2NlOWZhYzc0MDJhNjkzM2IxOTFlYWQ5YWJhMDAxZTliYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MWQzNTY4NTk2OGUxM2EwMjkxNTg1ZmVmZWMxMGM3ZTNkMzRkOTMwNzEwZTAzYTBiNmQ5YTQwMjQ1NjUxZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlZDc5NWQ5YTVhMDUzM2M2MWI3NTA5NmU3MTU1YmZjYjJjMzY0YzE3ZTg2ZDE0ZDEwMjEwMjYwOWY2YjgyZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjODQ1ZmY1OWFhMGQ1ZjFlMjZjYjI1ZjA5NWQwNGRiMWEyOWNkYjUxMjMxNzdhYmUzMGI5OGFjMTFhYmM3YzMifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L56-L70",
+          "version": "repo-lines-v1:sha256:275b3326115f64166bb0ada2242cb7a724ce8bc2a5a52536d62f90c95b0ffe2b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkYmM1MThiMjM2MWZhOTdiZmExNzE4YWExZWJlYmRjMGQ4MzUyMjAyODYxNmFlZTNjZmQ3MDZmYTUzYzc3NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZDNkZmNiMTEzNTQ2MTQ4YzgyNjg5Nzg5ZTYzYmI2MTQxMzAwOTYxNzYyNzdiNTJjMTkwZDZiOTJkNmI2YmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_010dbc5d00f2457d8bc63a27532a52d0",
+      "statement": "SDK configuration installs crux-sdk-run.service only after the sandbox probe, declared software checks, model/Langfuse/coding-agent probe, and needrestart safety check all pass; failures in those gates prevent service installation.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L72-L147",
+          "version": "repo-lines-v1:sha256:01656594794ae0068ab8e4d39f31535368ba69fe962d4d1cdc88786bfbfa57ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2JiYWY3ODk1ZGE2ZGNjNGFlNTAyNWVkZmFkNmVjMDEwMmI4OGE0MjQ4NGM5ODIzYjU2NWVmMGExMTI0ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYzMwYjI5OWU3MmNkMzA1ZTQzOWMxYzJhMzMxNDA4NmY0ZWY2MDc3ZjRiZGMyMGI5M2QxMzBhYTdkOGVkOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2OWVlMWU4N2E0OTU1OTBjNDIwNmQ2YmZhYzM0YTRiNGU4Y2U3ZGUyMzhiZmM3MGY0NjRmOTZiYzc3MmI0YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZGEwZDlmNWM5NzkyMDY2OTdmYWJlYzBmZjk0YTYxMjVmYzJmNzhhNDU4MDMxNjM5ODEwZjc2NWFkM2MxNzkifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/test_sdk_config.py#L111-L151",
+          "version": "repo-lines-v1:sha256:843d139a254553f1ded746a9a1418d8ca570f1cd4ac0f676937354cc08df5174:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZTUwNjhhOGI1MWQ4MDM5MmY1OWI3NjU3YzNmY2Q5MmZjMzA2OTgxMWUwN2JhOWQzMDQ1YmU2ZjRhNzlmYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMzZkMTc0MWIwMjkxNGFjNWJkMDA2Njc0MTQ2NjA0YjhlMzJkNDBkYWJlMTY1M2EyMGVmN2JiODliM2JmNjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjYWRjNmE2MjRhN2JmMWNiOTBlYWNlOTljNDE4YTNiZmQ1N2UxMjkwMDkwY2M1NWNjMjNmNTJlNjc1N2Y5MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4ODJmZTQ5ZjM2OWRiNjBjOWQyZDAxZmFlZjc3MDE0MWI4YTY0MzY4YWFhNzY2MDVmMDY4MmQ5ZWMwMjhmZDIifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/tests/test_sdk_sandbox.py#L60-L121",
+          "version": "repo-lines-v1:sha256:70603f581cd265d56c869497811462f804c4c5a3c4d10cf6e9d7acdeead798fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YzcxNDk3Y2ZjODJlNmZlMGZmZmYwYjA2MjM2NWVmNDk3MTUzODhhNjU0N2I5N2ExMzAwZjdlZWEyOGYwMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZDhlMjM1ZWYyYmMzYzgyZmM3YzFhMmE0ZWFiMDdhNTNhYTNlMWNlMWRhNzMxZDkwNTQ0YzkyOTQyYjBmZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0OThlYmJlNDNhYzA0MmNkNDg4OGZmZjg3Yzc2ZTQyYTJjNGE2YTZjNmQ0ZDMxMjBjZDg1MWFiMmQyOWYwN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dffc70ec229f47a4aeeeb0f38cd4558b",
+      "statement": "crux-sdk-run.service is installed but not started by configure-run.sh; it runs as ubuntu from the drop-in workspace, uses /etc/crux-run.env, starts via run_provision.py exec so provisioning checks run before crux_scaffold, restarts on failure after 30 seconds, but does not automatically restart on exit statuses 2 or 3.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L649-L670",
+          "version": "repo-lines-v1:sha256:ffef9613188ee4623173e1a0a4505ced8e7bbc6877c2edc109cbdf8aa88ec203:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMWJmZjA0ZjUyZWYyOGUzYjRlZGQ4YjVmYmY2OGQ0NmNiMDNlODg3MmRlZDNkZTU2NjFiZWNiOTQxMDUxMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjFhYzY2YmU3MTU1OGM5MjFmYjQ0Y2ZiNjZmNzk5NzY5OWFlYTc1NGQ5MTc3NjM4ODJkNmQ5ZWRkYzgzNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5ZDA3MGM2M2QwYzkyZGU0MGE1MDcyYzYxODhlZDI0NDQ4YjU1MTU4NWM5MDY3MzRjMTJjZWFkMzRhNzNmZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L135-L152",
+          "version": "repo-lines-v1:sha256:84c4e0c3871a4e6ae9a899d71e01e2029d06a9f257b5adc917ac0d9c9d9b2c6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYWNkMWE0OGMxODJhNWQ3NWMwMTk3MDVhNjM3ZDcyMzM2N2U0YWIwMDZlNTY0YmExZTY1MTAxN2EyYmExZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiNzgwMjBmOTY1MmEyYmYwZmM2OTMzNWQ0NzUxOTk5NzM0MWI3ZTg0Y2QyMTRkZTRkMjQxMGU1NWNhMjBhNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6c8bc589ac594e27ac2349c75aa4bcaf",
+      "statement": "crux_scaffold exit status 2 represents configuration, context-limit, or provider request failures with state preserved; exit status 3 represents a loop that stopped before completion; SIGINT and SIGTERM cancel the current operation and report that the unfinished iteration reruns after restart.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L23-L33",
+          "version": "repo-lines-v1:sha256:a7440e945a30fe3dc50d9e1154dcc8fa6c25b2b7ffa2d2a6f7b916f641835622:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNGZjNWE2MTRhNzk4ODcxNTg0MTRmMGY3MjI1MmI3ODg3OWMwNTAwZjkzYzc4OGFiOTBiNDhhYTc0ODg0ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNGQxNzhjNzgxMGIwZTY0MzMxMDZhNTdiZDIyMzE5OTJiMDhkYjhmZjUzNTI2OTRiYTUxZDU0ZmRiNDQ0NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3ODJkNjYzNTYzOTU3ODQwYWYyOGRiNTA5OWY1OGY0YWQ1MTA5ZTliMTZhODdkNzgxYTdlYjNhMTM1OTQxNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwMmNjZGZiZjE1ZTcyMzM5NzQ2ZDYzYmM1NDRiZDlkNWRjNjhmYjViYTNlYjkyMDUwZWNjNzU4NzZhOGI5ZDUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L74-L94",
+          "version": "repo-lines-v1:sha256:2cb743cf95b864ef6216c41799aba44a26e460cb1eef03de55ab5a0fb861a484:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDc3NzcwZDllNzhlM2NkYmY2ZDg1YjY3OGNjNjg0ZTk3OTllNDBhMDczMjQzNDQ5Yzc4MzUxOTZhZDliMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ZWQ1YjQwMjhjZTU5MjE0YjNjZDEzNGQxNWJmYzAxZDc1MjRjNDc0ZTQxNzg0NDhjZGViZWZiMGQ2YmJjY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3ZDY4M2ExNDYyZGQ0ZGY1NDU2YTI2YWM3NmQyNTkwZjc4ZDg1OTMyN2M5NDY2MDMzZWZhMDY3YmYwYjYwZmYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L98-L121",
+          "version": "repo-lines-v1:sha256:51228b4d7f557a467fe524766d45389402b20933bfe563599508df61b7218e75:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1OWJhNTVlMmM5NWU5MjNkZDY1YzI1MjlhZmU4ZTI0MGUwMGQzY2I0YjM1MGZlNWM2ZjkyMjQ1YTUzZThjYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNWYwYWJjZDdhODRmM2Y0NjEzMjUyZDI2OTNkODBhMTcyMWFmZTZkZTZiY2M2NGQ0NzlhZmRlNWU2ZDY2MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3ZDY4M2ExNDYyZGQ0ZGY1NDU2YTI2YWM3NmQyNTkwZjc4ZDg1OTMyN2M5NDY2MDMzZWZhMDY3YmYwYjYwZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YmExYTYzNmNiMDZhZWFlMjY1OGVhZWVlOWY3OWQxNWE0ZTI5ZWQxNjNmNDkyMTBmMmJjMzBlMGIyYjY3ZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3d03f58fe1374b9b82552083ed834685",
+      "statement": "The SDK loop persists state.json atomically under the configured state directory after each completed iteration, resumes from that state on restart, and leaves an interrupted iteration unadvanced so it reruns from the beginning.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L1-L52",
+          "version": "repo-lines-v1:sha256:ec88d98171b7c439bccfc8292f21d3e8907d6d4ba8ad815cc01ac751238c1cbb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MjM3ZWFlYjY1ZjY5YjE4NjY2MzQxNGQ1ZTQ4ZDM1YzQwMDAyNTk4ODE4MjJmOTI5NWUzZDg2NWRjYTcxNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NDk3MjkwNDg2ZmNiOGE3ZGIwOWQ0NDdjNWY5ZWMyNDExMTUxNTdhMWEyOGE1ZmZlMDRiMTkzNzg3MTNmM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3OWQ2MTlkYjc4MjAzMzcyMGUyNTJlZGEzYmZlZTBmZjQ0YmJkYjRmMjBkZWFmZWNiNjFkODJjZmUwZGUwNjkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L100-L137",
+          "version": "repo-lines-v1:sha256:79d158bf905e540643ef2f433ab43b437942f655060731d46dc59be861ccc4c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDE0NTRiMTU1YTgxMjk1MjE5ZDhiNDBkMWZmOWFiMDc2MzgzMTE4ZDhkZjFkMDBjYTU3NTMxYTJkYzMyYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1N2QyYmZkYWI1ZjI1ZTc5ZTIzZWI0MjlhMjg1N2EwYTcxOTc3NTM3NDA0N2ZiNjViZGM1MDU0ODkzMzQyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmOWUyOWUzOTBjZmNmNDhkZDMyMjlhMWFlODk5ZDIwMTM0YjEyZjYxNzkwMDRmODA2OGU5MDhhMzUwOTYxYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwMDZhOGFjYjM2MTI2NjVlODVhOGVlZWI2ZWM2YTRiZjJlZjkxYTAzMjk3OGVhMmJjMzVkNjZmYTUzMjYyYzkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

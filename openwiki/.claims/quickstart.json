@@ -1,158 +1,56 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:44997d58915b08f430fd7ce9cb0dfe1decaa976ce613b76448261bf54be843d7",
+  "pageVersion": "sha256:d1cecc6eec391f67662fa02d94ce4c0306adc5f9313f074a7987bbd531ae2d3f",
   "claims": [
     {
-      "id": "claim_1b973358019b4ec99ec0d7c8e6ec66bd",
-      "statement": "The SDK CLI defines a `check` subcommand that requires `--drop-in` and `--state-dir`, loads the drop-in into a `Scaffold`, prints `scaffold.describe()`, and returns success without invoking `Scaffold.run()`.",
+      "id": "claim_93d050c7cbfe47c781ff2ee1f0241b8f",
+      "statement": "The shared provisioning branch maps `codex` and `claude` to the ACP scaffold with an AgentRQ requirement, while `openai-agents` maps to the SDK scaffold with no AgentRQ scaffold need.",
       "evidence": [
         {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L36-L76",
-          "version": "repo-lines-v1:sha256:ff57cae38cce6c3fcce7ca19f34fa84a5b8cb37664cb20247d3807375c058dd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhODk3MTI1ZmI1ZWM0ZGExYzg5MDZlMjY0M2YzMDMwMDc3OWNjY2I5NDFiOWYxYjMxZWJkZDliZTFjZTZiZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOTkxYTMzYzNkYzkyNTMxZmI3MDlmNmQ4NjAxNWNhNTYzMTIzN2I5N2I5OTEwNzhiZjBjMDFhNDY5MGU2ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTU1ODQ0YWRmN2ZjYmE1NTRjMjVmNDU3NmZmNTM5Mjc1Y2MyMmQxYzM2NmMyMDk5YzVlYmQ3ZTMxZWNlNGEifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L17-L27",
-          "version": "repo-lines-v1:sha256:921b8e9cf9bfc1ffe0b577cc7801067dbfd510b3b172f87125aac2d3293ecdfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzYzc4YjdlYjE2MTU1MWZiODFiZTM0YTQ1ODg1ZGQxZjQ0NzFhNDMwODdlZmY2OGIwYzhkNTE3ZjdlYzE3ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDBkODYyMWY3MWNlM2Q4ZjM0Zjk5NDZkOWYxMzA0NjU2ODMxNjdhNTI0MmY1MDY5NjFjOGJmMzdlM2QzN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MThiZDczMTRiMWZiNjJmNmMxNjg3ZWZiZDk3ZTAwMmRlOWI4MTc3MGJkYjgwYmY2OTYyOGJjZTJlMDZmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTdiYjgxYWQ1ZWE1NjcyMTA3MmZmOTA0MDk3YjhhZDA5MDBmZDY5OGU0MGRjOGIzMTcyZGRlYjcyOWYyNzgifQ"
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L8-L33",
+          "version": "repo-lines-v1:sha256:075991ba1e40bd3df8d5d1555b3e178bab62786d4c8336af69ba8f852c583503:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjZDg3YWU1MmRhMDJiM2UzMWUxNmRjN2YzZTdhZjgzNjI4MTQ2NWE3NjBlNmVhODY3NzE3ZjY2YWMxOGFlODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzYwYzAwNTY2OWJlNmRlMmVlMzc2ZWMxODQyYjUzOGVkYjdkNTcxNzViMTJlYTViMDZjOGM1YTcyNmZlYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NTk1NGJiMjlhNmIxMzRmZGQ5M2IxYzc2YzU2Nzk4MThkNjQyNDZkYzdlMTgxODhkOWQzYTMzM2NlMjk5NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0NTYzYjc3YjBiOWUyYTZmNThiYjk2NDkwNjUwZTE0N2JkMWI1YmNjMzAwYzgwNjAyZGM0OWE4ODg5OWJiN2QifQ"
         }
       ]
     },
     {
-      "id": "claim_f8d9fec593b14718bb6fae8964514a97",
-      "statement": "The SDK `run` and `check` commands both require a state directory; the CLI help states that rerunning with the same directory resumes the run for commands that execute the loop.",
+      "id": "claim_eb661ea76c144de680c9e51f182ae70b",
+      "statement": "The SDK run-box scaffold is restricted to `AGENT_PLATFORM=openai-agents`, runs the `crux_scaffold` package rather than an AgentRQ gateway, builds a root-owned scaffold virtual environment, verifies sandboxed workspace writes and the declared model path, and installs `crux-sdk-run.service` without starting it.",
       "evidence": [
         {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L42-L47",
-          "version": "repo-lines-v1:sha256:c2053c99b4e759bb827aecf05767e4a36d09f1c8828d2291fa3d697271a66e51:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTliZTQwNTFlYTBkZTNkMjE0NjZhMmE1NDEwNGJhMmMxZmZmMDM0YzgzZjUyOThjNDMxYzk0MmQ1ZGU5ZWExMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjMjY4NzE0YWU2ZTJiNTA0MWM0YTZjODgyMWJmYmZjNjU2ODYwMmZhZTZhYjg1Nzc4NGNiZmQ0MzdjNjFjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc1NGI2NTQ1MWY1MWFmNGQ0MjFmNTNlOTJiZDgwYWYyZjViOGY2NmUyYWU4NzI3NjMwOWQ3YTQ0ZmQxMGU1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5YjA2OTA3ZjNhOTYyNWI5NDU3NTc3ODU1YTBhMGQ1MzdiYjI2NDYzODE0ODNkNmYyNjQ0ZjQwMDA2MmY1MyJ9"
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L1-L6",
+          "version": "repo-lines-v1:sha256:23aedd34ffaaf03d4f583c19c5cff1efd693d8e7e90a3dfbea3c5672cf875071:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTAyOTAwZGUxMTBlODhhMzNlNGY4OGE5MGYyOTliMGRhMzZlODk2ZmYyZTE3M2VkN2FmMzA4YjkzZDgwNzI0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MjY5NTI5MWM3ZWQwY2ZkZjM2MDkzOTk3M2U3NDllNjNhN2I2MzJmMzgzOTQwMGY2OWI1YWI3ZmE5OGQ4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmEyNmFiYjY0Njc5OTExN2Q5NWQyOWY0ODljZjhiYjdiYzc0YTRlMTUwODEyMmVlMTY4OGY5Y2QxODZiOWVmZCJ9"
         },
         {
-          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L153-L159",
-          "version": "repo-lines-v1:sha256:da88db9dd8e0354ef0c36836c3133585a8cea3cc59b3952ffcf5e0ad7c180c1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE5OTE2Y2E4OTE0YTgwMzc1NzM0NmY4MmJmNzQxNGY4MzA2YjU2MTUzNWFhY2QxMzY3MDA4NDA0NGJmNDg4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQwMjc3MjM2MmNiOWRkYTVkZjQ3ZTRiZDM5NTQ2ZTBiOWFlYzE1ZGQwNmMzN2Y0NWE1MGQ4MjUwMjIxYjgyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM4ZjVmMmQ2MDQxYTJlZjUxMWJiZDI2NjE0MmY0OWM3NmYyZTY4YWM4MjkwYWExYTI5ODRjNjk1NDRjYjM4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWQ0NDAyYmEzOTU0MjMxYWYwZmY0ODAzYjMxNDA4MjM3NmJkNTFiNDA2YzgyNmZlOTVkYWIyZmU0YzhiNmQyZSJ9"
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L16-L47",
+          "version": "repo-lines-v1:sha256:6a4a1744d1bdaf9a0a7e2a729de529d8ba004e66788dae6f6d1892708ec449ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3YmNiY2VlNzZiNWFkZjI4NjdlMjhkYWVkYWFhOTExZTQzZTI3ZDg2NDE3ODEwY2I4NjQ3OGY4YmU3NmY3ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYWI1NzliNTE4MDU5NzdiY2Y3NzVjMTE0ZDUyMDQ5YTkyZGFkZjJhNjY0MTRmOTFmNmYxNzY5Zjk2N2ZjNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYjYwNjE4NjE4YjFjODVkZGM5MzYyYjI1NzBmNmJmZDI2MTc0YjVlZDI4NWU5Y2Y2ODMwMGYzMjQ2OTMxMDgifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L80-L150",
+          "version": "repo-lines-v1:sha256:fdc0d9287ff9f31acceb1c6a0ad37156349307944bbdc3f741470d322da1c803:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMWY0NDIxNDI1ZTM2M2I3YTMwMTI3ZjgzMjU1ZjBjMjJiZDY1YjEzZjcyZDQwMWZmN2Q1MTEyZmE0MTE4M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MzI0YTAwZGRhMWM0NGU3OTYyMGQ2M2I5M2U3ZmE0NjYyZDE5ODZmZmFjYTJhN2VmOTUwOGM1MjkzMmUxMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTZmNDNjNmVlNjRjMzBhNzE1ODczNjQyMTcyOWI5YzQwZWM5YjkwNTBkNjUxMTYwNjIwNzM1MzJjMDc0MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNTczZjk1NmYwN2JmNjdlMTk2NzU1NzFjYjFjMDU5ZDE5ZGVmOTgwZjY3OTE3ZjQ1N2I2ZWNlMTZjNmM3OGMifQ"
         }
       ]
     },
     {
-      "id": "claim_7c89da2756694f89b17a796f5963ff39",
-      "statement": "The google-argon smoke-test drop-in is configured with orchestrator `researcher`, the `openai-agents` runtime, an OpenRouter openai-compatible responses provider whose API key comes from `OPENROUTER_API_KEY`, a single `smoke` phase gated by `note_written`, and a command gate that runs `test -s SMOKE.md`.",
+      "id": "claim_4d61629c2e4043ff8f4e224cb3890311",
+      "statement": "The ACP run-box scaffold supports only Codex or Claude, requires controller and AgentRQ workspace settings during configuration, writes a token-bearing `.mcp.json` for the gateway with mode 600, proves model and tracing behavior before service startup, and installs `crux-acp-gateway.service` under systemd.",
       "evidence": [
         {
-          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L30",
-          "version": "repo-lines-v1:sha256:2b9b8903d8481124a510b79cb531b8bf4003df2f7d62faed7ce28a2b5aec0f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MWNmNDJmN2ZjZjc3NTVjMzIwZGYwZTNlOGY3YmYzNTMwZTg4MGU5NGFjNTE3ZGQ2NGIyNjQyMmU2NTViNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4NDRmMTQ0OTIzYTY3OWI0MzE4ZTFmOTM1YjlhM2MyYTY4ZjAzZmNmY2M0ZmFiMzIzMzA0ZmQ0NmRjM2M1NTkifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_508ed11422ca478c856936fc4c1af2f9",
-      "statement": "For the smoke-test drop-in, the SDK assembly description includes the runtime and orchestrator, model provider, agent tool/delegate wiring, phase gate list, and gate type because `Scaffold.describe()`, `OpenAIAgentsRuntime.describe()`, and `PhasedLoop.describe()` compose those lines from the loaded configuration.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L479-L491",
-          "version": "repo-lines-v1:sha256:8551a703ae7ced03f82cb3e6f4d8ee3ac401c52f4736b23f41e3cea081bd9fd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMDlhZmQ5ZGZlYjUwY2JiMGYzMmNiMTc0Y2ZlZWNjNTE2Mjk5MzhlMjcwZmI5MGNhNDMzMjI2MTI2YzZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYTk0MzA0MWMwZjQyMzcxYzI1NzgwYmNkMDg0MTQ5MTc4MzU0YmFjZWRkNjk0NDNhNTA1YmIyYmUzMDU3YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2OTBmYTIxNmQyNmU0YWE2MWVlYTY3NmU0YjhhMGQ3YmY1ODMyNjllNTg3N2Y5NTBkNTM5ZWM4NmRhMjQ2NTEifQ"
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L139-L158",
+          "version": "repo-lines-v1:sha256:863e65e4a5cfcd2430115fb3e8fc8b088fdd8a32a156fc4bfef9ede82b37960f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMDA0MDdkYzFiODZhOTY5MjYyZGVkODBkNDllNzA1NzUzNzZiOGY3NGM4ZWFkMTcxMjAzNThhZGRhOTllMWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNzljNjU4MDExZTU0M2E1Mzk1MmM0Nzc0Y2NkNTI3Yzg4ZTgxOTliZjczMDM5NjRhNzEwM2YwNDg4MDk4NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmZDlkMDY2ZjkwN2Y5NGY4M2RkZjA4MDY5YmY1Y2Y3ZDE0YjBjNWQ4NjZlOWU1ZGIyMzY3MzhiNmNhMjk3MzQifQ"
         },
         {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L153-L156",
-          "version": "repo-lines-v1:sha256:a23c88306c916e04f1854e009d6315852fa7f4c45f2dac8b747ebf4d3443577a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5NDQ2OGI4Njk4YTYwN2ZlMmQzMWMyYTE4OTk5NTA0YzRjYzc2NTI2ZDhkYzYwZTQzZmZkOGQ4YTRkMGY4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRkYmQ2NTM0M2FkMmRhNWIyYzYzNjFhMDE5MDIzMDc3MjcxMzZiNDhjYjY3YjQ3ZjIyNzBjNjEyNzUxZDdjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L321-L475",
+          "version": "repo-lines-v1:sha256:f993ca8d52f85da64ce96ecb9307689452fe7b8196e734809e06a5804fb02077:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiMWNkYTZlZjE3ODgzNzM5MTdmMzI1OWJhMTE1YjQ1NmJlMDYyYjUwOTRiODZjYjU1ZmVhZGJmY2EwNTFlMjZlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmZGMzMGIyOTllNzJjZDMwNWU0MzljMWMyYTMzMTQwODZmNGVmNjA3N2Y0YmRjMjBiOTNkMTMwYWE3ZDhlZDk2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOWZmNGUwMzQwOWNhYmNiZWRkZWZkMzNkMDhhNWNlYTc3YmNhYzZmNTI3ZjU0YTgyOWYyN2NmYzA0MzdmNmI4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1MTI5ZThmM2NkOGFkMDQ5NTEzZDFiOWYzYmNjZTM1MWUyNDBlYzNkNjQwOGY2ZDg2YTMwYWM1YzFhYTI5MWQzIn0"
         },
         {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L362-L372",
-          "version": "repo-lines-v1:sha256:8f342a1b3f08259936d5fcd5b5b62f60f63b9e53954d254b346bec812c1cc064:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMDlhZmQ5ZGZlYjUwY2JiMGYzMmNiMTc0Y2ZlZWNjNTE2Mjk5MzhlMjcwZmI5MGNhNDMzMjI2MTI2YzZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YzEyZWQ2NWI1YWRmYWMwMDg5MzM1MTllNTAwYTlmZjkyYjhiODg1NDU0Y2NiZmJlMzMwODk1MzVjOGU3MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZGRhNmQ4YjNmYjMwZWUyMTA4YjBhOWM2MmM4Y2RhNzYzNmY5NDdjZDcxMDIxYWI0NDdiOGVjN2I1MmE3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L43",
-          "version": "repo-lines-v1:sha256:7b76a5c8b91f36f69ff222b81920e412ba01cad74e0d10d75b6d13a42703166e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YjEzMWViNmVkN2RmYzVlMzI0NjA1NTUwNTZlMTU3YTYzNmM2OTA0Y2VkMmJmZGI2NGNmMDE4ODhhN2QyNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_a17303e3f7184f7bac27e9a571e2142e",
-      "statement": "The SDK model name is read from `CRUX_MODEL`, and an openai-compatible provider validates that the environment variable named by `api_key_env` is present before constructing its client.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L926-L939",
-          "version": "repo-lines-v1:sha256:dcac9f291895e31a2ac4362befd66dabe8bec778f8816638c655920d9e44de49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOTYwYWM1YzQ3NTNjZDhjYjFlNDFkZWI1YjFiODMwNmVlOTgyOTJlMjYwMzUzNGFkNmNmNzE3NzcyZjMxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViNmVhNWM2ZmZiNzM4ZThlM2I3MGI5MTZkZDkzNzRlYmFiYzJmZGE0YTljN2I0MzlmYjI4MDNjNWFiNjIwOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzZmFiMzQxYzE3OTg1OWUxM2Y0NzdiMzRjNGJmMjc1MTFlNDYwMzA3MzY5NjQ1NmMwMzAxYjAwY2NkYTY4OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ODVhY2JmNWQ5ZjRkNWVjYzllNzQzNjdjYThiMDIwM2QzZmJmMjY2MDY3YTBiMWM4ZjgxNjNmNjk4NTMzYzkifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L281-L285",
-          "version": "repo-lines-v1:sha256:9cbb25235067f821adb4e15c3c2d3cf395cd985de7a083d29a5716be1f448b01:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc3ZWYzNGRjZmNkYjJlZjA1MzIxNDgwMDlmOGEyMTQ2M2EyZGQ3NzkyYWE4YTBiYjRlMDQ1N2U1MGQzZDg4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2YmMyOTFmN2YzOGE3ODBhZmQ3NTYzYTdlNGQyYWFjZDg5ZDdiZWJjMTc0MGI1Y2IxYjJlNzI2ZDlhMzA2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc1OGZhYTk0ZmFmNmE1MzI0NDFlN2I2YzFjYTFjY2Y3ZjNjY2E3ZDYzZmFlZjVlODFlNDQ1NDg5ZjQzYmM0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY1NmQxN2JkYTU1YTNkMDdiODRiYmZlMDE1ZjFlZWE3OTY0OWJmMWIwYzQ4YTBiNDgzYmU3ZjgzZGY2YmQyOCJ9"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L7-L12",
-          "version": "repo-lines-v1:sha256:c63742b4065119a1a51bfa9afb6cb7dd42d0aa3d828acdd0ec57ce0c0051d4cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY0MTFkYzg4OWJmNDliOTI5Njg2MzhjYzcwNjc4ZWY0NThmNmM5ZGUxMDU1NTE4Y2ZlMGQzZjYyN2NlNmExMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWMyZDRkMjBiYWE3MGZjNWEwMjZlYmYxMWYwMGJjZmZhYjI5ODVjMTFjM2YzZDExNDA5NGIwZWFiNzA3Y2EwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ZhODZlMmMxMzRjNzQ5MzU1NTY2MGZhMzQ1YjY4NmFiODU1ZDk2ZjkwYzY2MGI0MjU1MGNhMWM1ODc5NzdmYyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_bb5c3e828e944dd6bea6d468ef7c7b3b",
-      "statement": "Installing the SDK scaffold's Python dependencies from `scaffolds/sdk/requirements.txt` installs the OpenAI Agents SDK, OpenAI client, MCP, Langfuse, OpenInference instrumentation, Codex, pypdfium2, and Pillow versions used by the local SDK scaffold command.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/requirements.txt#L1-L8",
-          "version": "repo-lines-v1:sha256:c7b0a9dccb34b6749de32a849dc8776ec202022502c2c95c70f7f966a1622428:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM5ZTVhYmFlZDFkZjg2MTkyOGU0MmVkZTgyZmIwNjVhYzg5YjNiMTdkYzM2NmU1MGVlM2QyMjIyZjZkMzQ0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVlZTIxMDExM2ZiYTRmYTU2NTk2MzNmNDczN2I3YTg5NDk1MTE0NTY5N2M1MDhmMzc5M2JhMTIyMTU0YTk1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_ccb217519f334c39b1b934ce0803c0a9",
-      "statement": "The SDK CLI's `check` command loads a drop-in, constructs a `Scaffold`, prints `Scaffold.describe()`, returns exit code 0, and is documented in the CLI help as validating a drop-in and printing its assembly with no model calls.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L38-L78",
-          "version": "repo-lines-v1:sha256:b1309e7c3738069751010845d2eea504195eecbb840df1d1a84722b52c5fb942:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZDVjZDY5YmJkODljYTdiYmM2MWUzMTk2NGM1M2VjZGM0ZDQ3N2IyZTcxNWM4MTAyNGNjMjg1ZWU4MDBhMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDIwM2I2ZDdiY2ZiNGJlMmM4OWU4MzcyZmQ0Mzc1MWU4NjhhODgwOTZjNGQzZjgzNzBkYTk4ODY3MTY3ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MGE2MzMyM2Y1YzYzMjg1YmIyNzZiMzE2ZDRkNzdiZjZlOGVjM2EwNDcyYjFmMGNhZDFjYzE3MzliM2Y0YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNzVlNmNkOTk2MjNhNzQzZmMwMTdjNWQzZDUxOGFjYjYyZmU1YmJmM2RiZjI2MGZhOGMzZWVkYWY3OTdjMDgifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L362-L372",
-          "version": "repo-lines-v1:sha256:8f342a1b3f08259936d5fcd5b5b62f60f63b9e53954d254b346bec812c1cc064:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMDlhZmQ5ZGZlYjUwY2JiMGYzMmNiMTc0Y2ZlZWNjNTE2Mjk5MzhlMjcwZmI5MGNhNDMzMjI2MTI2YzZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YzEyZWQ2NWI1YWRmYWMwMDg5MzM1MTllNTAwYTlmZjkyYjhiODg1NDU0Y2NiZmJlMzMwODk1MzVjOGU3MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZGRhNmQ4YjNmYjMwZWUyMTA4YjBhOWM2MmM4Y2RhNzYzNmY5NDdjZDcxMDIxYWI0NDdiOGVjN2I1MmE3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L18-L27",
-          "version": "repo-lines-v1:sha256:e76c0cd2c80df543e88841d58713b5003d3161f412eadd0d404b0d43fd7fe1cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2MmJhMDk4NzRlM2E4M2VkODVjMjQ4ZDcwMjI1ZmJiZmFlMzI1ODgyNzRjZjdmMjgzNzk2NmI2ZmQyNTJmMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDBkODYyMWY3MWNlM2Q4ZjM0Zjk5NDZkOWYxMzA0NjU2ODMxNjdhNTI0MmY1MDY5NjFjOGJmMzdlM2QzN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkZmEwYTVhMDk2ZWNjN2MxOTRhMWExZTg4NGMxYTVhMDczMTNhZDFhNjY0MzA1ZDlmNDc4NjU2MTM4Y2QyYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTdiYjgxYWQ1ZWE1NjcyMTA3MmZmOTA0MDk3YjhhZDA5MDBmZDY5OGU0MGRjOGIzMTcyZGRlYjcyOWYyNzgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_a42e120deeff4c51b9061ad173ac5c0c",
-      "statement": "The smoke-test drop-in configures the `openai-agents` runtime with an OpenRouter-compatible Responses provider using the `OPENROUTER_API_KEY` environment variable, sets `researcher` as orchestrator, defines a `smoke` phase with the `note_written` command gate, and declares a `researcher` agent with `write_file` plus `reviewer` delegate and a `reviewer` agent with `read_file`.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L43",
-          "version": "repo-lines-v1:sha256:7b76a5c8b91f36f69ff222b81920e412ba01cad74e0d10d75b6d13a42703166e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YjEzMWViNmVkN2RmYzVlMzI0NjA1NTUwNTZlMTU3YTYzNmM2OTA0Y2VkMmJmZGI2NGNmMDE4ODhhN2QyNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_005eb9cb81344609a12cc222bf5864b9",
-      "statement": "For openai-compatible model providers, the OpenAI Agents runtime validates that the configured API key environment variable is set when the runtime is built for assembly, and the probe path separately requires `CRUX_MODEL`; therefore the smoke-test local check can use placeholder values for provider credentials and model selection without performing inference.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L479-L486",
-          "version": "repo-lines-v1:sha256:e4f9253229c9b8ca8f04ae27e877caa7af7859123b8ff4ba65c07acd40a86815:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjMwOWFmZDlkZmViNTBjYmIwZjMyY2IxNzRjZmVlY2M1MTYyOTkzOGUyNzBmYjkwY2E0MzMyMjYxMjZjNmU4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5MDg2MzU0NDM4M2U0YjA3YzNjZGIxZDEwOTQyNDc0YjI2NjQ3NWMzMDVhYzhkMTA5NTI3ODk1MDEzNWNmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNhOTQzMDQxYzBmNDIzNzFjMjU3ODBiY2QwODQxNDkxNzgzNTRiYWNlZGQ2OTQ0M2E1MDViYjJiZTMwNTdhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM3Njc3OWY1ZDU5YjljOTUwMWE4ODVjOTVjNjQ2NjQzZmFlNjhiMWVjYjFmOTViNGM2ZjlkNGNjYTYyNzFjNCJ9"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L66-L86",
-          "version": "repo-lines-v1:sha256:a4eee2c0153127b399ceadf43c53de4ac39c96f2b7eb3848fc6b81b9a17b3d05:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZDg2ZWZhNmM3OWI3OTkwMGI5NTQ3MGYwZTM5NTcwNmY0NWQ4NDRlODBlODFmOTZhMGQyNTJjMTRiYmYxNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3ZGQwZjJlYTJiYjUyZmVlYzY1MDVhYmQxYjc5OGViYzcwNThmN2Q1MWQ0ZGUxNWU5NjFkY2Y4ZTc0ZTcwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyM2Q1MDNiMWU5YjhhMGQ5ZWVlNDM0NjA1NTcwZjM4MDM2YzhjNDZhNjY5NzA5ZTk4YTdmY2FjMzMwZTQ0N2YifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L926-L943",
-          "version": "repo-lines-v1:sha256:099547693f6740706f67d88e84d882528a054c93ebc60033043b777deb6ae41e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOTYwYWM1YzQ3NTNjZDhjYjFlNDFkZWI1YjFiODMwNmVlOTgyOTJlMjYwMzUzNGFkNmNmNzE3NzcyZjMxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlMmI3ZjFjMWEyNjM4NGE4NTQxODM3ZGVmYjI0YTI5OWE1MjU3MzZmMjQyNWZhNDhkOWY5NmFiNTA1OTNjOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzZmFiMzQxYzE3OTg1OWUxM2Y0NzdiMzRjNGJmMjc1MTFlNDYwMzA3MzY5NjQ1NmMwMzAxYjAwY2NkYTY4OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyYzM3YzlmNzc1OThiMTM1MGYyNDJmYjNiMjYxMWI0ZWZmOGU0NDBhN2EyNjI5NDBmMWE4NjYzZWRlMDAzZjkifQ"
-        },
-        {
-          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L38-L78",
-          "version": "repo-lines-v1:sha256:b1309e7c3738069751010845d2eea504195eecbb840df1d1a84722b52c5fb942:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZDVjZDY5YmJkODljYTdiYmM2MWUzMTk2NGM1M2VjZGM0ZDQ3N2IyZTcxNWM4MTAyNGNjMjg1ZWU4MDBhMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MDIwM2I2ZDdiY2ZiNGJlMmM4OWU4MzcyZmQ0Mzc1MWU4NjhhODgwOTZjNGQzZjgzNzBkYTk4ODY3MTY3ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MGE2MzMyM2Y1YzYzMjg1YmIyNzZiMzE2ZDRkNzdiZjZlOGVjM2EwNDcyYjFmMGNhZDFjYzE3MzliM2Y0YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNzVlNmNkOTk2MjNhNzQzZmMwMTdjNWQzZDUxOGFjYjYyZmU1YmJmM2RiZjI2MGZhOGMzZWVkYWY3OTdjMDgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_2ef6a92ffbde4e5ab2d2dac41263c33b",
-      "statement": "The SDK scaffold's Python prerequisites are installed from `scaffolds/sdk/requirements.txt`, which pins packages including `openai-agents`, `openai`, `mcp`, `langfuse`, OpenInference instrumentation, `openai-codex`, `pypdfium2`, and `pillow`.",
-      "evidence": [
-        {
-          "resource": "repo://scaffolds/sdk/requirements.txt#L1-L8",
-          "version": "repo-lines-v1:sha256:c7b0a9dccb34b6749de32a849dc8776ec202022502c2c95c70f7f966a1622428:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM5ZTVhYmFlZDFkZjg2MTkyOGU0MmVkZTgyZmIwNjVhYzg5YjNiMTdkYzM2NmU1MGVlM2QyMjIyZjZkMzQ0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVlZTIxMDExM2ZiYTRmYTU2NTk2MzNmNDczN2I3YTg5NDk1MTE0NTY5N2M1MDhmMzc5M2JhMTIyMTU0YTk1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L8-L118",
+          "version": "repo-lines-v1:sha256:56484c798d3a6ab2436bbd753e311b0ab4b1b5d8caf10cb3683656987bc68704:eyJzZWxlY3RlZExpbmVDb3VudCI6MTExLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxZTczNmIzZmUxODViZWVjYTk3MTU1ZjIzZjFjMWRkMzE3MDVhMWQzMGM0M2NlMjA5NTUyNzJmZjQwZGRjNDhmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5ZDdiMzIwYzRkZmU5NmQ5YzkyNWY2NTU1Y2YzMzc3OTYyZjYwYjdmMDViZTJiYmRjN2FjMjE0OWRkMmNiYzM1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI2NWViMWQ2MThhMzc1MTU0MjNjNThmMDdhY2VkYzg1MDJhM2ZlMTdiOWYzNjg2NjE1YmM4YjEzZDUyZGM4YTQyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyMjIwZjE4MTljNmIwYTMxNmZhNzZiNGMzNmFjMjBjOGE0YjE3MzgwMjZkYmJkNmQzZTE4N2Y1MmQwMGNhM2I3In0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:36:45.953Z"
+    "at": "2026-12-01T00:29:24.266Z"
   }
 }

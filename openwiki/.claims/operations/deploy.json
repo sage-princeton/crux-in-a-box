@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ba91f06155341ae0854faf3d0d5f84a0da2fa436c4b7b58c77348230dbf7e04a",
+  "pageVersion": "sha256:b40243a02aa222da90a59fbf7684fdb5d975e949467d948df2b324aaeaa231da",
   "claims": [
     {
       "id": "claim_9e59d5936b8546a3a83809a918379a4a",
@@ -27,20 +27,6 @@
         {
           "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh#L78-L161",
           "version": "repo-lines-v1:sha256:286d5b792b14cda642ed3c3b3397bdcf5fe28dba05ac53f43fb311e53e952927:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NmE4NzY3NWVhYWU2Yjg1ZjMzZDY0MGEzNjU3MDM5ZWQzMmEzOTZlYjBlYWU1ODRjNGU3OGUzNTM3MThlMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxZTA5Zjc3ZTIzNTQ5NjBlYWIxYWE0ZjQ3NTI1MTc2OTUwOGMwYTUyZDYyMjkwNmM5YjRlNzlmM2FkNjAyZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YjFjYzFmY2I0MjJmZTMwMGQ4NWRjNTgzZmNiYTNjYWE0YjZiM2ZmYzA4NTI0ODU1ODZjYjliYTI4YWQxMGUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_cef028732eb442a7be5c2e763dcab940",
-      "statement": "ACP platforms (`codex` and `claude`) map to the `acp` scaffold, require AgentRQ, and have ACP adapter commands, while `openai-agents` maps to the `sdk` scaffold with no ACP command and no AgentRQ requirement; tests assert SDK requires no AgentRQ or ACP pins.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L8-L30",
-          "version": "repo-lines-v1:sha256:90ed062c1730cca3cde09ef109ccb40c7489584d77d6c575f701fc5e26392777:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjZDg3YWU1MmRhMDJiM2UzMWUxNmRjN2YzZTdhZjgzNjI4MTQ2NWE3NjBlNmVhODY3NzE3ZjY2YWMxOGFlODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNjcxMDExZjY1NjRjYzBhYzg1OTM2ZDc5ZDVhZjhjMDU5ZTEyNGFkNzc0YzE4YTg2Y2JmYzljN2I0MzUxNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NTk1NGJiMjlhNmIxMzRmZGQ5M2IxYzc2YzU2Nzk4MThkNjQyNDZkYzdlMTgxODhkOWQzYTMzM2NlMjk5NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNWU2MzM5ODdiZGE4MWMxMGUzZWU2ZjNlNzAxY2NjOTE5ZWMzOTdiNTA0NGEwNDZjZTBjNDhjNTRhYmI1ZWQifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/tests/test_agent_config.py#L152-L156",
-          "version": "repo-lines-v1:sha256:3ff442576bdb164360a25d5ca9e276cc152ffc1b62184aa93d928e1b27ec785b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc0ZWY2YjA1NTJkNDlhNjE4YTY5NTJkZDI2ODliY2M1Y2I2ZjY5YWYzZDM5Y2Y0ZThkODBlMWVkOTgyMmNiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmUzYmRlNTQ3NjA5M2YyOTYxNDc5ODUzMGFiZTkwNWYxOTMxODU4MTMyODk5NWU1M2M5NTRiZmQ0MDMwMWM3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWRjMTNmZDQwMzE1NzdiZWQ3YzVmMWM1NmZiZDEzMzgyMTE0YTIzMjBhMmM2ZDI1YTA3MGI4MjBmMjU0NjRlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODUzZDU0Njk0MzMyYWE1MmJhN2U3YWFiNzNjOTI5OTRkZjgxMjM4YjcwYzhlOTAxNDdkOTI0ZTY2YWYzM2YxOCJ9"
         }
       ]
     },
@@ -73,28 +59,6 @@
       ]
     },
     {
-      "id": "claim_0909a8cecd744dfa828dc777d7b98d9f",
-      "statement": "A real provisioning run requires `provision-workspace-aws-resources.sh --secrets <json> CONFIG_FILE`; per-run secrets are copied over SSH to `/tmp/crux-run-secrets.json`, read by `configure-run.sh`, written into protected runtime files, and deleted on the Box after configuration.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/configure-run.sh#L34-L59",
-          "version": "repo-lines-v1:sha256:bf421c4dd9e9fad817d0e6ba4dffa43eb59d73ba04af0cc32128d13c0f46961f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2U0YmY5ODc1MmI0NGViMzJhMDE0YzE2MDExMGQzZWVmODM0ZjhmM2I4ZGNhZGViYjFmYTQ3NWVhMTEwNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZGQ4OWRmZTVjOGI5NTc2ZGVlZTFkOWU5MzUyNTkyMDYyMTg5ODc4YTM0OTExNjgyMDE0ODg2NDc1MzQyNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwMTU4Nzk3Yjg4YjYzNjgxODc1ZDkwNWRlNWI3NzA0Njg0OGJjY2NiMTBjZTJkNWFhNWExNTliNmJmNmYwNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhYThhMGNjNDZlZmNmMjc1MTA3ZTIyMTEzZjJkOGI3MTY1OGE3NjQzOWFkYmQxYjEzNzAwNWY5YjhmYzY4MWEifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L391-L405",
-          "version": "repo-lines-v1:sha256:0660436e8b65298eae13d33fbf58fc59998208b1ecc38b0faa8b849e0667c810:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiOTFiMDdjNzUxY2FjYjAyYTYyN2U3ZWFmOTJiNzNiMzk2ODM4MWE0YzQxMGZiNTU0MDg5MTE4MGNjOGU0ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZDkzMDYxMGE2OWY5ODVlYmMzMmQ2ODdjZWNhYzRlZGYwN2RjNDA4MWY0OTFkYThiMzBkMmIzYWRiNjQyMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwYTY4NzNjZmFhNmFjNGZlNmQxYjRjYmI1YmExOGYwYWE5ODAzMmVjZDRmMGI5Mjc3YWFjNjYyNjcxNTBlYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0ZTM2MmExM2EzNjkxZWI4MTViYjE1MjU3YjMwMWEwYzFkYzMyNzQ1YWQ0YmY4MjBkZjAxZmYxZmJjZjMxOTQifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L4-L14",
-          "version": "repo-lines-v1:sha256:a130c5a63e392777205ab5c01c3d7741b1275278b72df8d3ff59e7c95186fa3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZWIyNDY1MTAzMDlmODkwMTViNDRlM2M5Y2E5OWVjZjVlNzI2YjJhYjE1ZGZiNDIwMzMyMmMwNTE2NmI4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZGRiYTA3NDdiNzAyODVhZjM4YjFjMWQ3ZmFjZTY3NjBlNTY4MjFmYjRkMzM3NzdlMzU3YjMyZjA3ZjBmMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmODE3ZTVlNWZkNzRjMWFmMWQ1MDBjNjFhZjhiNDM1ZTE5ZTU2MjNlMDdhYzljMTBjZjZhYTgyODgzYmE5NTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczYTliYTZkMzlhM2EwN2I0YjE5MzVlMTQ5OGMwZmExZDQzNDZlNjU1YWFmNmZkM2M4YzMwYjI0MDVmMDM5NjIifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L627-L634",
-          "version": "repo-lines-v1:sha256:9b5bf97d4f4f6eb0264e0b4603c76d0e5985a7be732d1afb18051267316d2c52:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFiY2I1YTUwN2UwMDJiMDljNmQ2NmM5NGE2ODBhY2EzOWFiZTM2OWVkYzYzYjNhZmE2MmMwZmEyMzUzMzA2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTAxNjhjMTYwNDI3YWE0YmViYmI1NjM1OWViZjEyOTYzNjQ4MWZiZTMxYmIxMTc5NGU5MmNkZDZkMjdlMzM2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzVhNzhiNWI0YzMxMmE1ZWJjMTNmMjM3MDY2M2JhNDg0NGI3YTYxMDI0NmZlY2I5NmFiYWM3ZTgxM2I3ZWM5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NhODU0MGJiODFkZDNiYTEwOWE5NDZjZTQ0MjNhZTY3YzFhNDQ4ZDI1NjEyZTVlYzdkYTcyNTY3MzMxYmRhYyJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_ffc59660af7341a88b3093172b5262f5",
       "statement": "Provisioning launches or reuses an EC2 run instance, waits for SSH, writes or updates the Invoker's SSH config alias for the slug, stages the committed drop-in at `/srv/crux-run/run-harness`, stages `scaffolds/sdk` at `/opt/crux-sdk-scaffold` for SDK runs, and optionally copies `WORKSPACE_DIR` into `run-harness/workspace`.",
       "evidence": [
@@ -109,28 +73,6 @@
         {
           "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L580-L585",
           "version": "repo-lines-v1:sha256:9ec4f341aed96cc6437947ae77afaf7bd80ce10b3a7018980f702ab874bc5851:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTc3OGU1MzM5MjA5ZDAyZDAyZGZjOGFiY2NmNGVhMjUzZTRjM2ExOTY2ZTM3ODY3OTRmNGRlODZmMWFkMDExNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjkxYTlmMDAxZjVhNTIwZDUzMThmYzIzYTcyMjNmN2Y5Yzk3OTA3MzAwNDM3NTg2M2Q1YzFmOTgyNmJhYWQzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjIzZDA4OGMyNTJkNjVmN2JmNTAxNThkMmQyZjk2ODI0NWRjYThlOWU1MzhiOThkZWU2Mzc5OTY0NDQ3NTlhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ2NWJmNWM2ZWU2ODJkYTc0MGY1ZDcyMzJmMmJhNTZjMzEwOGM1YmM0ZDE5N2IwNzg5NjYzZGYyOTBkOTMxMiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_5a0388738cae4ee88a839ac072f9331f",
-      "statement": "The install phase installs shared packages and tools, excludes `crux-acp-gateway.service` and `crux-sdk-run.service` from needrestart auto-restarts, invokes the selected scaffold's install hook, and installs any run-declared software from `/etc/crux-provision.json`; tests verify both run services are excluded from needrestart.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/install-run.sh#L22-L45",
-          "version": "repo-lines-v1:sha256:e46d48eea94059f6d718ba08ed751fcde499ed94efffb7d2d5239a882f8ab988:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNjRmMDJmMzZhNDhlOWYwOTg0YjY0MGYyMjcxYzA4ODVkODE3M2YwYjg4YjI5MWFlNGM0MzY5YjZhOGVkY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZTY3ZmRkNjY5MTVkNjhmOGUxOTY1NzkzNTZkZTkzYTFlODg5ZTdjYmQ5Y2VmOWFhMDQzOTkxODM3MWUyNDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMGNmNzMxZmE2YWI3Y2RiMDNmMzc2NzAxN2Q4YjEwOWE3NjczZDUxNGNlZTFiOGYwM2Q4YTRkMDVkYTRiZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhZjA0ODU4NDc4YWM1MzMxZTA2M2RmOGMxNjlhOWViNDExODEyNGViYzI2MWVjM2VjZWVlNzg1YTBjYWRiNjYifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/install-run.sh#L4-L15",
-          "version": "repo-lines-v1:sha256:2706fe49e83a4704513dd6381be38b65617560b2980d6d893f433770b5e03887:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZjlhYjI4ZWIwODc2MDM1NWQwZTRmOWZlMTYxNmFhMjUyY2NkZmJiMjMwZTNkOTM3ZGEyNmY2MTY5N2ExYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZWRjZTRhMjIwMDZkYmE4YjZhMmU1ZjlmMmY2NzA1Y2I5MTQ0OTZhNzVhZWVhZDdlODQ0YmI5NjI2NzFmOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmODE3ZTVlNWZkNzRjMWFmMWQ1MDBjNjFhZjhiNDM1ZTE5ZTU2MjNlMDdhYzljMTBjZjZhYTgyODgzYmE5NTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjM2JjMGMzYjVlMTRiMTk5Y2RhOTExMTI1NjI2NDcwNzBjNWU1ZDVlYzkzMDE4NDVhOWFjMmNmNGRjZmJkNGUifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/install-run.sh#L85-L87",
-          "version": "repo-lines-v1:sha256:980e65625682d50269822e75ca50281c8d9626ed8efadf428c9c3b413f05f80a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM3MGY0NjFjMTg4MGY4ZDY5YTNiMjA4Zjc1NThhOTJlYzdkY2NhNzI1OGQ5MDU3MTYxNmZiMmEwMGZkOWQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkyMjg5MWMxZjljM2Q4NGRjMTE0NmY5YWFlYmUwNWQxYzQ4MTMxMDEzNjViMjMyZTAyZWE4OGM4MjE5M2U3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/tests/test_agent_config.py#L88-L112",
-          "version": "repo-lines-v1:sha256:4b83d9771bab9e3c2f17143231ec02610d83e74b60b65530e77c9d4d69021b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNjA0ZTIyOTQ1MGNhNjJiZGNmZmVlZjM1NjZhZmU4ZWRkYjllZWQwMTJiZGQ5MjFkYjIyZjJhMTYxMjVkNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlOWQ0NGY0Nzk1YmE3MjAyNWQ5ZDFhYTM0MGZkOWUyY2MyM2EzNTY5MjNiZWM3MmZjNzFhNjU1MTRlNjQwZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MGYzM2NlODQ1M2M4ZjIwOGI0NzBjZDBkNGJiNTRhNWIzZTBkMWY2NzU1NWJiNTBlNTQwODUxOTcyOWJkNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5YTBjZGM4OWQwY2QyM2I1NWIwZGNjYjgxOTIwYmJiZjBhYmVjZTkxNzk0MzhiYWI4NWI4MmExMzBiNWU1MzgifQ"
         }
       ]
     },
@@ -175,100 +117,10 @@
           "version": "repo-lines-v1:sha256:0bb968a3a8cd97832a84d60c5de197d5896a2540a18d0701835248fa5f15a30c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YTU0MTMwMDQwZTM4NmE2NTVjOGRmMTg1Yzk0Mjc3Y2FmMjdhNDZjMzk2ODk3MWZjZmM4NmQ3MGU5ZTdlMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjFhYzY2YmU3MTU1OGM5MjFmYjQ0Y2ZiNjZmNzk5NzY5OWFlYTc1NGQ5MTc3NjM4ODJkNmQ5ZWRkYzgzNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5ZGZkOTcyMTY4ZDhkNmRkMDNlZTFiZGJmZjMwMzNmZDQ3Y2U5YmE3OWJmMWJhOGVjOGVmYmVlYjUwOGQ5ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
-    },
-    {
-      "id": "claim_1bbd04ad35a34803ab95dd5d3b763a36",
-      "statement": "`make-new-workspace.sh` is the Invoker entrypoint for run deployment; before creating anything it validates required local tools, base config and secrets, agent settings, AWS authentication, the key pair, shared SSM/system profile, run security group, optional Elastic IP override, duplicate slug state, and controller SSH reachability when the selected scaffold needs AgentRQ.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh#L66-L180",
-          "version": "repo-lines-v1:sha256:e56527fc50acc0e36f30e3b78f1ee845c4943605711794e7f464e71c98fea56e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyMjhiNWJhOTU0MjdlNGNlZjY2MmQzNmNlZGFmMDI1NzFiOTg2ODdmYzVlYTA2MTU5MzBmYTllNmUzZTExNTY0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkODAxNDFkY2Y5NTA0ODE3NjNmZmY4OWU0MzhkODNjODI4NjUyNDk2NTI5MmJjMzVjOTZmMzhlYjFjYmRhYWVlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiOThmZWE1MjRiYzc2NDAyYjZiYzQ3YTIzOGFkMDQ0YjE5YmIwNzZmMTJmM2U4NTIyMmE0MmNlYzI0NzUzNDBmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2MmM5NmViNTFiZTdlYWJhZTQxY2NlMDY0ZDNkMzNjMGZjZjIzNDZkNTMyZDFhMDlmMmFhZjdiYzM0ZmE4M2ZkIn0"
-        }
-      ]
-    },
-    {
-      "id": "claim_96c43054de1c46a4a7b1d069475379fd",
-      "statement": "ACP platforms (`codex` and `claude`) use the `acp` scaffold and require AgentRQ, while `openai-agents` uses the `sdk` scaffold and does not require AgentRQ; the tests assert that SDK selection does not require ACP pins or AgentRQ.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L10-L33",
-          "version": "repo-lines-v1:sha256:c6de5628791dcf5231b9dff8641fbeee58dd34f40f5208bbc10533901c9fa896:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3M2QxNWVlNDg5OTFkZGJlMDdiZTkxZDFmZmFjMTlhZjUzMGQwZGNhZGEyNDVhZmMxMGJkZmIxMTUwYzcyNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzYwYzAwNTY2OWJlNmRlMmVlMzc2ZWMxODQyYjUzOGVkYjdkNTcxNzViMTJlYTViMDZjOGM1YTcyNmZlYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczNDJmZDczYTMwMjVjYjFlYzM1ZTM0YTFkNWJiNWM1OTQ5MTU2ZDVkOGI0MmVhMTAyZDM2MmE3ZmEzMzViOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0NTYzYjc3YjBiOWUyYTZmNThiYjk2NDkwNjUwZTE0N2JkMWI1YmNjMzAwYzgwNjAyZGM0OWE4ODg5OWJiN2QifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/tests/test_agent_config.py#L156-L161",
-          "version": "repo-lines-v1:sha256:745e82eae2857e4337c8f583b0f7b43a8fbe98811af5d355de83788815e51957:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmUzYmRlNTQ3NjA5M2YyOTYxNDc5ODUzMGFiZTkwNWYxOTMxODU4MTMyODk5NWU1M2M5NTRiZmQ0MDMwMWM3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM4ZDVhZjkyM2E3M2VhNWY5ZGI0NzNlMzMyOWRlMjc4NDVlN2Y0MWViMDQ1MGRiYTdmNTY5ZDZiYjZlNmM1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmY3YjAzYjY1OWVlYmY0YjAxZjE5ZDJiYzI2YWU5MDkxNWQ4NzM3YTEwMWY2Y2FlNDY2Y2VhZGM3MzEzZWFmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWMyMmMzM2JmMzc4ZjBjYzg1ODc0ODEyYmQ5NmY3MWEwNmM3ZmQxNDllYjhiNDk4N2IzMmM4YmIxZTgwMGRmZSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_7d5d74f9743943b6a579c0576e21bca4",
-      "statement": "For AgentRQ-backed ACP runs, `make-new-workspace.sh` creates the workspace on the control box before writing per-run files, then writes a per-run config with `RUN_SLUG`, selected platform/model/effort, and operator CIDR, and writes a mode-600 per-run secrets JSON that includes the selected provider key plus AgentRQ workspace id/token when present.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh#L183-L225",
-          "version": "repo-lines-v1:sha256:75904bf58d7bd8d3c753132ace05f662adc735ca533712bb02cc456de285b4f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMTI5MmI4Y2JjOGFhYzVjODkzYTY4YmRiNTRiZmIyYjI1ZDkzZTg1NjU0YTI2MjA4ODJiNDQwNzA0YzAzMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5MWZmMDI4NDQ5ZjBhNDhlNzFjNGVkNTg5NDJjZTRmMmU5NjVlMDUzNDNjNDdlOGEwNjU4YTI4MDI5YzZmYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkMjcyMjA5Yjg1Yjk1NWRjZmUyMzFkZTQwNDc3MDg1ZjBiMGRhY2E3Zjk4MGVmNjkzMzBlYmMwZTRjYmE1MjcifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_66650317d37441668e5c7c2af69fe580",
-      "statement": "Provider and per-run API keys remain in local secrets JSON and are transferred to the Box over SSH during provisioning; `configure-run.sh` reads the file, validates and writes the values into root-only runtime configuration, then deletes the temporary `/tmp/crux-run-secrets.json` copy, while shared Langfuse credentials are read from SSM `/crux/system/env` via the instance profile.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/configure-run.sh#L36-L77",
-          "version": "repo-lines-v1:sha256:560ff0ebe1fd0138e7e9ef338c7bc5bc49f74c64a93f65ac8f5c07b44c7e510c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExOGJkOTFiODRkYmIwZjc1Y2M3NzUxYmE5ODU1YmVlMTkwNmIwNDc5MGIzZTJkZDZhYjI1NDQ3NTRkYjQxMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ODk3MTMwOGY3YzIyYjBlYzFiZTVjOGI4MzNhYTIwMGU1YzdjN2U5OGJlNjgzMzA5NjA4OGE0MThmMTM0ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZDlhN2NhMmRhZTM1NDdjMmYwZDJjNDhlZWExNDdkNGE0MmNjODFiOGIxY2Q0MTQ1YTgwMGIzNjlkNTAwOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4Y2FlYjQ5MjYzYmMyODljOTM3Mjk1MzhjYjQzYWZhMWQxMDBhZTcxMjNhZjIyNDFmMjk4Y2NjOWI4NTkwOTkifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L621-L650",
-          "version": "repo-lines-v1:sha256:3c11d33a295289986bc320c480d45c8bb2e88cf6acfa518d83bd0bcd800f0a64:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MTM0NGY4NjAxZDhlYzI2NzZlYTFlNDg2MDcyNGQxZDM3MTJhNmM1ZTJlMTlhZDUwZmE2MTAxNWE3Y2U5ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNWFkNWFjYWNmN2M2MjY1YjcxZDQxMzgyMTUwOGVlMzZlMDFiZThlMGUzNDk1NDQ4NzQ2NjljZTJmYzQ5YTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmMmFjMjIxYWZjM2ZlYmUwOTIxYzZlYzAwOTU1ZGQ4NzFkMzk2ZTFjMWYwNzYyYmJkOGQyYzU3Yjg0YzEyN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZDFhYmNkNzNkMGMxNmQwMWIxOTlhMmVlMDQ3ZGFiNjcwMDA1NzMyMjc4MWVlOGIxZGEwZmM5YTc1NWU1ZjgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_41ad52252a0f47e38ec92189b55a520f",
-      "statement": "`DROP_IN_PATH` must be a repository-relative path present in the committed `HEAD`; provisioning archives `HEAD:$DROP_IN_PATH` to `/srv/crux-run/run-harness`, and an optional `WORKSPACE_DIR` names an existing local directory whose contents are overlaid onto `run-harness/workspace` after install staging.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L147-L184",
-          "version": "repo-lines-v1:sha256:ac7a70124d515511ff8d5bb941b8ba67589fc5c0cc685d7ae7d605f92f476bcd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlNWE4ZDAyOTY2MzJlMjJkNWExZTVhN2QxYjZmMWFjOTc3YWI2MDFmY2Y3NDFjZjEyNzIzNDNjNGEzODIxODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh#L536-L584",
-          "version": "repo-lines-v1:sha256:acbaba4358bc5f6e17f2764802298e82b510754c28d735077c7b8a501112c948:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZDJlODhiNjRlNGMwY2FjMmVlZTUzNzhjMGViOTFlZWYyOTg1Mjg3ZWM2YzhmNjIwNzM5YWFhZjVhM2MxNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NjJjMDM1MGU2ZWVlZWY5ZTkxMDE4MjNhOTBmMjRkYjZiNGY1ZjE0NmMzNDNjZTAwNWQxZjIwYmExMjA4NmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0YTg3YmU0MzQ4MWM4MjUwZmIxYzkyOGU5YjIwZjFhZDY3NThmOWYxODUxZjZhNThjMGRlOWM0ZmQ3ZjM4NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5NTk0MWI1Y2I4OGQyYWNiZmU1ZDQ3ZmQ1ZGQ0OTdlYzVkODVlYmU0MWM2MWI4NDAzMTYxMDI0NjY2NDEzYzcifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/tests/test_agent_config.py#L115-L136",
-          "version": "repo-lines-v1:sha256:a382faae2a34f3aa8c0704ecf22737a051c19154766344290c098ec6cf8196a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYTFjOGQxYzAyMjgwYWI2NGNiYzMxNGU3ZDFmNGExMzRjNjhhZWRmNzQ4ZjZjZWM3ZjRmZTU2NGFjYjhlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNWMzNzQ3MzJhZDE3MzQwNzkyZDk2YjRjMjBmMTk2Y2UzNjRjM2RmNzc3NThiZjRiODUxY2E3ZWM4ZDBiYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWIyNjU5YjFmM2ZkZThmMWFlZmIxYWExMjE2MDQwYzYzNmJiYzg4MzVkOGY3NDA5ZDNjZDFhNTBkMzI3NjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYjkyODEyZTRmNjQyNmY5MWNjMDgxZjc0MzUxMjNmZTRjNmQ3OWQ5NTljNjk4ZTA1M2I2YWQwODFmYzI3NWMifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_0047a453629f489b89a3ee52f71af117",
-      "statement": "ACP configuration writes `.mcp.json` with the AgentRQ workspace URL, configures and probes the selected Codex or Claude agent and Langfuse tracing, installs `crux-acp-gateway.service`, starts it, and fails provisioning unless the gateway remains active.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L152-L241",
-          "version": "repo-lines-v1:sha256:3e1ba1c7dca8a720ffb172c42bd897f369b58af2722b8f6de10803dc2ed00b76:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNzdkYTI3NmQ3MDBjOGYxYjRhYzAxNDRiZmJhN2JlYWU5ZGI0NTkxNmU4OTYxOTMzMDY0YjlmOTBmYmZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYTVkOWYxNmQyY2JmOGQ0OGEwZjI0ZThkYTU5ZjM5YzM5MzNkYTE3NDBlYmM0ZDlmNjk4Y2YzNTljNWI4YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiOTMxMTNjMGNiNjIzNDgzMjI0OWQzODM3MWJlYWRlYjQ0YWYyNzBiNGQwNjFiODY0MmM2ZmUwOTE2ZWYzMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhOTI0OGRiMDdmYTczNGVlMDQ1NDYzMmJhOWY2NjAzNWU5YjA2MGY0YzY1YzI0ZDdlOGU5NTdlZmIwODk5ZDYifQ"
-        },
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L443-L535",
-          "version": "repo-lines-v1:sha256:34d940ffe774272e5f10458990d4ec5af07b96a27046b8973364730c322e7f2d:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NDMzN2NjZmZmNDk5YWQ1N2RjYzc0OWFjMDY3MTNjYmE0Y2YwNGI1MGRhNTRjZDQ3OThiNGU4ZGE0NmQwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_fd9775b5781b4ee79cf61523586964c1",
-      "statement": "SDK configuration installs `crux-sdk-run.service` but intentionally does not start it; it first probes sandboxing, declared run software, and the model/scaffold, and tells the operator to resolve drop-in placeholders before starting the service manually.",
-      "evidence": [
-        {
-          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L93-L152",
-          "version": "repo-lines-v1:sha256:d8cafbff78e33127adf5d4fc6eb8462d8f859eb95f2232f4b89a328c8595efe7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3YTU0YjhkNmViNzdmNmVmN2JjMjY3MWQ3YTIwMTFlZjg2YWVkYWU3MTYwZWUwY2MxNDZjNzliMjUyN2M4YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:36:15.080Z"
+    "at": "2026-12-01T00:29:24.266Z"
   }
 }

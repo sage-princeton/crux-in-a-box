@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5009fc8a6b575a00c8488e9c4d05187f68770c325aea3c169f3c7cdac8fe157f",
+  "claims": [
+    {
+      "id": "claim_d874871e1a6c43cdbf81b15ada162f2b",
+      "statement": "agent-config.sh is the shared EC2 workspace preflight that selects the agent platform, maps it to either the ACP or SDK scaffold module, validates model/provider/effort configuration, validates and filters run secrets, and validates committed drop-in paths before provisioning stages them.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L1-L44",
+          "version": "repo-lines-v1:sha256:9b5ad585834c16cac26099eedca2e8412b3e3ebab9c9cd1f1e354ce4071b39be:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MmE3ZmFjOGRmNTQ0ZWRiNzA0ZTk1OGJjMWNlYWFmZDNlYzNjMTZlZjNlMjBmMjFmNmU2Nzc5NTczYTFiZDIifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh#L84-L184",
+          "version": "repo-lines-v1:sha256:478f3f56b86b3226c751eb91f217dcd8f4a6ac18ef16950070cfc82801cdf209:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MWRiY2I2NDE5NzQ0N2Q5YTc4YWNhMzQ4YTM1YTZlYjcxYzk2ZDFhMWZjYjliOTE0ZjY5ZjYyOWEwNmYyNWZkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhZGI1YjFhMzEzYjM5N2M3NzU5MjExMTEwZjg5YmYzYzhiMDk0YWM4YmE1MDdjNWEwZjVjYjNkZDQ3MjliZDM1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_433015b1fbd44ab7ace73aa1f0cc6d53",
+      "statement": "The ACP scaffold module supports Codex and Claude boxes behind acp-gateway: it pins/verifies the relevant CLI and ACP packages, verifies the acp-gateway tarball hash and version before npm install, requires AgentRQ workspace secrets, writes .mcp.json containing the workspace token, and configures Codex/Claude runtime and tracing files.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L1-L153",
+          "version": "repo-lines-v1:sha256:d32b998dcac988c3a338081c3feeada38f9bf75e1a6f57f3bb4b33243d7bb8b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MDI5MDBkZTExMGU4OGEzM2U0Zjg4YTkwZjI5OWIwZGEzNmU4OTZmZjJlMTczZWQ3YWYzMDhiOTNkODA3MjRlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmY2Q1ZWQxNmQzODc0MzA1OWFjNTg3NjQ4NWEwNDM1Mzg5OTkxNWVmY2Y0ZjViYWU2NjA1MjYzZTljYzViOTY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlZDZiNmUyNjc4YThjYzliODExNDEwMDA3YTIwZjk3NDU1MjAyNTcyZWFiYWUzYmQ5YjY4MWQwMmZhMTdlMmRmIn0"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L154-L240",
+          "version": "repo-lines-v1:sha256:b0c673b4f8724ee3494d923f2771d0fa7ae64221b89c0afa6f39e3d5803befba:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2MjcwN2RkMzY3ODU5MDliOTdhNjc5MDdjYmYwMDk0NTg5M2E2N2VhYjNhNWQ0ZjczYWU2ODY2YzRjODFmZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNzA2OTFkYjAwZDAxMzNmYjI1M2Q3NDJhMDU3NTBmMTNhNzkwYzc4OWM4NjBlNWYxMzczMTE2N2JlMTQzYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwNmNhZDc4OWNiYTViNWQ3MmUwODZiZGUwMmM5ZmMzNTMxZjdhZDFmOGYxZDMxMzYwY2MwYTA1YWE0NDIzMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMjU2MWViNzRhNWE0OWZjYzgyNzYzMTZmMmI0NjBiNDljMmY0MjM3Y2MxNjA0ODhkNTgzNWZiMWYzOTA4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_49cae4daf70e4026a5a5a5678a4dc614",
+      "statement": "The SDK EC2 scaffold module is only for AGENT_PLATFORM=openai-agents and prepares the run by installing Bubblewrap/AppArmor sandbox prerequisites, creating the root-owned crux_scaffold venv, loading the staged drop-in provider configuration, probing sandboxed Codex workspace writes, probing Langfuse/model/coding-agent connectivity, and installing crux-sdk-run.service without starting it.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L1-L152",
+          "version": "repo-lines-v1:sha256:d805ea2b210ce71eb9b54e965645649ca09d75961cef92401a80f01af42b5bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MDI5MDBkZTExMGU4OGEzM2U0Zjg4YTkwZjI5OWIwZGEzNmU4OTZmZjJlMTczZWQ3YWYzMDhiOTNkODA3MjRlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a73f00de0924944ac69fb6921b48a0d",
+      "statement": "The crux_scaffold Scaffold class is the SDK composition root: from a drop-in directory it builds persistent state, run context, resources, context strategy, loop and gates, coding agents, tools, runtime, optional steering, and generated instructions, then its run method saves restart metadata, runs the loop, saves state, and flushes telemetry.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L1-L80",
+          "version": "repo-lines-v1:sha256:9fd17e9c60f369bfe22be256ba3bc98c8eecfd738e16d9a09970f5ada5ae6515:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZjFlMjY2YTExMTIxMjNlZTFlNmU2ZDRlYjAxMDgzOTRhOTI2YmVhZWZjZmVjYmJlYTMzYWEyMTcwN2UzOGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2OTk2ZmI2NDk3NjkwMTQ0ZGQzOTNiMDQyZTU4MjhhM2U2N2Y0MWExYjllYTA3OTJlOGVlZDcwYzI1MWY4NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmOTRmNjMyYWViZmZjNDE2OTQ5NjRkYTE1NTg4YWJmNzU1ZmE5MjBmMTlmMmJkYzZiOGQxMGQwMTlmMDgyMjQifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L321-L372",
+          "version": "repo-lines-v1:sha256:d24dc7c4627926d77f4cb90cdab2140016bc27c116337518455434eb6121ea9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZGY3YjE4NGM3NzEyYTc3MzgwYmNjOTYxNDgxYTFlNjY4NjI1YmU5MTBjNTJkNTg4MTMxYmVkNTJiMGI1NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YzEyZWQ2NWI1YWRmYWMwMDg5MzM1MTllNTAwYTlmZjkyYjhiODg1NDU0Y2NiZmJlMzMwODk1MzVjOGU3MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NzRjNmM3NmQzNjQwNzYyMzU3NDI4NGI1N2E0MTg3ZWY0NTgzNDU0NjQwYTgyYzk2MjFhM2Y0NmIyNzdjODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_802fd22980704209a51ebb36aa6c5c2b",
+      "statement": "The SDK phased loop owns state.json and restart semantics by loading/saving RunState in the state directory, running phases in order, evaluating gates after completed turns, generating continuation prompts after failed gates or incomplete turns, stopping on budget or iteration exhaustion, and saving state after every iteration.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L1-L156",
+          "version": "repo-lines-v1:sha256:2170a006f47790e809ea3b070dfb9ab43e485cac93051a541257bd2d405247f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0OTIzN2VhZWI2NWY2OWIxODY2NjM0MTRkNWU0OGQzNWM0MDAwMjU5ODgxODIyZjkyOTVlM2Q4NjVkY2E3MTQ1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzNzk0NDY4Yjg2OThhNjA3ZmUyZDMxYzJhMTg5OTk1MDRjNGNjNzY1MjZkOGRjNjBlNDNmZmQ4ZDhhNGQwZjhkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_e46543f811d84712b39356edce1e223b",
+      "statement": "The monitoring worker is a single polling runtime that validates monitoring configuration, builds AWS/HTTP clients, collects evidence once per workload/window, checkpoints evidence and assessment artifacts to S3, publishes status and incident assessments, retries pending windows, sends workload/incident notifications, prunes old data, and serializes passes with a PostgreSQL advisory lock.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/service/worker.py#L1-L80",
+          "version": "repo-lines-v1:sha256:f9c8d69e0b53051e3dff6f7b4baee2caf630a34d700704c1aacb03e6b148ea4d:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMGQ2NWVmNzgxOTE0MzNlMmZiNTJlODVhY2EzOTI1YWE3NDBhM2Y0NzhlNDZkMGNhMTk4NDllNjRjNjQ0NDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MmQ4OTlkNGFmOTA3NTRkMmMxODdmZGE2OTg4MGRhMTNkMDVmNDkyZTUzMTEyMTdmZjUwOTVmMzYxM2NjMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzliYzA3NDJiMWE2NzJhODQyZmY4NjMyZjk4ZGMxNjVjZjY3ZGZkMDA1ZDgyMzM2YmZjZGEyYTRmZjJlYzQifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/worker.py#L149-L238",
+          "version": "repo-lines-v1:sha256:dee1bdbd3b0a81f82d5c13b4ad8c4f79b165870e9dd9f78d2f45aa493fb98267:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxYzA4M2ZlYjk3OThjYTE3YTZiNmRhMDlmMGZmMDNhNjdkZWE3YTIzZjViOTQ5MDM3ZGFjYjQyYjEzODU3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNzYwYTFhMGMxMjk0OGRjNmJhYzNmZGE0NjdmNzIyMGE3NDMxMjgxYzJlNThkZTJiMWQ2YWUyZTQ0ZDJhNjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZDQxNmJhMjFhZjg5Y2NlNjFmMWFmOWFkYTNhZDQyMWI3YjM4MzFmZDRiMGQ2NWM0NTYwNjJhZGI1YzZjYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MzQ2OGFiM2IwMjJmMzMzNWUzOWQyZmVjMDYyOTMwYWUwZmIzOGM4MTAxNmM1ZWVhOGY4OThlYjI3NmJiMTUifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/worker.py#L241-L307",
+          "version": "repo-lines-v1:sha256:8c73c1c35a900358c35d1cdd328f1f9b95c446c8915873491d5d8960bf527492:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZGY3MzI0Y2JhMGEzZjY1ZGQ3YTkyYWQ0YWY3YjVjYWRhZTAzYTliYWRmM2I2YTJjOThlYjBiZDhlMTNmYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZTk5MjMyY2QzYTMwOWY1MGNiZDZmNjYyMTI3ZWVhYWZjZTFmNzM2MjkyZGVmYjExM2Q5ODFhMjBjN2Q4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyMTc2YWUwZmI5NGFmMjJiZDRkZjM2M2ZiMzc5NGM0NzBlMzMwNWVmZmM0ZjdkYTQ1NjkzMWMwMTUyZWRhZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1946eeb0b5d24d75ac39b5a3d65ee4e2",
+      "statement": "The Codex live-trace subsystem is designed to rederive observations from transcript files on each pass, send each complete observation once, and persist only a sent-ledger; the shared CLI loads Langfuse config, constructs the sink/exporter/ledger, serializes overlapping passes with a lock, supports one-shot finalize mode, and reports one-shot export errors by exit status.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/__init__.py#L1-L33",
+          "version": "repo-lines-v1:sha256:b263cdb420a08fdff43bd2ffbb5eee7cdaa58184032211c571053cb8701c4056:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNGY2NjkwNTFjZjFmMGNhM2ViNzgxZjhlMTE2YzgwNGZmNGMwZWE5YmE4MzQ1NjRjYzYwNzAxNDI4ODBlNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/cli.py#L1-L48",
+          "version": "repo-lines-v1:sha256:54c7a5db4fd50b0bba184b8e29c7c7750e2531048f3c0074a9672cd708c2c092:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNjYzMWZiYmVmOWUzZDkxNTBiMTAwNWE1NTBhN2ZlNDQ5MjgwMGU5NzA5MTRlZWIwYjNiNjg2Njk5YmU3ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZWVjZjkzZjc3OWY1NTllZWRiNGE1NDhmYjZiNmJlYmI1MmNmMGNkNGZiYzkxOWQ4YTE3ZjQ0ZjFjMmQzN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

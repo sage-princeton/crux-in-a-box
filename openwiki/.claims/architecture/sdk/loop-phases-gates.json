@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8f89cc98db5b471664ec342a78f7cfe9f1b48c3be75c2caaea7b2ae1f8ce9f6e",
+  "claims": [
+    {
+      "id": "claim_b051c43bfcad464dbea235a7d9717245",
+      "statement": "Each phased-loop iteration refreshes resources, checks budget exhaustion before prompting the orchestrator, selects either the saved next_prompt or the phase's initial prompt, runs the orchestrator with the phase name as workflow, evaluates gates only for completed turns, and appends an IterationRecord before deciding to advance, retry, or stop.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L104-L143",
+          "version": "repo-lines-v1:sha256:ecd8dca1f1e7b70957d345262a212b91e8b54d54ede29aacf6de3813b12f3a45:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3OTMzNzkzNmJhOGNmNzNhZDhmZDUzMTRjMjA3MTg1MWZmOTZkODI2MjA5ZjE4ZDZiMGE2MTcwOGJlZDMzMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4ODM5ZGFjODJmMmJlOTg5NTMyNDA1ZjI3MTY1NzA4OWYwMTI3ZjMyNGY1ZWNjZTdkZGQ0NDNkNjAwNzIxZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmYjE0OTRhOWYyZWFiZTRjYzk2YWEyYTk4MWFlMGM3OTU1ZGE4MmRmZTQ3ZGFmNjk0OGM0OTY3NTM4MWIyMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8db608dec64c41b6809309e8c6a2f906",
+      "statement": "RunState persists the loop position, phase-local iteration, next prompt, iteration history, usage ledger, process-start timestamp, and restart count in state.json through StateFile, whose save method writes a temporary JSON file and atomically replaces the state file.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L23-L51",
+          "version": "repo-lines-v1:sha256:fdb6d3cb8aa8ece52c64294b6d7bd3f26de442a9bc11634b034dd7cbc1eace74:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjQ3YjFjZmNlZTc2NjliOGMxM2NkN2ZhNzI4MDY2NzZlNmQzOGIwNTJiNDk1MmFkMDU0YzI3M2NkNWJlNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk5ZTgxMWUxYmY5MjE0M2Y2ZTFmM2JiNzUxNDgwNjBhZTUwMjA3Njk4NjBiOTdiNDQ1ZGNlYWQ3YjU0ZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a4a1420429db435d80c588a5dcdc24b7",
+      "statement": "If runtime.run or gate checking raises during a phased-loop iteration, the loop rolls back the incremented iteration counter and re-raises, so no IterationRecord is appended for that interrupted iteration.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L112-L121",
+          "version": "repo-lines-v1:sha256:8f4def2758fb00767b4791dc8072a4edae36e25f78abddc48af627229e05862a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkM2ZkOTc4ZGIxOTA4ODM4NjIwYzUxM2U3MjcyZjgwMWZhZWYzZWYwNjRlZmRjZGVhYWEzM2M3NTdlNDllODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMDNjMjJhZDc0YzNhYTI0M2NkNzEwNjBiYjI0ODc3ZThhYjUyZmVhOTA4YTJkMzZiMTcxNDUwNTJjYTg0MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NWRjNzRiMWQ5YWMzYzdjMTU3ZjZmNzk3N2UzZWI5OGU3NWUwZjM0ZGFiZDRmNjc2OTRmN2Y3NjVhOGY2YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiODExOTg0N2QzY2Q4OTVjMmY1NGQzOWI2YWNiMTEzOTAwNGRkMDU5MTg3YTM5OGNhNzUxZDQ2ODgwMmY3NmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7dff4e0f961b4f0d80896b86e402c9ed",
+      "statement": "A failed phased-loop retry uses the first failed gate next_prompt as the exact next orchestrator prompt when present; otherwise it renders failed gate feedback through the phase's continue_prompt template with phase, iteration, and feedback substitutions.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L145-L152",
+          "version": "repo-lines-v1:sha256:cfebe79f3b7ded6a0d5c0ae4c5e47732085f4b52ddfca87e8c60e853f251d851:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJlYTRiZTE2YjNkMTZhOWZjZGFkNTZlZjNlNTMwMDQxNTkwZTZmYzU5Nzk2M2RlODRkMjMzYmQzODgxMmU5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI1MjgzY2M2ZDczOGVjOTc1MDk0ZjQxNGEzZGU0ODJkMmYxMGQ4ZDFiMWIwMzZiYmIyZGEzNDYyOWQxMGVkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWY3YmU3NDViZTI4ZTEzYTE1MjAzZTkzMTQ5NzA3OWVmNzQ2MGVjYzBiNzVkNDNjYTA5NjhjZjhhOTZhMzI2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ3ZDE3YzlkMjQ4ZWM4NzhiNjc5NzVkODI0NTEzYmRiN2FkMzM4Y2FhZjlhZWViZWRiYzU2MDEwZTYzODRiYyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L54-L78",
+          "version": "repo-lines-v1:sha256:ececb83e7095615de375fa887dfbd53de06e908166b0b3efd4a5f2a67320d4e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMzEzNjgyMTU1ZWQzYmM1NGUzMTFmMjg3YmZjOTMyZjQ5NzBhNTAyYTcxZDkyMjFmMzdkNzE2ODZmODNmNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYTUyZWFlYzVhYjY5MDJiMjU4ZDI3ZmEyMmNkYzkxYjI4NjE3ZWFiMmU5ZjlmNDExZjk2OWIwNGM2ZmJkMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3OTVmNDhiOWFhYWY2YTJkYzQ3YThlM2E2MWIyMzMyMGU4MjQ5MDQ2OTExMzBjMThmNjZmYTVkZTNmMTkzNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MzNmMmRlODljYjRmNzJmMzM5YmIzNzIyYWY5ZjM3NmE0ZDg0N2E3MGFjODZkYmMxMjZiNDQ3YjU5ODFkYzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eaae852a0f6c4767b380b3e57e18f897",
+      "statement": "After saving a retry prompt, the phased loop waits for phase.interval_seconds when the interval is nonzero, so retry delays occur only after state has recorded the next prompt.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L136-L140",
+          "version": "repo-lines-v1:sha256:5d1ee98bd3c8d12fed6476e11f86543fcc7361a5caa20de2ded54bdfc58304b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJmN2M3MjFmN2ZkZTIyOTNjYjgxZmE2ZTNjZWJmM2RiMmE3NmU5YTEyYWQwYTEyM2NkNmM0YTkwNTYwM2I4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ1NDEzY2ZlZmY5NjE3OGFlOTA3ZWNiZGNhMDJmY2I0ZmEzZTcwMTRiNTc0ZTJjNTg3YjAxODBhYWY3MzY3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmY4YjZkYTMwNzk3N2JlZjY4NDdkYzAwZDBiN2EwZWYwMWEwZTcwZjBiNTRkOTVmN2E4NTBkOWYwMjdkYmJmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2RmMTdmMzg4Mjc0YzI1NjQ1NjM1YjM3NmIwM2ZhMTRmN2ViNjhiNjAyNTMzZTdhODU3ZWFmMzVhZWRjNzA5MCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L66-L78",
+          "version": "repo-lines-v1:sha256:7c1f21fc9e9c6407d7857012c44c4bede40de456040343517c4b2b2493dca00d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNzJmMGQxMTgzZmM4ZDBmMzEyZDg5Njg1ODJlNWU2ZDJlY2VlMmVhMmY3MjU5MzI2OGI1MWNiMjdiYTYzZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYTUyZWFlYzVhYjY5MDJiMjU4ZDI3ZmEyMmNkYzkxYjI4NjE3ZWFiMmU5ZjlmNDExZjk2OWIwNGM2ZmJkMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1NGViMTUzMGM4YWJlMzY0MDRiNzE4YWFlODlmNTRmY2UyOWQyNGQ4MTRlMDY3NGYyODFkNzI4ZmY2ZTAxOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MzNmMmRlODljYjRmNzJmMzM5YmIzNzIyYWY5ZjM3NmE0ZDg0N2E3MGFjODZkYmMxMjZiNDQ3YjU5ODFkYzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1873042212148489ab02ce4064375f3",
+      "statement": "A phase advances when all gate results pass, including the no-gate case; advancement increments phase_index, resets iteration to zero, clears next_prompt, and the loop returns completed only after all phases have advanced.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L126-L143",
+          "version": "repo-lines-v1:sha256:55fb4f7fb53386f93edfefb6237cd41ba45fdc670cfbd2c494080f66abc8911b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNjFjZTliMTJjOGMxZGQwOWU3MTcwMWUzNzU3Mjk3OGU1MWU3YTQ3ZDA4ZDAwYzEwM2JkODE2NmU3NTFjNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjOGZjOGJlNzg1OTA5MTcwNTdmOWEyODdkNWI5MTUzNTUwODYxYWFkZDYwOWJiZGU2NGVmZmQzMWE0NzA1NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmYjE0OTRhOWYyZWFiZTRjYzk2YWEyYTk4MWFlMGM3OTU1ZGE4MmRmZTQ3ZGFmNjk0OGM0OTY3NTM4MWIyMjYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L42-L52",
+          "version": "repo-lines-v1:sha256:4c21aaa603f5be66a1e235800394660272aa78f97a9ad04dd2ead7bda4ae1817:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOWU0MzE1NzIzZDdiZjNiMmExYTY0YWU3ZmJkMDM2NzU4NWM0MDZlNGE3NTRmYjJjNTg5NjY2ZTVkY2NkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMjFjM2JjNGEzNDZiOTg2ZGYxMGJhNWQxMmYzYTBiNGY0NmY0MjkyMjc1MjdhMzEwYzAzOGZiZTNjNTUzYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MDdkNjc3YmIzMGY4MzExOWNlMzc4OWI0OGMyZmNlMDcwMjhjNDNkOTNhNjZkY2UzZjZhMDQwNzljNDIwYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNjI1YTVlNTE0NWIzMjYzNzgyNGNlZGI5OGJmZTVlMmEwYTU0ODdkMTlmMWJhYWI5YzU1Nzk2NTI5YzVjZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_79d3a369f6c446228965da1fa5df0d3c",
+      "statement": "An orchestrator turn that does not complete skips phase gates and is persisted as a failed pseudo-gate named turn whose feedback is the turn output or a default out-of-turns message.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L117-L124",
+          "version": "repo-lines-v1:sha256:c2dc3cf43fbd04f18e341df921a8aa6f0e8b119150b40f76dd02e3a0c567dd79:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU3ODA1YzNmZTdhYzYzMDc0ZjY5Y2RiMjViOWFjZDdhODY3OTJkZmU1NDA4MThhYzRmODc2NGI0OWU3ZDE0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQxNmU2NmE4YTNhOWRhMzFjNzE1N2FkMjZhYzZmOGUwN2NkZDNjN2M0ODcyYjZjNzhiMDJhZTgzYzY0YmYxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGJkMjE4NjBkYTczNjQ2NTBiYTQ2OGRkODZjYTgyZjBlZjFlNDY5ODIzNzUzODI1MzAxMGExYWRlZWVkMDZhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3M2QwOTRlZTY0ZWU0YTQ3ODE1YzY4N2M2ZDJkM2FhYzFkZGZhMTJiZWI0MGJmNWYwOGMwODdiYzJlMjgwOCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L89-L97",
+          "version": "repo-lines-v1:sha256:0d4134012f8d7b1df0e4215b6f527441a8cbff21cdd685129f3ccf7be1bb0c9f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM5OWQ5YzVmZGUzZTBkMTc4M2ZmYmIyN2U0MmM2YTExZjgzMmRmODQ4OWJhNzMxNDIxNjFjMjNkZjY5OGU0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTlkODNlYmUwMjJmZjYwOTMzZmQzNjkwYmMwNjk5Y2ViODk5ZTk4MDdkZGZhYzUxMGVlNTZhZTdmODYzNTQyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZkODkwNmQ5YTA2MWMzMThhYzVlYzcwNTUxYWFlZTg0NTAwYTZjYmMyNzYyMjI0MTIzYzU3MWQyYWJiMTg2YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ae4ce0e0cf94d6fa57fb6e4cbb39ffa",
+      "statement": "CommandGate executes its configured command in the workspace, passes only when shell output begins with exit_code=0, and returns feedback containing the command and the tail of the combined shell output.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L67-L79",
+          "version": "repo-lines-v1:sha256:26c9b3b3c194198f9639ac914151f7260b6336eabdc3a75ff69f6f991de1d899:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDQzNGM0YmE5ZDcwZmM3NTA4ODgwN2JiN2E5ZDMyZmQxMGY0ZWIzYmE0MTY3Y2YzYTE0NzNlN2JkNTZkMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkNjQyNWIzY2ExOWMyNTBiNzA0NzBhOTUzZTJkMzE3ZDIwODc5ZGYzMTFkZjEwNzA0YThmMmQ3MTE2ZWU5NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2YzUxYjVlYzg5YjE3ZDNlMzQ3MGU3ZTM0NmFkNjc0Yjg5NWQ1OGYxMDZkOTNiYTg3YTFlODkxMmU0MDI5YjAifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L31-L40",
+          "version": "repo-lines-v1:sha256:f86f05372ec5a426f9f1743901a5d3c3364798dd0060a6cf8cfd5a776e3332c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZmFlZjA1ZGYwODkxZTY3NWJjOTEzZjc0MzMwNGZkZGZjYWE5Yjk4OWU1YThhYzkwYmVkOGMxZDNiNzFkZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5YjExNjE4ZTg4ZmUyODY4YTYxNTJkY2QzYzMxOGJkNDE5ZmQ5OWIyYzBlNzkxODFlMTMwNzhlNWJkMTMwYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMjQwNjRjNWRmYjlmZGRlMzg5MDg4Zjk2NWE0NmU3NDMzMGRmM2Q4YTlmOTlmNzRkNjVkZDhkNjdhNDc2ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjMWJmMDk3ODhiZjQ4Y2Q1MzFhZTg4ZDQ3ZWI4MzllNGNhY2M3YmNiNDYxNTJjOTg1OTRkNGJlNDE1MDJjOTMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L90-L102",
+          "version": "repo-lines-v1:sha256:e3ee309fff5d281bed13c364b67e54503f78d60c0291f27992c2da3edf6d4e6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxYTdhYTZlM2MxZjliMGU3YjU5ZDAwM2I1MWUxODRiMTAyYjQ4NTBlMjdiNmMxYTViODQ0ZjQxZmYyMjc3ZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDZlNzE0ZDU3YzJlNTdmZGY2ZGQ1NTQ5MGQ3ZWViYjYzNzdmOGUwMmRiNmM5ZTAyNDk1NDMxZWQ5Njk2NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwZmJhMWI3YzcxOWI5NzUzMTE1MzBiODUwYTk3MmM4MjRmYTQ3ZDQyMjg4MmExOGZjY2JiZmQ2N2FmMDA5MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwMjJhZTUxOWY4N2YzNTZjODEyODJlOGEyY2RlMmRhYjc4OWJhMjM0ZjNkMTE1MWUxMGRkYzQ1NDY5NTk1ZDEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

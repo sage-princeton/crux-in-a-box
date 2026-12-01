@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f55867111a4ac2aabaad4ce7053293a0111863aa9d351fed4269af820b16132c",
+  "claims": [
+    {
+      "id": "claim_1451ef54695441909ecf1d7ce37fe7d7",
+      "statement": "The SDK CLI exposes `check`, `run`, and `probe`; `check` and `run` require both `--drop-in` and `--state-dir`, while `probe` accepts an optional `--drop-in` and optional `--coding-agent`.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L38-L55",
+          "version": "repo-lines-v1:sha256:941380c0604e5e2e3a33a259d203ff5f05a1c9bdeadfaeeda8496d4c7fdb2d6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZDVjZDY5YmJkODljYTdiYmM2MWUzMTk2NGM1M2VjZGM0ZDQ3N2IyZTcxNWM4MTAyNGNjMjg1ZWU4MDBhMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTVjNjZlMTdiMTQ1Mzk3ODM0YjhjODU0ZGM0MTkzZTIxMjUxODBhODk5NmExNGMzMTg4MzMyNmIyZWZiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MGE2MzMyM2Y1YzYzMjg1YmIyNzZiMzE2ZDRkNzdiZjZlOGVjM2EwNDcyYjFmMGNhZDFjYzE3MzliM2Y0YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMDZhOGIyM2RhYTE1Mzk4NmU4ZWYxOWU4NmJmZjU3ODcwMDdlMzUzMjg4ZjA5ZWVmOGYyNWQ2ODkyMmI0MDUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L173-L179",
+          "version": "repo-lines-v1:sha256:7fc88df9a701d878cb357cfa06b0c66248560e91146c19ebe6f384c354a52702:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmMzNDRmM2E5YTVjOWQzNzgxZTcyMDI4ZmJiZjViZDRmYTQ4YmFkNzZkODkyNzc3NjUxNTBhZThjYzkzOTRlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTAwZDFjYjExNTg4YzczODA1OWRhMTgyNTQ5MjBjOTc4ZWQ5MzU2MDkyZWRiNmQ1MGQ5ZjNmNWM0MDU2ZTc0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY2MGY2Nzg3OWY5OGY1NDQ5MzQ5YmM3ODBiYzg5YWQzZjUzOTcyYTRkMzQwN2VkMWZkZjcyZjkxMGU1ZmFhYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3fdae9a4d5e74d36b23a33bcf0b6d589",
+      "statement": "For the `check` command, the CLI loads the drop-in, builds a `Scaffold`, prints the scaffold assembly description, returns exit code 0, and does not call the model runtime loop.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py#L56-L75",
+          "version": "repo-lines-v1:sha256:5719ef25f42ae8778179c8244f64a0b9f0545983b5959c5421666c6b2fbbd35f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNGJlMGQ3NGVmMGVlYmZjMDYzYTA0NGEyMGUyYWE3MzhkNzkwZTliYWUzYzU3NzdiMjA4YjRjOTM2OTNjZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlNTI5NzMyOGI1ZWVjODBhMjAzM2Y0OWUwNjg5MzJiYzRhOGU1NTk2NjM2YjAyZTIxNmVlNDRiNTdkN2QyY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMzU1NDhhZmFkNGYyYWQ3Y2U3ZGRkMTBkZDA0ZDI3ZGM0ZDY1MmMxNzM4ODZmMjY1ZTkxY2JmZjA1ZDAyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4OTQxMDYwMTA4NThkYjk1MzAzOTI1NWFhMzBiOGZhYWNlYmIzMTFkNmNmZTBkNTA1YTIwMmNkMzZhYjEzMGYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L361-L372",
+          "version": "repo-lines-v1:sha256:ee9ed16cea1f37d13fca90b7ec9630861d48ca518b0de2fba0e7b4ecb47af567:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YzEyZWQ2NWI1YWRmYWMwMDg5MzM1MTllNTAwYTlmZjkyYjhiODg1NDU0Y2NiZmJlMzMwODk1MzVjOGU3MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NDUxNTE4ODI1NjdiNTkyZmMyMGQ3MmZjOTIxM2U5MzI3ZDYyNjNmY2YxNWVmYzk4MmRkMTI3MGM5Nzg3MDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_cli.py#L22-L30",
+          "version": "repo-lines-v1:sha256:b0892dde04679baf795ff220d8a70d8e78ca69c352fcedce112388f7fc5105b1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY4MmRjZWFlYTIwMWNiMWY1ZTdmNGNjYWIzMmExYWViZDdiYWU5NjI1NGE3YTI2ZjZkNTdkNTJlMzI3OTRjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmIyM2NhOGU5MjA3NjFkYWJlMzE4NjVjYzUyNDUxNWM4NjVkOTE2YzkwNTU0NmNmNDUyNTdmMzg3MzVhYTNiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY2ZmQzODgwZDkxMzMyNWQ2MzU5ZGQzNmMyNDY3MzFkNWU4MGRiZjM2ZDM0MDk3ZDA0NzQyYTE4Y2M5NTJmYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_edbad6b88dc0427dbe5a710f17f5274c",
+      "statement": "The `google-argon-smoke-test` drop-in declares an `openai-agents` runtime with an OpenAI-compatible Responses provider at OpenRouter, `OPENROUTER_API_KEY` as the provider credential environment variable, and a 30,000-token budget.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L1-L18",
+          "version": "repo-lines-v1:sha256:641c7290a7a9d69216f9d908e9e1fdf445bb09ee07b48cc9ba34a51cebe08e61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NjIzMzg3ZmVhODg2ZjgzNGY2YjBhZmNjYWVhMjMwMjMwNDU2ZmNjM2EyNGYyOTNlMmRiY2I2Yzk2ZTA4NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4ZWVjYWExY2Q3YWRmMzFiZDI2NzIwMTNhZGJjYWU3ZGYzOTU1YmYyMWI3ZWU0MDYyZDZhZWNhZGNiYzQ4NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjNmEwYmQ1YjViNzhhYTYwZGI5NjZkNzgyNzM2Njk1YzA5MmM2ZTExNWQ4MWU3ZWMxMTdkM2NlNTdmNmQ5NzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc7c341187e04337bd7d37d07ca69447",
+      "statement": "The `google-argon-smoke-test` drop-in runs a single phased `smoke` phase whose `note_written` command gate passes only when `SMOKE.md` exists and is non-empty.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml#L20-L29",
+          "version": "repo-lines-v1:sha256:a14dd9bee80d26844b862b705f3da30c77ba8e6cd9856319e0dd4f05a7c04dee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0ZTdjYmRjZDU4OGRlODNjZGE0OWVmZDI2YjIzNjVkZWQyMTdhZTdlOTU4MDhkYmJmOGMyODQ5M2JiNmQxYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMzU0NGJkOWJmZmUxNWM3ZTY2Y2M3ZDM2NzJmMGIxMGQyYjI0ZWQ0ZWEzODhiMjcyMjE0MDA5ZDViMmI5ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4ZjA5ODQ3ZTQ4NjY5NWQ3NmY5MzgwMzllZGE1OGEzNjYzZTBjMzBiYWUwOThmZWQwODE1MmI1Y2Q1MzIzYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkN2JlOWZmMDJlYzc1ZDg3MWJhOTUyNDljOWJjOWRiMGEyMDIyNDE0NWYxY2U2MGIwZTM2M2YxMDAxODE0ZGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2cd9c43c5b704594aa24b7e3d74000b8",
+      "statement": "The smoke-test prompt instructs the orchestrator to write `SMOKE.md` with exactly `SCAFFOLD-PROBE`, ask the reviewer to read it, and finally reply exactly `SCAFFOLD-PROBE`.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/PROMPT.md#L1-L1",
+          "version": "repo-lines-v1:sha256:e9117b74d46d4cf2240a639f56b54cbdc78daf4abf972632f12709861bbfb954:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkxMTdiNzRkNDZkNGNmMjI0MGE2MzlmNTZiNTRjYmRjNzhkYWY0YWJmOTcyNjMyZjEyNzA5ODYxYmJmYjk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkxMTdiNzRkNDZkNGNmMjI0MGE2MzlmNTZiNTRjYmRjNzhkYWY0YWJmOTcyNjMyZjEyNzA5ODYxYmJmYjk1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4abe5b388fb84635bdb9ccf19fd6a9ee",
+      "statement": "An OpenAI-compatible runtime provider requires its configured API-key environment variable to be present when the client is built, and `CRUX_MODEL` is the sole source of the model name for SDK agents and coding agents.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L926-L939",
+          "version": "repo-lines-v1:sha256:dcac9f291895e31a2ac4362befd66dabe8bec778f8816638c655920d9e44de49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOTYwYWM1YzQ3NTNjZDhjYjFlNDFkZWI1YjFiODMwNmVlOTgyOTJlMjYwMzUzNGFkNmNmNzE3NzcyZjMxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViNmVhNWM2ZmZiNzM4ZThlM2I3MGI5MTZkZDkzNzRlYmFiYzJmZGE0YTljN2I0MzlmYjI4MDNjNWFiNjIwOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzZmFiMzQxYzE3OTg1OWUxM2Y0NzdiMzRjNGJmMjc1MTFlNDYwMzA3MzY5NjQ1NmMwMzAxYjAwY2NkYTY4OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ODVhY2JmNWQ5ZjRkNWVjYzllNzQzNjdjYThiMDIwM2QzZmJmMjY2MDY3YTBiMWM4ZjgxNjNmNjk4NTMzYzkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L265-L270",
+          "version": "repo-lines-v1:sha256:ec7a80d4d7ba00509696b0a375afa14f3f82a968734bc4d761a24cfeccc50555:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQyZWRhZWY1YWJhNGVjYmJhMzE0NjY0NjZiOTYwYTI2ZGJjZWEyYzA0NWJlMWUzNTZmZWIwYWFjMDY5ZjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyNzVhNjZhMTlmOThiMzRjYjk5MDgyMjkzMGU3NjBlZTA4N2MxNzViY2E1YzczZmEwNWU5YTI5ZDhkOTdjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODg3NDM1MGE1MTUyMzI3ZGY2MjRlMWExNTM0YmY3MmI4YzUzNjg1Nzg2ZjY3ODk5YTdkNjgwZDhhZDlkYzQ0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjI2OTE4ZGFkYzJhMTIyMjM1NmMyYzhiZTU0M2U5NTdkMTM3ZTdiZThlMjFkMjI1NWJmNDBlNWU5NDI5MTQwMyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

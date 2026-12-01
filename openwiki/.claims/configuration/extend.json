@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:07ecc29b000495ccf1032a5b491135a6c8bf1206ac39fd4f00ccfd8e5a516d8d",
+  "pageVersion": "sha256:cba18cb7e3f681b2f2d1f7e20d1c1c9e44ad016224bfa6bf76f6b6e507e2c826",
   "claims": [
     {
       "id": "claim_47db331cddcd404cb0e808ceae24d1a0",
@@ -103,10 +103,24 @@
           "version": "repo-lines-v1:sha256:896c06424b15a7fbfc4bc30fededf12a72efd9019898d949e4f3106c1a9e9c37:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1NmMxYTUwN2FhNTg3YzA3M2E5NmUwYTY4ZTlmOTQ5ZjY3M2I0MmE3NzY5YzM2YmI2NmYxZDYyMGViMGJkY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5Zjc4YWI1Njg5ZjdhMjI0M2U2YWRhNzkwNjJhYzQyZTA0ZDlhMGVjYzUzODNjYjRjOWY4ZDk2YTZjOGY4MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ODUxY2YyYWI1NTIxMmVjYzkwNTZiOGI5NDRlZTA0NzE3ZDBhNzA0YTRlZWM3ZTlhMmJkNzI5OThjZTZkZTMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_8d494fe5a6e54ef3a1458a57527fb2dc",
+      "statement": "The phased loop lets a failed gate override the configured continue prompt with `GateResult.next_prompt`; otherwise it renders the configured continue prompt with failed-gate feedback, saves state after each iteration, applies any phase interval, and exits with `iterations_exhausted` when `max_iterations` is reached before gates pass.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L120-L145",
+          "version": "repo-lines-v1:sha256:00e69aa6d61ada24034997de74a3678e1d95b279f6a1977c5dcac7406288673d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYWFkYzU0YzZkMGZhMWJiNTQzNDc2YTZhMjRhNmE2YmY5MGM1ZGZkOTU0YjhmNmVkMDk0NTdmMGU0ODQyYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZWE0YmUxNmIzZDE2YTlmY2RhZDU2ZWYzZTUzMDA0MTU5MGU2ZmM1OTc5NjNkZTg0ZDIzM2JkMzg4MTJlOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkMGI4MTZiYzEyODI2M2UwZGUwZGUxN2M3NDU1YjViMTIxNDg0NzJkYTgwYmJiODIxZmQ4ZDg0MTMxMjFmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MzBkNDkyMmE1YzNiMGFmY2NmYTNjMDIxZGQwZmZhMWJlOTYzYTlmZjkzOTRiMWJiNDMzOGFiZmY2MmZjNjgifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L59-L84",
+          "version": "repo-lines-v1:sha256:a1bc6d933335e0b9b3647f7518f80b37fc3b5120283b97b701e930a5f08c3082:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YzJiYTg2ZDQ2MmIyNTk3ZmNmYzZkMjU0ZjIyZDE3MjVlNDRjOWUyNTVhMjcxY2VhMDhlYzc0MDI4ZTE5NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NGNkNWM1OTEwY2JlMmIzZTUzMTU1ZjdmNGIxZjY3MjQzODM0OGI1NzBhODVmZjRlMWEyYzE1MDliNTUyNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkMTI1ZmVmYzZiZGI4NzEyZjBmMDE4NTJhZjJmMGVmODg3YzkzMWE4OWUzZTVhOWM0NTM0NTU2NTAwZDAwMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNGZiZWM2MjY0YjUzZmQ3YTE0M2UxNjMwOGIwZGI2NWZlN2UzMjg1ZjQ1MGU3YWU3MWEwZjMyNDI4N2I2MWIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T22:36:15.080Z"
+    "at": "2026-12-01T00:29:24.266Z"
   }
 }

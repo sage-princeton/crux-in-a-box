@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e6f9d18b5b309da3db34dfae27636631433862a5b4642b7022ee22d6a123549d",
+  "claims": [
+    {
+      "id": "claim_5f6ef5e98b44490296490e35ea561e21",
+      "statement": "RunIdentity derives the Langfuse environment from the lowercased RUN_SLUG, defaults the slug to local, and exports metadata and tags containing workspace, run, platform, configured model, and configured effort fields that match other CRUX platforms.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L21-L44",
+          "version": "repo-lines-v1:sha256:9d055f3e89e180cde465227e47966169c98a01261ef911bf25b60296bd718ea8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NDAwODg3YWQ5NTFmNWJkMDYzYzFiMjBmNTRmYjUwNWViZTIxNGE2OGYxNGMxZjBiMTFlMTRiMjlkMmY1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNDI0MzExNjRhMDgwMDc4ZDhjOTQyOTgyM2FhM2EzZTc3ZTlmZWViYWNjM2RiMWNlZTZkYjMyNWMwYzhhZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmNzMyNWM2YWQ0ZDczNjFmZmVjMTZkYTdiODU4YzIxMTU2NDhlNjlmMWEzZjJkZWNhYWI2ZWQ5OGQ1YzZhMjYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_telemetry.py#L37-L45",
+          "version": "repo-lines-v1:sha256:9e972eb2faa1d4e220e4c802154fc341ae87bb7aa65aaab0d9ca29bbc88ebf0a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTE5MjcwNWMwYjBiMWNmNGI1ODViZTViY2ZmMWRiMTcxYmI1MjFiZWI4YWRhNzQyMjExOGU4N2QyMjJmNGE3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYyYzhmYzRlYTI3MTAwMmQ3NTMzMDY4NTdlNmEyNmNkNjZjNDczYTIwYzU4YWI5ZjFmMDdlYWVkNzE4ZGIwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmJiNjQ1OGZjMzVkOGFjZTllNTA1NTg3YWU1Mzc1N2U1Yzc0ZTNkZDVmMTMyYWFkYTI2YzA2NDE3NDg0NDc2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZiM2U4ZmY4NzIxZGUyOWU4ODkwOGM2MGVmZTdkOTk5ZTlkYzU5NWRmYjA5NmIwODNmNWY4MjdjOGFjZTE0OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d926d948983472e82d96f220b56be7d",
+      "statement": "LangfuseTelemetry starts each SDK trace as a span and propagates run identity into Langfuse as session_id, user_id, tags, metadata, and trace_name so separate iteration traces are grouped by the run slug.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py#L107-L116",
+          "version": "repo-lines-v1:sha256:6c02fffe9f47978f0e03f447db1638c7042f38d2145b69dd7924264e72b1a7a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjdlYTcxNTM5ZmEwOTRhYmNlNmU3MWU3ZGFlYTllZjQyMTg5YmQ3ZmE5MjExOTZiN2VlYjFkMzY4YmQ5M2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjdlYTcxNTM5ZmEwOTRhYmNlNmU3MWU3ZGFlYTllZjQyMTg5YmQ3ZmE5MjExOTZiN2VlYjFkMzY4YmQ5M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzNzZhOGVlMDJjNmIyY2UwNWNkM2FhY2UxNGE1M2M0N2E5YzM5ODFkMTcxMjZlOGU2ZDkwODY5MDk2MTgxOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3ZTdhNjgwZWQ5NjgwYmZmOWIyNTgyMTAwNjlkYzc1MjhhNTJjMWE0YzJhODNhNTAxNzkzZjhmNDE5OTI2MWUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_telemetry.py#L47-L85",
+          "version": "repo-lines-v1:sha256:101bb4f6b4a4694365e469c8c6531907e996b2758afbeff558473229cd0ddc4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MDVlYmQ2ZDVmNTk1YjkwZWE1ZDcyNjEwMWIyMTRkYTAzZmFkM2M1NjMzNTFjN2U4ZTBlNTFhZWNiMjMzM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YmIzMDU2ZjMwNDFhMGY5NzI2YTJiOWZlM2Q5Y2NmYjk1NzFlN2ZjZWI4YWE4ODE2NGVmNTM1YzFiZjZjNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmMjNmZjBmNmRmMDViNGI2ZmFjYjcxNzMzYzQyZGJmYzNiODA3NDNkZTJkYjc2ZGRiMWUwNDZlOTUxMGM4ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5NTllMGRlZGM0OGFiNDhjZWQ5ODg0NGU4ODdlYTQ0ZTJlNTllYTFhY2M3ZDU2ZjgyYWQ3NzI2YTU1MjkzMGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_02ee2296fe78476ba74a57c93e08038a",
+      "statement": "The phased SDK loop wraps each iteration in a telemetry trace named '<phase> #<iteration>' with phase and iteration metadata; gate checks run inside that trace and each gate emits an evaluator observation named gate:<name> containing the phase, iteration, and GateResult output.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L47-L57",
+          "version": "repo-lines-v1:sha256:984ebfc4699d2ca8a47113d3d555aa4e9e9b99d039df876c8f6d806f3a3a6b39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViNmYxN2IzZmRiYTY4NmQxYjljZmU4NTM1N2VhOWNhZmQ3Nzk0Mzg0ZmZkNzNhNTA4YWEyYWE3NTBmYjZmOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYWJhOTRlMzlkZGJlMDJlYzgxYTQyNTY5Y2ZmZTI3ZDJiMDc4YWI2N2EwODA3Zjk2ZDRlZmM5OWJmNGYzMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwNWE2NmVmMDNmMDg5ODNlNWQ0MTU5YjZjMmI2OWM5NjNjMjQ0ZTdlMDA5MTIxZThiMGZhYWM1MTY3NGFhMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3MzcyMzQzYjE2YjM5YWU5OTkxYzEyZjljZjA4ZWJlMjhiNDBhNjA2MDU1ZDVhNTMwOWVhODIzZTZmODU0ZjMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L112-L128",
+          "version": "repo-lines-v1:sha256:ba3974bafad4d69034dae84f367b8f7ecaee7d1b065a6fd5440fdf13029b2c2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkM2ZkOTc4ZGIxOTA4ODM4NjIwYzUxM2U3MjcyZjgwMWZhZWYzZWYwNjRlZmRjZGVhYWEzM2M3NTdlNDllODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNzBkYWVmMzNjYzI1YjcyNjc5YjdkNjJmOGM1ZTU4ZmE0Y2E0YjUxZTg5Y2FkMzY2ZmUxYmFiMjM0ZDJkNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0NWRjNzRiMWQ5YWMzYzdjMTU3ZjZmNzk3N2UzZWI5OGU3NWUwZjM0ZGFiZDRmNjc2OTRmN2Y3NjVhOGY2YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MzJiMDZlYWYxZmY4NWU1YjA5YzhlOGIwMDUyZmZkYzI0ZGFmZDc3MDJmNWE0N2M5YWI1NzVlMTExNDEyYTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_61175a8720ae4b8bb0e4fd1e3670ac84",
+      "statement": "When Langfuse telemetry is enabled, the OpenAI Agents runtime enables Agents SDK tracing and instruments it with OpenInference while hiding per-message input and output attributes to avoid OpenTelemetry attribute-limit eviction of Langfuse session, tag, model, and usage attributes.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L231-L238",
+          "version": "repo-lines-v1:sha256:62916db05ff8e703bfc1e4bd50d8972a3e9332a1667ebfc3a82647da456e4277:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjAyNmI1ZTIzMzRjMTFlNDE5NWI2NDBiYWUyODk1ZGMwYTA5Y2FlYjNiODEyZjQ4MzZiNmZkY2Y1YTlkNDQ3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmUyODViNTdmMzYxZmVkNzIyNzc5MzAwN2IyMjIwMmQxN2FhNTQyZmJiOWNmOTI5NDc2NTQ0NmJmNTNkNDQ2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzVmZDUxNDEyMjEzODQwYmUyNjFmZmJmODJmY2I2MDQxOTZmMzU1MDVkZTYxOWI2MGVlMzg1YWUxZGYwNTNkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzI1NjJkYzU5ZmJkOWU3Yjk4NzFjN2YyNzQ4OTJlMmJjMWVjMmViZjk4MDQ2NWU1YjQ2ZDk4MTgyZDI5NTE0MiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L492-L510",
+          "version": "repo-lines-v1:sha256:324dfce809aed65c58e8bafb6ea6fcb580d6d95b6a565cd6c0be94bbe2f4885b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhZmJhMzZjOGM4NjdiYTZlOGVkMjE4MGUzYWI2NGQ0MzEwZDU3NDY1NTVmZGYzYWEyZDFjNDIxYjc2NDM3MDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwOGEwZWY1NGY4MWFmMjliYjgxMGQzZWYwM2Y4ZDk1YzRlYzkzMmU1MTg2NGRlNzA0MTc3NWU4OGVkOGI3MDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0M2E3NGFjMzk2ZGYzMzRmNTBkMGI0NGRkZTljZTI1NTUyMjJjODQwM2JlOTIxMGYwNjhhZjM3ZGUzYjE4ZGEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L985-L999",
+          "version": "repo-lines-v1:sha256:9328ac68ebd9ee275291de6690c4a544a570a133f57a2842c1be13279a4c01e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2EzYmUyMzI1ZGRmMzZmNzcwYzgwZmJiMTNjZjk4NWE1MzgxYjZkNTNmMjE1ODczNGQ3MzBhOTBiMGY3MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZDRlNzFjZDVhOWRjMmU1M2IyODljOGRiYTNkMDI2YmFkNjg5NDFkYjhjMTdmNjcyNWI5ZWU5MmQ1NmU2YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzMzU5ODQyOTkxMWRiM2IxYmI3ZjAxOWE2NzNjNmQ2NzMzNjQ1ODE3MjUxOTgzNmFjNDg5MjU1OWExMTg5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_telemetry.py#L264-L281",
+          "version": "repo-lines-v1:sha256:7afb3a20f00fac094957433268c0957e3dfbbfcb682d530e0df39393d946bfa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZWVkYmU2Nzg4OGYwYzZlOTgwNDQ0MzhkMTYxMTY0YTJiNzFmM2Q0Y2Y5ZmNhMTE1M2QyYTM0MzYxNTJiNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlMzk5YTU1MDY4MTFiMjc3YmY5NWRjYWU0ZDFiODBlYmU1YWZiZDAyNDhiMzNmMGJiMjJiZWVjNmRmZTFmOWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmY2I3NmI5N2ExMmQ2YTJlODhhMWU2YmU0NTNkOWUwYjRhODFmZWYzNmNhOTdiZDViMmVkMWI4YzAwYjM5ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjOTRhNGVjNjcyYjZmMzY1MDIxYThlYzdlZDVhMjhhNjc3NTY4ZTg5OTBiZWVkMTdiMjliYzQyYzk3NWNlOGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a504e1ceaec4c3b817e6ed90e75e0d1",
+      "statement": "Before each OpenAI Agents SDK model call, the runtime records a context:select telemetry span that summarizes selection counts, strategy, and retained positions without logging conversation text or adding usage details.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L621-L628",
+          "version": "repo-lines-v1:sha256:ba340e2892ef27bfa9ceb4b6a13af9948c0cb3a0fbb74a39c240467a9b675453:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI2YzhjMGY0MTI5MjZhMGRiNzhkMDVjMzMzZDZlMjRjODA2MjFkZmY0YmE3NDBkY2UzYjFjNGRkYmY0ZTdiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5ZWRmZGZmNmFmNzI0YmIwMTFjNjZjMzY1ZDQyZTAwYjMzNDBmNTQ3NGY5MWM5NzU4MDA1ZDZmYmI1ZTQwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDk4M2QxN2VhODRiNDE5NDNlNjNjN2FjOTJlYTczMjg3MjJmOWI2MGNjMWRkYWM1MzNhZGVkNjRmOWI5ZGY0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ5NjYxMzQ1MzUwYzEwN2FkNTRhYzFhNWI5NWJiZDBkZmM2MjYyZWJlZmE1ZWFjN2QwYzVkOGI4MjQ3YTE2OSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_telemetry.py#L313-L351",
+          "version": "repo-lines-v1:sha256:17a0bd85d3b61eb31293fe9065a2b68969cfab27fd964234f3279bf59d3012db:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYzY1YTE3MjQ1ZWU0MmJkNGJmZjIzYmFkMTQ4MDljZTc0YWEwMWM0MGMyNDRkYzBiNjY4NjBkYjEyODNiZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZTdkODJmZmUzMWQzZjhlM2RlMmVlNTIyN2ExN2NhOWFlYzA5ZjE2ZDkxN2JlMTQ3YjkyNWFjY2FmMGNjOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5MzM0NmE1ODcxY2U3NjQ5MTE0ZjRiMzkzYzczZWE2YmFjNmVmOGIwMjU4MGZhMjY4MTNjOWYwNTVkYTM0NzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NzJiYzRkNWQ3NDc0MzJhMmRlZTQyYmYyNzg0NjdkN2VlMzA5MDJlZWYxYzEyMmE3OTY0ZjA5MDMzMmMwZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d148c4067cc945a7b25c2cb8df4e7ee1",
+      "statement": "The SDK CLI prints the loop outcome on completion and emits diagnostics for invalid configuration, rejected model requests, context limits and stops.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py",
+          "version": "repo-file-v1:sha256:13f21a3e3097e2da9cc6625bd63f7646418f2844c670dac22a581750f4c73891"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

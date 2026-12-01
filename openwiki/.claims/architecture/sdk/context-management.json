@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b323b73f155111265db8e735409ea9b0358c1e0dfbf670067bc80f56752e4bd9",
+  "claims": [
+    {
+      "id": "claim_86504b9f52ad42999390abadfb09cacc",
+      "statement": "The SDK scaffold separates stable drop-in instructions from dynamic workspace context: standing context files are read from the drop-in root and compiled into persona instructions, while workspace_context files are read from the workspace on each applicable call and may be missing with an explicit unknown-state placeholder.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py#L52-L104",
+          "version": "repo-lines-v1:sha256:81a4b6fe5e2d920bf6ebca6c1ed45a7aa0a388b62b2717057948ebe4fc892bd7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YjAwNzBhZDg5YThjYjM1YmU5YmRlOTQ5MDZmOTk3M2FjNGMxNWE3Njc1ZDIwZmJhNjQ1N2EzMGZhOGMyMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZWIwYjQxZWMxZDQ4ZGRiZGJjMjQwZGZiZGM4ZjVkYTFlYmUyMTQ2MTE2NjA5MDM5ZTNiZDI4OGMyNmIwMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MjFlODM3ZmY0NDUyYTc4MWU0YTdjMTJiNzZmMDE3MTMwMDk1ZjkxY2NkMGQwMWMyMTk4NGZiYTdhY2ExMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4MzBlOTViMzQ2OTgzYzRjYmI4NzBiZTc3NThlODhjMmVmOTllZWM2NzRiNDFhMjk2ZWNjMTU5NTVhYjU4N2IifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L276-L321",
+          "version": "repo-lines-v1:sha256:f7a5fe8175c0288d98917c4ff73d15759e5cd15716e2e058ac036466e3e64c3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1M2MzODM3YTIwNGViMzI5MTM4MzI1OWFmODU3NGFiNzA5YTFmZTkyMWU0MDFhMThmNmMyOGI2NDM2ZjUzOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZGY3YjE4NGM3NzEyYTc3MzgwYmNjOTYxNDgxYTFlNjY4NjI1YmU5MTBjNTJkNTg4MTMxYmVkNTJiMGI1NmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNTJiMDYzMjgzYWQ1MDQzY2U5ZTY0NTc2MDA3Mzg5NWE4ZDZiYWQ4MjY4NDRjYTA3MGNkZTU5MTY5MDVjYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNGZiNDA4MDE0YjY5YmRjMTVlNTg3MWJkMTMwNzZmNmY1MzgzMGExNWE2MzNjOGJkZTJmMjA0MzBmMGI3YjYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_dynamic_context.py#L13-L46",
+          "version": "repo-lines-v1:sha256:9d5f52d94e4efb600237e577117269ed33a60ea3e455535052cafe25d4e4bf2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NDY1ZGZmN2Q2ODU0MmI4NTVhNjM3OWEwZTFjYjcyNTkxMDIxMDMyZjQ0NjRjMjRhMmZlMjdjOWM4YzMwYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExNjljM2I4YTJiODM4YjEzODc2ZWVlMjcwYjhlZTFiN2ZjZTM2OTliODAzYTg2ODU3YWI1NjUyMTJkYWFlMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxNWY3M2QwMzBhN2QyNGQzODBjMWRjZDlmOWVlNWMwNDg3YTM1N2ViOWMxNjA2MGFlYjFlN2ViYTRjM2RlYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYzU1NmNhNTg4YTJjZTg4ZjRjNGM4NjNlY2FmMjY5NDIzNTdhOWZhZmNlMDE0YmNhZDIwMDViZWRiYjA3OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae49531942e54e60ae3b6e511c8df799",
+      "statement": "OpenAIAgentsRuntime prepares each SDK model request by filtering persisted standing-context items, refreshing research context and budget/resource status, applying the configured context strategy, then appending a transient user tail containing research_context, annotations, resource_status, and the current task; tests verify these tail blocks do not enter the SQLite session.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L530-L640",
+          "version": "repo-lines-v1:sha256:29fb412b467f09d64ed600a053c92b906146a82cfba2b4460f0f9302f961fce6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTExLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NTJjMTJhNjE1ZWRjYTA0MjdkODcxOTY0MDZkMjkyOWY3ZGM0YWZhNjcyNjhlZGNmZDQyMGRjMDEzNTEwYjNiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MDY2Y2ZkNTA0ODY5OWNjMmEzYjI3ZDc1YzJjYWFmMGM5YjkxNjgwOGI0NmY5ZGIxOTAwNzZhZTQyYzViYTFlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwYTczODU4YmIzOWZiZDFlOTVhMjdlZWQ0MDljMWMyMDNiOWY1MjU1ZWNiYWJhMTE3NzdjZjE1ZDAwZTkzY2RjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMmZhMDczYmJiN2Y2OGQ2NGVmZWJiZTEwYWYxMWYzYjhhYjJjN2NmYWJkZjU4NzZiNmU4MTQ4ZWNkNWU1YTlkIn0"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L586-L608",
+          "version": "repo-lines-v1:sha256:4b7224adfb69578ef29da5bee5e9ca756864496fc51246b34f3217d882b8b889:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDM0MTliYzA4MzU0NmZlMmVhZDdhZDg2ZjFkOGRkYWQ4YWJiZDFhMmQ4N2E3NDdiYTlhMjM1YmQzNzhjNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMzNiZWMzZjM1ZTBmMGEyYmRiZjQxNGRkMWJlOTg5Yjg2Mjk5OGZmMzQ5YzlmZTJhYmU5NGZmZDM5OGIwNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2NWEwYjM3NTdkNGRjZjFjZGQ3OTM0ZjQzMDk2ZTJmZmE4Zjc5NmQ3YjgxNTdlYzY5NTU5ZGVjNGNiNGJkYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1OTMxMGU3NDYxOTcyMTYwYTJlNmNmOTJhMzU5N2JlMTU2YTQzNDRlN2FkOTllMmIzYzM2NzlhNTEwZDI5NjIifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_dynamic_context.py#L13-L46",
+          "version": "repo-lines-v1:sha256:9d5f52d94e4efb600237e577117269ed33a60ea3e455535052cafe25d4e4bf2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NDY1ZGZmN2Q2ODU0MmI4NTVhNjM3OWEwZTFjYjcyNTkxMDIxMDMyZjQ0NjRjMjRhMmZlMjdjOWM4YzMwYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExNjljM2I4YTJiODM4YjEzODc2ZWVlMjcwYjhlZTFiN2ZjZTM2OTliODAzYTg2ODU3YWI1NjUyMTJkYWFlMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxNWY3M2QwMzBhN2QyNGQzODBjMWRjZDlmOWVlNWMwNDg3YTM1N2ViOWMxNjA2MGFlYjFlN2ViYTRjM2RlYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYzU1NmNhNTg4YTJjZTg4ZjRjNGM4NjNlY2FmMjY5NDIzNTdhOWZhZmNlMDE0YmNhZDIwMDViZWRiYjA3OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_522479b633f84785bf26dba9d36875dd",
+      "statement": "ContextStrategy.session stores durable conversations in a SQLiteSession at state_dir/sessions.sqlite, and the OpenAI Agents runtime uses that session for the orchestrator, allowing conversation history to survive scaffold process restarts.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L258-L277",
+          "version": "repo-lines-v1:sha256:c93bb78b4e1614ddcca6ebfc2d8b3e85a23ca7150f1ee842ad55eac19007a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5OTZkNTNhMmQ4N2Q1NjIwNzFmZWEzNTY4YTZiNGU0ZjcyNjk2MmVjMTA3NDgyYTdlNjYwNDMyYWFjOGVhOGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljYjA5MjgwZWUwNzgxOTQ1ZTQ4ZDQwNDFiZDJkZmFhZTY5MWFkMmVhYmY1ZDNjYmEwODQ2YzcyMTZjYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MjVkN2I2YThmYWRmMjBiOTZiZTBkYTVhYjFkMmY0MWM5YWY4OTkxMzMxN2NkMWJjZGM2NjEwMTQ5YzZlNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5Y2Y3OTYyOTMzNzQyNjY2NmVhNzhiZmJlOTMxMjg5MjI1MWIwZGZkOTZlMDNmYjNkNGQ2NmM4ZDliNTgyMmUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L35-L43",
+          "version": "repo-lines-v1:sha256:f1cca0d5a0fb96194668df1c3a59cce84c11d0d6f0d22ba3b2109bb7bc621d85:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMyNmI0NGEyZjg5OTkzNDQ5NDljODJhNjA4YmEyYTI0NWVlYTk1M2M1MDAyNWM4NWI5YjQzODQyZDZkZDVjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JhNmM4NTVhMjQ1MTYxYjhjZWY0NzdkZDk2MzU0NDUzNzY2MmMwOGU1MGJiN2MyMDI1NGU2YWMyNGU1NDFlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDI3ZTMzZjZhNzJjY2FhNWI1N2VlM2ZhZjlkZDZhYTYzMGRkZTMzYjAwNWQxNWY0NzQzM2U1MDFiZjM4OTA1NiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L291-L300",
+          "version": "repo-lines-v1:sha256:4a78dde2f8df697138324343a3717863e16c91d8cd04fc8cc286e62b28fa4222:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5NTYyMWE0MWVlM2UyN2Y0MDlhODdmN2FjM2ExNDUxYzM3MjYxOGY4YmM3NjM4YjI1YmM5NGNjZTE2NGZlMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODFmYTEyYTY1NjBhYjgwMDVlMjBkZDc4NWViYmQwMjkxYTYzOWQ2ZjMxNTBiODA1NzU4MmM5NjA2NzJmZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxN2UzZmU2ZGRmN2UwMGM3N2YzMjNiYTAwMzE4OTlmYWEzODM0ZGM0ZGNhMDBkMjZkOWI3NzE2OWE4NDlmMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_46dbac09b5744303aeda3415d0457c46",
+      "statement": "The registered persistent context strategy sends the entire durable history unchanged, while trim_recent sends a bounded recent suffix starting at a user message when possible so tool calls are not split from their results; trim_recent changes only what the model sees, not the stored session.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L68-L95",
+          "version": "repo-lines-v1:sha256:3319842eae52258e14bba5ec40b29b06f105211180cd47309cda20dbb0f026f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MzUxYzAwZjY5NDQwZDIwMDA0YjFiYTY5MzA5OWYzNjNkYmRkN2Q1NWY2MTdjZTVlMGRkNjhhZWRjMmUxNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyNWJmMDNlMzNmMmU0OWRhMDAzM2Y0NTAxYThmYTY1NWRlMzM4NTIxNTI0ZmI5MWM5ZTlkY2JlN2MwMzZkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMTJlYjAxZjU2ZWZhOTE0YzE3ZmVjY2Y5NTc3NmM2NDNmZjY0OTYxN2YyZWJhNDQwZGUyMjM4YTU5MWY5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZTVjODAzZWJiMjVhMzg5YjM5ZDA5NGYzOWZhY2MxNTk1MTQ1OGViNzQwZTc1ZjU0MGViOGYxMGUyMWZkZWIifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L282-L326",
+          "version": "repo-lines-v1:sha256:7894ab130ea861731d3547791b4b53fc538f02cbc4586f5bde76c0a0abe7133d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ODEwNTEwYTE1OTg2ZDc1NWUyYzJiODg4Yzk4YmVkZWUyM2I5OWNkNjgwN2QyZDhkN2I3NzMwZDg0NmJlOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3YmJlNmZkZDM4OGQzM2MwMWU5ZWMwODFiYTA1YmM4YzcxYTNkMDczMDlhMDk0YzhjZmI5ODQ5ZDA3OWI1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNWI5YzEyOWUzNmMxODAxMzZjM2U4YWU1MTZhNGE1NWU3ODZmMTBmOGVlMjc5MzBhYjE5MDcwMDBlNWY5ZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a8a4db86bc00494d9e31f8b7bd38c9ea",
+      "statement": "The compaction context strategy estimates the complete rendered request against its token trigger, summarizes only complete exchange prefixes for PI sessions, returns a synthetic previous-conversation summary plus retained suffix, and preserves the original SQLite history instead of persisting summaries as conversation items.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L122-L169",
+          "version": "repo-lines-v1:sha256:addee6e7ef44a82d03ff37ddef22760c95c471137d7cbba0df5f41fea0a1e89c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2OGJlYWU5ZGQzNTQ1NDcwZDVmNTA1ZjBhNmYwZDdmZjgxMmM3MmRmNGE0MTI3ZWFhNWQ0MDUwNDdlNzM1ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhZjMzMWZhN2UyZWUwYzYyNDNiMzZjZmRiYTUyZjQ4ZDJkMGRlNDIxYzhkZTUxNTc0YjZhMWZkYzkxNDZjN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzYWJmOWFhN2MyYWI0N2YwYzQ2ZTk4MDZmMjgxZDY0N2RmMGVlZGQwZDE4ZWQxOWI1YmM1MzNhNmI2M2M3ZDUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L278-L373",
+          "version": "repo-lines-v1:sha256:fb65408093beac7673a7bbb2842e1f1c38950e31b69ce4834a7f74ebd87e3de7:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZWI2ZDYyNjlhZWU4YjJjNjVhZDhhMmIxNmFlN2MzNmYyZjJmNGYyOWU1NmJiNzM2MmQxNGRkNTRjOGNhNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0MDg5MmQ3NzU4ZGMwZWFmMGJkNmQ5NDYzZTA2ZjExNGYzMjk5MmIyNjlkZWYyNWI0MTcyNWJkZTY4OWZlMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1YzY0Y2RjNGE5NTFhMDZkOTgzOGJmNjc5MzI2ZTc3NDRhMDFmNzdkYjk0OTFjMDBkODkwYmI1MGI2ODE4MjQifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L398-L435",
+          "version": "repo-lines-v1:sha256:cf7986ea4e94dc240c86425c778ee1920c48b399ebcd8da0fa1c43b6f90b0d0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmI5OWM5ZTQzNjRmOTE0MmFlZTQ5NWEwN2YyYThlZmYxNDM2Yjk0NjA2MzI4NDQ3NjFmZTA1NTExZDMwOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MjE5ZDY4MDc5N2M3YWJjOTAyNDRkODVlNmU5NDMxZGFjODY4MDg4NGYxMWEyZGE4OTYxYjBlNTllOGE3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2N2VlYmJiYWRjZGUxOTEyYWY2MGQ5Zjk3ZTQ0OWMzM2Q0NWU4Nzg1MjZmOTc1MjdkZmYyOTFkYzg1ODgwZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNGFlYjBmYzdmMTA2N2NmYWExZDQ3Nzc5ZjU2OTNlZGI4OTJhYjk5ODgzZmQyMzFkNjJiMTFkZGFjNzY1Y2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4121e3acc9634c51b79a01daab44ecda",
+      "statement": "Compaction checkpoints are stored as run-private JSON files containing covered item count, prefix digest, and summary, are reused only when the current original history prefix still matches, and are saved only after a refreshed complete request fits the token trigger.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L142-L169",
+          "version": "repo-lines-v1:sha256:d363e33b847def5a713e666c67360d5ff3e5ddb37ba8acfcedc9f0d25816b9f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlOTkyOWI1MWQzMGVmYjBlMDAwODA0MmVmYmRiYzkyMThjMDlmNDU0NWFkYmQ5NzRlYzhjMjg2MDZmOTYyM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzYWJmOWFhN2MyYWI0N2YwYzQ2ZTk4MDZmMjgxZDY0N2RmMGVlZGQwZDE4ZWQxOWI1YmM1MzNhNmI2M2M3ZDUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L310-L345",
+          "version": "repo-lines-v1:sha256:7522f1aaef91a82651cea7027526959d5f6515a5b57c615f0290759f4f4ad7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYjljYzExMzM0Y2U0YjMxY2FjMTg1MWVhNTdhMTNmOTQ5ODA3YTZkZjUyMzYxNGVhMTVjYWNkNTIzYjhkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1M2Q5YWM0YjM3MmUxZGRlOWY1MTBiNGY2NGEyOTcwODllOTU5YzI3M2RjOGQyNjUzNzA2MWNkMTUwY2U3Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NGNhZTY3MGFlMmViNWZjYTBmNzNmMjRhZDQ2NTg1YWMyZGY1MjVmODk4OTdmZmYxZWRlNmZjZWE0MWFlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ZTA5Y2Y3Y2ZlZDk1ZDE5ZjkyZWQ5NTI2MTM2ZjcyZTc4NDFkMmVlYWVlNTNmOGE4YzBhMDk2YzViMGVkNjQifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L672-L723",
+          "version": "repo-lines-v1:sha256:56782f1bc07010e4e60f29be7ed939b8d14c07698e630100fb09bf1c76e175fb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMTNhMWUyYWQ1M2ExNjdjMWNkYmFmYjZlOTQ5YjFhYzQ5ODg5MjM3YzZiZjEzN2QwMWM4NTdiMTcwMzlkNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2M2FhZTM5YWQ1OWZhZjMyZDNhMDQ1OGI4OTM0NmU4ZTg4ZTkxZmRkNDA0NTQwM2E4OGEwNjdlYjU2Mjk5NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZDUzMjQ4ZGQ5MTA5N2E3MTZjMGE1NzhmMzdhMDkzMmEyMDA0MGFiMjZjZWU1ZTcxMmQ5ZTVhMGM2ODBlYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MWI0ZDZiYTRhYWIwMzZlNTkxZjVkYjcyNDhiZTMxYzZkODAyMGY5MWViY2UyOWRmZjc2NjdiODI4NWEwMjUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py#L815-L856",
+          "version": "repo-lines-v1:sha256:7f54c9a34315123ef6c407f82bca33e37ad9dc24b3119f0ae9108094f8879b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNmM3M2ZhOWM4Mzk0NDg4ODBkNzNhNzVkNzkyNDQ2OGFjNTBlNGU2ZDAwOGE4NmFhOTY2ZWJmMzQzYjIyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NzQxMzJjMTg1NjBiMDI3Y2Y1Nzc5NDY0ZTM4NDJiY2UzYTdhOTI2YWU1N2QxOTFhNDA2MTc4NTZiYThlNWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZDgxZWRlN2MyYWVjM2ViYzM0YTFiZmI4ZWMyNzgzOTVkY2ViZTViYmUxMTkwYTEyM2U2YWUyNWVmNDBkYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNjQzMDdlZTVkMzFkMTc5MWUyMTA4MmJiZGY5NGQxOWViNzIyMjMxNGUwNWNmYzEwNTdlNDlkOGY0MDRkMTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_43e6b3add558480eb2073f5085586eab",
+      "statement": "The scaffold enforces restart_context as an orchestrator-only tool; non-orchestrator agents or gates cannot be configured to use it because it clears only the orchestrator's own conversation context.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L45-L53",
+          "version": "repo-lines-v1:sha256:82b0cc59a430a0d65609526e5723a375b8572b1f09102fa0131c4de37bc568c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTg0ZGI3ODE0MjRmNzgyYzIyYzQyMTg1YjBlNWI4Zjc4NDVlMjJlYzkxMDlhM2VkZTg1ZWU4ZjY0OTc3MTc5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U4YTVkMzQzZWU1YjdkYzgyNWE4YjRiODI4ODM3Mjk2OGU0ODRlZGRlYTNmNWEyZDBiZjM3NTA3N2JiMWE2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRlZTY1YmIxZDk0ZjhkMjMzNGVjNGNlZGVmMDY3YzM3MjNlYzY3NmRkNTRiYTMyMWE3ZjQ4MjQ0ODVhOTQyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQ3ZWExNmJjZGVlYjVjMDhlNjUxYTYyYmM2NThiYTZkN2E5NjY0ODkxYThhMjQwYWI5NmFkNGE1MTVkMDAxMyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_restart_context.py#L134-L139",
+          "version": "repo-lines-v1:sha256:eefe965e2f277988646481abc097ad9d525900f20d86e77727e9c59d14dbfa90:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU3M2QwNmNjMzM0NTBlNWVmNmQ2MWYxNmRhNGVmYzcyNzFhYTU2ODhkYTZkMjRjMGFiOWU4YTk0ZDQ2MDg1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWEyNjEzYTA5MmU2ODZkZWNiZmI3YjhhY2U3MDFhZTQwY2I3MDA4NTcwMzRlZWQ2YmQ4YjIwZjNmNmQyZGM1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzk0YmMwZjgyZDM3MDk1MWFmYjg0YjA1NmQxYTI5NWFiMTNhMmYwOTNkNWNjMzllYzY0ZmQ4ZjhmNWNiMTNlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWUwNzk2ZmMzMjVjZjdkYWJiMDgwMWUzYzA4ODc4MDViNzJkOTdjNTE4OTcxMjJiMDk5MTNmYjI3NWZkODEzZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f3d145791b34492b610dd50fa4bb4e4",
+      "statement": "A successful restart_context tool result begins with the Context restarted marker; since_restart then cuts the orchestrator's selected history after the latest completed restart batch, preserves steering envelopes and completed parallel tool outputs in a handoff user message, and leaves the original stored history unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L579-L582",
+          "version": "repo-lines-v1:sha256:6e68e77201e792925f7260bfd5505b01d53fc5c89b33c6f73f2bcfd20c0434b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzczYmEwOWMzYjcwZTdkY2FkZjRhM2EzYzA0Nzg5MzY5YmM5OTcwMDA1ZDQzYjk3ZDdlYmM3ZGNiMTJjOGNmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdiOWY0Nzg1ZGRmODk0OTQ3ZWQ4ZWFjZjc1YjQ5NDU4MWU2NTc1Y2QyNTk2MDU5MGI1OTg1N2E3NjI2YjVjMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODlkYmNjMmNjMDA2OTNlOGIyMDdhM2RlMDNhZTllNGY3ZDMwY2ZlZjY2Mzk1ZmQ3NjU5NGIzMDViYTYwYjQ0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNhNTk5YzJmMjZlYTRkNGVhNGY5NTZjMjYxYjY5NGM4Yjc1Mjc0YTk2MzM5YmI5NjViNWM1NTQzNjQwNjE5NyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L234-L276",
+          "version": "repo-lines-v1:sha256:2ad4bdd265c9675a971b413da18a2e23c71cbe85ca29f6072015e1a984f86e4a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYjE1M2NmMzc3MjMxMGY2YmY5YTBhODRiMGM5ODJjMjQ0NWQ3ZDNkNmYzNWI4ODM5NTBkZGU1M2QwNTg4NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNWQ3YjI2MWUzZGM1YTk0NmE0MWFmNWU1MzA4NzYwOTZlYTBmYmYxMjBhOWNkNTRlZDQ2Y2FkOTRhMGYyYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZjM0ZWY4NjEyODk4N2M3YzU1YzIyNTAyMWRiMTgzYjE2YmE5ZDQ1YTIxODg1ZDY2MGNmMjVlMGE0NjEyMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZjE1NGI0MWU0MjU0MmE0Y2QzZjEzNDE0ZmRjNzAzMDJkOTY4YWI2N2FlYTFjNDFkMDRlMDBhMmYyOTRmYjYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/tools.py#L206-L229",
+          "version": "repo-lines-v1:sha256:a950a8669566c38f7d4b510b483441a49a8dcf9a37018d332b59514844194121:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNGJjZjUzMTQyOWE4ZjNjYmRkNjZiYmY4ZDcwMTc1MDFmOTAzYWIwZmZiMDYzM2UxNmZlZjU2N2I4ZGEwODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkZWNiZTU4MWI0MzQ2NDcyYWJkYmQ2MTkyNjhhYWIxN2NiOWFiODljZDMxMzZjMWU2NjZjYzc5YzY4NmZkMWYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_restart_context.py#L107-L133",
+          "version": "repo-lines-v1:sha256:9c4ff9aca2838024acc67edd0d75938940e44e6910b286de433fdf0b85b6ce6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMjhmZmY3YTkxN2Y0YTNjMzNlZTUxYmFiOTYwZTM1M2JjMjFiZjNmNTVmOGIwN2QzMDE5MWY1OTNkODBlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNGU2NzcxNWUwNmM0NjgyZDJjMmFhNTU2Y2VmMzI3ZDY5OGNmYWQ5MjYyNzFmZDYxYzA4ZGIyNzM4NmE5OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NjE0ZWQxNDJmYmM5NzdjM2UwOWRmYTI5OWY0OWNjNjkzMGMzMWFhNTM0ODBmNzRjMDIzMmExNDE4NGY3ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1YzhhNWQxOGMxYWNlZTI1MWJlNGQ5NzBlMDNhNjU4YWI2ZWRkZmZjMzk5NDk2YWQ1ZTJiZTlkYTNmNWYwMjcifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_restart_context.py#L34-L94",
+          "version": "repo-lines-v1:sha256:2fc7b5e4c0dba40c1c449f442333f566f82a496af5b37b5b5c2d433aaa32487b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZDAzNDVkZWFlMDU1NjkwODUwOTRjOTNhNjk4YmRmNGM3YTFhZmJmMjJiNGRkOWU0NWU5ODcxZTcyNWJmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZDQwOTZlNGRmNTNmZjI4NmQ5ZWZhMmY3YWZiNzUzYmZhOWMzYTViZGNmNTZlMWRkNTBiZDc5NzdkYWI0OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MjFmMDZiMzU2N2UwZDY2NDdmZTE4OTIwMzdhZTY3ZjFiYzlmYjRkYTIzNWJjNjExZDlkMWM4MGY5YWRlYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MTNmZjQ0ZjZmNjZkNzM5OWEyMjcxZDA5MTc3ZWM4ZjFlMGM3MDgwYWZmMjUxMGRhYWZjMzQyMGI2M2VlOGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a604dbedc1f431ebfaf7366f69c5ae8",
+      "statement": "Operator steering and interactive delegate mail are delivered at model-call boundaries by storing new envelope messages in the relevant session, marking them delivered, and pinning them into the current request when necessary so the active call cannot miss newly delivered mail before the SDK reloads session input.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L536-L578",
+          "version": "repo-lines-v1:sha256:ee233c15accbd0735ac75950685c0b7d4bda6c759d971a4328888b78eaedb5e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmODBkYjZjMmQ1NzdiMjliYTY4YTFhNzU3OTgwNWU4MDkzY2E4YTUyYjYyMGIwOTJlNDY4ZjQyZDNmMDQ1N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliOThmM2RiMTY4MzNiYzRkMGEwOGM4YWE1MjViODgxNGYxMjMzMjFjODZlZTA4YzAzMDIxNmYzYmUzMWZmOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYjZiM2U0NzQ0MWMwNzA4NTZiMGQzN2E2M2EzNDBmZmE3NzUxYTVmMjBiNmE0YjBmZGM2OGNmN2NmMmNlNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNzIwODIxMTljYTZjZDE5OTM0ZjM4ZTUwNDU3MDA4MTk4NDYzMGEzNWU0ODk2NmZkOGE3OWNkNmFjOGM4YzMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L583-L589",
+          "version": "repo-lines-v1:sha256:95b2a783751e62645806136ac43f7d99edc514e9874e9e2b6643a0a17f7a426a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE4NmNjZjRhNTgzY2NkOTcyYmMzMGY0NjkxNjIzYjVjZWY2NmMzZWZkOWYzOGM3ZjdiNjlhYTI0ZTE5MWZlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJkNmFmMTAyNWE2MDA2ZTg2MGIzY2NlMzlkYjJkZWQ0MGJjM2I5NjI1OTRiM2M4YWZkNWI4YTM3ZTQyMjdmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM1N2ZmNTQ4NGJjMDcwMDAzNjFmOGQ1ZTI5Njk3MjVkNDU3MTFmYjQzNzAzMDg1NmY0ZGZlOWM0YTNjYTZmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmY0NzIzYjVmMWEyMmNmMTkzYTA5ZGMyNjM5YmQ1NGZkYzYxOTI4ZTVhYjgwMTZiN2VjMThjMmExYjIzM2YwMCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L166-L189",
+          "version": "repo-lines-v1:sha256:22d26b236b3cf01b1b603911f81c38152d0431689656f6f06f6cb16f412037c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYWY4NDM5YThiNWVhOGY4ZGQ5YTM4ODQ0NWQ5YjllMjcyNTBkNDI1OTkwYzZmZTk1OTRlYzg1MWY0Nzc4ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NGExNTRhMzBkMWUxZGNiNmQwZWU4NmY2NWQ1M2U0NWYzNDFlZWQxY2VkZDU0MGU4ZjQ0ZTk3YTdlMTY4ZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4ODZhMzNjOGEzYjVmY2RhYTJkYzllZDRlZWJhNWVmZDFkN2Y2MWMzZGQwMjZlYTJjMDEyYWUxNzg2OGUyNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0MDFkMjZkYjEyODNkODE5NTYxM2RiZDJlODMzYjc1ODg3MmNmNmNkYTk5NDg5MzI1NzYzMTYzZjk4YjY3NTMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

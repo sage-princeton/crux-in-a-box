@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:784dda34cfe88abfd2e59c785b674a5b27bea8a800d4df0e354566033da21644",
+  "claims": [
+    {
+      "id": "claim_a92437bcac08449d977549ace2ea9248",
+      "statement": "The SDK scaffold builds ordinary configured agents and coding agents into an Assembly, and the OpenAI Agents runtime turns each caller's configured delegates into generated function tools while creating one SDK Agent per configured agent.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L181-L238",
+          "version": "repo-lines-v1:sha256:10bd53447afa1e097e21f7a9c84e1fc62457c27725b2074933fb6c30866d6e72:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MjhiOTU4MWY2MGQ3M2RkZWVlMjkzYWFjNzc1ZTQ3NzVkYzI4ZWExZGYzYjI0YjQyYThhMTIyMzI4YzMyZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMjg1YjU3ZjM2MWZlZDcyMjc3OTMwMDdiMjIyMDJkMTdhYTU0MmZiYjljZjkyOTQ3NjU0NDZiZjUzZDQ0NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NWNiMTAxZWE1YmZlZTVjODM2YjRhMzljODQxM2U4MjFkNzljYTQ0ODQxYTg0NWRhNmNmM2RkYThiNTEwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyNTYyZGM1OWZiZDllN2I5ODcxYzdmMjc0ODkyZTJiYzFlYzJlYmY5ODA0NjVlNWI0NmQ5ODE4MmQyOTUxNDIifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L51-L69",
+          "version": "repo-lines-v1:sha256:a19a1876cc5b6a8ad333ac6bbd5ca833f9000eed27a5b47b02e54267b9e0b85b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZGQyYjMzYmIwN2FiMDYxMjk0NDg4OGIwYTY4MDRlZjQwMTQ2OGUxNTU0YTliM2FhNWQ2OGZiMDE2M2U3NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YzhjYmI5NjJkMjQzNTZkZTlmZTNmMWE5Y2ZjOWEyMTRiNTE5MTM2OGI3OGZhNmU3NTdiNmFmMDFkMjU5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhZDg3MzU0YjNkNTU1OTVkY2NhYmRlZDAwYzZlMjJjMjdjNDA2Y2Q2MWMzYmE5Njc1OTg3M2IzZmI1NWM4ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2MjMxMTViYWYyNjY0ODA3NDhmOWEzOWRmMzRiNGExYjIzMjhiZDA3Y2MyMjM2MTIyMTY3ZTYyOGE0ZjBmZTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbf175b8245d458f8061959209916b28",
+      "statement": "Delegate tools are exposed per caller from that agent's delegates list; SDK-agent delegates are invoked as agent tools with the delegate agent's description and max_turns, while coding-agent delegates are wrapped by the runtime's coding tool.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L212-L229",
+          "version": "repo-lines-v1:sha256:9f56d5b11e77fd2852ac6667b68c3ddf934b9c1f2697bd7f3775048338946f0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MmI2OGE2MmE0MmU3N2JiYmFhZmRmZGYxOTFlMTRlNTM4MGNhYzRkN2ZhYjQ1YTUwZjZkMTMwMjEwMjMwZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYzE3OGM1OTc2NjNjOTlhNjUwNTY1Zjc0OGNiMjUxMGE5ZmEwZjE1MDI3Mzk0OWRjYzgxMzlkZjMxNDUwODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkMDNlMjE1YTExYTI2Y2RlMWNiZjJhYmI3ZjMyOWU5MWUyMGRiMDUyNjk3ZWJlOTU4OGY1YmUwMDdjNTBlMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiMzg1OThhZTZlMzhiN2RjYzljNDA1Mzg4MTA5NWJmZTViY2EzNWRmODgxODM1NGIwYzEyN2FjODVmZTU1OWUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L700-L730",
+          "version": "repo-lines-v1:sha256:ace42c51dbf670c7f71aa115492164ca1e9e5ca47df7669b5b9b67a1ff9beff1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NThmYmNiODUyN2JkNmY2ODI3N2I3ZjdjZDczYTZjODI0NzU0M2E3ODdiNzQ2MWIwZGJmZWM3MjQ1ZTFmZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMTczNDhhNmVlOTNiMmI4NTgxZWFlZmJkM2FiZDA4Mzk4MzI5YjRjZjJkODVjZTMwNTc4MmY3MDU1ZDhhMGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZDY1MjNhZDk1MTYxOTM2NmY0NzgyMjZmYzcxNzIwNWU0M2Q5YjRjY2U3Yjg0OWVmMWEwNDg5MTQ5NTliZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYTMwMWJmMmYxZWMyOGUzMjllNTFjNTQ4ZjljZTAzNzNlOTIwYmRjNzZkN2UzZWM4OGNiNTcxNjlmYzI1MjUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L822-L862",
+          "version": "repo-lines-v1:sha256:6ce339b4a14cd5364836a344ef90ebe45f56d57ed1a5538791719ce591b5d42f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDhlNTFjYzAxNmM4OTczZjY2MzQ0ZmRiMGFmZTEyYjNmMzlkMzEzNjVhODgyMTk2NWU0ZTYxOWJiOGY0ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZThjODlhYzljY2RiMGE4ZjIyNDMxY2UzZDc3NGZjMmJkOTE4MjU4YjA2ODc3OWI2NDNkNmYyZDUzNzYwMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzU0ZGU1N2JjZDk3OGU3NjI2YzRlYjFkM2I0MGQ2OTNiMWY0MzE0NzMxN2Y2MGViZjdmNjRlNWY4YjBhOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNDM3NGEyN2Q3OWFkZmRiZTE5ZGIwZjVmMGEzMjAyMDE3Y2JlYzYxZDU1ZDgwNGI5ZGQ1MDg1MTI5NGE0N2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a98fd7ca83e84da881c143c8b6675f9e",
+      "statement": "Synchronous delegation starts each delegate from its own instructions, research context, and the caller's brief rather than the caller's conversation; coding-agent briefs also include resource status because the coding harness does not have a per-call budget_status tool.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/coding_agents.py#L83-L105",
+          "version": "repo-lines-v1:sha256:d97b66080929da2dd5c7e340d135f62e2f1aa22aeabbc4f8ce225e4561d027c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYzVlNzJhMzI5OTU4YTRiNGQ3NTc4MjVjYjRiZTYxNzA3ZThjNTAyYmIyMmQxMmYyYjJlNjMwNjY2NzBiOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczODBhYmFmNzQ2ODJhY2RiYjk4OWU5ODk1OGMxOTRhZWJlYWUxZjg0MTgwOWIyMjliMWY0Y2Y5MWU4OTc5MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MjY3YThiZjQwNDFmY2RmYzhjMTkwMDM4YmI4MTEzM2VjMDRmYmU0ZDRkMzJjN2VjZTAzYWMxNzE5OWRjODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMjNlY2VjNTY2Nzk0NGMwMTJjOTQxMjJmNWY0ZjUzZTZkNGFmODdhMTk1MWJhMTljMTlkODE0YzFiMDNkZGUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L103-L128",
+          "version": "repo-lines-v1:sha256:3fc20435b5b3a0ba48d225658943b22270caaf976f9440722abc014a9e9f0657:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMDcwZGI1MDdjMGJkYmQwYWNmOGI3N2EwZWRiMjlhYjkyMjRjNDg5MTIwMjU5MGM4YzdlYjI5YTA5Nzk0OTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNGIwMTBmNWU1Y2JiNGI3YTEwZWUzZTM3NzBjOTViNTQwNDNmZmVmYTU2MjZmYmMyYzQ4OWU1NmFjMDA1NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmOWU1MmY2MzQ2ZjNjYWM0ZDE5ZTFmZDEwZTg5N2JjZmJjOTg5YjNmYWQ3YmM3ODE0OGRiMzA2MGE1OTgwM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4MjJhMzkwYjE3YzAyMjUyY2E0MDI0NmM2MjY2OWJiOTU3MWFhMDMzODA1NTY5NzAyNGNhYzE5MGJiNTUxNjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b1b29cef32f4206a517e712f2addd76",
+      "statement": "CodingAgent is a separate execution harness from SDK agents: it wraps the brief with scaffold context, records a telemetry generation, delegates execution to the concrete harness, and attributes usage increments under the coding agent's own name.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/coding_agents.py#L43-L128",
+          "version": "repo-lines-v1:sha256:e8d67c031c7a9b2033ca806deb3b277bdc425479d3043261dd20c31a67544d87:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjZTFmNGVhNGIwNDY5ZmNiNzZiNWY1MzhjYTRkOGM2Mzc4ZmIyMDMwMmY0NmMwZGM3MDg1MTgzMTM5OGU1NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYjA0NWI1M2E4ZjU5MjcwY2ZiZTIxYThiZDcxZDVkNWJjMzIwMGI1MGU3ZTVkNmRiZTNhZTE3MmNmZTE3ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZDViNWRlYzEzZTc1Y2RkY2Q3MWFlYzY1ZTU2OTEwNDRjM2U2ODYxNmEzNzAyMWYwY2RmNWIwNjlmODkwODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fdc05ed56674ebfba7681aec3e9b777",
+      "statement": "Interactive delegates are an opt-in OpenAI Agents runtime mode that replaces normal delegate calls with background task starts and generated PI communication tools; it currently fails if non-orchestrator agents have their own delegates.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L159-L164",
+          "version": "repo-lines-v1:sha256:c92d8508bb5c3ee87c740687787d0a87fde85a62de9afc61b08252e9728b508d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUyNTgyMDM0OTgwNDY4ODliOTgyNzI1YzJiNDI1NGNkNGY2NGViY2FmYTcyMDQ2ODEwYzMyMjBkOGIwMGY5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1YzJkODYxYzUwNzk5ZTdjNDRmMWU1MWUyMWVlZWIwNjA0ZmQzZDZjZWU2NjdmOTRjZjAzMjAyMzFlNjQ0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjljMDBmNDY1YjY1MmY0NTBjYmQwMTUwYjk3MzBjMTMxNWY0NWVkNWZlNjFiMzA3OTc0YWFiYjIxNTUwMjdkNSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L194-L199",
+          "version": "repo-lines-v1:sha256:77b5c2bec82e64aa8cae6772dfa62e4d7b641af1a0e1a90be8083d601a9f0db8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg1NTg3MGYxMjVmYTBiNmMwODg3ZjgyMzk1YTcyNGEzYWUwYjRlMmQ3NDc4M2ZiNjM2Mzg2MGZhNGM1YTlmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM1MTE2NzBhZTI2YTYwOTgwOTA3NTA0ZjZhYmEyNjViZGQzNjk2NWY2NDAyMWE0OTIwZmFhMjM3YzUzOTQyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjlmY2Y0MzVmY2Y3OGIxOTg0MGY2YTlhZTA2N2RlYTkyMWI0NTRkOTVmODMyMjdmYWYzYzk3MGY1ODBhNGEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMyNGE5YTc3OTRjNzJmNGJjNWNhODU3NjY4ZTI0N2RiZWNjYzIzNjFkMmI2MjZkYWQxZTAyYzU4OWRlNmE4NiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L224-L227",
+          "version": "repo-lines-v1:sha256:5784efc9fad61c64da7c7454dead9a1e6abe35bd669247829d4b49d400a6a80a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUxYmE1NjQ0MWM2YjUzMTdhNzRlYzI4NTBiZWNiNzVkMzI5NTFlMDI1NTUzZDM5NzdkNTNlYzg3OTE2MWVlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmUyNDRjMTExMzcyYjM2MzJhOGVhMjUyNGRjNTY2ODEzNzVhZWRkNTg2NDYwM2Y3NDc4YjMwODU4ZTQ4NmRjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIxNDMwMmU2OWIyMzg4MDE3NDUwMzRmYWUwN2U5OTM5MmI3Yzc4MTJiNTBjMjI5YTY2NmU5N2YyOTg0NDFkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVmZDUxNDEyMjEzODQwYmUyNjFmZmJmODJmY2I2MDQxOTZmMzU1MDVkZTYxOWI2MGVlMzg1YWUxZGYwNTNkMCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L75-L82",
+          "version": "repo-lines-v1:sha256:07b6228f35935a632c4da7629a617629149ea964aaac9835710df380a984951d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk0YmI0N2UyMmYxMDNlMzg3OGM5YmVkNjkxZTNmMmU2MjRmODQ1ZmI3OTg5ZmQwZjFkNTViNDM0NDY4NGRlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlhY2JmOWVlYmQ0MjdmNzcyZTU4MzMwODVjMjE2ZjNhOGY1MzllZTVlNzI3ZWFhMzUxZTQ1MDBjYTBkZTM1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmFlYTMzMzlhNTVhNTRhN2QxZmFiMDI1NTE4MTI1OTJlYTcyMGNmYzQyODQzZmI1N2RhOGIwMzcwMTI0NmNiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjM3NDdlNTVhMjg1OWI1MmVlYTExNzc3MDEzMWY0YmJlYjQ4NWY0NGU0OTY5OGFkNzBiN2Q4NTJlYWQ0ZjUzNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a3d0104ab1f458281aca2d67ac4a80b",
+      "statement": "In interactive delegate mode, the orchestrator receives send_message, interrupt_delegate, request_progress, and delegate_inbox tools; delegate agents receive only ask_pi and report_progress communication tools.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L746-L787",
+          "version": "repo-lines-v1:sha256:7fb346e806088b3a3983d7e08afb4d4a0ab432080ff889642b1c5091f0e96790:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMjljN2FmZGU0NDY1Y2I2NTg3MTZkODM5YWFkNTZiNjdlZGU0MTU4MDYxMjcwY2Y5MjJlY2Q3NzFiZDVkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMGVhMWY1ODdhYmU5YWI4MDg3Mzc3OWIwYTFiOTk4ODcwZTA2MmUxNmMwMzVhN2IxNTJmMGQxZDkxOGM1YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjNmY3Mjc1M2I3MDg1M2ViOWJjNTlkMzcxYTMzNjY1M2MyOWEwZmUzNDcxNjRhNzMzOGZlMDMzMWQ3YzRiMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxNjE4ZTI3ODNhMmFjYzc1OTUyNmU2MTI3MmYzNjJhZDI3NzQzNTQ3MmQwOTY3NTZjODhlMjhjNTM0ZjE0M2QifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_interactive_delegates.py#L28-L53",
+          "version": "repo-lines-v1:sha256:b2532aba835517391f1758a99194a4194c10a49019e83b180fd147f33c329875:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMDEyNzNmMjY1OGNlZWI4OWJlOTk4YjEwODE1YzEzYTZkNTI4ODVhOTk5NWMyYTBiZDZmZmUxMGM4M2RmOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MWIyNzA2OTg0NTBhMDJkMjc4NTU0N2U2NzJlNWQ1ZGE4MmQyMjEyYjE1NTlhZWMyYjYyYWY4OWMwOTIzZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhYTllZDlkODk1Nzc4OGU1MGY5MGY1MjVjOTcyOWQxMTJiYjcwYjA1OWVjMGVkMTJhOWI2YTU1YWVlNGQyZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a4c0d8284896402b936ef57bfe7a897e",
+      "statement": "Interactive delegate questions and progress are queued in the mailbox and delivered at orchestrator or delegate model boundaries or by delegate_inbox; they do not preempt an active orchestrator model call or arbitrary tool work.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L533-L558",
+          "version": "repo-lines-v1:sha256:55eb2a45b2690b90cdf8c85217b16b17150db9a4bb3e26bd6fb0b74287048a96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3NzNlNGQ5NjE4YThmMWZhZjMwY2RjYTYxMTZkNjU3NzZjYTYzZTVkMDk5YmQ5NmE5M2QxODExZGMzNGFmMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlY2IxY2FhYWFhNjhiNDUzYjc1NGEyZGYzYjFmNTQ3N2U0MDAzN2ViNzk1Yzc3ZDgwMDFlN2VlOTU0NjQyMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5OTQ5YjI4NDJiYzlmY2MyNGIxZTliZjg2YmIyOGM2M2U5NjY2MWI2OWUzYjBlZTMzNzY1ZDc1MWExNThkNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNjcwOTM4OGJkNzYzNzI5NDczODczNzdhNWIyNGU5N2JlZTM0NjNkYTFkODgxODdmMWRhZGI0OGJhN2ZjNTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L112-L183",
+          "version": "repo-lines-v1:sha256:606e148f982437e9f00f81aef9618f758691758c8553cf2861a2d542035d057d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiOTM1YmU5N2E1MGUwODRkZjBlMjRkZWJlZWZlODkwODBlM2Q2Y2Y3ZjQyNTdhMmNkMzBmZTIzMWZiYTI5YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzODIxMDQ5MWE3MmUyZTU3MTNiMjgzMmVhZmIzNTUzMjU1ZDE1MzAxOGFlYTMyMTdmYjcwNTNjZGQyZmVhZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjNmEzZWU4ZmQyOGZjODU1YjZiNTQzYTZjNTAyNGUzMTAxYWYyNjI5YWNlOTAxNTBlYjUzNTI3NWFjOWEwNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_interactive_delegates.py#L80-L112",
+          "version": "repo-lines-v1:sha256:3d5564f8a080636eb2d90e7d0d9ba548e1f9b4113983e75bd5acb89325dc9d73:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZTdiMjczODRhY2UwY2I5MGJmM2EyOTYxMGJlYWY0Yzk1NDRmMWNkZTVlYzIxZTMzMzc3OTY0OGQzOWQ3M2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNGI4YjJhODdlMWEyY2ExNTEwZmYyMGZhYWE4YjY2ODkzZjZhYmUxNWZhNDI2NTVmNGMxNDEyYmZiZDc1YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkNGIyMzIxODE0Y2RlMjMwNGE3YTIxNDY2NmViNjJlODBjZWQ4YzcwZTM1MmZlM2RhM2U5YTMwNDg2NDI3ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2Y2NiNGZjNjY4NzFjOGU0OTNkMmNlYjJmMzdlM2IxZDFmNzFmZjZmMTg3MGJiNGZlMzRhNWRkMjhhMmU1NTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a694fc181d3a434a9aaaade2851296ca",
+      "statement": "The durable interactive mailbox store owns task IDs, lifecycle state, results, native conversation IDs, messages, delivery receipts, cumulative usage, and untraced events in SQLite so the runtime and delegate MCP subprocesses can exchange mail without sharing an event loop.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L1-L35",
+          "version": "repo-lines-v1:sha256:c0144e42bc9bf6c1a57e03cb2ee4a23074ae56313562a724eabd9374d73d5c76:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYTRhZDk3MjEyMTI0MThjYTU1MzY0NmE2N2Y4MmM1ZDA3OTllOWIyYWUzN2E0OWFmMmQyZTA2OWQzMzc1MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZDEzMzA2YmZkMGIxNTdmNzYzNjZmYmI1NjE1ZWMzMzBkYTg3YjZlNDZjNjNlZTNkZWYxYjBmNTllOWI4ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzOGJlZWQ2ZjQ1MTA4NDdkMGRmYjc4YjI0NGE1NjFmMTA4YWE5OTUyN2QzOTcwYzIyMTY2NjYzZWQzMzRmZmYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L135-L171",
+          "version": "repo-lines-v1:sha256:bc2769969e2b1140af187dcc284fc8fff6a630f1d656afb803947805c2becfae:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5YjAyZTRkNjQwM2VjMTkyYWViYzJjNGU3NGIzZjMyOTEwZDJlMDk1MDU1ZGRlODllMmQzMDU2YWYwODZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMmEzYTI1MjMxMWEwZGU2NTQyZWRhM2YzOWU3YTQ1ZmIwYjZjNWQyMjU4Mzg3MTY3MjUwMWZiNDQ1M2EzY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMTI4YjJlMDJjYTVhOTY2YTBhMThhZWU5NDNjNDI4MDRiNDgxZTM0MWJhNDg1NWQwNzM4NTdhNjJiNmRkYTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L44-L88",
+          "version": "repo-lines-v1:sha256:5d7bde597f5156c9769779baebb9ff4cd9b9abbb96a66581f033a67ebf59de37:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3Mjc2ZDUyN2MzZDkwNmFkYzlhNWVkNWJjMjE4ZjZhMDVjN2E5ZjgxMDk4MDA4ZjU1Y2FmY2MzZmZiMDRmYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZmMxNGViMGMyZmZhOGEyYjY5MGM5Yzk2NzM2MDE4ZGJiODFlMTk5MDkxYWQ2OWI2ZDI2YTZjMzEyNjhjZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3MzhhNDAzYmIzYWZjMmIwNWZjODFlOGUyMjE1MjExNzJmMTljYTcxN2RhNTUzMTMxZjliNTdmMDk2ZDUzZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3YmFjNDI3YjI3ZjM1NmNiMTE0MjBlN2MxNTU5MTI4MDIwYjI4OGU5YzM5ZWIwMGY4MDkwZmM0YjdiM2M1ZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a2ee8b5ceb44287a12ce4cf617ac8da",
+      "statement": "Interactive send_message queues PI mail, can interrupt active work before resuming, and launches a follow-up conversation for the same task if the task is not active or has ended.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_tasks.py#L68-L78",
+          "version": "repo-lines-v1:sha256:522e0bce55d5f8f0eb5a3191e6a3aca99eee11c9d21b88b3d9ec7dddc2ca65aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NDIwNTI5ODRhZTc0YjVmZGQ2YmU4NTYzOWU1MDIzYzNhNmI5NzI0MDhkYzFlZmZlZjA3YjY5NjE2Mzc4Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMDFiMGVmYWY2YjFhODhhY2Y5NDUzMjI0MTA0OWI1MWFiNzJjNzZiYTM2N2MwY2E1MDM0YmY5YjViMzFlMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NGFlZjc5ZWVkOTViY2Q2ZDAyODgyOWYwNDNmZjg5ZjQ4ZDY2MzQ5MDBmZTMzYWFkYjMzYzVlMmNhYWIwMTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZjE5MTBlOTQ5MjcxMTVlZjFhODc0ZGE5MmVmMDA0NTBlZjM2YzhiYzJmZTYyODM2OGM0YTFjNGE3MzMyYmIifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_interactive_delegates.py#L135-L158",
+          "version": "repo-lines-v1:sha256:e4449c701a2c2b346f9879101a3758bb8920b7c06ea96a46b2b3856160608cec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YTcyMGE5MTBmNzQ0YjgxN2EyMDM0MGU2MmYxYTBlMjBiYmI2YTAyNmFmNWE4Mjg4ZjQ1Zjc5MWQ0NTk2Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkODgzMDA0MjM3ZWFhZTJkMmEyZTlhYWFlMzdmNDE5NThhMTI4ZGE4MjY3NWJlNmY1OWEzZDcxMWUwMGE1OGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZjNmN2MzYzhhNjg5YWM3ZmZkYjA1NTEwNjMyNzJmYTc4ZjIyMjNmYmExOWRjYTA4YzNlNWZiZDI5ZjIwYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0OTY2MTJhZjBkMzU0OTVkMDg5ZGQ4ZjE0MmFlMTZiMDkwOTc3ZTgyNmNkNWYxZmE5MjMwMTdkOGQ3NjE4NTMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_interactive_delegates.py#L55-L78",
+          "version": "repo-lines-v1:sha256:b38cfb0599af9ca110a651e284428bf87f5c1f7246a1ae88628d01386bd207b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlN2QyZWY0NDdmNzhiYjhhYzIzODM1MTlmYTVkZTA5MjYyNjA3OGRjMDEyMDNlM2FlMmQ1NzVjMDdlZWJlOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZDhjYWY5MDM5Zjc1OTdjZTQxZjUzMjhhNGQ3ZDIyNjU2NGU2Y2M1MjlmNzdhZjc5N2E5YTg5ZTE2MTYwMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMzRmYTA4MDFjZmVjM2UyMjBiYzExOGZhMWJkYWIzZDZjMTgwZmJmOGZkMWU0YTI1MjhmNjE3MTJmZmQ1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlMGZhZDBiMTI3OTM1YjdlYTExMjE1OWIzNjMxYTFlNzQ1NTRlN2M5MTI3Y2ZlMTczZjk2ODRiMzMwNzljNTAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

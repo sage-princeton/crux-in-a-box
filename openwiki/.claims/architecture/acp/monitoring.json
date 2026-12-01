@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9a40095c2ccd5d7990b8cd62beb34734b3c3ef049881fd6ea1f501bd4af85e74",
+  "claims": [
+    {
+      "id": "claim_9ecb17d0271f45ec8abcbd061fc5d58a",
+      "statement": "ACP monitoring has two layers: EC2 run tracing sends Codex or Claude activity to Langfuse under run metadata, while the fleet monitoring worker collects Langfuse and workspace evidence and publishes status and incident records for operators.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L145-L207",
+          "version": "repo-lines-v1:sha256:b00557041b0e1049c97498d0df6cd4c54e2606fe1f565235a52edbc44fb2fa9a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMzJhYWI5YTRhNWQ4ZGRmMmFhODI4YjFjYmMzN2U4OGFkNjkwZmEwZGI0YjgxYjkyYmEyYzdlYzI4YTQ3YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwMTJjZmQwZTE3MDQ3YTI1ZWYyOTc4NWNhZTg3YzVhNWRlZmU4YmE2NTM1ODIwZThlMzMwOTE1MTJmNzk1MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YzM0MzdlNzQ1ZjgyYmNkOWI5YzdkM2U4YmRjYzE4YzY0NDFlMWEyNDRiNTc3ZDAyMmZhOGJkMTY0ODM5OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzM2EwNzhmZjdlMzJjZDI0NDY1NDA0NWVjMzgyMjFkYzQxMWY5ZmE5MDAyMDhlMTFlMTM4OWFjMGQ4YTJhYTMifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/worker.py#L167-L213",
+          "version": "repo-lines-v1:sha256:4e4645017df7679ad7d38b7cc894247a3e25c1cf7742d9b012d3ce90c4eb799b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMDM0Y2ExZmU5M2Q3MjZkYzBmNzQxZDE3NmJiNGQyNjUwYmE5MzdjZWMyY2IyOWM4MDdkMWM5NDE5NGYxMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZGM5YTcxMTM1NjU0MTc1YWQ5NDUzMjE4NjMxNDhkZmE5ZjJkNmIwMzdlOWZkNzExNTExZDM4Mzk4MjMwMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MDNlZTVhOTY0MmZmMjA0MDRkMzMyNzg3YmM2ODVhMTQ3NjdiNTNmZmRiZWZmOGU0MzdhNDUwMDc5MDgyNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MjgzZTYwYWFhNjA3ZWRlYmJjNWNhZTNkZmRiZGFjNTAxZGE3ZDZlNDI1NTVlNWQwOWNkOTE3ZjU2NTY2YWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dfea33004ffb440da781290896d90a15",
+      "statement": "In Codex live trace mode the scaffold installs codex-live-trace.py and live_trace modules, uses live exporter finalization for gateway start and stop flushes, and installs a crux-codex-live-trace systemd service that runs the exporter every 30 seconds as the run user.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L282-L296",
+          "version": "repo-lines-v1:sha256:6f9ea8b86f7ae6b4ed75f71c685f9e67edabba3f1c3fd20e6bad0675f210e579:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmYThjM2QzOTA3N2E1ZjkyYjg0NmU3ZWQzZjAxZGM2NmI5OGE4ZjdjMzRiN2Y2ZDQ4YzI5NTQ2OTk4OGY5ZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MjIxZmZmZTg5NDI4MWYyZDY1NzY0OTZiMmUxMzFkYTBiNWNhMzBhZTQyMTNjYjcwZTdkMjEwMzcyYjlkYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MTJiN2I3ZGFhMTZhNjg2OTUyNDgyZTdiZjk1MDA3N2RjM2FjMzgzM2RlMWQyYmE5NTg3ODcxNDRjNWI5ODAifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L483-L497",
+          "version": "repo-lines-v1:sha256:f2791ba41946940d981c7bbdf9a033016af0dcb14c1e800bcdf10acb2da4c4ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMjMxNjZmMjYwODQ2OTJiM2Y0MzQzNDc0NzIwNWZlOTY5YThkNjY0MWEwZmYyMWY0YmIzNjA1OWU5NjFlMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYzMwYjI5OWU3MmNkMzA1ZTQzOWMxYzJhMzMxNDA4NmY0ZWY2MDc3ZjRiZGMyMGI5M2QxMzBhYTdkOGVkOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMGZmYjQwOThhOGVjOWY0NWVjMWZhNzA0NjZmNjljN2MzNDA3OTNhMmNiYWJjMjJhYTA2MzkxMzk1NjM5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMjllOGYzY2Q4YWQwNDk1MTNkMWI5ZjNiY2NlMzUxZTI0MGVjM2Q2NDA4ZjZkODZhMzBhYzVjMWFhMjkxZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff47912c20ba4b5b9cb84b6fee28003f",
+      "statement": "The Codex live exporter parses Codex rollout transcripts, converts complete turn observations to OTLP spans, sends them to Langfuse's OTLP traces endpoint, and records accepted span IDs in a per-transcript ledger so later passes send only unsent observations.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/codex.py#L1-L26",
+          "version": "repo-lines-v1:sha256:d904b5f3f85dc160aa6f4797d3c4babc9de76ec495705777c175edfe9864d8c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MDU1ZDMwM2Y5YjA4MmUyYjMyODI2YTMxYzYxY2RmMjNhZDQwODdmZjViMGVkYTFhYWQyOGVmN2E0Y2VlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMzI5NDNhYTRmMDIzNzFkZWJhZjE2NDQzNjY4OThjYmQ2MTM3YWM0ZTU4NTQ5MDM3N2RjMDZmZGI4YWJiNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxMTg0ZTVkM2FkZGUwZjdmZjFkZjI2ZjZlNTdlODM5OGY5NGY1NTBhZTIwYTQyZDNkMTc2MWJhY2I1ZDQzODkifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/ledger.py#L1-L33",
+          "version": "repo-lines-v1:sha256:e7b71fde25f75a1f77bf0db668c80827d7f0787287e93f7522100740147b0a5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYzM0YmY0NmM0MzI1YjUzMWE3ZGEzYjBiNjFjMThiMWY5YTU0MjkzNGI2ZWZmZWIxMTYzYjA5MWYxZWYwYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxNGFlZmZiMDlmNjZhMGRkNzA2M2IwN2Y1YjI5NWNlMTc4ODY2NmNiZWZkZmY4MGYwYjZiZjhjN2Q2Mzk2MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/pipeline.py#L85-L134",
+          "version": "repo-lines-v1:sha256:c7ba8e233aff26fa8263f96b538f62fbc7d86045ed0f556185c723470f958387:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MDM5NjRhY2Q3NzE4OWYwZjM3MDRhYTAzZGRlODcxOTkxNjdiODllMDhkZWRiODkzMDg2NzgzODAyOGI0ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZDA2YTdkZDFjZGQwN2I1ZWI4NmQ3ZjYzYjU0NjI5YjY5ZjgxY2EyZDBjZTkzNTYyNTJkNWJiZWU2YTUzYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNjI1YzM0Y2Y5ZWExMjE1Zjk5YjZkOTRlNTYxNTE0YjMxYjdmNmNjNWNlNjBjMjNlNGI4Yjc0MGEwNGRmNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5NTdjMDMwYzJhNDAwMDc4MGZjMGU5OGIwOWNkOWI1MmExNGE4YTQ4NzVhNmQwYjA0ZjA2YWE3MTAyMWU2MzEifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/sinks.py#L16-L33",
+          "version": "repo-lines-v1:sha256:e9230a0cc198322958ccfd0cdf5fb4fbba73a4901b0cbfcc01d6519f36d557ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDg2OGQ4NjJlNTk2ZTFmYTBhMGE1ODc4YjA1MGVlYWZjNmUzNGQwZTE2MmJlMzhjNmFmM2IxY2JhY2U4ZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3ODkyZTgwMDZlMTEzMWQwNTdkN2ExMjg4YzkwZmYzZWY1MmRiMWJiZDE5YjkzZjViMGM3YzYxNjdjY2U1ZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_df194acf8cd54225b12ec5844aaebb84",
+      "statement": "Codex live tracing exports a turn-start event, model generations with text/tool/reasoning/usage data, tool observations, kept unrecognized in-turn records, and a turn root when the turn completes or a finalizing pass marks it stopped.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/observations.py#L1-L22",
+          "version": "repo-lines-v1:sha256:4b01b5f42eed17a097f6e0f2a07fa6624c6ac2c6483dac2b5105869478dccd41:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiM2I3YThjMDE3OWU5NzhjOGVhNzdjOTlkZTBlNDI2YjlhMzA2MzYwODZlNGEwNDA3NDM4YmM1N2UxOTE5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MWE5MTEyYTI5MThlMmFiYTAzZTE5YTJmMjIxYTAyN2FiNGI2ZjllOTQ2YTZjMzk4MTRmNTRlMThlMDdkZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkN2NlMDY1NzgxYjkyM2M5MDgxNWQ1ZGZmOGRmMmExMTBlNjA5YTk1MjkwODQ5NWIyMmFmYjM1ZDIyYjcwMzkifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/observations.py#L143-L195",
+          "version": "repo-lines-v1:sha256:d7bd229d2e769bdd0df6b53e0e520bda42eb6b90c49c97c8807556ea27480690:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YWVkZmM4Y2RkZDY2NzY5OTI1NmZiOTkyYWEzMTRlZDFhOTJlN2Q0ODRiMmQ0NTQ2ZDVlNmI3YmQ1ODAwYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkODVhMTY0ZWM4YTIwZjA5MjkxNWQ1ZDUyM2FlZjQxZDdjYmU0ZjM4YjcwZmU5Y2FlY2FiZGRmYTJiNTYwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3M2I1NWEyYTE2NzFkMGUwMDA2MDBjNWI1MmUwNTExYWMxNWJlODExZjg1MDA2ZDM3MDc1NGEwMTBjNjlkYjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2ca86711f2b46d2a8948ff220f95162",
+      "statement": "In Codex stop-hook mode the ACP scaffold pins and installs the Langfuse Codex observability plugin, verifies its unpacked entrypoint exists, and fails provisioning if a real Codex probe does not fire the Stop hook.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L226-L273",
+          "version": "repo-lines-v1:sha256:bcfdca89be6f43745f18d01686b9e07f808ee3cc6cabc164497068169f97359f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhODAzMDRiYzIzZDBiMzUxMDVmMzcxMjc0ODFhZTUyZWI1YTQ2NzJkMDYwNmFmYTA5YzliYTYxZDE3YzYwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NzEyMTkxODhhOGEyM2NiNDViYTdlN2I2NWM2NGMyY2E1ODlkOGRlYjgwNDFiNGE0NGM2MTU0OTM3OWY2NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwZDMxNjQ5OTY2ZGQ3YTFiZTFmYzg0YTAyYzMzYzY4MzkzZWFhN2FiNGYyODAyYjMxOGYxN2FmYmJkOWJmYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmQyNjlkNzRhM2UxZjVlYjhiNDNkOTRiMTJhNGUyYThiNmE1OTE5NjU3OTY5MWVkMTQyZjkzMWFmZjc1MmMifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L326-L355",
+          "version": "repo-lines-v1:sha256:070ce7b944ca90fcff528d0f41521d094786a9ae1c174f69e733d59e2880a083:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZGM0NDE4MDBhNWRlYzdhZGM4YjZiN2FjN2ExMDYyNjM5NTRjYjgxOGQyMDJlZjZlYTY3Y2M1Mjc3ZTQ1NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMGM1OGFkYjQxN2IxMzZiODJjZGVjYjUzZDMyNDcwZTVhZjgwZjhiMjc1NDEyZDk3ODE3ZDdhYzk3YTM0YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZDBjODc1Y2IwZjgyZWU4MDE5YWUzYjA0MmI2NjA5MDI1MmQyZjk1YTU2NDJlOTllZmFjYzJjOTQ3MTk2MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NjNkMzM5ZWM0OGRlMTcxNGU5Yjg3YzBkOWM5OTMxMWM2YzdmZTFiMzg5NmIwYWE4OTc2ZjM4YzE4YjQxMmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfe742e6efd14df3b9e2b0abccce439b",
+      "statement": "Codex Stop hooks miss turns whose gateway process is killed before a turn ends, so the ACP gateway unit adds Codex-only ExecStopPost and ExecStartPre flush commands; failed flush commands are allowed by systemd's leading dash and do not fail the gateway unit.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L275-L281",
+          "version": "repo-lines-v1:sha256:1417c047a5d489981b9072d2119cfd5552725d791bf6c48163842bcdfe58ebc1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RkN2ZmYWVjOWZmNjU1ZTI4NDNkN2ExMzk4NzdlNjU1YzZjNWE5ZmQwOGE3ZDQzYzQ2NWU1MDMzODU0ODZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTAyZTdlNDhlZDNkZjlmZDhiZDNiYmU4ZjI3NGE1ZjM5NjE3NmRmZGU2NWNhYTM2ODViOTQ2MjQ2MjE0NDNmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMyOGNkZDE4ZDQ4NWQ4NDU5NDYwYWNkYWQ2MjdiYjYyOWM5Zjg4NTk3N2NjMGMwZDBmMWIwNDM3MzkzNmE2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzU4NGRiMzkyODU5YTE0NTg4NTljOWNmODI2MWNjNmU4MjllMTc2MWFmNDZmZjdkZmMzMDgwZDZjNGEwOTA5OCJ9"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L457-L478",
+          "version": "repo-lines-v1:sha256:3ef00c9810bdc5daf7b55d1782360db5a454d7cc530f1d9ab103ea158cf50500:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2M2ZmYTZkZjE1MjA3ZDY3ZDg0YTQ5ZWU4MDhlNTkxN2NkOTQ2MTY2NDJmNzE2ODA5MmI3ODhiMjY4ODU0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ODBiYTBmYThmNjhkODllMGRkNjc0YTcxMWJiYmVlYTA3ZjkzNDc2NmZjZjEwN2IyZjZmNThhZTJjYjYzMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4YWJmZmI2MjhkNzRlMjdjYjBmZjliYjg2OTc5NWJhNzNjZTI2NmVmOTY5OTA4YTJhY2YwZDZlYWNlOGMzZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjOTYxMjg4ZjI3YWE4ODRhYWJmMGM4NmQxMjlhYmEwYWNmMTFlZjZiZDNiOWMxYzVmNjEwMmEwM2MwMzdkZTQifQ"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/codex-flush-turns.py#L1-L15",
+          "version": "repo-lines-v1:sha256:d28af191629acd3451f7a80061390634746fea8c5f8e6015b757ee2664135deb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiODNmMWExOGQwODc0MDlmODM0ZWVmODA5NDAxMTcyNWU2ZTZmYzJhNTFkMjg0MDgyMjQ2ZDZmZWJjZDFiNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkYjIyMWQyMzJlYmRjODhjMjcyYjdmNzg0MGI2YmFmMDVlZjc5OTAwZjg5YzI1OTA3NTZhYWZhYzI2NTUwY2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eed9809103c243499667bea8a8f7f6be",
+      "statement": "Claude ACP uses a standalone Langfuse Stop hook installed under ~/.claude/hooks and referenced from ~/.claude/settings.json with Langfuse credentials, run metadata, and a project-local state directory rather than the Langfuse Claude plugin.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh#L372-L400",
+          "version": "repo-lines-v1:sha256:753bbe252f40128410fe7fec44a8d23a27394a03effb3229fc22a6886a1046ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0Yjc0OGE3NmJjMjJiMTE2YjRkYTQyZTUxYjExOGFjNjVkOGQ3YTIyMDMyODJjNDJmOWE3OTBmZjRjMmY5NzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNDU4NzgyMDFkYzdlYjQwOGU5YjczMGM5ZjMzYWJiMzEwNmM5NzY5OGQ2MDhhZGM4ZGUwYTRjNzkwMzI2Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkZGQzZjYzMjdiOTlhMTExYTZiOGNmNmRiMTc0NDRkZDhlODFjMzgyNTkwMDVhY2ExN2ZjYTk4ZmI0Mjg0ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNjVlMmZhMDBjYzNmZjQyNmUyZGIyZjM5NDU2ZjhmY2FiZjY0ODJkZWEwZDE5OTc3NTM3MWI0NWM1YzIzYjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_81ac33e794444e099e9ccaeff4b0e886",
+      "statement": "The Claude standalone hook emits each turn to Langfuse as a root span with generation and tool observations, using configured metadata to add workspace, run, and platform tags.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/tracing/claude/langfuse_hook.py#L549-L724",
+          "version": "repo-lines-v1:sha256:13a5579ee73e72dd7cd4c6c51554dd92ee71881d78c40dfcf45b4d2de39e117a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyY2JiOWMwOWVjNmRmNmYzNGQ3MGVjOGJhYTA2ZjFmNjk1ZDIwNjgwNTNhMDk1ZTA3YjU4ZDIxOTQ0YWNiM2VhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkMzQ2Njc4MWY2NGJlOWYyMGRmN2FmNzViZDAwMzhjN2Y4NGQ3OWJmYzc3YTMzM2VkODE3YTgyODA2M2QzODg1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3YmU4Njg3ZjExMDI3OGQ4ZDM2MzIwZDZlOTFlNjU2MGFlZWJhNzhhNWU0Y2RiZmExNmIyZmRjMDhhNzk4M2NkIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_fbe6566cccdd47d4873712c717a38bd8",
+      "statement": "The monitoring collector combines EC2 state, Langfuse observations when an unambiguous mapping exists, and a checksummed whole-workspace archive; it stores raw telemetry in S3 and returns a bounded evidence view with explicit coverage gaps for empty, unavailable, ambiguous, oversized, or omitted evidence.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/service/collection.py#L141-L226",
+          "version": "repo-lines-v1:sha256:270ce63e3ca4e86ccdf456904836ceae02a2a2e060338fd7cee6b260026019ca:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiYTcxYzRlZDYyYzYyMjkxNWRmMDdkYzBlMWMwMTkyMGRkNjhhY2UyMGRmYTM1NDljNzI4YWJlNjRiM2RkMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyOWUwMGE2ODJiNWQwNzIwOTkzNDczZmVkZWE4ZTE3Y2U1ZWY0MDk3MzRhMGU3YjY5ZjBjMTQ0NGM3ZWVhZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzMDZhMDY1NjMxMzVhYWZmNjUyOTAyNDk5ODZjN2JhNGMyYmMxNGVlNDFlYzBiZTNmM2ZlNWRhMGQ5NmVlMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUifQ"
+        },
+        {
+          "resource": "repo://monitoring/service/collection.py#L75-L139",
+          "version": "repo-lines-v1:sha256:4e696bd3826608e50d8df8d26bdd83c891bf59b39266868a5bae4d4ac60ba744:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZTE4ZDc4OWYxY2M4OWQ1M2JiNzE5YWNkZmM3Nzk0MWYzNjc2ZDkxNDcxMDU0ODI4NDIzZjBkNDYxMTZkOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiZjA0N2JhMzVjOGQ4Y2Y3YjA4ZmFlMDc1ZTkxMzRkYjc2N2IwNTc5NjkxNjZlMTExYWI5NmE1NDBmZDU3NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2YTMxODYzMmMyZTZjNWE2MjE2ZTZhMTBhNDYwNGU4OWI5MTk1OTI4MGRjNjU0MDA5YmEyYWNjNTgwODUwYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNGVkZGVmZGY4OTg1YzdjYTBmYzhmYTVkMDY0ZmU3M2NlNmYxODY1MzNkZjc0ZTQzYzI4ODJlOTI4NWEzYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1c055874d864da68a368ef32996ddd8",
+      "statement": "The monitoring worker writes status and incident assessment artifacts to S3 before publishing them to the database, reuses an existing result artifact on retry, and runs status and incident assessments behind independent error boundaries.",
+      "evidence": [
+        {
+          "resource": "repo://monitoring/service/worker.py#L167-L213",
+          "version": "repo-lines-v1:sha256:4e4645017df7679ad7d38b7cc894247a3e25c1cf7742d9b012d3ce90c4eb799b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMDM0Y2ExZmU5M2Q3MjZkYzBmNzQxZDE3NmJiNGQyNjUwYmE5MzdjZWMyY2IyOWM4MDdkMWM5NDE5NGYxMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZGM5YTcxMTM1NjU0MTc1YWQ5NDUzMjE4NjMxNDhkZmE5ZjJkNmIwMzdlOWZkNzExNTExZDM4Mzk4MjMwMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MDNlZTVhOTY0MmZmMjA0MDRkMzMyNzg3YmM2ODVhMTQ3NjdiNTNmZmRiZWZmOGU0MzdhNDUwMDc5MDgyNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MjgzZTYwYWFhNjA3ZWRlYmJjNWNhZTNkZmRiZGFjNTAxZGE3ZDZlNDI1NTVlNWQwOWNkOTE3ZjU2NTY2YWYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

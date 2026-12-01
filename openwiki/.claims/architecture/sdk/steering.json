@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6887a6d311e635237a659a5f1336f9a30a6ca8458e829f4455c5fcf1334ad4ac",
+  "claims": [
+    {
+      "id": "claim_d3484ce311d541978bc6d1af02348b7b",
+      "statement": "The OpenAI Agents runtime exposes `runtime.steering` as an optional steering policy, and the Scaffold composition root validates the named MCP server, creates a Steering object bound to the orchestrator and state directory, and rejects the built-in `escalate` tool unless steering is configured.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L89-L97",
+          "version": "repo-lines-v1:sha256:0ddaafde3b588077720ece1db4164995c84290a3745109a8493021022af38ec1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQzZmFjOTFlN2Y4OTljM2Q5OGY4MGE1ZjM0MGExMzVkMjAzMGVkNzFiYzZiNzJmNGNhNmNlZGYwMDQyOTJiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIwNTNkMGZhNGExNTFlZmIwMGIxMDNiNTA1NmY4MTBhNTg1ZDE5YzI5OGI3MDliMmQ0NWUwMDE2NDYxYzY2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTczMDlkZjk1NzQ3MjNkNzc0OTc3Y2JkMzMzM2I5NjZjMWIyZjNhNDg2ZTJkYTQwMTk3NzI5ZWNkMDhkMDY4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGFmMzUyZWI3MWE2ZTUzMmQyYTMyMmI0MGZiYmQ5Y2Q2NDM2NTQxNmMwMzNhYTI5MmNhMzZlODU5YmY1NjdjMiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L63-L73",
+          "version": "repo-lines-v1:sha256:e75107bb5e8cf20d58c6e389085da8fd642c86c221222e73e2cb00d2a4ebf12b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYzEyNmJiZjMxNzY2MTM1MTUyOTNkOGY4NGY3NmQ2M2FiMjA2ODA4ZDZhMWNjMDE4ZDQ4MjY2YTBkZTFlYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OTc0YTQ3ZGJlOWIwM2Q1ZGZjODkyYzg2MTA4MDBmZDdlODJhZDM3Zjk5OWI3OTFhY2Y4YzE4MDRmOWZjY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlM2ZhMWZhNjYwZTZmOGRiZTA4Y2NhOGQxZGIyMjc0YzNjZDk4Mzg5NzIyMDQ4MzQzNjIxNWNiMzJjMGY3ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxMzFlZDY0MmRkMTlmODUzMjNmZTUxZTE3ZDBhNTkxZmNhYzAzZjMxYjc0ZDIxNjJjM2NkODUzODNjMjNlZDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5edfd3cba034407ba170adbfc6aa1a6",
+      "statement": "Steering messages are delivered only to the orchestrator as JSON user envelopes with `kind=operator_steering`, and the generated instructions tell the orchestrator that only those labeled messages carry operator authority while ordinary Slack or tool content does not.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L207-L219",
+          "version": "repo-lines-v1:sha256:44889d1a1a04cf2852aef1721d5a88c83f61e8405db8aa080ac6dd0c2ada3779:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkYTlkZmVkMmIzZDNjOWZjNDFiNjc0NTVhZWMwZDc4NGM0NjRiZmFlZTlhMzU1MTcwMmY0ODhhMWFjMzFhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3YjJmYWU5MzdjMmI2OWY5OWVkOWNlODM1ZGNjOWE3OTVhMDAxOTYyOTJjNzZkYTZkMGM0MzJiNzk2MWJmZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZTlmZDVhMDhkNTdjNzU3MWRiZTc4NDFkNjlhZWY4OGVjYWM0MGU3MDk1YzZlMDY2OTljZjNiNDRlZWUwOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2NWFhMGNjNjE3ZDQ5NTdjZmE4NDk2MWFiYjQ4ZDZmMGY3ZGMwN2ZmNTlhZjA5YWEzMzI4NjAzMzhiYmJiMmIifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L171-L175",
+          "version": "repo-lines-v1:sha256:2e25c2c901df44ab7fc5b87ef7e3fd93fa7b79f8b4fea96936c48a5d239a66a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThlZTU1YmY0YjRkZTgwMzczZmE3YmI0ZThjZTA4ZTJjNDk5MmJmOTI3ZDJiNDM4OWJiMTFkMzM5MWRlMTdlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODI1ODAzYmY5MjBjODJiYjFmODJkMDgyM2RmNjQ4OTI1MjYxZTc1NmJlNjQ5OGIwMTk1YjgzZmZkNTVkNDVhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzgwMmU3YTQ4NTc4NjcxMzQ2YzU5YTk2NjQ2OWY3NjM0MWJkNGExZjg5ZjZjMWJhYWM0MWYyNzBiYjdhZjFkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI0OGQ0YjI5NWY4ZDU4MTgwYWY4MzFiNWIyYmQ1MDhlOGIxOTFkMDNlZjYzNjJmNDQ2NzhiNDhiMWJiNTBmNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_250bf57bb0a040da82c896368f490724",
+      "statement": "The runtime polls steering before orchestrator model calls, and `RunContext.wait` polls steering during cooperative waits at `poll_interval_seconds`, returning early when pending steering exists; arbitrary model calls, tool calls, and coding-result waits are not interrupted by this mechanism.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L537-L581",
+          "version": "repo-lines-v1:sha256:7dc9514071b436f639be0d70c18406bb0764718e4b77ff32d87d4a0613f404cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxZjg0ZGE0M2I0ODlkZGY4ZGM0MzhjNDYwYzQ5YjgxNDMxODc5NWJhNjYzYjIyN2NkZDM5NzdmOTQzOWMyNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MGRmMDYzZDYyZTNkZTFmMGE3NzEwMWVmNjdkMTFkNmI4NDA1MWJmYTFjY2I0ODkwYWEyODM4ZWUzMWQ4YTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhZGYwNmM0NDE1Y2FhOWYxYjRkNzdkNGJlNjlmM2RlNWZkOGVhZmU4YmE4NGZhYmQxZGE0MmExMDllOTNlNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMTk4NDc0N2MzNWRmNjUxOTg0MTAxZTljZjU5MmNhMjljMzQ4Zjk0NzQ5YTAyZmFiODM1YWI2Y2QwNDJhNmMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L213-L219",
+          "version": "repo-lines-v1:sha256:5bb35035ffc7c82019e526a4f84161da23fb1185bc4a42a08f3044b2998a0181:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRkMDIxYmRjNzdlZDAyZjJhMDNhZjQzZGE5OGI5YWE1OWUwNWNkNTVmOWU0NGU4MGI3OTEwZTlhOWExYTllZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdiMmZhZTkzN2MyYjY5Zjk5ZWQ5Y2U4MzVkY2M5YTc5NWEwMDE5NjI5MmM3NmRhNmQwYzQzMmI3OTYxYmZlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzZjI2MDA5MjA4OTRlNDhiZTg0NzU2OGNkNWVkZDVkNDQ5MzEyOGEzNjI1YzYzZDM5OTdmNmZhNjdkZTBiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY1YWEwY2M2MTdkNDk1N2NmYTg0OTYxYWJiNDhkNmYwZjdkYzA3ZmY1OWFmMDlhYTMzMjg2MDMzOGJiYmIyYiJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py#L263-L277",
+          "version": "repo-lines-v1:sha256:43f13ce94e381e1c2ab2459fe3c096e1a17d9dca70c1f37b49e3d8cb74321488:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NjY0OTAwZjk4M2QxY2IxNzIxMmVmMWYyYjFjYjY2MjE1YzMxNGI1ZGUxMjhhZWY0NzFhMWRmYWZlYmRhNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOWU2MTM4YzY0Yzk3YTk2ZjU0MWRiZDFlY2MzMjllMTY1NWYzYjAwMzZlYzZmODM4YzI4M2I0ZWY1YWNjZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0ZWMxNzY5NmRmMWJjYjNkZmFmN2Y1MmVjYjIwZDZhMzNjZmMyNGY5MTRkZWVhNDk1ZjFhMzEwZjQ2NGFlY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NThmYWE5NGZhZjZhNTMyNDQxZTdiNmMxY2ExY2NmN2YzY2NhN2Q2M2ZhZWY1ZTgxZTQ0NTQ4OWY0M2JjNGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e452beeb7c24074947c8723edca9682",
+      "statement": "Steering state is persisted in `steering.json` with source identity, cursor, inbox, outbox, and status; source identity changes for channel, thread, after timestamp, server, or recipient are rejected, while `poll_interval_seconds` and `max_pages` are excluded from the source identity.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L48-L67",
+          "version": "repo-lines-v1:sha256:e10f7520854444e3bb4301ea5c7e0270d1e5ad503c1257abafe52f4f25fa8f72:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzBhNmI5YmUzYmZjNTEwOGMxMDdmZTUxODFlYzEwN2Q4ODA5OTUxNTM0YmQzNDEzMDU3NmExY2RlM2JkZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3YWI5Njk1MjQ1Zjg5ZmI2YzBhMGZhMjI0ZjgxZTYyNDgwZDg4OTNkODQ5NzU3OTYwNjg5ZDg5OWQ0MGRkNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMzA2NmMwODQ2M2U5ZjMxMGYxNWY3ZGM0ZjY3N2NmZTMwYTM0NzY2YTJhODhhZjQ5YmNlYTYwNDljNjM3OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4ZmY0Yzg1YjNkZmMyMWU5NzlkNzkyYTgwZDM5MjdiNThjYzI3Zjg3NGMxYTIwZDQzYWY4YzBhNzZlMTdlYzYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py#L261-L281",
+          "version": "repo-lines-v1:sha256:3fb655c165b6afc0f151ba5a166686066322a1d08a115cfacc198e4344409eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYzAwZDc2ZTNkNDZlNzliOTM3NzBiNTFjMWY2NDQzMTVmZTBhOWQ1ODhiMjRhMGNiYzFiZjFmYTU2YjM1ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YzMxMDg0ZjJmNDk1YWUzNjViNzg1MGMxYjhmMTczMTY1ZDdlMmFjOTQ2MTc1OTZlZmY2YWQzNWI0ODk2ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNjA3MGYxNWZkMzk0MGUxZTQ5MDk3N2QwZDQ1ZDRhODJhNWU4YzdjYzJlNjRmNWU0ZGU3ZWIzNzBjOTNlMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py#L92-L111",
+          "version": "repo-lines-v1:sha256:ae70c3065812c655c67b23a475191462a4289cc39ce3ef8a20f02b14b438febb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ODIxMDg5OThkYTA5ZWZiMTAxOGNhYjRjMWZmYWU5OWIyMmI2YmU1MTkwNmU3ODBhMmFjMTE4MmY2MmRjNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZDczNDM3YTg4NjEyYTNiYjE2MTVkNGMzZjQ5MmViNmVmNGEyNjNiYTcyNWNlYWRhNjMwMjNkOGYwZDlmODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZGE3MzU1MWJlZDYwN2U3MWIyZjAzNTQxZjgxZjJlYmQ0Zjc4MGFiMjcwYjNjNWM5NWZjMjI1YzBjNjE5MDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e36879cd0c484a24aca4e31b79e87143",
+      "statement": "Steering polling uses Slack history or replies depending on thread scope, scans up to `max_pages`, accepts only new in-scope human non-bot posts, stores them as pending, advances the cursor only after a successful scan, and records delivered status after the session handoff.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L72-L131",
+          "version": "repo-lines-v1:sha256:f2b65b9c5b7d6bdbc543d615a8f51e27352e8e5446597af208deb2ded604d802:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOGFjM2QyNzVlYTA2YmUyMjdkYmE0MjA3YmUzYmMzMDc5MzM4YTkwYTM2ZjYxMWYzZTY4MjU3ZWIzMzIyOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZDZjYzVlNjcwMTZmY2IxZjdlYzcyNGQ2MDY1M2U0MjVkY2FiZTNmOTUyZDAzYTAzODFkNjkzNmFlZDFjYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxOGRlNzk2NzBlMmQzOWYwZjM3MWY2NjM3ZTUzYTgwYTkwZmFhMTQ3YjkzYTY4ZmVkZDFjOTNjNTQ5NWJjOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyMjFhOTY4MzA0MzNkMTgyYWM4ZGJkMjRjNmNkNmU3OGU4ODIyY2Y3YmI4MzFhYTc0ZWVjMDBhOWRmMTQ3NjEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py#L250-L267",
+          "version": "repo-lines-v1:sha256:8aa7aeb35ab072d4c29fc6de9d4fcb6fdc582ef28744b47273686c163f1e23f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZWY0OTRjNDNjNjVjNDZmZDhhZWFmOTk4NWQ3YTY4NWQyNDBjNDg0ZjNkZjYyOWUzNTg4ZjllZmZiYzM2OTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjM2RiYjM4YmNiNzA5NzVmMDExY2JjZTBmNmNiMzc3YmJmMzUzOTFjMzQ4MzI1NjFmMzhlZmZmOWQ4MjkyMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0N2VjODkxY2M0MmRkNTU3NGZiZTU1Njg3YTAxNWI0ODEyYWIzMzFhMzRkZTQyYTU5MGNhNjYyMDExMjQ5ODYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py#L42-L63",
+          "version": "repo-lines-v1:sha256:7a55e8481b0d9c6555bb5ee5a3f4f8543319489711bd7cb0ca6b311335828de0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZjJkMDhlOGM5MjBjNjlhNjI3M2RjNDAyNWM0MmM0YTJmMWQwODEyMjhiYmQ3ZmQ5ZjQ5MjA2NmI2YWRiM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYTRjMGQzODA5N2Y2ZTI2YjdmZjYyYjg2MTIyYjI3NDg1MzBhZWI2ODMyOTYxOTg4ZWY2YjFkZjkzYWEzMGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0NTIzOWQ5NGUyZTkyYzZiOGYwMzhiNGQyYmIyYmM2ODE5Y2Y4OWU1NWRjZTA5YjNiNDAwOTY3MzVmODFmNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZjY2ZTI2YjI2MjQ4ZmVlNTJiNDJiN2QwOWNiZWI5YWYzNTRmMWZhNzE2ZTg1NjUxYjEyYjUwNmY1MWMzYzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_177ffae134da470bbaa27854d6a6ed6c",
+      "statement": "When delivering pending steering to a model input, the runtime writes the envelope to the persistent session before marking it delivered, avoids adding a duplicate envelope if it is already in history, and leaves the message pending with a durable `delivery_failed` status if session storage fails.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/agent_runtimes/openai_agents_sdk.py#L537-L581",
+          "version": "repo-lines-v1:sha256:7dc9514071b436f639be0d70c18406bb0764718e4b77ff32d87d4a0613f404cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxZjg0ZGE0M2I0ODlkZGY4ZGM0MzhjNDYwYzQ5YjgxNDMxODc5NWJhNjYzYjIyN2NkZDM5NzdmOTQzOWMyNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MGRmMDYzZDYyZTNkZTFmMGE3NzEwMWVmNjdkMTFkNmI4NDA1MWJmYTFjY2I0ODkwYWEyODM4ZWUzMWQ4YTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhZGYwNmM0NDE1Y2FhOWYxYjRkNzdkNGJlNjlmM2RlNWZkOGVhZmU4YmE4NGZhYmQxZGE0MmExMDllOTNlNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMTk4NDc0N2MzNWRmNjUxOTg0MTAxZTljZjU5MmNhMjljMzQ4Zjk0NzQ5YTAyZmFiODM1YWI2Y2QwNDJhNmMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering_runtime.py#L148-L177",
+          "version": "repo-lines-v1:sha256:a7aa2062e0cd35aee3ee0e2371dbfb3939edf9fdb1ab2b9032f4ce7d99899702:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlNjVlMDQzYzZhY2YzOTI3Y2E3MTg1OTAyMGRjNjNjODYwZTg3NjdmZmZhNTMwMmI2ZGE0NTNlYTdlZjYyYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NDQ3YzBlYjIzZmNjYmE3NDBkZjVhYzM1ZGUyM2RiOGEzNTRmZDk4ZTQzOWFiOTk3ODY1NjYxMzBkYTJhM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwODAzYzg5YmQzZTRjODFmN2I0MTRiNTQ2MTQ0ZDU3M2Q2YzE5MmJiOTAzMDM0ZDI4MDk0ODIwNjgyMTdjNWUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering_runtime.py#L203-L223",
+          "version": "repo-lines-v1:sha256:e4f02c226911e45d23faf77c83831deacfb7ee3e4b8e72718c1bd5b72efb620c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1ZmJlMzVjMmI0Y2JkMmExOTc4MWFlNWFlYTljMTQ2OTdlN2YxMzg1NmUyMmJjYzA0Yzg3MTkxZTEwOWY4YzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlNzcyOGJiNzI3MmY3ZjczYWM1NTU4M2JkNDI2YWZmNGM5OTMzZjI5MDBmNjZjZDVkYjQ5NDZkYjA3ZDg5NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmNjYxMWE4MDFhYjM4ODgwZThlZjZiYjNkMmE3MDI3ZmI5OTMxZTQ5YTVkOWNlZjYyNjg4ZWZlMjE1ZmVjN2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6cafb0dee794fbe8916f8530c394e1f",
+      "statement": "The `escalate` tool delegates to `ctx.steering.escalate`, so it requires configured steering, posts a structured escalation payload to Slack, and returns immediately while replies are expected to arrive through operator steering.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L133-L160",
+          "version": "repo-lines-v1:sha256:1d1be2df5b598dba5fff24bb57d703ace74c3e523d83a9218919f9e2471e37e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTU3MWNlNzllYzUzOWFiMjk3YzQwYWQzOGQ3MDNkNjZmMzViNWQ5ZDY4MzUwMTYxMTkyZGU4ZGZkOWUzZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0MjI4YjgyZTYxMTRiYmZjZGM0NDEwODE2ZGYxY2NjOTVkZDE2ZWNjYzU2OGZhNWM4M2Y0ZDEyNTRhY2Q5YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MjdlYzI2ZmYzNWNkY2NiYWVlOTY4ZDA1ZWMzYjg4MDkzYTZmYzIyN2M2ZmRmYjdhNzNhMDIwZGJhZjhhYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMjc4OTQ5ZWJkMmJmMmJiMWFjMDlhY2U1OTljZjkxOTZlYjhiNGEyMzQ4ZWIyNWNmMzU4ZmM5YzYxNDM4MTkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/tools.py#L261-L267",
+          "version": "repo-lines-v1:sha256:bd673bd838b2adef86a6523a3dc5c7c7760a2f98f67fb8c112d10ee3542542b1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIxYzNjYWU2YzI5YTg1NzhhNzg5YmFiM2VkMmI4MzYwOGQ3NWE1NmNiMWFmZDI0YzM1OGM1NDc5Y2NhZmJkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzMjFkZDY0ZDhmYzY2ZGRmNTBkNGU5MjQ5MzBhNjkzODhmOGRjMGNhYWQxMmIxZGIwNGVkNTM3OGU4NWU1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzUxMmVkODc4YmI4NzE3NjYwMmY4N2NiMWU1M2MwNjNiMmQ3YmM2ODk4NmUwYjk2NDhjZWYzZWFmZGM2Y2JiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering_runtime.py#L112-L140",
+          "version": "repo-lines-v1:sha256:ee67e6299f31a55cf4c42c8e1e2ff1e4ccaebced033ba6ce413948a9e89c0c02:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMjcwNzIzMGU4MWI3YmQ3MzIzZTJhZjg2NTU3Mzg5ZDFkMGJhMWNiOWZjOTM5MjllMDE1YmE5NzI3MzIxZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMWM0NGY5ODJhOTAxZWIzMTU2NTc0YTkyNTI4NThmNWU1Yjc2YTA1ZWIxNThiMmRmNTMzOGFlZGZiNmNhM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4N2U4M2EzNGFkODI5MWM5NmZjNjE2NjMyZThmMWM2MjYzNGQ1MDU4YWQ4NmQ3OTU5MDcyZjk3M2U1NGQ1NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiOWQwNjY2M2NjYzVmOGQ3YTJkOGJlMTA0NGI2M2RjNmQwOTQzNWY2NTU0OGY5YmU4ZDYyODI0MTUzOWQ3ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_40785c375aa6407a972afe3ad5dbdfff",
+      "statement": "The escalation outbox is idempotent by `request_id`: identical retries return the saved status without reposting, different content for the same ID raises a tool error, posting exceptions are marked `uncertain`, rejected MCP posts are marked `rejected`, and in-flight `sending` entries are converted to `uncertain` on restart.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L133-L160",
+          "version": "repo-lines-v1:sha256:1d1be2df5b598dba5fff24bb57d703ace74c3e523d83a9218919f9e2471e37e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTU3MWNlNzllYzUzOWFiMjk3YzQwYWQzOGQ3MDNkNjZmMzViNWQ5ZDY4MzUwMTYxMTkyZGU4ZGZkOWUzZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0MjI4YjgyZTYxMTRiYmZjZGM0NDEwODE2ZGYxY2NjOTVkZDE2ZWNjYzU2OGZhNWM4M2Y0ZDEyNTRhY2Q5YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MjdlYzI2ZmYzNWNkY2NiYWVlOTY4ZDA1ZWMzYjg4MDkzYTZmYzIyN2M2ZmRmYjdhNzNhMDIwZGJhZjhhYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMjc4OTQ5ZWJkMmJmMmJiMWFjMDlhY2U1OTljZjkxOTZlYjhiNGEyMzQ4ZWIyNWNmMzU4ZmM5YzYxNDM4MTkifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py#L61-L63",
+          "version": "repo-lines-v1:sha256:cd82052594a6b7f9b51420b00300e280e0886a5ed0c85f0327efc365606140be:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEwNTlhZTIwNWI1N2QwZDgyY2YzYzU0OWU1ODQ1YzRlODNiMTM3N2Q3ODU4NTg1YTgzN2NhYmE0NTczYzZhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY3YWJiNmFjMjVlZDNiMTI2M2Q3NWZmZWVkYmE1MzNkZDgyNWE0NDNkN2Q1ODkxZjJiMDVjYWRiYmZkOTMxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWVhMDg0ZWU5MDNkODZkNTFlNjNlYzYzYzhhMTIzODQwY2Y1NGJkNmRiZTUxYjc5NDU0MmYyN2UzZTE1NjkyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTMwY2FlNWU3OGQyZGJhZDRlZDEyOTFkMGI3MDYwYWI0M2VjOGFjZGZjY2U1OTMzNzVjYTEwOWUwNWYxMjZiOSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py#L112-L151",
+          "version": "repo-lines-v1:sha256:0f27cd32f4046c9acb6f6db123aa64fbd24f08deb88695a329d3e8f9e536db11:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZDIzY2RmYjg3NWQwZDZhYjRlYjhmYmJkZmVhZDdlMmM0NzhlYWE0MTYyZWZjNDMxZTcwMmRjYjgwYjJjYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxNDE1OTAzYjI0YjUzZTU4YmE5NjBjMjFlYjFjNjdhZGM4MWJlYWI3YWEwZWZhZmE0ZTJhNWQwMTI0ZmQyNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YzMyMjg5NTM3NTJhYzg4NjUyYjgzNTAxNWEwOWZjZGM0NWViMzYyYmEzZTRkZWIwNTUyYzJlMWNmY2ZmN2MifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}

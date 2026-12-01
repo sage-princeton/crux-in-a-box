@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0dcaccbb883490a010baadff490e2e28ac5ccf806c6377323994ca119913ba11",
+  "claims": [
+    {
+      "id": "claim_e1b267d991534ce79384a76942bd5915",
+      "statement": "crux-sdk-run.service executes python -m crux_scaffold run with the configured drop-in and state directory, uses Restart=on-failure, and suppresses automatic restarts for exit statuses 2 and 3 while treating SIGINT and SIGTERM exits as successful.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh#L123-L151",
+          "version": "repo-lines-v1:sha256:88d634807312d8cc3416c8ff4a63485cb03fdbf692d215f70efd0ee22c336f6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MmRkNTM3NDkzNGY1N2QwZjAyYzQxM2QwN2FmMmVlMzNhMDk1Y2ZiN2Q4YTgyY2E0ODM3YzM3ZjllNTFkMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMDNlMjU3NDIxMzZhODIwZmY2NDZlMTFjNDY3N2IxYWMwNDIwZGIxNjU1MGY3MTFkYmFmNWY0NWFlYzE2ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NTlkYzVhMWYzOWY4ZTBkMDRiMDVlYmM5Njg1YjBlOGQ1N2IwN2UxNGIyNDIwMDFiYjE4M2RmZDg4NWU4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fddc75450b94abbbba17485ccb1b03f",
+      "statement": "Scaffold is the composition root: it loads state.json, creates RunContext, validates resources and budgets, constructs context strategy, loop, gates, coding agents, tools, and runtime, validates gate tool policies, restricts restart_context to the orchestrator, and attaches steering when configured.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L28-L103",
+          "version": "repo-lines-v1:sha256:9d70fbd67812b69ebce1016f239c097f722c68963a48c7a8e25804f3d71fcb1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMDcwZGI1MDdjMGJkYmQwYWNmOGI3N2EwZWRiMjlhYjkyMjRjNDg5MTIwMjU5MGM4YzdlYjI5YTA5Nzk0OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliOGFlYzZlNzY2ZTRkZmM5ZmU5YTY0ZTY0ZjA2MzEwNDgwYmY0MWI3ODRhNzIxODA0ZGY3OWRiNzg3MDdkNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYjYxZWE5ZTI3MjJhZWU0NzA2MzE0M2YzYzFlNDM5NjdhOGM2NzYyZjRkMmQ4ZjRkOTZlNzY5YmI0Y2RjYzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b45eb3cf1de45a2ba69401e0d1516d0",
+      "statement": "RunState persisted in state.json records phase_index, iteration, next_prompt, iteration history with gate results, usage, process_started_at, and restart count; StateFile saves it by writing a temporary JSON file and replacing state.json.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L18-L58",
+          "version": "repo-lines-v1:sha256:c3e2bff91c2bc63ebf8726ec6f1eb57c4dbffd742d6b30273628bd2653737464:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNzhhYjQ1MzFmZWZlNjFjNzFhZWVjZjU1YTkxOTRlODcxNjU1MzM0MDExNzljNjBjZTg0MDk1ZDFkNWQ1YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhOGJlZDc0MWQyODBmYTU5MWM1MTliYjJkOWQ1Mjc0YjVlNjI2YWM4MGZjNGFiZGE0NDQ3NjdjNjYzZTFkOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMTM4YzA3MTU4YmU1YjdkMmE3OGFmMjNkM2M1Y2IwOTI1MDFjMmQ1ZjkyODQ3ZjUxZjIzMmE1ZjIzZjExNzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bfee5055dee143feaa219363d75b5cb4",
+      "statement": "The built-in phased loop refreshes resources before each iteration, stops before prompting when budget or resource limits are exhausted, runs the current phase prompt or saved continuation prompt, evaluates gates after completed runtime turns, records each iteration, advances on passing gates, and saves state after each iteration.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L80-L143",
+          "version": "repo-lines-v1:sha256:fe5f7d8ee8c607783735ac1c5dcac536ea325e65c42a0d414516b14fa975aecd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYzg4MzIyZmFjZGFkYjU5NzE2ODZjMWYzOTkyMWRlYjdiYmU3MThiNjUxZmY1MzQzMjEyMzg5YjJiMzZiZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmYjE0OTRhOWYyZWFiZTRjYzk2YWEyYTk4MWFlMGM3OTU1ZGE4MmRmZTQ3ZGFmNjk0OGM0OTY3NTM4MWIyMjYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L42-L130",
+          "version": "repo-lines-v1:sha256:e37d4fff2cde54be262956d01cb4621a7a6ad7e5cb30c84725968103fbe7e86c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOWU0MzE1NzIzZDdiZjNiMmExYTY0YWU3ZmJkMDM2NzU4NWM0MDZlNGE3NTRmYjJjNTg5NjY2ZTVkY2NkOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYTIxNzg2NmNmMzQ5MmJkOGM0ODVjMzc4YmJjNDFkYWQ4YThjYTkyMWQwMDQwMWMyMjY2MjMzOTU3Mjg5NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MDdkNjc3YmIzMGY4MzExOWNlMzc4OWI0OGMyZmNlMDcwMjhjNDNkOTNhNjZkY2UzZjZhMDQwNzljNDIwYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ODZhNGM0MDRlNDFkNjA0MGZlM2NhNzlhY2VhNTExNjk2OTNmM2I3ODY5OWQ3YmI3NWY2ZWFlOTZmNzI5ZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_86b6dc080b53418a97e38a6f51a6d565",
+      "statement": "If a runtime turn does not complete, the phased loop adds a synthetic failing turn gate; if an exception interrupts an in-flight iteration, it decrements the iteration counter so the unfinished iteration reruns after restart.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L115-L124",
+          "version": "repo-lines-v1:sha256:558d4c67f65081a7f1a81ee69ddfd4dbdcb1653f66f9e0ff842d17c952bd2e11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZjVhYzA4ZDM5ZjZkZjZkYmI4Y2NiMzFjZDBmMWY4OWYxZjczYWJmMTQ0NWNlN2U0ZTU3NzVhNWNjMGJiODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMTZlNjZhOGEzYTlkYTMxYzcxNTdhZDI2YWM2ZjhlMDdjZGQzYzdjNDg3MmI2Yzc4YjAyYWU4M2M2NGJmMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZDQ5M2ExY2IyNzIzNmM4OGYwYWNmMjMyZDg5NzM4YTMyMTM5Njg4ODVjMTBmZDQ1ZjAxZmYyNDk3NmM1NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlNzNkMDk0ZWU2NGVlNGE0NzgxNWM2ODdjNmQyZDNhYWMxZGRmYTEyYmViNDBiZjVmMDhjMDg3YmMyZTI4MDgifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_loop.py#L97-L104",
+          "version": "repo-lines-v1:sha256:c7dc55bf7c1539947247c41767aac69fb7a6ffa86c6ab611687cd6003ca0afe7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM5OWQ5YzVmZGUzZTBkMTc4M2ZmYmIyN2U0MmM2YTExZjgzMmRmODQ4OWJhNzMxNDIxNjFjMjNkZjY5OGU0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUwNzE1OTYxYTNhNzFlNzNlNWI5NGM4MDVlZjA4Njc3NTAyYjEwOWE0MWY1NjYxOTU2MGI1N2M3Y2UyNWE1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTdiZThiZTUxMDk4YzZjMDJhN2Q1NGQ1NGE3NjRkNDMzNmJhNjgyOTE5MDk0OTRmODg1YzE0MGZhMjIxNmIwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE3MzExNTAxZmFjOWFlMmNlZmNhYzkyNjNiM2NiMTliZDBjOTllMmZiMDNlZmEyMDczYWQ0MTc2ZTZhYzBhNiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T00:29:24.266Z"
+  }
+}
