@@ -110,7 +110,7 @@ class CodingAgent(Component):
         request = {"instructions": self.developer_instructions, "messages": [{"role": "user", "content": brief}]}
         self.mailbox = mailbox
         self._reported_usage = (
-            TokenUsage.model_validate(mailbox.store.get(mailbox.task_id)["usage"]) if mailbox else TokenUsage()
+            TokenUsage.model_validate(mailbox.store.get(mailbox.task_id).usage) if mailbox else TokenUsage()
         )
         self.last_activity, self.usage_so_far, result = ctx.now(), self._reported_usage.model_copy(), None
         with ctx.telemetry.generation(self.name, ctx.model, request) as outcome:
@@ -284,7 +284,7 @@ class CodexCodingAgent(CodingAgent):
             await codex.__aenter__()  # Inside the try: closing after a failed start is safe.
             if ctx.env.get("OPENAI_API_KEY") and not ctx.env.get("CRUX_CODEX_BASE_URL"):
                 await codex.login_api_key(ctx.env["OPENAI_API_KEY"])
-            conversation_id = mailbox.store.get(mailbox.task_id)["conversation_id"] if mailbox else None
+            conversation_id = mailbox.store.get(mailbox.task_id).conversation_id if mailbox else None
             start = partial(codex.thread_resume, conversation_id) if conversation_id else codex.thread_start
             thread = await start(
                 cwd=str(ctx.workspace.root),
@@ -307,13 +307,17 @@ class CodexCodingAgent(CodingAgent):
             while True:
                 pending = mailbox.pending() if mailbox else []
                 if pending:
-                    message += "\n\n<pi_messages>\n" + json.dumps(pending) + "\n</pi_messages>"
+                    message += (
+                        "\n\n<pi_messages>\n"
+                        + json.dumps([item.model_dump(mode="json") for item in pending])
+                        + "\n</pi_messages>"
+                    )
                 turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None  # type: ignore[arg-type]  # TODO(AE-394)
                 if mailbox:
                     # Only retain a native thread once it has accepted the brief.
                     mailbox.store.update(mailbox.task_id, conversation_id=thread.id)
                 if pending:
-                    mailbox.store.delivered([m["id"] for m in pending])  # type: ignore[union-attr]  # TODO(AE-394)
+                    mailbox.store.delivered([message.id for message in pending])  # type: ignore[union-attr]  # TODO(AE-394)
                 self.last_activity, attempts = ctx.now(), attempts + 1
 
                 # docstr-coverage:excused `TODO(AE-392): document read_turn.`
@@ -438,16 +442,16 @@ async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ct
     while not streaming.done():
         for message in mailbox.pending():
             try:
-                await turn.steer("<pi_message>\n" + json.dumps(message) + "\n</pi_message>")
+                await turn.steer("<pi_message>\n" + json.dumps(message.model_dump(mode="json")) + "\n</pi_message>")
             except Exception:  # noqa: BLE001 - The turn may have ended between the check and native RPC.
                 ctx.telemetry.record(
                     "codex:steer_deferred",
                     "span",
-                    {"task_id": mailbox.task_id, "message_id": message["id"]},
+                    {"task_id": mailbox.task_id, "message_id": message.id},
                     {"status": "queued for next turn"},
                 )
                 return  # The task runner starts a follow-up turn for undelivered mail.
-            mailbox.store.delivered([message["id"]])
+            mailbox.store.delivered([message.id])
         await asyncio.sleep(0.1)
 
 

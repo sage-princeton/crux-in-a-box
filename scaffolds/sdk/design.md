@@ -141,6 +141,12 @@ live outside the agent workspace in `delegates.sqlite`; they do not themselves s
 keeps transport and agent-SDK details out of routing, reply correlation and restart recovery. Runtime and
 Codex adapters integrate this store separately.
 
+Mailbox code exchanges immutable `DelegateTaskRecord`, `DelegateMessage`,
+`DelegateEvent` and `DelegateTaskSummary` objects. Known fields use typed
+attributes; explicit model serialization preserves the existing SQLite JSON,
+tool-response and telemetry shapes. These Python records do not change the
+database tables or introduce a schema migration.
+
 With `runtime.interactive_delegates`, SDK delegates run asynchronously using a durable session per task ID.
 The PI owns interruption, steering, resumption and progress requests. Delegate questions/progress are queued
 for the PI's next normal model boundary or an explicitly requested inbox wait. The single `delegate_inbox`

@@ -552,6 +552,17 @@ ordinary `span` records, with names `steering:received`, `steering:delivered`,
 
 ### Delegate mailbox state
 
+Python mailbox methods return typed records: `start`, `get`, `latest` and `update`
+use `DelegateTaskRecord`; sending and reading mail use `DelegateMessage`; `summary`
+adds current questions and progress through `DelegateTaskSummary`; `events` returns
+`DelegateEvent` audit snapshots. Read fields as attributes (`task.id`,
+`message.reply_to`) and use `task.with_changes(...)` to produce a validated updated
+snapshot. Persist updates through `DelegateMailboxes.update`, which owns the
+transaction. The records are immutable, and existing extra metadata survives
+serialization. SDK/MCP tool responses and telemetry explicitly serialize records
+to their existing JSON shapes. The SQLite tables and JSON payload layout are
+unchanged in this Python-layer refactor.
+
 `DelegateMailboxes` is internal runtime bookkeeping, not a configurable component or a new extension point.
 It stores task identities, native conversation references, usage checkpoints, messages, delivery receipts and
 trace events in `state/delegates.sqlite`. Only the runtime owns lifecycle updates and PI-to-delegate routing.
