@@ -6,7 +6,6 @@ out of the box.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import sys
@@ -30,23 +29,21 @@ from agents.exceptions import MaxTurnsExceeded
 from agents.models.interface import Model
 from agents.run_config import CallModelData, ModelInputData
 from agents.strict_schema import ensure_strict_json_schema
-from agents.tool import ToolOutputImage, ToolOutputText
 from agents.tool_context import ToolContext
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 from pydantic import ValidationError
 
-from crux_scaffold.coding_agents import CodingAgent
 from crux_scaffold.components import count_limit
 from crux_scaffold.config import delegation_order
 from crux_scaffold.context_strategies import is_standing_context, since_restart
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
-from crux_scaffold.errors import InvalidDropInError, ModelRequestError, ToolError
+from crux_scaffold.errors import InvalidDropInError, ModelRequestError
+from crux_scaffold.openai_agents_sdk.agent_tools import AgentTools
 from crux_scaffold.openai_agents_sdk.base import RUNTIMES, AgentRuntime, Assembly, TurnOutcome, Verdict
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
-from crux_scaffold.openai_agents_sdk.coding_result_arguments import CodingResultArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
@@ -58,8 +55,8 @@ from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.steering import is_envelope
 from crux_scaffold.telemetry import Telemetry
-from crux_scaffold.tools import Arguments, Tool, ToolImage, validate_review_tools
-from crux_scaffold.workspace import ReviewWorkspace, RunContext
+from crux_scaffold.tools import Arguments, validate_review_tools
+from crux_scaffold.workspace import ReviewWorkspace
 
 JUDGE = "judge"
 
@@ -91,6 +88,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
             if options.coding_result_wait_seconds == "unlimited"
             else options.coding_result_wait_seconds,
         )
+        self.agent_tools = AgentTools(assembly.tools, assembly.coding_agents, self._coding_tasks, self._delegation)
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
         self.delegates: DelegateTasks | None = None
@@ -122,14 +120,10 @@ class OpenAIAgentsRuntime(AgentRuntime):
         }
         for name in delegation_order(config.agents):
             spec = config.agents[name]
-            tools = [self._function_tool(self.assembly.tools[tool]) for tool in spec.tools]
+            tools = [self.agent_tools.function(self.assembly.tools[tool], self.assembly.context) for tool in spec.tools]
             tools += [self._delegate(delegate) for delegate in spec.delegates]
             if self.options.background_coding and not self.delegates:
-                tools += [
-                    self._coding_result_tool(delegate)
-                    for delegate in spec.delegates
-                    if delegate in self.assembly.coding_agents
-                ]
+                tools += self.agent_tools.results(spec.delegates)
             if self.delegates:
                 tools += self._communication_tools(name)
             self.agents[name] = Agent(
@@ -259,12 +253,9 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 "report_progress",
             }
         else:
-            generated = {
-                f"{delegate}_result"
-                for agent in config.agents.values()
-                for delegate in agent.delegates
-                if delegate in self.assembly.coding_agents
-            }
+            generated = self.agent_tools.result_names(
+                delegate for spec in config.agents.values() for delegate in spec.delegates
+            )
         if collisions := sorted(generated & names):
             raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
 
@@ -274,24 +265,6 @@ class OpenAIAgentsRuntime(AgentRuntime):
         :returns: Current coding status for the research context.
         """
         return self._coding_tasks.status()
-
-    # docstr-coverage:excused `TODO(AE-392): document _coding_result_tool.`
-    def _coding_result_tool(self, name: str) -> FunctionTool:
-
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
-        async def invoke(_: ToolContext[Any], raw: str) -> str:
-            try:
-                args = CodingResultArguments.model_validate_json(raw)
-            except ValidationError as exc:
-                return f"error: {exc}"
-            return await self._coding_tasks.collect(name, wait=args.wait, timeout=self._coding_tasks.wait_seconds)
-
-        return FunctionTool(
-            name=f"{name}_result",
-            description=f"Check or collect the coding result from {name}.",
-            on_invoke_tool=invoke,
-            params_json_schema=ensure_strict_json_schema(CodingResultArguments.model_json_schema()),
-        )
 
     # docstr-coverage:excused `TODO(AE-392): document judge.`
     async def judge(
@@ -315,7 +288,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
             output_type=Verdict,
             model=self.resources.connection.model(JUDGE, model),
             model_settings=self.resources.connection.settings(),
-            tools=[self._function_tool(self.assembly.tools[tool], ctx) for tool in tools],
+            tools=[self.agent_tools.function(self.assembly.tools[tool], ctx) for tool in tools],
         )
         try:
             result = await Runner.run(
@@ -605,39 +578,13 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 selected[index][field][position]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # type: ignore[literal-required]  # TODO(AE-394)
         return ModelInputData(input=selected, instructions=None)
 
-    # docstr-coverage:excused `TODO(AE-392): document _function_tool.`
-    def _function_tool(self, tool: Tool, ctx: RunContext | None = None) -> FunctionTool:
-        ctx = ctx or self.assembly.context
-
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
-        async def invoke(_: ToolContext[Any], raw: str):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            try:
-                output = await tool.invoke(ctx, tool.Arguments.model_validate_json(raw or "{}"))
-                if isinstance(output, list):
-                    return [
-                        ToolOutputImage(image_url="data:image/png;base64," + base64.b64encode(item.png).decode())
-                        if isinstance(item, ToolImage)
-                        else ToolOutputText(text=item)
-                        for item in output
-                    ]
-                return output
-            except (ToolError, ValidationError) as exc:
-                return f"error: {exc}"
-
-        return FunctionTool(
-            name=tool.name,
-            description=tool.description,
-            on_invoke_tool=invoke,
-            params_json_schema=ensure_strict_json_schema(tool.Arguments.model_json_schema()),
-        )
-
     # docstr-coverage:excused `TODO(AE-392): document _delegate.`
     def _delegate(self, name: str) -> FunctionTool:
         config = self.assembly.drop_in.config
         if self.delegates:
             return self._interactive_tool(name)
         if name not in config.agents:
-            return self._coding_tool(self.assembly.coding_agents[name])
+            return self.agent_tools.coding(name)
         spec = config.agents[name]
         max_turns = sys.maxsize if spec.max_turns == "unlimited" else spec.max_turns
         tool = self.agents[name].as_tool(
@@ -648,15 +595,7 @@ class OpenAIAgentsRuntime(AgentRuntime):
             hooks=self.hooks,
             run_config=self.run_config,
         )
-        invoke_tool = tool.on_invoke_tool
-
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
-        async def invoke(context: ToolContext[Any], raw: str) -> str:
-            async with self._delegation.slot():
-                return await invoke_tool(context, raw)
-
-        tool.on_invoke_tool = invoke
-        return tool
+        return self.agent_tools.limit(tool)
 
     # docstr-coverage:excused `TODO(AE-392): document _json_tool.`
     def _json_tool(self, name: str, description: str, arguments: type[Arguments], callback) -> FunctionTool:  # type: ignore[no-untyped-def]  # TODO(AE-393)
@@ -802,26 +741,6 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
         finally:
             self._delegate_context.reset(token)
-
-    # docstr-coverage:excused `TODO(AE-392): document _coding_tool.`
-    def _coding_tool(self, agent: CodingAgent) -> FunctionTool:
-        async def invoke(_: ToolContext[Any], raw: str) -> str:
-            """Start a validated coding brief.
-
-            :param raw: Encoded brief.
-            :returns: The result or background task status.
-            """
-            return await self._coding_tasks.run(agent, BriefArguments.model_validate_json(raw).brief)
-
-        description = agent.description
-        if self.options.background_coding:
-            description += f" Starts in the background; collect its result using {agent.name}_result."
-        return FunctionTool(
-            name=agent.name,
-            description=description,
-            on_invoke_tool=invoke,
-            params_json_schema=ensure_strict_json_schema(BriefArguments.model_json_schema()),
-        )
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`
