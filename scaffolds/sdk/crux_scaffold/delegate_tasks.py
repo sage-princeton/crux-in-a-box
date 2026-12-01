@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
+from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.telemetry import Telemetry
 
@@ -84,8 +85,15 @@ class DelegateTasks:
         self.flush_events()
         return self._view(self.mailboxes.get(task_id))
 
-    async def send(self, task_id: str, message: str, *, reply_to: str | None, interrupt: bool) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
-        """Steer an active conversation, or explicitly resume that same conversation if it ended."""
+    async def send(self, task_id: str, message: str, *, reply_to: str | None, interrupt: bool) -> DelegateMessage:
+        """Queue steering and resume ended work in the same conversation.
+
+        :param task_id: Current delegate task receiving the message.
+        :param message: Steering or reply text to persist.
+        :param reply_to: Optional question ID from the same task.
+        :param interrupt: Whether to stop active work before resuming it.
+        :returns: Typed message receipt for serialization by the tool adapter.
+        """
         task = self._current(task_id)
         receipt = self.mailboxes.send(task_id, message, reply_to=reply_to)
         if interrupt:
@@ -94,9 +102,9 @@ class DelegateTasks:
         if not active or active.done():
             self._launch(task, "Continue the assigned brief using the new PI messages.")
         self.flush_events()
-        return receipt.model_dump(mode="json")
+        return receipt
 
-    def request_progress(self, task_id: str) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
+    def request_progress(self, task_id: str) -> DelegateMessage | dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
         """Solicit a fresh report from active work; ended work returns its final state without restarting it."""
         task = self._current(task_id)
         if task.status != "running":
@@ -108,7 +116,7 @@ class DelegateTasks:
             kind="request_progress",
         )
         self.flush_events()
-        return receipt.model_dump(mode="json")
+        return receipt
 
     async def inbox(self, wait_seconds: float = 0) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
         """Wait for any mail or terminal task, then collect every ready result without stopping other work."""
@@ -125,7 +133,7 @@ class DelegateTasks:
         self.flush_events()
         return {
             "tasks": self.status(),
-            "messages": [message.model_dump(mode="json") for message in messages],
+            "messages": messages,
             "results": results,
         }
 

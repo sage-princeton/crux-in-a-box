@@ -562,6 +562,11 @@ transaction. Record fields are frozen, and existing extra metadata survives
 serialization. SDK/MCP tool responses and telemetry explicitly serialize records
 to their existing JSON shapes.
 
+`DelegateTasks.send`, active progress-request receipts and inbox messages keep
+`DelegateMessage` objects until the SDK tool adapter serializes the callback's
+complete result. Task status and result views retain their field allowlists so
+briefs, native conversation IDs and usage checkpoints stay out of tool responses.
+
 New task, message and event IDs are UUIDv7 values encoded as 32 lowercase
 hexadecimal characters. The pinned `uuid6` dependency provides generation on
 Python 3.12. Loading existing records preserves their supplied IDs; mailbox

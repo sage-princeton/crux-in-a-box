@@ -31,7 +31,7 @@ from agents.tool_context import ToolContext
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
@@ -59,6 +59,7 @@ from crux_scaffold.tools import Arguments, validate_review_tools
 from crux_scaffold.workspace import ReviewWorkspace
 
 JUDGE = "judge"
+_TOOL_RESULTS = TypeAdapter(Any)
 
 
 class OpenAIAgentsRuntime:
@@ -517,7 +518,8 @@ class OpenAIAgentsRuntime:
         # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(_: ToolContext[Any], raw: str) -> str:
             try:
-                return json.dumps(await callback(arguments.model_validate_json(raw)))
+                result = await callback(arguments.model_validate_json(raw))
+                return json.dumps(_TOOL_RESULTS.dump_python(result, mode="json"))
             except (ValueError, ValidationError) as exc:
                 return json.dumps({"error": str(exc)})
 
@@ -555,7 +557,7 @@ class OpenAIAgentsRuntime:
                 mailbox = self.delegates.mailboxes.delegate(active[0])  # type: ignore[union-attr]  # TODO(AE-394)
                 receipt = mailbox.ask_pi(args.message) if question else mailbox.report_progress(args.message)
                 self.delegates.flush_events()  # type: ignore[union-attr]  # TODO(AE-394)
-                return receipt.model_dump(mode="json")
+                return receipt
 
             return [
                 self._json_tool(

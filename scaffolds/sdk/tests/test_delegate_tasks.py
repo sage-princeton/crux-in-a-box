@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
+from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.telemetry import NullTelemetry
 
@@ -49,7 +50,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
             assert not tasks.tasks[slow["id"]].done()
             assert not boxes.get(slow["id"]).collected
             if event in {"progress", "question"}:
-                assert inbox["messages"] == [message.model_dump(mode="json")]
+                assert inbox["messages"] == [message]
                 assert inbox["results"] == []
             else:
                 assert len(inbox["results"]) == 1
@@ -89,7 +90,9 @@ def test_inbox_collects_all_ready_results_and_resumed_tasks_can_finish_again(tmp
         assert {r["result"] for r in inbox["results"]} == {"First result", "Second result"}
         assert all(t["collected"] for t in inbox["tasks"])
         assert (await tasks.inbox())["results"] == []
-        await tasks.send(first["id"], "Revise", reply_to=None, interrupt=False)
+        receipt = await tasks.send(first["id"], "Revise", reply_to=None, interrupt=False)
+        assert isinstance(receipt, DelegateMessage)
+        assert receipt.task_id == first["id"] and receipt.text == "Revise"
         await tasks.tasks[first["id"]]
         resumed = (await tasks.inbox())["results"]
         assert len(resumed) == 1 and resumed[0]["id"] == first["id"]
@@ -109,6 +112,9 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
         tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
         task = tasks.start("worker", "Continue independently")
         try:
+            receipt = tasks.request_progress(task["id"])
+            assert isinstance(receipt, DelegateMessage)
+            assert receipt.task_id == task["id"] and receipt.kind == "request_progress"
             for wait_seconds in [0, 0.02]:
                 inbox = await asyncio.wait_for(tasks.inbox(wait_seconds), 1)
                 assert inbox["messages"] == inbox["results"] == []
@@ -122,6 +128,10 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
             assert not tasks.mailboxes.get(task["id"]).collected
         finally:
             await tasks.close()
+        ended = tasks.request_progress(task["id"])
+        assert isinstance(ended, dict)
+        assert ended["status"] == "interrupted"
+        assert set(ended) == {"id", "name", "status", "started_at", "updated_at", "collected", "result"}
 
     asyncio.run(run())
 
