@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Provision or update the persistent AgentRQ controller from the local machine.
@@ -16,9 +18,17 @@ set -euo pipefail
 # HTTPS access uses TLS_INGRESS_CIDR; SSH uses OPERATOR_CIDR.
 
 # ====== HELPERS ======
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -99,6 +109,8 @@ TLS_INGRESS_CIDR="${CFG[TLS_INGRESS_CIDR]:-$OPERATOR_CIDR}"
 # Parse comma-separated CIDR=LABEL entries into CIDR and label arrays.
 # Labels become AWS rule descriptions.
 # Example: OPERATOR_CIDR=203.0.113.10/32=andrew,198.51.100.7/32=alice
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 parse_cidr_list() { # $1 list, $2 array prefix, $3 require /32, $4 key name for errors
   local list="$1" prefix="$2" require32="$3" keyname="$4" entry cidr label i=0
   # shellcheck disable=SC2034
@@ -173,7 +185,11 @@ else
 fi
 
 # IAM is global; everything else is regional.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_iam_() { aws "${PROFILE_ARGS[@]}" iam "$@"; }
 
 # ====== PREFLIGHT ======
@@ -250,12 +266,16 @@ ok "VPC $VPC_ID, subnet $SUBNET_ID ($AZ)"
 
 # ====== SECURITY GROUPS ======
 # Created run-SG first: the control SG references it, so it must exist.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 sg_id_of() {
   aws_ ec2 describe-security-groups \
     --filters "Name=group-name,Values=$1" "Name=vpc-id,Values=$VPC_ID" \
     --query 'SecurityGroups[0].GroupId' --output text 2>/dev/null || true
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ensure_sg() {
   local name="$1" desc="$2" id
   id="$(sg_id_of "$name")"
@@ -271,6 +291,8 @@ ensure_sg() {
 
 # authorize is not idempotent — a duplicate rule is an error, so swallow that
 # one case and let anything else surface.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 allow() {
   local out
   if out=$(aws_ ec2 authorize-security-group-ingress "$@" 2>&1); then return 0; fi
@@ -285,6 +307,8 @@ allow() {
 
 # --cidr cannot carry a Description, so labelled entries go through
 # --ip-permissions instead. Same duplicate-swallowing via allow().
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 allow_labelled() { # $1 sg, $2 port, $3 cidr, $4 label
   local sg="$1" port="$2" cidr="$3" label="$4" desc
   desc="${label:-crux}"
@@ -457,6 +481,8 @@ ok "$TLS_HOSTNAME resolves to $PUBLIC_IP"
 
 # ====== SSH CONFIG ENTRY ======
 # Create the SSH alias required by workspace scripts.
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2088
 info "~/.ssh/config entry for '$SLUG'"
 SSH_CONFIG="$HOME/.ssh/config"
 touch "$SSH_CONFIG"
@@ -515,6 +541,8 @@ done
 # ====== BOX-SIDE CONFIGURE ======
 info "Copying and running configure-control.sh"
 scp -q "$SCRIPT_DIR/configure-control.sh" "$SLUG:/tmp/configure-control.sh"
+# TODO(AE-396): document command expansion.
+# shellcheck disable=SC2029
 ssh "$SLUG" "chmod +x /tmp/configure-control.sh && sudo AWS_REGION='$REGION' \
   SSM_ENV_PARAM='$SSM_ENV_PARAM' AGENTRQ_PORT='$AGENTRQ_PORT' \
   PRIVATE_DNS='$PRIVATE_DNS' PRIVATE_IP='$PRIVATE_IP' \

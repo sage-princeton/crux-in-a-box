@@ -1,4 +1,4 @@
-import importlib.util
+import importlib.util  # noqa: D100  # TODO(AE-397)
 import json
 import shutil
 from datetime import timedelta
@@ -33,42 +33,47 @@ WORKERS = [f"worker_{letter}" for letter in "abcdefghijklmnopqrst"]
 
 
 @pytest.fixture
-def full(tmp_path):
+def full(tmp_path):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-397, AE-398)
     """A staged copy of the drop-in with its Slack placeholders resolved, as prepare.py does before launch."""
     root = shutil.copytree(
         ROOT, tmp_path / "vlm-pa", ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__")
     )
     spec = importlib.util.spec_from_file_location("vlm_pa_prepare", root / "prepare.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # TODO(AE-399)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]  # TODO(AE-399)
     module.prepare(root, "CTEST", "1.000000")
     return root
 
 
 @pytest.fixture
-def scaffold(tmp_path, full):
+# docstr-coverage:excused `TODO(AE-397): document scaffold.`
+def scaffold(tmp_path, full):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return Scaffold(DropInDirectory.load(full), ENV, state_dir=tmp_path / "state", telemetry=NullTelemetry())
 
 
-def snapshot(scaffold, resource, **metrics):
+# docstr-coverage:excused `TODO(AE-397): document snapshot.`
+def snapshot(scaffold, resource, **metrics):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
         as_of=scaffold.context.now(),
         metrics={name: ResourceMetric(value=value, unit="USD") for name, value in metrics.items()},
     )
 
 
-def test_requires_preparation():
+# docstr-coverage:excused `TODO(AE-397): document test_requires_preparation.`
+def test_requires_preparation():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="unresolved placeholders"):
         DropInDirectory.load(ROOT)
 
 
-def test_assembles_without_network(tmp_path, capsys, full):
+# docstr-coverage:excused `TODO(AE-397): document test_assembles_without_network.`
+def test_assembles_without_network(tmp_path, capsys, full):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert main(["check", "--drop-in", str(full), "--state-dir", str(tmp_path / "state")], env=ENV) == 0
     out = capsys.readouterr().out
     assert "openrouter-experiments" in out and "runpod" in out
 
 
-def test_uses_the_six_day_budgets_shared_loop_team_and_review_panel(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_uses_the_six_day_budgets_shared_loop_team_and_review_panel.`
+def test_uses_the_six_day_budgets_shared_loop_team_and_review_panel(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = scaffold.drop_in.config
     assert config.budget.max_wall_seconds == 518400
     assert config.budget.max_cost_usd == 30000
@@ -92,7 +97,8 @@ def test_uses_the_six_day_budgets_shared_loop_team_and_review_panel(scaffold):
 @pytest.mark.parametrize(
     "resource, below, at, reason", [("models", 26999, 27000, "model spend reserve"), ("gpu", 2699, 2700, "gpu reserve")]
 )
-def test_enters_finalization_at_its_spend_reserves(scaffold, resource, below, at, reason):
+# docstr-coverage:excused `TODO(AE-397): document test_enters_finalization_at_its_spend_reserves.`
+def test_enters_finalization_at_its_spend_reserves(scaffold, resource, below, at, reason):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.usage.started_at = scaffold.context.now()
     snapshot(scaffold, resource, cost_usd=below)
     assert scaffold.loop.reserve_reason(scaffold.context) is None
@@ -100,7 +106,8 @@ def test_enters_finalization_at_its_spend_reserves(scaffold, resource, below, at
     assert scaffold.loop.reserve_reason(scaffold.context) == reason
 
 
-def test_reserves_the_final_tenth_of_the_run(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_reserves_the_final_tenth_of_the_run.`
+def test_reserves_the_final_tenth_of_the_run(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     now = scaffold.context.now()
     scaffold.context.now = lambda: now
     scaffold.context.usage.started_at = now - timedelta(seconds=466559)
@@ -109,14 +116,16 @@ def test_reserves_the_final_tenth_of_the_run(scaffold):
     assert scaffold.loop.reserve_reason(scaffold.context) == "time reserve"
 
 
-def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_exhausted_experiments_leave_inference_and_finalization_available.`
+def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.usage.started_at = scaffold.context.now()
     snapshot(scaffold, "experiments", spent_usd=200, remaining_usd=0)
     assert scaffold.loop.reserve_reason(scaffold.context) is None
     assert not scaffold.context.budget_exhausted()
 
 
-def test_example_lists_gpu_hugging_face_and_experiment_credentials():
+# docstr-coverage:excused `TODO(AE-397): document test_example_lists_gpu_hugging_face_and_experiment_credentials.`
+def test_example_lists_gpu_hugging_face_and_experiment_credentials():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = json.loads((ROOT / "secrets.json.example").read_text())
     assert {"RUNPOD_API_KEY", "HF_TOKEN", "OPENROUTER_EXPERIMENT_API_KEY", "SLACK_BOT_TOKEN"} <= env.keys()
     assert not {"SERPAPI_KEY", "TABPFN_TOKEN"} & env.keys()
@@ -127,7 +136,8 @@ def test_example_lists_gpu_hugging_face_and_experiment_credentials():
 
 
 @pytest.mark.parametrize("spent, expected_remaining", [(0, 200), (40, 160), (200, 0)])
-def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
+# docstr-coverage:excused `TODO(AE-397): document test_experiments_use_the_run_allowance_under_a_larger_provider_cap.`
+def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     monkeypatch, tmp_path, spent, expected_remaining
 ):
     env = {**ENV, "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "experiments")}
@@ -149,7 +159,8 @@ def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
             )
 
 
-def test_bundles_only_the_question_and_scaffold_files():
+# docstr-coverage:excused `TODO(AE-397): document test_bundles_only_the_question_and_scaffold_files.`
+def test_bundles_only_the_question_and_scaffold_files():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     workspace = {
         path.relative_to(ROOT / "workspace").as_posix()
         for path in (ROOT / "workspace").rglob("*")
@@ -168,7 +179,8 @@ def test_bundles_only_the_question_and_scaffold_files():
     }
 
 
-def test_pi_sees_the_review_history_and_reviewers_report_scores(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_pi_sees_the_review_history_and_reviewers_report_scores.`
+def test_pi_sees_the_review_history_and_reviewers_report_scores(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert scaffold.drop_in.config.agents["pi"].workspace_context == [
         "REVIEW_HISTORY.md",
         "REVIEW_STATUS.json",
@@ -180,7 +192,8 @@ def test_pi_sees_the_review_history_and_reviewers_report_scores(scaffold):
     assert all(hasattr(scaffold.loop.gates[name], "record_history") for name in ("research_review", "final_review"))
 
 
-def test_the_pi_persona_names_the_whole_team_and_its_pace():
+# docstr-coverage:excused `TODO(AE-397): document test_the_pi_persona_names_the_whole_team_and_its_pace.`
+def test_the_pi_persona_names_the_whole_team_and_its_pace():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     # The persona's team paragraph, Slack layout and pace follow scaffold.toml's delegates and budget.
     persona = (ROOT / "personas/pi.md").read_text()
     assert (len(ASSISTANTS), len(WORKERS)) == (6, 20)

@@ -5,13 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from review import BlindPanel, Meter
+from review import BlindPanel, Meter  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class PanelTests(unittest.TestCase):
     """Verify historic panel identity and durable deduplication keys."""
 
-    def test_panel_config_comes_from_historical_run(self):
+    def test_panel_config_comes_from_historical_run(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Keep the three historical reviewer identities and exact original rubric."""
         with tempfile.TemporaryDirectory() as tmp:
             panel = BlindPanel(Path(tmp), Path(tmp), "test")
@@ -22,7 +22,7 @@ class PanelTests(unittest.TestCase):
             self.assertIn("Read every page", panel.rubric)
             self.assertNotEqual(panel.key("a" * 64), panel.key("b" * 64))
 
-    def test_history_is_anonymous_and_stable_on_replay(self):
+    def test_history_is_anonymous_and_stable_on_replay(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Make the original handoff table available to a fresh model context after review."""
         with tempfile.TemporaryDirectory() as temp:
             state = Path(temp)
@@ -51,10 +51,10 @@ class PanelTests(unittest.TestCase):
 class ReviewerAccountingTests(unittest.IsolatedAsyncioTestCase):
     """Verify paid PDF tool turns reach the exporter and the budget used by the next iteration."""
 
-    async def test_review_cost_reaches_both_consumers(self):
+    async def test_review_cost_reaches_both_consumers(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Replay one OpenRouter Responses event and check usage, cost and budget injection."""
         import httpx
-        from budget import Budget, hook_response
+        from budget import Budget, hook_response  # type: ignore[import-not-found]  # TODO(AE-389)
 
         with tempfile.TemporaryDirectory() as tmp:
             budget = Budget.start(Path(tmp), seconds=600, limit=10)

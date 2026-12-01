@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # bootstrap-gog.sh — One-time, run on YOUR LOCAL machine, to turn a Google
@@ -39,6 +41,8 @@ set -euo pipefail
 #   scopes (Gmail) do not expire on a 7-day timer. Personal unverified apps may
 #   run in production (scary consent screen, but durable tokens).
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 usage() {
   echo "Usage: $0 <client_secret.json> <gmail-address> [output.tar.gz]" >&2
   exit 1
@@ -102,6 +106,8 @@ export GOG_HOME
 export GOG_KEYRING_BACKEND="file"
 # GOG_KEYRING_PASSWORD is already exported by the caller.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 cleanup() { rm -rf "$GOG_HOME"; }
 trap cleanup EXIT
 

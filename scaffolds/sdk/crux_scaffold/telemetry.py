@@ -29,6 +29,7 @@ class RunIdentity:
     effort: str
 
     @classmethod
+    # docstr-coverage:excused `TODO(AE-392): document from_env.`
     def from_env(cls, env: Mapping[str, str]) -> RunIdentity:
         return cls(
             run_slug=env.get("RUN_SLUG") or "local",
@@ -38,9 +39,11 @@ class RunIdentity:
         )
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document environment.`
     def environment(self) -> str:
         return self.run_slug.lower()
 
+    # docstr-coverage:excused `TODO(AE-392): document metadata.`
     def metadata(self) -> dict[str, str]:
         return {
             "workspaceId": self.workspace_id,
@@ -50,6 +53,7 @@ class RunIdentity:
             "configuredEffort": self.effort,
         }
 
+    # docstr-coverage:excused `TODO(AE-392): document tags.`
     def tags(self) -> list[str]:
         tags = [f"run:{self.run_slug}", f"platform:{PLATFORM}"]
         return [f"workspace:{self.workspace_id}", *tags] if self.workspace_id else tags
@@ -74,31 +78,36 @@ class Telemetry(ABC):
 
     @abstractmethod
     @contextmanager
-    def trace(self, name: str, metadata: Mapping[str, Any] | None = None) -> Iterator[None]:
+    def trace(self, name: str, metadata: Mapping[str, Any] | None = None) -> Iterator[None]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """A new trace, in the run's session. Observations made inside it nest under it."""
 
     @abstractmethod
-    def record(self, name: str, kind: RecordKind, input: Any, output: Any) -> None:
+    def record(self, name: str, kind: RecordKind, input: Any, output: Any) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         """A finished observation, sent now."""
 
     @abstractmethod
     @contextmanager
-    def generation(self, name: str, model: str | None, input: Any) -> Iterator[GenerationOutcome]:
+    def generation(self, name: str, model: str | None, input: Any) -> Iterator[GenerationOutcome]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """A long model call, such as a coding-agent turn. Observations recorded inside it nest under it."""
 
+    # docstr-coverage:excused `TODO(AE-392): document flush.`
     def flush(self) -> None:
         return None
 
 
+# docstr-coverage:excused `TODO(AE-392): document NullTelemetry.`
 class NullTelemetry(Telemetry):
     @contextmanager
+    # docstr-coverage:excused `TODO(AE-392): document trace.`
     def trace(self, name: str, metadata: Mapping[str, Any] | None = None) -> Iterator[None]:
         yield
 
+    # docstr-coverage:excused `TODO(AE-392): document record.`
     def record(self, name: str, kind: RecordKind, input: Any, output: Any) -> None:
         return None
 
     @contextmanager
+    # docstr-coverage:excused `TODO(AE-392): document generation.`
     def generation(self, name: str, model: str | None, input: Any) -> Iterator[GenerationOutcome]:
         yield GenerationOutcome()
 
@@ -106,14 +115,17 @@ class NullTelemetry(Telemetry):
 STOPPED = "stopped: the scaffold was stopped before this finished"
 
 
+# docstr-coverage:excused `TODO(AE-392): document LangfuseTelemetry.`
 class LangfuseTelemetry(Telemetry):
     sdk_tracing = True
 
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
     def __init__(self, client: Langfuse, identity: RunIdentity) -> None:
         self.client = client
         self.identity = identity
 
     @contextmanager
+    # docstr-coverage:excused `TODO(AE-392): document observe.`
     def observe(self, **kwargs: Any) -> Iterator[Any]:
         with self.client.start_as_current_observation(**kwargs) as observation:
             try:
@@ -123,6 +135,7 @@ class LangfuseTelemetry(Telemetry):
                 raise
 
     @contextmanager
+    # docstr-coverage:excused `TODO(AE-392): document trace.`
     def trace(self, name: str, metadata: Mapping[str, Any] | None = None) -> Iterator[None]:
         with (
             self.observe(as_type="span", name=name, metadata=metadata),
@@ -136,11 +149,13 @@ class LangfuseTelemetry(Telemetry):
         ):
             yield
 
+    # docstr-coverage:excused `TODO(AE-392): document record.`
     def record(self, name: str, kind: RecordKind, input: Any, output: Any) -> None:
         with self.client.start_as_current_observation(as_type=kind, name=name, input=input, output=output):
             pass
 
     @contextmanager
+    # docstr-coverage:excused `TODO(AE-392): document generation.`
     def generation(self, name: str, model: str | None, input: Any) -> Iterator[GenerationOutcome]:
         outcome = GenerationOutcome()
         with self.observe(as_type="generation", name=name, model=model, input=input) as observation:
@@ -149,11 +164,12 @@ class LangfuseTelemetry(Telemetry):
             finally:
                 observation.update(output=outcome.output, usage_details=outcome.usage and usage_details(outcome.usage))
 
+    # docstr-coverage:excused `TODO(AE-392): document flush.`
     def flush(self) -> None:
         self.client.flush()
 
 
-def usage_details(usage: TokenUsage) -> dict[str, int]:
+def usage_details(usage: TokenUsage) -> dict[str, int]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Langfuse's exclusive usage buckets: each token counted once, so each is priced once and at its own rate."""
     details = {
         "input": usage.input_tokens - usage.cached_input_tokens - usage.cache_write_input_tokens,
@@ -165,6 +181,7 @@ def usage_details(usage: TokenUsage) -> dict[str, int]:
     return {key: count for key, count in details.items() if count or key in ("input", "output")}
 
 
+# docstr-coverage:excused `TODO(AE-392): document telemetry_from_env.`
 def telemetry_from_env(
     env: Mapping[str, str], identity: RunIdentity, span_exporter: SpanExporter | None = None
 ) -> Telemetry:

@@ -4,14 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from loop import Journal, cli_command, continuation_prompt
-from render import render
+from loop import Journal, cli_command, continuation_prompt  # type: ignore[import-not-found]  # TODO(AE-389)
+from render import render  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class IterationTests(unittest.TestCase):
     """Verify a process restart cannot replay a completed iteration or declare success."""
 
-    def test_interruption_allocates_a_new_iteration(self):
+    def test_interruption_allocates_a_new_iteration(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Recover an interrupted turn once and keep its identity separate from its successor."""
         with tempfile.TemporaryDirectory() as tmp:
             j = Journal(Path(tmp))
@@ -20,7 +20,7 @@ class IterationTests(unittest.TestCase):
             self.assertEqual(j.begin("research"), number + 1)
             self.assertEqual(j.rows()[0]["status"], "interrupted")
 
-    def test_command_requires_direct_provider_and_xhigh(self):
+    def test_command_requires_direct_provider_and_xhigh(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Pin the provider independently of saved account settings on the guest."""
         argv = cli_command("seed", 60)
         self.assertIn('{"modelProvider":"gemini"}', argv)
@@ -28,7 +28,7 @@ class IterationTests(unittest.TestCase):
         self.assertIn("xhigh", argv)
         self.assertNotIn("--continue", argv)
 
-    def test_every_phase_enters_native_swarm(self):
+    def test_every_phase_enters_native_swarm(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Exercise the printed CLI entry point for both historical phases."""
         for phase in ("research", "finalize"):
             prompt = render(
@@ -43,7 +43,7 @@ class IterationTests(unittest.TestCase):
             self.assertIn("<brief>", prompt)
             self.assertIn("OPERATOR_INBOX.md", prompt)
 
-    def test_startup_instructions_last_until_an_iteration_returns(self):
+    def test_startup_instructions_last_until_an_iteration_returns(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Start the study again after failed attempts, then continue each phase once one hands back."""
         with tempfile.TemporaryDirectory() as tmp:
             j = Journal(Path(tmp))
@@ -62,7 +62,7 @@ class IterationTests(unittest.TestCase):
         final = continuation_prompt("finalize", 1, "repair", started=False)
         self.assertTrue(final.startswith("Finish the final package."))
 
-    def test_brief_leaves_startup_steps_to_the_first_iteration(self):
+    def test_brief_leaves_startup_steps_to_the_first_iteration(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Keep the per-iteration milestone contract in BRIEF.md and the one-time setup in start.md."""
         brief = (Path(__file__).resolve().parents[1] / "workspace/BRIEF.md").read_text()
         self.assertIn("Each invocation completes one meaningful research milestone", brief)

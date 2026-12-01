@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -12,12 +12,14 @@ from drop_ins import edit
 from scripted import ScriptedModel, call, current_task, say, tool_outputs
 
 
-def background(root, *, max_turns=50):
+# docstr-coverage:excused `TODO(AE-397): document background.`
+def background(root, *, max_turns=50):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (root / "scaffold.toml").open("a") as config:
         config.write(f'\n[runtime]\ntype = "openai-agents"\nbackground_coding = true\nmax_turns = {max_turns}\n')
 
 
-def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_default_parallel_rest_does_not_release_pi_before_coding_finishes.`
+def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(
         [
             call("engineer", {"brief": "delayed"}, "coding"),
@@ -28,18 +30,21 @@ def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_i
     scaffold = assemble(drop_in_dir, {"pm": pm})
     events = []
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         started, rested = asyncio.Event(), asyncio.Event()
         execute = scaffold.coding_agents["engineer"].execute
 
-        async def delayed(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document delayed.`
+        async def delayed(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             started.set()
             await rested.wait()
             assert len(pm.inputs) == 1
             events.append("coding-end")
             return await execute(brief, ctx)
 
-        async def sleep(seconds):
+        # docstr-coverage:excused `TODO(AE-397): document sleep.`
+        async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await started.wait()
             events.append("rest-end")
             rested.set()
@@ -55,7 +60,8 @@ def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_i
     assert "engineer_result" not in scaffold.runtime.describe()[0]
 
 
-def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir, assemble, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_pi_revises_rest_while_workers_progress_and_collects_results.`
+def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     edit(
         drop_in_dir,
@@ -77,18 +83,20 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
                 call("engineer_result", {"wait": False}, f"status-{i}"),
             ]
         )
-    turns.extend([call("engineer_result", {"wait": True}, "long-result"), say("reviewed both results")])
+    turns.extend([call("engineer_result", {"wait": True}, "long-result"), say("reviewed both results")])  # type: ignore[list-item]  # TODO(AE-399)
     pm = ScriptedModel(*turns)
     scaffold = assemble(drop_in_dir, {"pm": pm})
     worker = scaffold.coding_agents["engineer"]
     execute, respond = worker.execute, pm.get_response
     granted, progress, finished = [], [], []
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         releases = {brief: asyncio.Event() for brief in ("short", "long")}
         active = None
 
-        async def delayed(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document delayed.`
+        async def delayed(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             nonlocal active
             active = current_task(brief)
             while not releases[current_task(brief)].is_set():
@@ -99,7 +107,8 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
             active = None
             return result
 
-        async def sleep(seconds):
+        # docstr-coverage:excused `TODO(AE-397): document sleep.`
+        async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             calls, steps = len(pm.inputs), len(progress)
             assert active is not None
             granted.append(seconds)
@@ -110,7 +119,8 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
             if active == "short":
                 releases["short"].set()
 
-        async def response(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document response.`
+        async def response(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             result = await respond(*args, **kwargs)
             if result.output[0].type == "function_call" and result.output[0].call_id == "long-result":
                 assert active == "long"
@@ -119,7 +129,7 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
 
         worker.execute = delayed
         scaffold.context.sleep = sleep
-        pm.get_response = response
+        pm.get_response = response  # type: ignore[method-assign]  # TODO(AE-399)
         return await asyncio.wait_for(scaffold.run(), 3)
 
     outcome = asyncio.run(run())
@@ -136,7 +146,8 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
     assert list(map(current_task, worker.briefs)) == ["short", "long"]
 
 
-def test_uncollected_coding_work_cannot_be_replaced(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_uncollected_coding_work_cannot_be_replaced.`
+def test_uncollected_coding_work_cannot_be_replaced(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(
         call("engineer", {"brief": "first"}, "first"),
@@ -150,7 +161,8 @@ def test_uncollected_coding_work_cannot_be_replaced(drop_in_dir, assemble):
     assert "error" in tool_outputs(pm.inputs[-1])[1].lower()
 
 
-def test_result_errors_are_recoverable_and_worker_exceptions_are_delivered(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_result_errors_are_recoverable_and_worker_exceptions_are_delivered.`
+def test_result_errors_are_recoverable_and_worker_exceptions_are_delivered(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(
         call("engineer_result", {"wait": False}, "empty"),
@@ -163,7 +175,8 @@ def test_result_errors_are_recoverable_and_worker_exceptions_are_delivered(drop_
     scaffold = assemble(drop_in_dir, {"pm": pm})
     execute = scaffold.coding_agents["engineer"].execute
 
-    async def fail_once(brief, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document fail_once.`
+    async def fail_once(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if current_task(brief) == "fail":
             raise RuntimeError("worker failed")
         return await execute(brief, ctx)
@@ -177,13 +190,15 @@ def test_result_errors_are_recoverable_and_worker_exceptions_are_delivered(drop_
 
 
 @pytest.mark.parametrize("max_turns", [1, 50])
-def test_uncollected_results_are_drained_before_usage_is_saved(drop_in_dir, assemble, tmp_path, max_turns):
+# docstr-coverage:excused `TODO(AE-397): document test_uncollected_results_are_drained_before_usage_is_saved.`
+def test_uncollected_results_are_drained_before_usage_is_saved(drop_in_dir, assemble, tmp_path, max_turns):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir, max_turns=max_turns)
     pm = ScriptedModel(call("engineer", {"brief": "work"}, "start"), say("finishing"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     execute = scaffold.coding_agents["engineer"].execute
 
-    async def delayed(brief, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document delayed.`
+    async def delayed(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await asyncio.sleep(0.01)
         return await execute(brief, ctx)
 
@@ -196,17 +211,20 @@ def test_uncollected_results_are_drained_before_usage_is_saved(drop_in_dir, asse
 
 
 @pytest.mark.parametrize("cancel", [False, True])
-def test_error_or_cancel_stops_worker_before_runtime_exits(drop_in_dir, assemble, cancel):
+# docstr-coverage:excused `TODO(AE-397): document test_error_or_cancel_stops_worker_before_runtime_exits.`
+def test_error_or_cancel_stops_worker_before_runtime_exits(drop_in_dir, assemble, cancel):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(call("engineer", {"brief": "work"}, "start"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     events = []
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         started, stopped = asyncio.Event(), asyncio.Event()
         respond = pm.get_response
 
-        async def worker(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document worker.`
+        async def worker(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             started.set()
             try:
                 await asyncio.Event().wait()
@@ -214,17 +232,18 @@ def test_error_or_cancel_stops_worker_before_runtime_exits(drop_in_dir, assemble
                 events.append("worker-stopped")
                 stopped.set()
 
-        async def response(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document response.`
+        async def response(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             if pm.inputs:
                 await started.wait()
                 if cancel:
-                    asyncio.current_task().cancel()
+                    asyncio.current_task().cancel()  # type: ignore[union-attr]  # TODO(AE-399)
                     await asyncio.sleep(0)
                 raise RuntimeError("model failed")
             return await respond(*args, **kwargs)
 
         scaffold.coding_agents["engineer"].execute = worker
-        pm.get_response = response
+        pm.get_response = response  # type: ignore[method-assign]  # TODO(AE-399)
         with pytest.raises(asyncio.CancelledError if cancel else RuntimeError):
             await asyncio.wait_for(scaffold.run(), 3)
         assert stopped.is_set()
@@ -237,7 +256,8 @@ def test_error_or_cancel_stops_worker_before_runtime_exits(drop_in_dir, assemble
 START = datetime(2026, 11, 4, 10, tzinfo=UTC)
 
 
-def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running.`
+def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     edit(
         drop_in_dir,
@@ -256,21 +276,24 @@ def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(d
     execute = worker.execute
     scaffold.context.now = lambda: clock[0]
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         release = asyncio.Event()
 
-        async def delayed(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document delayed.`
+        async def delayed(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await release.wait()
             return await execute(brief, ctx)
 
-        async def response(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document response.`
+        async def response(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             clock[0] += timedelta(seconds=60)
             result = await respond(*args, **kwargs)
             if result.output[0].type == "function_call" and result.output[0].call_id == "collect":
                 release.set()
             return result
 
-        worker.execute, pm.get_response = delayed, response
+        worker.execute, pm.get_response = delayed, response  # type: ignore[method-assign]  # TODO(AE-399)
         return await asyncio.wait_for(scaffold.run(), 3)
 
     assert asyncio.run(run()).final_output == "done"
@@ -286,7 +309,8 @@ def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(d
     assert "Coding briefs" not in str(pm.inputs[0]) + str(pm.inputs[-1])
 
 
-def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool.`
+def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(
         call("engineer", {"brief": "work"}, "start"),
@@ -298,16 +322,19 @@ def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in
     scaffold.context.now = lambda: START
     runtime, events = scaffold.runtime, []
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         waiting, wait = asyncio.Event(), runtime.delegation_wait
 
         @asynccontextmanager
-        async def delegation_wait():
+        # docstr-coverage:excused `TODO(AE-397): document delegation_wait.`
+        async def delegation_wait():  # type: ignore[no-untyped-def]  # TODO(AE-398)
             waiting.set()
             async with wait():
                 yield
 
-        async def worker(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document worker.`
+        async def worker(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             try:
                 await asyncio.Event().wait()
             except asyncio.CancelledError:
@@ -335,7 +362,8 @@ def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in
     assert "Coding briefs" not in str(pm.inputs[-1])
 
 
-def test_generated_result_tool_name_collisions_fail_before_model_calls(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_generated_result_tool_name_collisions_fail_before_model_calls.`
+def test_generated_result_tool_name_collisions_fail_before_model_calls(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", '"write_file", "rest"', '"write_file", "rest", "engineer_result"')
     with (drop_in_dir / "scaffold.toml").open("a") as config:
@@ -344,7 +372,8 @@ def test_generated_result_tool_name_collisions_fail_before_model_calls(drop_in_d
         assemble(drop_in_dir).describe()
 
 
-def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi.`
+def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'type = "scripted"', 'type = "codex"\nsystem_prompt = "prompts/engineer.md"')
     (drop_in_dir / "prompts/engineer.md").write_text("You are the engineer.\n")
@@ -357,19 +386,22 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
         call("engineer_result", {"wait": True}, "result"),
         say("reviewed"),
     )
-    log, waits = [], []
+    log, waits = [], []  # type: ignore[var-annotated]  # TODO(AE-399)
     telemetry = RecordingTelemetry(log)
     scaffold = assemble(drop_in_dir, {"pm": pm}, telemetry=telemetry)
     fake = FakeCodex([])
     scaffold.coding_agents["engineer"].client_factory = lambda ctx: fake
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         from types import SimpleNamespace
 
         ready, advance, progressed, finish = (asyncio.Event() for _ in range(4))
 
+        # docstr-coverage:excused `TODO(AE-397): document DelayedTurn.`
         class DelayedTurn:
-            async def stream(self):
+            # docstr-coverage:excused `TODO(AE-397): document stream.`
+            async def stream(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 ready.set()
                 await advance.wait()
                 yield SimpleNamespace(payload=item(COMMAND))
@@ -378,11 +410,13 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
                 for payload in (usage(1200, 300), item(ANSWER), completed()):
                     yield SimpleNamespace(payload=payload)
 
-        async def turn(brief, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document turn.`
+        async def turn(brief, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             fake.thread.turns.append((brief, kwargs))
             return DelayedTurn()
 
-        async def sleep(seconds):
+        # docstr-coverage:excused `TODO(AE-397): document sleep.`
+        async def sleep(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             count = len(pm.inputs)
             waits.append(seconds)
             await ready.wait()
@@ -395,7 +429,7 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
                 await asyncio.sleep(0)
             assert len(pm.inputs) == count
 
-        fake.thread.turn = turn
+        fake.thread.turn = turn  # type: ignore[method-assign]  # TODO(AE-399)
         scaffold.context.sleep = sleep
         return await asyncio.wait_for(scaffold.run(), 3)
 
@@ -408,7 +442,8 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
     assert len(fake.starts) == 1
 
 
-def test_rest_allowance_is_shared_between_agents_using_the_same_tool(drop_in_dir, assemble, slept):
+# docstr-coverage:excused `TODO(AE-397): document test_rest_allowance_is_shared_between_agents_using_the_same_tool.`
+def test_rest_allowance_is_shared_between_agents_using_the_same_tool(drop_in_dir, assemble, slept):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file"]', 'tools = ["rest"]')
     edit(drop_in_dir, "scaffold.toml", "total_seconds = 90", "total_seconds = 15")
     pm = ScriptedModel(
@@ -422,12 +457,14 @@ def test_rest_allowance_is_shared_between_agents_using_the_same_tool(drop_in_dir
     assert "Rest budget left: 0s" in tool_outputs(reviewer.inputs[-1])[0]
 
 
-def test_drained_results_remain_visible_in_the_next_pi_turn(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_drained_results_remain_visible_in_the_next_pi_turn.`
+def test_drained_results_remain_visible_in_the_next_pi_turn(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(call("engineer", {"brief": "work"}, "start"), say("first turn"), say("reviewed"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime:
             await scaffold.runtime.run("start work", workflow="first")
             await scaffold.runtime.run("review the result", workflow="second")
@@ -437,19 +474,22 @@ def test_drained_results_remain_visible_in_the_next_pi_turn(drop_in_dir, assembl
     assert "wrote site/NOTE.md" in str(pm.inputs[-1])
 
 
-def test_uncollected_worker_errors_are_reported_on_drain(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_uncollected_worker_errors_are_reported_on_drain.`
+def test_uncollected_worker_errors_are_reported_on_drain(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(call("engineer", {"brief": "fail"}, "start"), say("finished"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def fail(brief, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document fail.`
+    async def fail(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         raise RuntimeError("worker failed before collection")
 
     scaffold.coding_agents["engineer"].execute = fail
     assert "worker failed before collection" in asyncio.run(scaffold.run()).final_output
 
 
-def test_result_requires_explicit_wait_argument(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_result_requires_explicit_wait_argument.`
+def test_result_requires_explicit_wait_argument(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     pm = ScriptedModel(call("engineer_result", {}, "invalid"), say("corrected"))
     asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())

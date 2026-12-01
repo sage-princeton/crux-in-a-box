@@ -9,18 +9,18 @@ from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 # TODO(AE-331): Use reStructuredText docstrings throughout, including raised exceptions.
 
 
-def serve(path: Path, task_id: str) -> None:
+def serve(path: Path, task_id: str) -> None:  # noqa: DOC101, DOC103  # TODO(AE-331)
     """Bind routing once at process startup, rather than accepting sender/recipient IDs from the model."""
     mailbox = DelegateMailboxes(path).delegate(task_id)
     server = MCPServer("crux_delegate")
 
     @server.tool()
-    def ask_pi(message: str) -> dict:
+    def ask_pi(message: str) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-331)
         """Ask the PI a clarifying question. This does not interrupt the PI; continue independent work."""
         return mailbox.ask_pi(message)
 
     @server.tool()
-    def report_progress(message: str) -> dict:
+    def report_progress(message: str) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-331)
         """Report completed work, evidence/artifacts, blockers and next step to the PI."""
         return mailbox.report_progress(message)
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Configure a workspace as root. Copy the secrets file again before each run.
@@ -11,9 +13,17 @@ set -euo pipefail
 # (scaffold.sh beside this script) requires. AGENT_PLATFORM defaults to codex.
 # Place agent-config.sh and scaffold.sh beside this script.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m  ! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -23,6 +33,8 @@ die() {
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=devops/ec2-workspaces/agent-config.sh
 source "$SCRIPT_DIR/agent-config.sh"
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 cfg() {
   local key="$1"
   printf '%s' "${!key:-}"
@@ -48,6 +60,8 @@ info "Reading per-run secrets from $RUN_SECRETS_PATH"
   die "$RUN_SECRETS_PATH not found. provision-workspace-aws-resources.sh scps it before running this script; a manual re-run needs it scp'd again."
 SECRETS="$(cat "$RUN_SECRETS_PATH")"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 get() { printf '%s' "$SECRETS" | jq -re --arg k "$1" '.[$k] // empty'; }
 
 validate_agent_key "$RUN_SECRETS_PATH"
@@ -67,6 +81,8 @@ SYS="$(aws ssm get-parameter --region "$AWS_REGION" --name "$SYSTEM_SSM_PARAM" \
   --with-decryption --query 'Parameter.Value' --output text)" ||
   die "Could not read $SYSTEM_SSM_PARAM. Upload it once: provision-workspace-aws-resources.sh --put-system-secrets <file>"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 sys() { printf '%s' "$SYS" | jq -re --arg k "$1" '.[$k] // empty'; }
 
 LANGFUSE_PUBLIC_KEY="$(sys LANGFUSE_PUBLIC_KEY)" || die "LANGFUSE_PUBLIC_KEY missing from $SYSTEM_SSM_PARAM"

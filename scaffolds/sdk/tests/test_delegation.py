@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 from contextvars import Context
 
@@ -13,7 +13,8 @@ from drop_ins import edit
 from scripted import ScriptedModel, call, current_task, say, tool_outputs
 
 
-def limits(root, concurrent=None, depth=None):
+# docstr-coverage:excused `TODO(AE-397): document limits.`
+def limits(root, concurrent=None, depth=None):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (root / "scaffold.toml").open("a") as config:
         config.write("\n[delegation]\n")
         if concurrent is not None:
@@ -23,7 +24,8 @@ def limits(root, concurrent=None, depth=None):
 
 
 @pytest.mark.parametrize("concurrent", [None, 1, 2])
-def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assemble, concurrent):
+# docstr-coverage:excused `TODO(AE-397): document test_nested_parallel_children_finish_even_with_one_slot.`
+def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assemble, concurrent):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     edit(
         drop_in_dir,
@@ -43,7 +45,8 @@ def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assembl
     pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
 
-    async def exercise():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return await asyncio.wait_for(scaffold.run(), 2)
 
     assert asyncio.run(exercise()).final_output == "done"
@@ -54,7 +57,8 @@ def test_nested_parallel_children_finish_even_with_one_slot(drop_in_dir, assembl
 
 
 @pytest.mark.parametrize("concurrent", [None, 1, 2])
-def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, monkeypatch, concurrent):
+# docstr-coverage:excused `TODO(AE-397): document test_concurrency_is_shared_across_sibling_callers.`
+def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, monkeypatch, concurrent):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     edit(
         drop_in_dir,
@@ -80,12 +84,14 @@ def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, mon
     other = ScriptedModel(call("engineer", {"brief": "second nested"}, "r2"), say("ok"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer, "other": other})
 
-    async def exercise():
-        started = asyncio.Queue()
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        started = asyncio.Queue()  # type: ignore[var-annotated]  # TODO(AE-399)
         release = asyncio.Semaphore(0)
         active = peak = 0
 
-        async def execute(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document execute.`
+        async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             nonlocal active, peak
             active += 1
             peak = max(peak, active)
@@ -114,21 +120,25 @@ def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, mon
 
 
 @pytest.mark.parametrize("concurrent", [1, 2, 3])
-def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concurrent):
+# docstr-coverage:excused `TODO(AE-397): document test_parents_reacquire_capacity_before_resuming.`
+def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concurrent):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     limits(drop_in_dir, concurrent)
     runtime = assemble(drop_in_dir).runtime
 
-    async def exercise():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         active = peak = 0
 
-        async def step():
+        # docstr-coverage:excused `TODO(AE-397): document step.`
+        async def step():  # type: ignore[no-untyped-def]  # TODO(AE-398)
             nonlocal active, peak
             active += 1
             peak = max(peak, active)
             await asyncio.sleep(0)
             active -= 1
 
-        async def branch(depth):
+        # docstr-coverage:excused `TODO(AE-397): document branch.`
+        async def branch(depth):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             async with runtime.delegation_slot():
                 await step()
                 if depth:
@@ -142,14 +152,17 @@ def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concu
     asyncio.run(asyncio.wait_for(exercise(), 2))
 
 
-def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_cancelling_a_queued_delegate_does_not_steal_capacity.`
+def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     limits(drop_in_dir, 1)
     runtime = assemble(drop_in_dir).runtime
 
-    async def exercise():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         entered = []
 
-        async def queued(name):
+        # docstr-coverage:excused `TODO(AE-397): document queued.`
+        async def queued(name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             async with runtime.delegation_slot():
                 entered.append(name)
 
@@ -168,7 +181,8 @@ def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assem
     asyncio.run(asyncio.wait_for(exercise(), 2))
 
 
-def test_nested_cancellation_does_not_wait_for_unrelated_work(drop_in_dir, assemble, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_nested_cancellation_does_not_wait_for_unrelated_work.`
+def test_nested_cancellation_does_not_wait_for_unrelated_work(drop_in_dir, assemble, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = 4\ndelegates = ["engineer"]')
     limits(drop_in_dir, 1)
     reviewer = ScriptedModel(call("engineer", {"brief": "nested"}, "r1"), say("ok"))
@@ -176,18 +190,21 @@ def test_nested_cancellation_does_not_wait_for_unrelated_work(drop_in_dir, assem
     scaffold.runtime.build()
     tools = {tool.name: tool for tool in scaffold.runtime.agents["pm"].tools}
 
-    async def exercise():
-        started = asyncio.Queue()
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        started = asyncio.Queue()  # type: ignore[var-annotated]  # TODO(AE-399)
         release = asyncio.Event()
 
-        async def execute(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document execute.`
+        async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             started.put_nowait(current_task(brief))
             await release.wait()
             return CodingResult(completed=True, final_response="ok", usage=TokenUsage())
 
         monkeypatch.setattr(scaffold.coding_agents["engineer"], "execute", execute)
 
-        async def invoke(name, args):
+        # docstr-coverage:excused `TODO(AE-397): document invoke.`
+        async def invoke(name, args):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             raw = json.dumps(args)
             context = ToolContext(context=scaffold.context, tool_name=name, tool_call_id="test", tool_arguments=raw)
             return await tools[name].on_invoke_tool(context, raw)
@@ -210,13 +227,15 @@ def test_nested_cancellation_does_not_wait_for_unrelated_work(drop_in_dir, assem
 
 @pytest.mark.parametrize("delegate", ["engineer", "reviewer"])
 @pytest.mark.parametrize("ending", ["cancel", "timeout", "error", "success"])
-def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch, delegate, ending):
+# docstr-coverage:excused `TODO(AE-397): document test_slots_are_released_after_every_exit.`
+def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch, delegate, ending):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     limits(drop_in_dir, 1)
     started = asyncio.Event()
     release = asyncio.Event()
     attempts = 0
 
-    async def work():
+    # docstr-coverage:excused `TODO(AE-397): document work.`
+    async def work():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         nonlocal attempts
         attempts += 1
         if attempts == 1:
@@ -225,14 +244,17 @@ def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch,
             if ending == "error":
                 raise RuntimeError("worker failed")
 
+    # docstr-coverage:excused `TODO(AE-397): document BlockingModel.`
     class BlockingModel(ScriptedModel):
-        async def get_response(self, *args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document get_response.`
+        async def get_response(self, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await work()
             return await super().get_response(*args, **kwargs)
 
     scaffold = assemble(drop_in_dir, {"reviewer": BlockingModel(say("ok"), say("ok"), say("ok"))})
 
-    async def execute(brief, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document execute.`
+    async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await work()
         return CodingResult(completed=True, final_response="ok", usage=TokenUsage())
 
@@ -241,12 +263,15 @@ def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch,
     tool = next(tool for tool in scaffold.runtime.agents["pm"].tools if tool.name == delegate)
     raw = json.dumps({"brief" if delegate == "engineer" else "input": "work"})
 
-    async def invoke():
+    # docstr-coverage:excused `TODO(AE-397): document invoke.`
+    async def invoke():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         context = ToolContext(context=scaffold.context, tool_name=delegate, tool_call_id="test", tool_arguments=raw)
         return await tool.on_invoke_tool(context, raw)
 
-    async def exercise():
-        async def first_call():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        # docstr-coverage:excused `TODO(AE-397): document first_call.`
+        async def first_call():  # type: ignore[no-untyped-def]  # TODO(AE-398)
             if ending == "timeout":
                 async with asyncio.timeout(0.02):
                     return await invoke()
@@ -281,7 +306,8 @@ def test_slots_are_released_after_every_exit(drop_in_dir, assemble, monkeypatch,
 
 @pytest.mark.parametrize("concurrent", [1, 2])
 @pytest.mark.parametrize("collect", [False, True])
-def test_background_workers_share_capacity_with_their_waiting_parent(
+# docstr-coverage:excused `TODO(AE-397): document test_background_workers_share_capacity_with_their_waiting_parent.`
+def test_background_workers_share_capacity_with_their_waiting_parent(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in_dir, assemble, monkeypatch, concurrent, collect
 ):
     background(drop_in_dir)
@@ -298,11 +324,13 @@ def test_background_workers_share_capacity_with_their_waiting_parent(
     pm = ScriptedModel(call("reviewer", {"input": "review"}, "review"), say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
 
-    async def exercise():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         active = peak = 0
         finished = []
 
-        async def execute(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document execute.`
+        async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             nonlocal active, peak
             active += 1
             peak = max(peak, active)
@@ -324,7 +352,8 @@ def test_background_workers_share_capacity_with_their_waiting_parent(
 
 
 @pytest.mark.parametrize("ending", ["error", "cancel", "timeout"])
-def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assemble, monkeypatch, ending):
+# docstr-coverage:excused `TODO(AE-397): document test_background_cleanup_releases_running_and_queued_slots.`
+def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assemble, monkeypatch, ending):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     background(drop_in_dir)
     limits(drop_in_dir, 1)
     edit(
@@ -338,18 +367,21 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
     pm = ScriptedModel([call(name, {"brief": name}, name) for name in ("engineer", "other_engineer")])
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def exercise():
+    # docstr-coverage:excused `TODO(AE-397): document exercise.`
+    async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         started = asyncio.Event()
         calls = []
 
-        async def execute(brief, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document execute.`
+        async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             calls.append(current_task(brief))
             started.set()
             await asyncio.Event().wait()
 
         respond = pm.get_response
 
-        async def response(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document response.`
+        async def response(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             if pm.inputs:
                 await started.wait()
                 assert len(calls) == 1
@@ -357,7 +389,7 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
                 if ending == "error":
                     raise RuntimeError("model failed")
                 if ending == "cancel":
-                    asyncio.current_task().cancel()
+                    asyncio.current_task().cancel()  # type: ignore[union-attr]  # TODO(AE-399)
                 elif ending == "timeout":
                     run_timeout.reschedule(asyncio.get_running_loop().time())
                 await asyncio.Event().wait()

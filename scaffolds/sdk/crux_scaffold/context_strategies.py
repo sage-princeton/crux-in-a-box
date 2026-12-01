@@ -32,6 +32,7 @@ STANDING_CONTEXT_HEADER = "# CRUX standing context\n\n"
 DEFAULT_IMAGE_TOKENS = 4096
 
 
+# docstr-coverage:excused `TODO(AE-392): document is_standing_context.`
 def is_standing_context(item: Any) -> bool:
     if not isinstance(item, dict) or item.get("role") != "developer":
         return False
@@ -44,7 +45,7 @@ def is_standing_context(item: Any) -> bool:
 class ContextStrategy(Component, ABC):
     """How an agent's conversation is stored, and which part of it reaches the model on each call."""
 
-    def session(self, session_id: str, ctx: RunContext) -> Session:
+    def session(self, session_id: str, ctx: RunContext) -> Session:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """The durable conversation store. The default, in the state directory, survives scaffold restarts."""
         ctx.state_dir.mkdir(parents=True, exist_ok=True)
         return SQLiteSession(session_id, ctx.state_dir / "sessions.sqlite")
@@ -77,7 +78,7 @@ class ContextStrategy(Component, ABC):
         """
         return self.select(items)
 
-    def select(self, items: list[Any]) -> list[Any]:
+    def select(self, items: list[Any]) -> list[Any]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """The items sent to the model on the next call; the stored history is unchanged."""
         return items
 
@@ -92,6 +93,7 @@ class Persistent(ContextStrategy):
     type_name = "persistent"
 
 
+# docstr-coverage:excused `TODO(AE-392): document TrimRecentOptions.`
 class TrimRecentOptions(Options):
     max_items: int = Field(200, ge=1)
 
@@ -104,10 +106,11 @@ class TrimRecent(ContextStrategy):
     type_name = "trim_recent"
     Options = TrimRecentOptions
 
+    # docstr-coverage:excused `TODO(AE-392): document select.`
     def select(self, items: list[Any]) -> list[Any]:
-        if len(items) <= self.options.max_items:
+        if len(items) <= self.options.max_items:  # type: ignore[attr-defined]  # TODO(AE-394)
             return items
-        recent = items[-self.options.max_items :]
+        recent = items[-self.options.max_items :]  # type: ignore[attr-defined]  # TODO(AE-394)
         for index, item in enumerate(recent):
             if isinstance(item, dict) and item.get("role") == "user":
                 return recent[index:]
@@ -317,7 +320,7 @@ class Compaction(ContextStrategy):
     type_name = "compaction"
     Options = CompactionOptions
 
-    async def select_for_call(
+    async def select_for_call(  # noqa: DOC503  # TODO(AE-392)
         self,
         items: list[Any],
         *,
@@ -409,8 +412,8 @@ class Compaction(ContextStrategy):
 
         :returns: Positive estimated-token trigger.
         """
-        ceiling = max(1, self.options.context_window_tokens * 9 // 10)
-        return min(self.options.trigger_tokens or ceiling, ceiling)
+        ceiling = max(1, self.options.context_window_tokens * 9 // 10)  # type: ignore[attr-defined]  # TODO(AE-394)
+        return min(self.options.trigger_tokens or ceiling, ceiling)  # type: ignore[attr-defined]  # TODO(AE-394)
 
     def _request_fits(
         self,
@@ -428,8 +431,8 @@ class Compaction(ContextStrategy):
         content = [request_context, selected]
         if prepare_request is not None:
             request = prepare_request(selected)
-            content = [request.instructions, request.input, request_context.get("tools", [])]
-        return estimate_tokens(content, image_tokens=self.options.image_tokens) < self._token_limit()
+            content = [request.instructions, request.input, request_context.get("tools", [])]  # type: ignore[list-item]  # TODO(AE-394)
+        return estimate_tokens(content, image_tokens=self.options.image_tokens) < self._token_limit()  # type: ignore[attr-defined]  # TODO(AE-394)
 
     def _retention_boundary(
         self,
@@ -452,11 +455,11 @@ class Compaction(ContextStrategy):
         recent = [index for index in boundaries if index < len(items)]
         if not recent and fits(prefix + items[covered:]):
             return None
-        target = len(items) - self.options.keep_recent_items
+        target = len(items) - self.options.keep_recent_items  # type: ignore[attr-defined]  # TODO(AE-394)
         preferred = max((index for index in recent if index <= target), default=(recent or boundaries)[0])
         return next((index for index in boundaries if index >= preferred and fits(prefix + items[index:])), None)
 
-    async def _summarize(
+    async def _summarize(  # noqa: DOC501, DOC503  # TODO(AE-392)
         self,
         items: list[Any],
         *,
@@ -477,19 +480,20 @@ class Compaction(ContextStrategy):
         :returns: Returned plain-text handoff, excluding reasoning content.
         """
         output_ceiling = min(
-            self.options.summary_max_tokens, agent.model_settings.max_tokens or self.options.summary_max_tokens
+            self.options.summary_max_tokens,  # type: ignore[attr-defined]  # TODO(AE-394)
+            agent.model_settings.max_tokens or self.options.summary_max_tokens,  # type: ignore[attr-defined]  # TODO(AE-394)
         )
-        output_reserve = min(output_ceiling, 8192, max(1, self.options.context_window_tokens // 10))
-        total_limit = self.options.context_window_tokens * 9 // 10
+        output_reserve = min(output_ceiling, 8192, max(1, self.options.context_window_tokens // 10))  # type: ignore[attr-defined]  # TODO(AE-394)
+        total_limit = self.options.context_window_tokens * 9 // 10  # type: ignore[attr-defined]  # TODO(AE-394)
         input_limit = total_limit - output_reserve
         boundaries = sorted({*_exchange_boundaries(items), len(items)})
         covered, summary = 0, ""
 
-        def size(data: ModelInputData) -> int:
+        def size(data: ModelInputData) -> int:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
             """Include formatted instructions and image allowances in the summary input estimate."""
-            return estimate_tokens([data.instructions, data.input], image_tokens=self.options.image_tokens)
+            return estimate_tokens([data.instructions, data.input], image_tokens=self.options.image_tokens)  # type: ignore[attr-defined]  # TODO(AE-394)
 
-        def request(prefix: list, start: int, cut: int) -> ModelInputData:
+        def request(prefix: list, start: int, cut: int) -> ModelInputData:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
             """Render a candidate with fixed instructions, prior summary and the handoff prompt."""
             return prepare_input(
                 ModelInputData(
@@ -611,7 +615,7 @@ class Compaction(ContextStrategy):
             )
 
 
-def _context_overflow(error: BadRequestError) -> bool:
+def _context_overflow(error: BadRequestError) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Recognize context-limit rejections without treating unrelated HTTP 400s as size errors."""
     pending = [error.body or error.message]
     while pending:

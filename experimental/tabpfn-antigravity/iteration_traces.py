@@ -50,7 +50,7 @@ class AgentMessages:
         if self.reports:
             output["board_posts"] = [self.reports[key] for key in sorted(self.reports)[-8:]]
         if self.response:
-            output["response"] = self.response
+            output["response"] = self.response  # type: ignore[assignment]  # TODO(AE-385)
         return output
 
 
@@ -66,21 +66,21 @@ class IterationTraces:
         :param since: Earliest admitted event time.
         """
         self.state, self.brain, self.run, self.since = state, brain, run, since
-        self.seen = {}
-        self.coordinators = {}
-        self.jobs = set()
-        self.task_offsets = {}
-        self.starts = {}
-        self.emitted_calls = {}
-        self.root_status = {}
-        self.rosters = {}
-        self.layouts = {}
-        self.messages = {}
-        self.prompts = {}
-        self.final_responses = {}
-        self.actors = {}
-        self.delegations = {}
-        self.displayed = {}
+        self.seen = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.coordinators = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.jobs = set()  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.task_offsets = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.starts = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.emitted_calls = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.root_status = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.rosters = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.layouts = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.messages = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.prompts = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.final_responses = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.actors = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.delegations = {}  # type: ignore[var-annotated]  # TODO(AE-385)
+        self.displayed = {}  # type: ignore[var-annotated]  # TODO(AE-385)
 
     def iterations(self) -> list[Iteration]:
         """Read streamed attempts including interrupted attempts; leave legacy traces intact.
@@ -109,7 +109,7 @@ class IterationTraces:
                 result.append(Iteration(number, started, ended, phase, status, self.coordinators.get(number)))
             return result
 
-    def rows(self, relative: str, *, document=False, context=None):
+    def rows(self, relative: str, *, document=False, context=None):  # type: ignore[no-untyped-def]  # noqa: DOC107, DOC402, DOC405  # TODO(AE-383, AE-384)
         """Read changed native records through a symlink-safe directory walk.
 
         :param relative: Path beneath the dedicated brain directory.
@@ -139,7 +139,7 @@ class IterationTraces:
         except (OSError, ValueError):
             return
 
-    def event(
+    def event(  # type: ignore[no-untyped-def]  # noqa: DOC103, DOC106, DOC107  # TODO(AE-383, AE-384)
         self,
         ledger,
         iteration,
@@ -209,7 +209,7 @@ class IterationTraces:
                 calls[row["step"]] = row
         return calls
 
-    def swarm(self, ledger, it: Iteration, root: str) -> dict:
+    def swarm(self, ledger, it: Iteration, root: str) -> dict:  # type: ignore[no-untyped-def]  # noqa: DOC107  # TODO(AE-383, AE-384)
         """Resolve roster IDs against the coordinator's exact named spawn calls and board.
 
         :param ledger: Shared outbox.
@@ -296,7 +296,7 @@ class IterationTraces:
             )
         return agents
 
-    def conversation(self, ledger, conversation, it, parent, calls) -> None:
+    def conversation(self, ledger, conversation, it, parent, calls) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-383, AE-384)
         """Emit pre-tool starts then matching completed tool results and billable steps.
 
         :param ledger: Outbox.
@@ -371,7 +371,7 @@ class IterationTraces:
             except (ValueError, TypeError, KeyError):
                 continue
 
-    def task_output(self, ledger) -> None:
+    def task_output(self, ledger) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-383, AE-384)
         """Publish bounded output for CLI commands returned as background tasks.
 
         :param ledger: Shared outbox receiving snapshots as the native log grows.
@@ -422,7 +422,7 @@ class IterationTraces:
             except OSError:
                 continue
 
-    def collect(self, ledger) -> None:
+    def collect(self, ledger) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-383, AE-384)
         """Publish open iteration trees and legacy usage without waiting for CLI exit.
 
         :param ledger: Shared durable outbox and cost ledger.
@@ -443,7 +443,7 @@ class IterationTraces:
                 conversation = str(UUID(directory.name))
             except ValueError:
                 continue
-            it, parent = known.get(conversation, (None, None))
+            it, parent = known.get(conversation, (None, None))  # type: ignore[assignment]  # TODO(AE-385)
             if it is None and starts:
                 # Meter unregistered native helpers even if they never join the swarm.
                 with_start = self.first_step(conversation)
@@ -483,7 +483,7 @@ class IterationTraces:
                 pass
         return self.final_responses.get(it.number, "")
 
-    def publish_messages(self, ledger, it: Iteration) -> None:
+    def publish_messages(self, ledger, it: Iteration) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC107  # TODO(AE-383, AE-384)
         """Update the iteration, agent and delegate call with their own current input and output.
 
         :param ledger: Durable outbox shared with live metering.

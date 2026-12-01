@@ -41,6 +41,7 @@ class RolloutSummary:
     last_turn_id: str | None = None
 
     @classmethod
+    # docstr-coverage:excused `TODO(AE-400): document read.`
     def read(cls, path: Path) -> RolloutSummary:
         summary = cls()
         with path.open("rb") as f:
@@ -53,6 +54,7 @@ class RolloutSummary:
                     continue
         return summary
 
+    # docstr-coverage:excused `TODO(AE-400): document apply.`
     def apply(self, line: dict) -> None:
         match line:
             case {"type": "session_meta", "payload": {"id": str(thread_id)} as meta}:
@@ -62,7 +64,7 @@ class RolloutSummary:
                 self.last_turn_id = turn_id
 
 
-def spawned_by_another_thread(meta: dict) -> bool:
+def spawned_by_another_thread(meta: dict) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """A subagent's turns are uploaded nested in the parent turn that spawned it, never on their own."""
     match meta:
         case {"thread_source": "subagent"} | {"source": {"subagent": _}}:
@@ -71,7 +73,7 @@ def spawned_by_another_thread(meta: dict) -> bool:
             return False
 
 
-def uploaded_turns(path: Path) -> set[str]:
+def uploaded_turns(path: Path) -> set[str]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """Turn ids the plugin has recorded as uploaded, in its `<rollout>.langfuse` file."""
     try:
         return set(Path(f"{path}.langfuse").read_text().split())
@@ -79,7 +81,7 @@ def uploaded_turns(path: Path) -> set[str]:
         return set()
 
 
-def open_rollouts() -> set[Path]:
+def open_rollouts() -> set[Path]:  # noqa: DOC201  # TODO(AE-400)
     """Rollout files any process this user can inspect holds open (Linux /proc)."""
     held = set()
     for fd_dir in Path("/proc").glob("[0-9]*/fd"):
@@ -97,7 +99,7 @@ def open_rollouts() -> set[Path]:
     return held
 
 
-def run_tags(home: Path) -> list[str]:
+def run_tags(home: Path) -> list[str]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     """The tags the plugin would use. LANGFUSE_CODEX_TAGS replaces langfuse.json's, so carry them over."""
     env = os.environ.get("LANGFUSE_CODEX_TAGS", "").strip()
     if env:
@@ -109,7 +111,7 @@ def run_tags(home: Path) -> list[str]:
     return [str(t) for t in tags]
 
 
-def upload(
+def upload(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     plugin: Path, rollout: Path, summary: RolloutSummary, turn_id: str, tags: list[str], timeout: float
 ) -> str | None:
     """Run the plugin's Stop hook for one turn; returns an error message, or None on success."""
@@ -153,6 +155,7 @@ def upload(
     return None
 
 
+# docstr-coverage:excused `TODO(AE-400): document main.`
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--plugin", type=Path, required=True, help="the tracing plugin's dist/index.mjs")

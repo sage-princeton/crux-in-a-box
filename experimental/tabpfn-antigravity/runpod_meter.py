@@ -26,7 +26,7 @@ class RunpodMeter:
         self.state, self.env = state, env
         self.path = state / "runpod.json"
         self.started = datetime.fromtimestamp(json.loads((state / "budget.json").read_text())["started_at"], UTC)
-        self.provider = Runpod("gpu", RunpodOptions(refresh_seconds=30))
+        self.provider = Runpod("gpu", RunpodOptions(refresh_seconds=30))  # type: ignore[call-arg]  # TODO(AE-385)
 
     def refresh(self, now: datetime) -> None:
         """Publish a scoped reading and preserve the last known bill across provider failures.
@@ -76,7 +76,7 @@ class RunpodMeter:
                 return
             if (self.state / "runpod-cleanup-ready").exists() and self.cleanup():
                 return
-            time.sleep(self.provider.options.refresh_seconds)
+            time.sleep(self.provider.options.refresh_seconds)  # type: ignore[attr-defined]  # TODO(AE-385)
 
 
 def main() -> None:

@@ -4,13 +4,13 @@ import os
 import unittest
 from unittest.mock import patch
 
-from resources import research_resources
+from resources import research_resources  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class ResearchResourcesTests(unittest.TestCase):
     """Cover empty, partial and full research environments."""
 
-    def test_resources_are_optional_and_scoped(self):
+    def test_resources_are_optional_and_scoped(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Preserve the run tag and client alias without passing model or reviewer keys."""
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(research_resources(), {})

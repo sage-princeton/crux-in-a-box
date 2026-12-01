@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from budget import Budget, hook_response, runpod_note
-from runpod_meter import RunpodMeter
+from budget import Budget, hook_response, runpod_note  # type: ignore[import-not-found]  # TODO(AE-389)
+from runpod_meter import RunpodMeter  # type: ignore[import-not-found]  # TODO(AE-389)
 
 from crux_scaffold.resources import ResourceMetric, ResourceSnapshot
 
@@ -16,7 +16,7 @@ from crux_scaffold.resources import ResourceMetric, ResourceSnapshot
 class MeterTests(unittest.TestCase):
     """Verify ownership-aware measurements, independent limits and graceful outages."""
 
-    def setUp(self):
+    def setUp(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Initialize a trusted study clock and private accounting files in a temporary directory."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -26,7 +26,7 @@ class MeterTests(unittest.TestCase):
         self.budget = Budget.start(self.state, 3600, 25, now=self.now.timestamp(), runpod_limit=10)
         self.env = {"RUN_SLUG": "experiment", "RUNPOD_API_KEY": "fixture"}
 
-    def test_injection_and_recovery(self):
+    def test_injection_and_recovery(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Preserve known charges through a failed refresh and through a newly observed unbilled pod."""
         meter = RunpodMeter(self.state, self.env)
         readings = {
@@ -66,7 +66,7 @@ class MeterTests(unittest.TestCase):
         self.assertEqual(self.budget.status(now=self.now.timestamp())["runpod"]["status"], "pending")
         self.assertEqual(self.budget.phase(1, 0, 0, 10), "stopped")
 
-    def test_disabled_does_not_query(self):
+    def test_disabled_does_not_query(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """CPU-only runs can proceed without a RunPod account or an estimated bill."""
         meter = RunpodMeter(self.state, {"RUN_SLUG": "experiment"})
         with patch.object(meter.provider, "collect") as collect:
@@ -77,7 +77,7 @@ class MeterTests(unittest.TestCase):
         self.assertIn("disabled", runpod_note(status))
         self.assertNotIn("billed_usd", status["runpod"])
 
-    def test_old_clock_and_custom_limit(self):
+    def test_old_clock_and_custom_limit(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Resume historical runs at their original ceiling and reject changing an active run."""
         config = self.state / "budget.json"
         saved = json.loads(config.read_text())

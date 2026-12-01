@@ -27,6 +27,7 @@ from enum import Enum
 from live_trace.model import Record, Thread, ToolCall, Turn, TurnEnd, Usage
 
 
+# docstr-coverage:excused `TODO(AE-400): document hexid.`
 def hexid(*parts: object, n: int = 16) -> str:
     return hashlib.sha256(":".join(map(str, parts)).encode()).hexdigest()[:n]
 
@@ -34,24 +35,31 @@ def hexid(*parts: object, n: int = 16) -> str:
 class TurnIds:
     """Observation ids for one turn, a function of its thread and turn so every pass agrees on them."""
 
-    def __init__(self, thread_id: str, turn_id: str):
+    # docstr-coverage:excused `TODO(AE-400): document __init__.`
+    def __init__(self, thread_id: str, turn_id: str):  # noqa: DOC101, DOC103  # TODO(AE-400)
         self.thread_id, self.turn_id = thread_id, turn_id
 
+    # docstr-coverage:excused `TODO(AE-400): document trace.`
     def trace(self) -> str:
         return hexid(self.thread_id, self.turn_id, "trace", n=32)
 
+    # docstr-coverage:excused `TODO(AE-400): document root.`
     def root(self) -> str:
         return hexid(self.thread_id, self.turn_id, "root")
 
+    # docstr-coverage:excused `TODO(AE-400): document started.`
     def started(self) -> str:
         return hexid(self.thread_id, self.turn_id, "started")
 
+    # docstr-coverage:excused `TODO(AE-400): document step.`
     def step(self, index: int) -> str:
         return hexid(self.thread_id, self.turn_id, "step", index)
 
+    # docstr-coverage:excused `TODO(AE-400): document tool.`
     def tool(self, call_id: str) -> str:
         return hexid(self.thread_id, self.turn_id, "tool", call_id)
 
+    # docstr-coverage:excused `TODO(AE-400): document record.`
     def record(self, index: int) -> str:
         return hexid(self.thread_id, self.turn_id, "record", index)
 
@@ -67,6 +75,7 @@ class TraceContext:
     tags: tuple[str, ...] = ()
     metadata: tuple[tuple[str, str], ...] = ()
 
+    # docstr-coverage:excused `TODO(AE-400): document attributes.`
     def attributes(self) -> dict[str, object]:
         attrs: dict[str, object] = {
             "langfuse.environment": self.environment,
@@ -88,6 +97,7 @@ class Placement:
     parent_span_id: str | None
 
 
+# docstr-coverage:excused `TODO(AE-400): document Kind.`
 class Kind(Enum):
     EVENT = "event"
     GENERATION = "generation"
@@ -116,6 +126,7 @@ class Observation:
     #: Set on events for lines the source could not interpret; not sent, only counted and logged.
     unrecognized_kind: str | None = None
 
+    # docstr-coverage:excused `TODO(AE-400): document attributes.`
     def attributes(self) -> dict[str, object]:
         attrs: dict[str, object] = {"langfuse.observation.type": self.kind.value}
         optional = {
@@ -137,6 +148,7 @@ class Observation:
         attrs.update({f"langfuse.observation.metadata.{k}": v for k, v in self.metadata.items()})
         return attrs
 
+    # docstr-coverage:excused `TODO(AE-400): document to_otlp.`
     def to_otlp(self, trace_id: str, trace: TraceContext) -> dict:
         span = {
             "traceId": trace_id,
@@ -153,6 +165,7 @@ class Observation:
         return span
 
 
+# docstr-coverage:excused `TODO(AE-400): document _otlp_attribute.`
 def _otlp_attribute(key: str, value: object) -> dict:
     match value:
         case list() if all(isinstance(v, str) for v in value):
@@ -163,7 +176,7 @@ def _otlp_attribute(key: str, value: object) -> dict:
             return {"key": key, "value": {"stringValue": json.dumps(value)}}
 
 
-def observations_for(
+def observations_for(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
     agent: str, thread: Thread, turn: Turn, placement: Placement, finalize: bool = False
 ) -> list[Observation]:
     """Every observation of `turn` that is complete now, in a stable order.
@@ -179,6 +192,7 @@ def observations_for(
     if end is None and finalize:
         end, ended = TurnEnd.STOPPED, turn.last_activity
 
+    # docstr-coverage:excused `TODO(AE-400): document meta.`
     def meta(**extra: str) -> dict[str, str]:
         return {
             f"{prefix}.thread_id": thread.thread_id,
@@ -194,8 +208,8 @@ def observations_for(
                 ids.root(),
                 names.started,
                 Kind.EVENT,
-                turn.prompt_at,
-                turn.prompt_at,
+                turn.prompt_at,  # type: ignore[arg-type]  # TODO(AE-402)
+                turn.prompt_at,  # type: ignore[arg-type]  # TODO(AE-402)
                 input=turn.prompt,
                 metadata=meta(),
             )
@@ -238,7 +252,7 @@ def observations_for(
                 names.turn,
                 Kind.AGENT,
                 turn.started,
-                ended,
+                ended,  # type: ignore[arg-type]  # TODO(AE-402)
                 input=turn.prompt or "",
                 output=turn.output,
                 level="WARNING" if end.warning(agent) else None,
@@ -249,6 +263,7 @@ def observations_for(
     return out
 
 
+# docstr-coverage:excused `TODO(AE-400): document _record.`
 def _record(record: Record, span_id: str, root_id: str, metadata: dict[str, str]) -> Observation:
     if record.unrecognized:
         return Observation(
@@ -276,6 +291,7 @@ def _record(record: Record, span_id: str, root_id: str, metadata: dict[str, str]
     )
 
 
+# docstr-coverage:excused `TODO(AE-400): document _tool.`
 def _tool(call: ToolCall, ids: TurnIds, turn_ended: float | None, metadata: dict[str, str]) -> Observation:
     output = call.output if call.output is None or isinstance(call.output, str) else json.dumps(call.output)
     if call.complete:
@@ -285,7 +301,7 @@ def _tool(call: ToolCall, ids: TurnIds, turn_ended: float | None, metadata: dict
             call.name,
             Kind.TOOL,
             call.started,
-            call.finished,
+            call.finished,  # type: ignore[arg-type]  # TODO(AE-402)
             input=call.arguments,
             output=output,
             metadata=metadata,
@@ -296,7 +312,7 @@ def _tool(call: ToolCall, ids: TurnIds, turn_ended: float | None, metadata: dict
         call.name,
         Kind.TOOL,
         call.started,
-        turn_ended,
+        turn_ended,  # type: ignore[arg-type]  # TODO(AE-402)
         input=call.arguments,
         level="WARNING",
         status_message="The turn ended before this call wrote an output",
@@ -304,23 +320,28 @@ def _tool(call: ToolCall, ids: TurnIds, turn_ended: float | None, metadata: dict
     )
 
 
+# docstr-coverage:excused `TODO(AE-400): document _namespace.`
 def _namespace(call: ToolCall) -> dict[str, str]:
     return {"namespace": call.namespace} if call.namespace else {}
 
 
 @dataclass(frozen=True)
+# docstr-coverage:excused `TODO(AE-400): document _Names.`
 class _Names:
     agent: str
     subagent: bool
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document turn.`
     def turn(self) -> str:
         return f"{self.agent} Subagent Turn" if self.subagent else f"{self.agent} Turn"
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document started.`
     def started(self) -> str:
         return f"{self.turn} started"
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document generation.`
     def generation(self) -> str:
         return "LLM Subagent" if self.subagent else "LLM"

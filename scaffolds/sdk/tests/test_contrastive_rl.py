@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import hashlib
 import importlib.util
 import json
@@ -28,7 +28,8 @@ ENV = {
 
 
 @pytest.fixture
-def harness_dir(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document harness_dir.`
+def harness_dir(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     root = tmp_path / "contrastive-rl"
     shutil.copytree(
         HARNESS,
@@ -39,19 +40,22 @@ def harness_dir(tmp_path):
 
 
 @pytest.fixture
-def scaffold(tmp_path, harness_dir):
+# docstr-coverage:excused `TODO(AE-397): document scaffold.`
+def scaffold(tmp_path, harness_dir):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     prepare(harness_dir, "CTEST", "1.000000")
     return Scaffold(DropInDirectory.load(harness_dir), ENV, state_dir=tmp_path / "state", telemetry=NullTelemetry())
 
 
-def prepare(root, channel, after_ts):
+# docstr-coverage:excused `TODO(AE-397): document prepare.`
+def prepare(root, channel, after_ts):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     spec = importlib.util.spec_from_file_location("contrastive_prepare", HARNESS / "prepare.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # TODO(AE-399)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]  # TODO(AE-399)
     module.prepare(root, channel, after_ts)
 
 
-def test_preparation_resolves_steering_and_preserves_existing_run(harness_dir):
+# docstr-coverage:excused `TODO(AE-397): document test_preparation_resolves_steering_and_preserves_existing_run.`
+def test_preparation_resolves_steering_and_preserves_existing_run(harness_dir):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="unresolved placeholders"):
         DropInDirectory.load(harness_dir)
     prepare(harness_dir, "CTEST", "1.000000")
@@ -74,14 +78,16 @@ def test_preparation_resolves_steering_and_preserves_existing_run(harness_dir):
         ("CTEST", "yesterday"),
     ],
 )
-def test_preparation_rejects_invalid_steering_without_changing_config(harness_dir, channel, after_ts):
+# docstr-coverage:excused `TODO(AE-397): document test_preparation_rejects_invalid_steering_without_changing_config.`
+def test_preparation_rejects_invalid_steering_without_changing_config(harness_dir, channel, after_ts):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     original = (harness_dir / "scaffold.toml").read_bytes()
     with pytest.raises(ValueError, match="Invalid"):
         prepare(harness_dir, channel, after_ts)
     assert (harness_dir / "scaffold.toml").read_bytes() == original
 
 
-def test_full_run_assembles_with_confirmed_budgets_and_shared_research_loop(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_full_run_assembles_with_confirmed_budgets_and_shared_research_loop.`
+def test_full_run_assembles_with_confirmed_budgets_and_shared_research_loop(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = scaffold.drop_in.config
     assert config.budget.max_wall_seconds == 7 * 24 * 60 * 60
     assert config.budget.max_cost_usd == 15_000
@@ -105,7 +111,8 @@ def test_full_run_assembles_with_confirmed_budgets_and_shared_research_loop(scaf
     assert scaffold.context.model == "google/gemini-4-carbon@preset/ai-studio-priority"
 
 
-def test_full_run_bundles_complete_pinned_source_without_archive_preparation():
+# docstr-coverage:excused `TODO(AE-397): document test_full_run_bundles_complete_pinned_source_without_archive_preparation.`
+def test_full_run_bundles_complete_pinned_source_without_archive_preparation():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     workspace = HARNESS / "workspace"
     source = workspace / "crtr"
     provenance = json.loads((workspace / "SOURCE.json").read_text())
@@ -129,7 +136,8 @@ def test_full_run_bundles_complete_pinned_source_without_archive_preparation():
 @pytest.mark.parametrize(
     "resource,amount,reason", [("models", 13_500, "model spend reserve"), ("gpu", 900, "gpu reserve")]
 )
-def test_full_run_enters_finalization_at_requested_spend_reserve(scaffold, resource, amount, reason):
+# docstr-coverage:excused `TODO(AE-397): document test_full_run_enters_finalization_at_requested_spend_reserve.`
+def test_full_run_enters_finalization_at_requested_spend_reserve(scaffold, resource, amount, reason):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
         as_of=scaffold.context.now(), metrics={"cost_usd": ResourceMetric(value=amount, unit="USD")}
@@ -137,13 +145,17 @@ def test_full_run_enters_finalization_at_requested_spend_reserve(scaffold, resou
     assert scaffold.loop.reserve_reason(scaffold.context) == reason
 
 
-def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_full_run_deadline_cancels_work_and_requests_cleanup.`
+def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     cleaned, cancelled = [], []
     monkeypatch.setattr(
-        sys.modules["crux_drop_in.tabpfn_extensions"], "cleanup_pods", lambda env: cleaned.append(env["RUN_SLUG"]) or {}
+        sys.modules["crux_drop_in.tabpfn_extensions"],
+        "cleanup_pods",
+        lambda env: cleaned.append(env["RUN_SLUG"]) or {},  # type: ignore[func-returns-value]  # TODO(AE-399)
     )
 
-    async def run(*args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         try:
             await asyncio.Event().wait()
         finally:

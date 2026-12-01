@@ -38,7 +38,8 @@ allow_fallbacks = false
 """
 
 
-def response(*output):
+# docstr-coverage:excused `TODO(AE-397): document response.`
+def response(*output):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "id": "gen-test",
         "object": "response",
@@ -61,7 +62,8 @@ def response(*output):
     }
 
 
-def say(text):
+# docstr-coverage:excused `TODO(AE-397): document say.`
+def say(text):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "type": "message",
         "id": "msg-test",
@@ -71,7 +73,8 @@ def say(text):
     }
 
 
-def call(name, arguments, id="call-test"):
+# docstr-coverage:excused `TODO(AE-397): document call.`
+def call(name, arguments, id="call-test"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {
         "type": "function_call",
         "id": id,
@@ -83,12 +86,14 @@ def call(name, arguments, id="call-test"):
 
 
 @pytest.fixture
-def router(monkeypatch, drop_in_dir):
+# docstr-coverage:excused `TODO(AE-397): document router.`
+def router(monkeypatch, drop_in_dir):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write(PROVIDER_CONFIG)
-    requests, pending, configs = [], deque(), []
+    requests, pending, configs = [], deque(), []  # type: ignore[var-annotated]  # TODO(AE-399)
 
-    def handle(request):
+    # docstr-coverage:excused `TODO(AE-397): document handle.`
+    def handle(request):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         assert request.url.path in {"/api/v1/responses", "/api/v1/chat/completions"}
         assert request.headers["authorization"] == "Bearer test-key"
         requests.append(json.loads(request.content))
@@ -96,17 +101,21 @@ def router(monkeypatch, drop_in_dir):
         status, body = body if isinstance(body, tuple) else (503 if "error" in body else 200, body)
         return httpx.Response(status, json=body)
 
-    def client(**kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document client.`
+    def client(**kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         configs.append(kwargs)
         return AsyncOpenAI(
-            **kwargs, max_retries=0, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle))
+            **kwargs,
+            max_retries=0,
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),  # type: ignore[arg-type]  # TODO(AE-399)
         )
 
     monkeypatch.setattr("crux_scaffold.agent_runtimes.openai_agents_sdk.AsyncOpenAI", client)
     return requests, pending, configs
 
 
-def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_argon_tools_delegates_billing_and_session_state.`
+def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, configs = router
     reasoning = {
         "type": "reasoning",
@@ -147,10 +156,12 @@ def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, as
     assert scaffold.context.usage.by_source["pm"].reasoning_output_tokens == 40
 
 
-def test_the_orchestrator_history_survives_a_restart(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_orchestrator_history_survives_a_restart.`
+def test_the_orchestrator_history_survives_a_restart(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
 
-    async def turn(scaffold, prompt):
+    # docstr-coverage:excused `TODO(AE-397): document turn.`
+    async def turn(scaffold, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             return await runtime.run(prompt, workflow="test")
 
@@ -171,24 +182,27 @@ def test_the_orchestrator_history_survives_a_restart(router, drop_in_dir, assemb
     assert not requests[1].get("previous_response_id")
 
 
-def test_the_same_provider_settings_apply_to_the_probe(router, drop_in_dir):
+# docstr-coverage:excused `TODO(AE-397): document test_the_same_provider_settings_apply_to_the_probe.`
+def test_the_same_provider_settings_apply_to_the_probe(router, drop_in_dir):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     pending.append(response(say("SCAFFOLD-PROBE")))
     _, options = RUNTIMES.resolve("runtime", DropInDirectory.load(drop_in_dir).config.runtime)
     assert (
-        asyncio.run(OpenAIAgentsRuntime.probe(ENV, "Say SCAFFOLD-PROBE", NullTelemetry(), options=options))
+        asyncio.run(OpenAIAgentsRuntime.probe(ENV, "Say SCAFFOLD-PROBE", NullTelemetry(), options=options))  # type: ignore[arg-type]  # TODO(AE-399)
         == "SCAFFOLD-PROBE"
     )
     assert requests[0]["provider"]["only"] == ["google-vertex"] and requests[0]["store"] is False
 
 
 @pytest.mark.parametrize("model", [ENV["CRUX_MODEL"], "anthropic/claude-fable-5.1"])
-def test_the_judge_uses_the_provider_and_accounts_for_usage_details(router, drop_in_dir, assemble, model):
+# docstr-coverage:excused `TODO(AE-397): document test_the_judge_uses_the_provider_and_accounts_for_usage_details.`
+def test_the_judge_uses_the_provider_and_accounts_for_usage_details(router, drop_in_dir, assemble, model):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, configs = router
     pending.append(response(say(json.dumps({"passed": True, "feedback": "Checked.", "next_prompt": None}))))
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_MODEL": model})
 
-    async def judge():
+    # docstr-coverage:excused `TODO(AE-397): document judge.`
+    async def judge():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             return await runtime.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
 
@@ -203,7 +217,8 @@ def test_the_judge_uses_the_provider_and_accounts_for_usage_details(router, drop
     assert usage.cached_input_tokens == 25 and usage.reasoning_output_tokens == 20
 
 
-def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_preset_reaches_agents_judges_and_probe_without_request_overrides.`
+def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     config = drop_in_dir / "scaffold.toml"
     config.write_text(config.read_text().split("[runtime.model_provider.extra_body.provider]")[0])
@@ -220,7 +235,8 @@ def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router
     )
     scaffold = assemble(drop_in_dir, env=env)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             await runtime.run("Start.", workflow="test")
             verdict = await runtime.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
@@ -241,7 +257,8 @@ def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router
 
 
 @pytest.mark.parametrize("name", ["tabpfn-full", "contrastive-rl-full"])
-def test_carbon_drop_ins_use_the_preset_without_request_overrides(name):
+# docstr-coverage:excused `TODO(AE-397): document test_carbon_drop_ins_use_the_preset_without_request_overrides.`
+def test_carbon_drop_ins_use_the_preset_without_request_overrides(name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = tomllib.loads((Path(__file__).resolve().parents[1] / "run-harness" / name / "scaffold.toml").read_text())
     provider = config["runtime"]["model_provider"]
     assert not {"max_output_tokens", "service_tier", "extra_body"} & provider.keys()
@@ -263,7 +280,8 @@ def test_carbon_drop_ins_use_the_preset_without_request_overrides(name):
         ("anthropic/claude-opus-5.5", "google/gemini-4-carbon@preset/ai-studio-priority"),
     ],
 )
-def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, assemble, run_model, judge_model):
+# docstr-coverage:excused `TODO(AE-397): document test_judge_cache_boundaries_follow_its_model_override.`
+def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, assemble, run_model, judge_model):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     pending.extend(
         [
@@ -273,7 +291,8 @@ def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, a
     )
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_MODEL": run_model})
 
-    async def judge():
+    # docstr-coverage:excused `TODO(AE-397): document judge.`
+    async def judge():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             return await runtime.judge(
                 "quality", "Check the evidence.", "Evidence.", tools=["read_file"], max_turns=2, model=judge_model
@@ -292,7 +311,8 @@ def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, a
         assert requests[1]["input"][-1]["output"][0]["prompt_cache_breakpoint"] == {"mode": "explicit"}
 
 
-def test_missing_provider_credentials_fail_before_any_request(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_missing_provider_credentials_fail_before_any_request.`
+def test_missing_provider_credentials_fail_before_any_request(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, _, _ = router
     with pytest.raises(InvalidDropInError, match="OPENROUTER_API_KEY"):
         assemble(drop_in_dir, env={"CRUX_MODEL": "gemini-test"}).runtime.build()
@@ -330,14 +350,16 @@ def test_missing_provider_credentials_fail_before_any_request(router, drop_in_di
         ),
     ],
 )
-def test_invalid_provider_settings_are_rejected(router, drop_in_dir, assemble, old, new, error):
+# docstr-coverage:excused `TODO(AE-397): document test_invalid_provider_settings_are_rejected.`
+def test_invalid_provider_settings_are_rejected(router, drop_in_dir, assemble, old, new, error):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace(old, new))
     with pytest.raises(InvalidDropInError, match=error):
         assemble(drop_in_dir, env=ENV)
 
 
-def test_a_vertex_only_route_never_falls_back(router, drop_in_dir, assemble, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_a_vertex_only_route_never_falls_back.`
+def test_a_vertex_only_route_never_falls_back(router, drop_in_dir, assemble, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     # An API error is retried on the same Vertex-only route, never through a direct or alternate provider.
     monkeypatch.setattr("crux_scaffold.agent_runtimes.openai_agents_sdk.MODEL_RETRIES", 1)
@@ -353,7 +375,8 @@ def test_a_vertex_only_route_never_falls_back(router, drop_in_dir, assemble, mon
 
 
 @pytest.mark.parametrize("source", ["pi", "judge", "compaction"])
-def test_unrecoverable_http400_stops_without_retry_and_preserves_state(router, drop_in_dir, tmp_path, capsys, source):
+# docstr-coverage:excused `TODO(AE-397): document test_unrecoverable_http400_stops_without_retry_and_preserves_state.`
+def test_unrecoverable_http400_stops_without_retry_and_preserves_state(router, drop_in_dir, tmp_path, capsys, source):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     config = drop_in_dir / "scaffold.toml"
     if source == "judge":
@@ -410,7 +433,8 @@ def test_unrecoverable_http400_stops_without_retry_and_preserves_state(router, d
     assert bool(list(state.glob("pending-turn-*.json"))) == (source != "judge")
 
 
-def test_existing_pending_reset_recovers_without_history_edits_or_extra_model_calls(router, drop_in_dir, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_existing_pending_reset_recovers_without_history_edits_or_extra_model_calls.`
+def test_existing_pending_reset_recovers_without_history_edits_or_extra_model_calls(router, drop_in_dir, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     config = drop_in_dir / "scaffold.toml"
     config.write_text(
@@ -456,7 +480,8 @@ def test_existing_pending_reset_recovers_without_history_edits_or_extra_model_ca
 
 
 @pytest.mark.parametrize("reasoning_field", ["summary", "content", "encrypted_only"])
-def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(
+# docstr-coverage:excused `TODO(AE-397): document test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage.`
+def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     router,
     drop_in_dir,
     assemble,
@@ -475,7 +500,7 @@ def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(
     reasoning = {"type": "reasoning", "id": "rs-test", "summary": [], "encrypted_content": "opaque-fixture"}
     if reasoning_field != "encrypted_only":
         reasoning[reasoning_field] = [
-            {
+            {  # type: ignore[list-item]  # TODO(AE-399)
                 "type": "summary_text" if reasoning_field == "summary" else "reasoning_text",
                 "text": "Compared the alternatives",
             }
@@ -484,21 +509,22 @@ def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(
     scaffold = assemble(drop_in_dir, env=env, telemetry=telemetry)
     asyncio.run(scaffold.run())
     spans = exporter.get_finished_spans()
-    generations = [span for span in spans if span.attributes.get("openinference.span.kind") == "LLM"]
+    generations = [span for span in spans if span.attributes.get("openinference.span.kind") == "LLM"]  # type: ignore[union-attr]  # TODO(AE-399)
     assert generations and len({span.context.trace_id for span in spans}) == 1
     generation = generations[0]
-    assert generation.attributes["llm.model_name"] == ENV["CRUX_MODEL"]
-    assert ("Compared the alternatives" in generation.attributes["output.value"]) == (
+    assert generation.attributes["llm.model_name"] == ENV["CRUX_MODEL"]  # type: ignore[index]  # TODO(AE-399)
+    assert ("Compared the alternatives" in generation.attributes["output.value"]) == (  # type: ignore[index, operator]  # TODO(AE-399)
         reasoning_field != "encrypted_only"
     )
-    assert generation.attributes["session.id"] == "Google-Argon-Smoke-Test"
-    assert generation.attributes["llm.token_count.prompt"] == 100
-    assert generation.attributes["llm.token_count.completion"] == 30
+    assert generation.attributes["session.id"] == "Google-Argon-Smoke-Test"  # type: ignore[index]  # TODO(AE-399)
+    assert generation.attributes["llm.token_count.prompt"] == 100  # type: ignore[index]  # TODO(AE-399)
+    assert generation.attributes["llm.token_count.completion"] == 30  # type: ignore[index]  # TODO(AE-399)
     usage = scaffold.context.usage.by_source["pm"]
     assert (usage.total_tokens, usage.cached_input_tokens, usage.reasoning_output_tokens) == (130, 25, 20)
 
 
-def test_a_chat_completions_provider_uses_the_sdk_adapter(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_a_chat_completions_provider_uses_the_sdk_adapter.`
+def test_a_chat_completions_provider_uses_the_sdk_adapter(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace('api = "responses"', 'api = "chat-completions"'))
     requests, pending, _ = router
@@ -521,7 +547,8 @@ def test_a_chat_completions_provider_uses_the_sdk_adapter(router, drop_in_dir, a
 
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
 @pytest.mark.parametrize("strategy", ["persistent", "trim_recent"])
-def test_claude_cache_boundaries_follow_retained_history_without_entering_the_session(
+# docstr-coverage:excused `TODO(AE-397): document test_claude_cache_boundaries_follow_retained_history_without_entering_the_session.`
+def test_claude_cache_boundaries_follow_retained_history_without_entering_the_session(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     router,
     drop_in_dir,
     assemble,
@@ -587,7 +614,8 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
     )
     telemetry = telemetry_from_env(env, RunIdentity.from_env(env), span_exporter=exporter)
 
-    async def turn(prompt):
+    # docstr-coverage:excused `TODO(AE-397): document turn.`
+    async def turn(prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         scaffold = assemble(drop_in_dir, env=env, telemetry=telemetry)
         async with scaffold.runtime as runtime:
             with telemetry.trace("wire-context"):
@@ -619,16 +647,18 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
         assert last.get("type") == "function_call_output" if api == "responses" else last["role"] == "tool"
 
     generations = [
-        span for span in exporter.get_finished_spans() if span.attributes.get("openinference.span.kind") == "LLM"
+        span
+        for span in exporter.get_finished_spans()
+        if span.attributes.get("openinference.span.kind") == "LLM"  # type: ignore[union-attr]  # TODO(AE-399)
     ]
     assert len(generations) == len(requests)
     for span, request in zip(generations, requests, strict=True):
-        assert not any(key.startswith("langfuse.observation.") for key in span.attributes)
-        native = json.loads(span.attributes["input.value"])
+        assert not any(key.startswith("langfuse.observation.") for key in span.attributes)  # type: ignore[union-attr]  # TODO(AE-399)
+        native = json.loads(span.attributes["input.value"])  # type: ignore[arg-type, index]  # TODO(AE-399)
         assert native == request["input" if api == "responses" else "messages"]
         assert request["tools"]
-        assert json.loads(span.attributes["output.value"])
-        assert len(span.attributes) < 128
+        assert json.loads(span.attributes["output.value"])  # type: ignore[arg-type, index]  # TODO(AE-399)
+        assert len(span.attributes) < 128  # type: ignore[arg-type]  # TODO(AE-399)
 
 
 @pytest.mark.parametrize(
@@ -639,7 +669,8 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
         ("anthropic/claude-fable-5.1", "https://another-provider.example/api/v1"),
     ],
 )
-def test_claude_cache_markers_do_not_reach_other_models_or_gateways(router, drop_in_dir, assemble, model, host):
+# docstr-coverage:excused `TODO(AE-397): document test_claude_cache_markers_do_not_reach_other_models_or_gateways.`
+def test_claude_cache_markers_do_not_reach_other_models_or_gateways(router, drop_in_dir, assemble, model, host):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace("https://openrouter.ai/api/v1", host))
     requests, pending, _ = router
@@ -648,7 +679,8 @@ def test_claude_cache_markers_do_not_reach_other_models_or_gateways(router, drop
     assert "prompt_cache_breakpoint" not in str(requests)
 
 
-def test_explicit_extension_breakpoints_take_precedence(router, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_explicit_extension_breakpoints_take_precedence.`
+def test_explicit_extension_breakpoints_take_precedence(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     requests, pending, _ = router
     pending.append(response(say("done")))
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_MODEL": "anthropic/claude-fable-5.1"})
@@ -667,7 +699,7 @@ def test_explicit_extension_breakpoints_take_precedence(router, drop_in_dir, ass
 
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
 @pytest.mark.parametrize("model", [ENV["CRUX_MODEL"], "anthropic/claude-fable-5.1"])
-def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
+def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-397, AE-398)
     router,
     drop_in_dir,
     assemble,
@@ -742,7 +774,7 @@ def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
     }
     telemetry = telemetry_from_env(env, RunIdentity.from_env(env), span_exporter=exporter)
 
-    async def run(prompt):
+    async def run(prompt):  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107, DOC201  # TODO(AE-397, AE-398)
         """Exercise the test conversation and inspect durable state.
 
         :param prompt: User task for the test turn.
@@ -788,10 +820,10 @@ def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
         assert "prompt_cache_breakpoint" not in str(requests)
     spans = exporter.get_finished_spans()
     assert len([span for span in spans if span.name == "compaction:pm"]) == 2
-    assert len([span for span in spans if span.attributes.get("openinference.span.kind") == "LLM"]) == 4
+    assert len([span for span in spans if span.attributes.get("openinference.span.kind") == "LLM"]) == 4  # type: ignore[union-attr]  # TODO(AE-399)
 
 
-def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, drop_in_dir, assemble):
+def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-397, AE-398)
     """Compact through the latest tool batch and check what actually reaches the adapter.
 
     :param router: Scripted HTTP provider fixture.
@@ -812,7 +844,7 @@ def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, 
     )
     scaffold = assemble(drop_in_dir, env=ENV)
 
-    async def run():
+    async def run():  # type: ignore[no-untyped-def]  # noqa: DOC202  # TODO(AE-397, AE-398)
         """Continue after compaction and inspect the unchanged durable tool result.
 
         :returns: None; assertions check both inference and storage.

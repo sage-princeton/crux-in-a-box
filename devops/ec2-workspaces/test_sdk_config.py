@@ -23,8 +23,10 @@ api_key_env = "OPENROUTER_API_KEY"
 )
 
 
+# docstr-coverage:excused `TODO(AE-380): document SDKConfigTests.`
 class SDKConfigTests(unittest.TestCase):
-    def inspect(self, text, provider="direct", success=True, model="google/gemini-4-argon"):
+    # docstr-coverage:excused `TODO(AE-380): document inspect.`
+    def inspect(self, text, provider="direct", success=True, model="google/gemini-4-argon"):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         result = subprocess.run(
             [sys.executable, str(DIRECTORY / "sdk_config.py"), "--model-provider", provider, "--model", model],
             input=text,
@@ -35,10 +37,12 @@ class SDKConfigTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return json.loads(result.stdout) if success else result.stderr
 
-    def test_default_provider_needs_only_openai_and_no_coding_probe(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_default_provider_needs_only_openai_and_no_coding_probe.`
+    def test_default_provider_needs_only_openai_and_no_coding_probe(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         self.assertEqual(self.inspect(DIRECT), {"api_key_env": "OPENAI_API_KEY", "coding_agent": None})
 
-    def test_compatible_provider_selects_its_credential_with_either_legacy_setting(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_compatible_provider_selects_its_credential_with_either_legacy_setting.`
+    def test_compatible_provider_selects_its_credential_with_either_legacy_setting(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for provider in ("direct", "openrouter"):
             with self.subTest(provider=provider):
                 self.assertEqual(self.inspect(COMPATIBLE, provider)["api_key_env"], "OPENROUTER_API_KEY")
@@ -46,12 +50,14 @@ class SDKConfigTests(unittest.TestCase):
         custom = custom.replace("OPENROUTER_API_KEY", "MODEL_GATEWAY_KEY")
         self.assertEqual(self.inspect(custom)["api_key_env"], "MODEL_GATEWAY_KEY")
 
-    def test_openrouter_setting_cannot_hide_missing_or_mismatched_drop_in_provider(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_openrouter_setting_cannot_hide_missing_or_mismatched_drop_in_provider.`
+    def test_openrouter_setting_cannot_hide_missing_or_mismatched_drop_in_provider(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for config in (DIRECT, COMPATIBLE.replace("openrouter.ai", "models.example.test")):
             with self.subTest(config=config):
                 self.assertIn("MODEL_PROVIDER=openrouter", self.inspect(config, "openrouter", success=False))
 
-    def test_request_byte_limit_preserves_provider_selection_and_codex_settings(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_request_byte_limit_preserves_provider_selection_and_codex_settings.`
+    def test_request_byte_limit_preserves_provider_selection_and_codex_settings(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         worker = '\n[coding_agents.worker]\ntype = "codex"\ndescription = "work"\n'
         direct = DIRECT + '[runtime.model_provider]\ntype = "openai"\napi = "responses"\n'
         for config in (direct, COMPATIBLE):
@@ -60,14 +66,16 @@ class SDKConfigTests(unittest.TestCase):
                     self.inspect(config + "max_request_bytes = 20000000\n" + worker), self.inspect(config + worker)
                 )
 
-    def test_invalid_request_byte_limits_fail_without_echoing_values(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_invalid_request_byte_limits_fail_without_echoing_values.`
+    def test_invalid_request_byte_limits_fail_without_echoing_values(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         for value in ("0", "-1", "true", "1.5", '"fixture-private"'):
             with self.subTest(value=value):
                 error = self.inspect(COMPATIBLE + f"max_request_bytes = {value}\n", success=False)
                 self.assertIn("max_request_bytes must be a positive integer", error)
                 self.assertNotIn("fixture-private", error)
 
-    def test_invalid_provider_settings_fail_without_echoing_values(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_invalid_provider_settings_fail_without_echoing_values.`
+    def test_invalid_provider_settings_fail_without_echoing_values(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         cases = [
             COMPATIBLE.replace('api = "responses"', 'api = "invalid"'),
             COMPATIBLE.replace('api = "responses"', ""),
@@ -86,11 +94,13 @@ class SDKConfigTests(unittest.TestCase):
             with self.subTest(config=config):
                 self.assertNotIn("fixture-private", self.inspect(config, success=False))
 
-    def test_only_declared_coding_harnesses_are_probed(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_only_declared_coding_harnesses_are_probed.`
+    def test_only_declared_coding_harnesses_are_probed(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         config = DIRECT + '\n[coding_agents.worker]\ntype = "codex"\ndescription = "work"\n'
         self.assertEqual(self.inspect(config)["coding_agent"], "codex")
 
-    def test_codex_inherits_responses_endpoint_and_requires_presets_for_routing(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_codex_inherits_responses_endpoint_and_requires_presets_for_routing.`
+    def test_codex_inherits_responses_endpoint_and_requires_presets_for_routing(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         worker = '\n[coding_agents.worker]\ntype = "codex"\ndescription = "work"\n'
         routing = '\n[runtime.model_provider.extra_body.provider]\nonly = ["google-vertex"]\nallow_fallbacks = false\n'
         self.assertEqual(
@@ -114,7 +124,7 @@ class SDKConfigTests(unittest.TestCase):
             self.inspect(COMPATIBLE.replace('api = "responses"', 'api = "chat-completions"'))["coding_agent"]
         )
 
-    def test_compaction_uses_the_selected_provider_credential(self):
+    def test_compaction_uses_the_selected_provider_credential(self):  # type: ignore[no-untyped-def]  # noqa: DOC202  # TODO(AE-380, AE-381)
         """Verify compaction uses the selected provider credential.
 
         :returns: None; assertions verify the scenario.
@@ -125,7 +135,8 @@ class SDKConfigTests(unittest.TestCase):
         self.assertEqual(self.inspect(chat + context)["api_key_env"], "OPENROUTER_API_KEY")
         self.assertEqual(self.inspect(DIRECT + context)["api_key_env"], "OPENAI_API_KEY")
 
-    def test_model_probe_loads_drop_in_and_only_declared_coding_harnesses(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_model_probe_loads_drop_in_and_only_declared_coding_harnesses.`
+    def test_model_probe_loads_drop_in_and_only_declared_coding_harnesses(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with tempfile.TemporaryDirectory() as directory:
             for coding_agent in (None, "codex"):
                 for probe_exit in (0, 1):
@@ -168,7 +179,8 @@ scaffold_probe_model
                         if coding_agent:
                             self.assertEqual(args[args.index("--coding-agent") + 1], coding_agent)
 
-    def test_custom_selected_credential_is_not_duplicated_as_a_tool_key(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_custom_selected_credential_is_not_duplicated_as_a_tool_key.`
+    def test_custom_selected_credential_is_not_duplicated_as_a_tool_key(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with tempfile.TemporaryDirectory() as directory:
             secrets = Path(directory) / "secrets.json"
             secrets.write_text(
@@ -203,7 +215,8 @@ run_api_keys_json "$2"
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), {"GH_TOKEN": "fixture-tool"})
 
-    def test_committed_config_selects_credentials_before_validation(self):
+    # docstr-coverage:excused `TODO(AE-380): document test_committed_config_selects_credentials_before_validation.`
+    def test_committed_config_selects_credentials_before_validation(self):  # type: ignore[no-untyped-def]  # TODO(AE-381)
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             (repo / "drop-in/workspace").mkdir(parents=True)

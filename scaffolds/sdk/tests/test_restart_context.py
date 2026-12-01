@@ -28,23 +28,28 @@ STEER = {
 }
 
 
-def user(text):
+# docstr-coverage:excused `TODO(AE-397): document user.`
+def user(text):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {"role": "user", "content": text}
 
 
-def reasoning(text):
+# docstr-coverage:excused `TODO(AE-397): document reasoning.`
+def reasoning(text):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {"type": "reasoning", "id": f"rs_{text}", "summary": [{"type": "summary_text", "text": text}]}
 
 
-def tool_call(call_id, name="read_file"):
+# docstr-coverage:excused `TODO(AE-397): document tool_call.`
+def tool_call(call_id, name="read_file"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {"type": "function_call", "call_id": call_id, "name": name, "arguments": "{}"}
 
 
-def tool_result(call_id, text="ok"):
+# docstr-coverage:excused `TODO(AE-397): document tool_result.`
+def tool_result(call_id, text="ok"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {"type": "function_call_output", "call_id": call_id, "output": text}
 
 
-def test_restart_is_a_deterministic_handoff_with_steering_and_parallel_results():
+# docstr-coverage:excused `TODO(AE-397): document test_restart_is_a_deterministic_handoff_with_steering_and_parallel_results.`
+def test_restart_is_a_deterministic_handoff_with_steering_and_parallel_results():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     items = [
         user("task"),
         STEER,
@@ -69,7 +74,8 @@ def test_restart_is_a_deterministic_handoff_with_steering_and_parallel_results()
     assert json.dumps(items) == original
 
 
-def test_the_latest_restart_wins_and_no_restart_changes_nothing():
+# docstr-coverage:excused `TODO(AE-397): document test_the_latest_restart_wins_and_no_restart_changes_nothing.`
+def test_the_latest_restart_wins_and_no_restart_changes_nothing():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     first = [user("task"), tool_call("r1", "restart_context"), tool_result("r1", RESTARTED + " first handoff")]
     second = [user("task 2"), tool_call("r2", "restart_context"), tool_result("r2", RESTARTED + " second handoff")]
     selected = since_restart(first + second, RESTART)
@@ -89,7 +95,8 @@ def test_the_latest_restart_wins_and_no_restart_changes_nothing():
     assert since_restart(refused, RESTART) == refused
 
 
-def test_a_restart_in_the_first_response_uses_only_its_handoff():
+# docstr-coverage:excused `TODO(AE-397): document test_a_restart_in_the_first_response_uses_only_its_handoff.`
+def test_a_restart_in_the_first_response_uses_only_its_handoff():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     items = [
         user("old task"),
         tool_call("a"),
@@ -105,7 +112,8 @@ def test_a_restart_in_the_first_response_uses_only_its_handoff():
 
 
 @pytest.mark.parametrize("restart_first", [False, True])
-def test_reset_waits_for_the_whole_parallel_batch_and_preserves_images(restart_first):
+# docstr-coverage:excused `TODO(AE-397): document test_reset_waits_for_the_whole_parallel_batch_and_preserves_images.`
+def test_reset_waits_for_the_whole_parallel_batch_and_preserves_images(restart_first):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     image = {"type": "input_image", "image_url": "data:image/png;base64,AAAA", "detail": "auto"}
     calls = [tool_call("r", "restart_context"), tool_call("pdf", "read_pdf")]
     results = [tool_result("r", RESTARTED + " handoff"), tool_result("pdf", [image])]
@@ -121,7 +129,8 @@ def test_reset_waits_for_the_whole_parallel_batch_and_preserves_images(restart_f
     assert not ids(selected)
 
 
-def restart_drop_in(root):
+# docstr-coverage:excused `TODO(AE-397): document restart_drop_in.`
+def restart_drop_in(root):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         root,
         "scaffold.toml",
@@ -130,11 +139,13 @@ def restart_drop_in(root):
     )
 
 
-def ids(items):
+# docstr-coverage:excused `TODO(AE-397): document ids.`
+def ids(items):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return {item.get("call_id") for item in items if isinstance(item, dict)} - {None}
 
 
-def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_reload(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_reload.`
+def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_reload(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     restart_drop_in(drop_in_dir)
     handoff = "Dropping direction A after two rejections; archive at archive/a.zip (tag dir-a). Start B."
     pm = ScriptedModel(
@@ -153,7 +164,8 @@ def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_rel
     pm2 = ScriptedModel(say("resumed"))
     second = assemble(drop_in_dir, {"pm": pm2})
 
-    async def resume():
+    # docstr-coverage:excused `TODO(AE-397): document resume.`
+    async def resume():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with second.runtime:
             await second.runtime.run("Continue with B", workflow="resume")
 
@@ -163,7 +175,8 @@ def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_rel
     assert handoff in json.dumps(resumed) and "Continue with B" in json.dumps(resumed)
 
 
-def test_an_empty_handoff_is_refused_without_restarting(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_an_empty_handoff_is_refused_without_restarting.`
+def test_an_empty_handoff_is_refused_without_restarting(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     restart_drop_in(drop_in_dir)
     pm = ScriptedModel(
         call("read_file", {"path": "AGENTS.md"}, "c1"),
@@ -174,7 +187,8 @@ def test_an_empty_handoff_is_refused_without_restarting(drop_in_dir, assemble):
     assert "c1" in ids(pm.inputs[2])
 
 
-def test_only_the_orchestrator_may_restart_its_context(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_only_the_orchestrator_may_restart_its_context.`
+def test_only_the_orchestrator_may_restart_its_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -186,7 +200,8 @@ def test_only_the_orchestrator_may_restart_its_context(drop_in_dir, assemble):
 
 
 @pytest.mark.parametrize("name", ["tabpfn-full", "contrastive-rl-full"])
-def test_the_full_run_pis_can_restart_their_context(name):
+# docstr-coverage:excused `TODO(AE-397): document test_the_full_run_pis_can_restart_their_context.`
+def test_the_full_run_pis_can_restart_their_context(name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     import tomllib
     from pathlib import Path
 

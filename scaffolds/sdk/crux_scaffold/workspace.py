@@ -1,4 +1,4 @@
-from __future__ import annotations
+from __future__ import annotations  # noqa: D100  # TODO(AE-392)
 
 import asyncio
 import os
@@ -31,18 +31,19 @@ Sleep = Callable[[float], Awaitable[None]]
 Clock = Callable[[], datetime]
 
 
+# docstr-coverage:excused `TODO(AE-392): document utc_now.`
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def shell_result(status: int | str, output: str) -> str:
+def shell_result(status: int | str, output: str) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """The shell tools' text: the exit status line, then the last MAX_OUTPUT_CHARS of the combined output."""
     if len(output) > MAX_OUTPUT_CHARS:
         output = f"... {len(output) - MAX_OUTPUT_CHARS} earlier characters omitted\n" + output[-MAX_OUTPUT_CHARS:]
     return f"exit_code={status}\n{output}"
 
 
-def timed_out(timeout_seconds: float, output: str) -> str:
+def timed_out(timeout_seconds: float, output: str) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """The status line leads, so prefix checks fail, and closes the output read before the kill, so tails show it."""
     newline = "\n" if output and not output.endswith("\n") else ""
     return (
@@ -58,6 +59,7 @@ class Workspace:
 
     root: Path
 
+    # docstr-coverage:excused `TODO(AE-392): document resolve.`
     def resolve(self, rel: str) -> Path:
         root = self.root.resolve()
         path = (root / rel).resolve()
@@ -65,24 +67,28 @@ class Workspace:
             raise ToolError(f"{rel} is outside the workspace")
         return path
 
+    # docstr-coverage:excused `TODO(AE-392): document read_file.`
     def read_file(self, rel: str) -> str:
         path = self.resolve(rel)
         if not path.is_file():
             raise ToolError(f"{rel} is not a file")
         return path.read_text()
 
+    # docstr-coverage:excused `TODO(AE-392): document read_bytes.`
     def read_bytes(self, rel: str) -> bytes:
         path = self.resolve(rel)
         if not path.is_file():
             raise ToolError(f"{rel} is not a file")
         return path.read_bytes()
 
+    # docstr-coverage:excused `TODO(AE-392): document write_file.`
     def write_file(self, rel: str, content: str) -> str:
         path = self.resolve(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
         return f"wrote {len(content)} characters to {rel}"
 
+    # docstr-coverage:excused `TODO(AE-392): document list_files.`
     def list_files(self, rel: str) -> str:
         base = self.resolve(rel)
         if not base.is_dir():
@@ -99,6 +105,7 @@ class Workspace:
                 break
         return "\n".join(found)
 
+    # docstr-coverage:excused `TODO(AE-392): document run_shell.`
     def run_shell(self, command: str, timeout_seconds: float) -> str:
         process = subprocess.Popen(
             ["bash", "-c", command],
@@ -116,6 +123,7 @@ class Workspace:
             return timed_out(timeout_seconds, output)
         return shell_result(process.returncode, output)
 
+    # docstr-coverage:excused `TODO(AE-392): document run_shell_async.`
     async def run_shell_async(self, command: str, timeout_seconds: float) -> str:
         process = await asyncio.create_subprocess_exec(
             "bash",
@@ -128,8 +136,9 @@ class Workspace:
         )
         output = bytearray()
 
+        # docstr-coverage:excused `TODO(AE-392): document collect.`
         async def collect() -> None:  # reads into output as it arrives, so a timeout keeps what was read
-            while chunk := await process.stdout.read(65536):
+            while chunk := await process.stdout.read(65536):  # type: ignore[union-attr]  # TODO(AE-394)
                 output.extend(chunk)
             await process.wait()
 
@@ -142,9 +151,9 @@ class Workspace:
             if isinstance(exc, asyncio.CancelledError):
                 raise
             return timed_out(timeout_seconds, output.decode(errors="replace"))
-        return shell_result(process.returncode, output.decode(errors="replace"))
+        return shell_result(process.returncode, output.decode(errors="replace"))  # type: ignore[arg-type]  # TODO(AE-394)
 
-    def run_background(self, command: str) -> str:
+    def run_background(self, command: str) -> str:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """Start a detached job that outlives the call and any timeout; its output and exit code go to a log."""
         jobs = self.resolve(JOBS_DIR)
         jobs.mkdir(exist_ok=True)
@@ -176,11 +185,13 @@ class ReviewWorkspace(Workspace):
 
     MAX_ARTIFACT_BYTES = 32 * 1024 * 1024
 
-    def __init__(self, artifacts: Mapping[str, bytes]) -> None:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(self, artifacts: Mapping[str, bytes]) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         super().__init__(Path("."))
         self.artifacts = MappingProxyType(dict(artifacts))
 
     @classmethod
+    # docstr-coverage:excused `TODO(AE-392): document snapshot.`
     def snapshot(cls, workspace: Workspace, artifacts: Mapping[str, str]) -> ReviewWorkspace:
         contents = {}
         for alias, source in artifacts.items():
@@ -211,34 +222,42 @@ class ReviewWorkspace(Workspace):
                     os.close(descriptor)
         return cls(contents)
 
+    # docstr-coverage:excused `TODO(AE-392): document resolve.`
     def resolve(self, rel: str) -> Path:
         raise ToolError("artifact unavailable")
 
+    # docstr-coverage:excused `TODO(AE-392): document read_bytes.`
     def read_bytes(self, rel: str) -> bytes:
         if rel not in self.artifacts:
             raise ToolError("artifact unavailable")
         return self.artifacts[rel]
 
+    # docstr-coverage:excused `TODO(AE-392): document read_file.`
     def read_file(self, rel: str) -> str:
         try:
             return self.read_bytes(rel).decode("utf-8")
         except UnicodeError:
             raise ToolError("artifact is not UTF-8 text; use read_pdf for a PDF") from None
 
+    # docstr-coverage:excused `TODO(AE-392): document list_files.`
     def list_files(self, rel: str) -> str:
         if rel != ".":
             raise ToolError("artifact unavailable")
         return "\n".join(sorted(self.artifacts))
 
+    # docstr-coverage:excused `TODO(AE-392): document write_file.`
     def write_file(self, rel: str, content: str) -> str:
         raise ToolError("review workspace is read-only")
 
+    # docstr-coverage:excused `TODO(AE-392): document run_shell.`
     def run_shell(self, command: str, timeout_seconds: float) -> str:
         raise ToolError("review workspace is read-only")
 
+    # docstr-coverage:excused `TODO(AE-392): document run_shell_async.`
     async def run_shell_async(self, command: str, timeout_seconds: float) -> str:
         raise ToolError("review workspace is read-only")
 
+    # docstr-coverage:excused `TODO(AE-392): document run_background.`
     def run_background(self, command: str) -> str:
         raise ToolError("review workspace is read-only")
 
@@ -258,10 +277,12 @@ class RunContext:
     now: Clock = utc_now
     steering: Steering | None = None
 
+    # docstr-coverage:excused `TODO(AE-392): document refresh_resources.`
     async def refresh_resources(self, *, force: bool = False) -> None:
         if self.resources is not None:
             await self.resources.refresh(self, force=force)
 
+    # docstr-coverage:excused `TODO(AE-392): document model_usage.`
     def model_usage(self) -> dict[str, float | None]:
         snapshot = self.resources.snapshot(self.budget.model_resource) if self.resources else None
         metrics = snapshot.metrics if snapshot else {}
@@ -271,11 +292,13 @@ class RunContext:
             "reported_tokens": tokens.value if tokens and tokens.unit == "tokens" else None,
         }
 
+    # docstr-coverage:excused `TODO(AE-392): document budget_exhausted.`
     def budget_exhausted(self) -> bool:
         return self.budget.exhausted(self.usage, now=self.now(), **self.model_usage()) or bool(
             self.resources and self.resources.exhausted()
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document budget_status.`
     async def budget_status(self, *, force: bool = False) -> str:
         await self.refresh_resources(force=force)
         now = self.now()
@@ -286,7 +309,7 @@ class RunContext:
             lines.append("external resources: not configured")
         return "\n".join(lines)
 
-    async def wait(self, seconds: float) -> float:
+    async def wait(self, seconds: float) -> float:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """Wait up to seconds, waking for pending operator steering. Return the time spent sleeping."""
         if self.steering is None:
             await self.sleep(seconds)
@@ -304,7 +327,7 @@ class RunContext:
         return waited
 
     @property
-    def model(self) -> str:
+    def model(self) -> str:  # noqa: DOC501, DOC503  # TODO(AE-392)
         """The model every agent and coding agent uses. CRUX_MODEL is the only place it is set."""
         if not self.env.get("CRUX_MODEL"):
             raise InvalidDropInError("CRUX_MODEL is not set")

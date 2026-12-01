@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # manage-elastic-ips.sh — Manage standalone Elastic IPs, independent of any
@@ -18,14 +20,24 @@ set -euo pipefail
 # delete releases one; it refuses if the address is still associated with a
 # running instance — disassociate it (or tear down that workspace) first.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 usage() { sed -n '4,20p' "$0"; }
 
 [ $# -ge 1 ] || {
@@ -88,6 +100,8 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -n "$PROFILE" ]; then PROFILE_ARGS=(--profile "$PROFILE"); else PROFILE_ARGS=(); fi
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 
 command -v aws >/dev/null || die "aws CLI not found"

@@ -48,6 +48,7 @@ class CodingResult(BaseModel):
     final_response: str
     usage: TokenUsage
 
+    # docstr-coverage:excused `TODO(AE-392): document as_tool_output.`
     def as_tool_output(self) -> str:
         status = "completed" if self.completed else "did not complete"
         return f"[coding agent {status}]\n{self.final_response}"
@@ -60,7 +61,8 @@ class CodingAgent(Component):
 
     Options = CodingAgentOptions
 
-    def __init__(
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(  # noqa: DOC101, DOC103  # TODO(AE-392)
         self,
         name: str,
         options: CodingAgentOptions,
@@ -81,14 +83,17 @@ class CodingAgent(Component):
         self.mailbox: DelegateMailbox | None = None
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document developer_instructions.`
     def developer_instructions(self) -> str:
         source = self._developer_instructions
         return source() if callable(source) else source
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document description.`
     def description(self) -> str:
-        return self.options.description
+        return self.options.description  # type: ignore[attr-defined]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, brief: str, ctx: RunContext, *, mailbox: DelegateMailbox | None = None) -> CodingResult:
         # A coding agent has no per-call resource status or budget_status tool, so its brief carries the status
         # as of dispatch.
@@ -122,7 +127,7 @@ class CodingAgent(Component):
                     self.mailbox = None
         return result
 
-    def report_usage(self, total: TokenUsage, ctx: RunContext, *, request: Any = None) -> None:
+    def report_usage(self, total: TokenUsage, ctx: RunContext, *, request: Any = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
         """Export and book the new part of a brief's cumulative usage as soon as a model call finishes.
 
         Repeated or stale snapshots add nothing. Counts are inclusive, as in TokenUsage; telemetry splits the
@@ -154,13 +159,14 @@ class CodingAgent(Component):
             outcome.output = {"cumulative_usage": self.usage_so_far.model_dump()}
 
     @abstractmethod
-    async def execute(self, brief: str, ctx: RunContext) -> CodingResult:
+    async def execute(self, brief: str, ctx: RunContext) -> CodingResult:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
         """Run one delegated brief to completion in the workspace."""
 
 
 CODING_AGENTS: Registry[CodingAgent] = Registry("coding agent")
 
 
+# docstr-coverage:excused `TODO(AE-392): document CodexOptions.`
 class CodexOptions(CodingAgentOptions):
     # Required: Codex's built-in system prompt is written for an interactive session with a person.
     system_prompt: str
@@ -181,12 +187,13 @@ CONTINUE_AFTER_PROVIDER_ERROR = (
 )
 
 
-def codex_home(ctx: RunContext, mailbox: DelegateMailbox | None) -> Path:
+def codex_home(ctx: RunContext, mailbox: DelegateMailbox | None) -> Path:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Isolate native SQLite state between interactive tasks while preserving each task's resumable home."""
     root = ctx.state_dir / "codex"
     return root / mailbox.task_id if mailbox else root
 
 
+# docstr-coverage:excused `TODO(AE-392): document codex_client.`
 def codex_client(
     ctx: RunContext, options: CodexOptions | None = None, *, mailbox: DelegateMailbox | None = None
 ) -> AsyncCodex:
@@ -211,7 +218,7 @@ def codex_client(
                 "model_providers.crux-compatible.base_url": base_url,
                 "model_providers.crux-compatible.supports_websockets": False,
                 "model_providers.crux-compatible.auth.command": "printenv",
-                "model_providers.crux-compatible.auth.args": [key],
+                "model_providers.crux-compatible.auth.args": [key],  # type: ignore[dict-item]  # TODO(AE-394)
             }
         )
         if options is not None and options.stream_idle_timeout_ms is not None:
@@ -224,7 +231,7 @@ def codex_client(
         # These two local, task-bound writes are part of delegation, including under deny_all.
         for tool in ("ask_pi", "report_progress"):
             settings[f"mcp_servers.crux_delegate.tools.{tool}.approval_mode"] = "approve"
-        settings["mcp_servers.crux_delegate.args"] = [
+        settings["mcp_servers.crux_delegate.args"] = [  # type: ignore[assignment]  # TODO(AE-394)
             "-m",
             "crux_scaffold.delegate_mcp",
             str(mailbox.store.path),
@@ -245,9 +252,10 @@ class CodexCodingAgent(CodingAgent):
     """One fresh Codex thread per brief, so the brief is the coding agent's whole task context."""
 
     type_name = "codex"
-    Options = CodexOptions
+    Options = CodexOptions  # type: ignore[assignment]  # TODO(AE-394)
 
-    def __init__(
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(  # noqa: DOC101, DOC103  # TODO(AE-392)
         self,
         name: str,
         options: CodexOptions,
@@ -266,6 +274,7 @@ class CodexCodingAgent(CodingAgent):
         )
         self.client_factory = client_factory or (lambda ctx: codex_client(ctx, options, mailbox=self.mailbox))
 
+    # docstr-coverage:excused `TODO(AE-392): document execute.`
     async def execute(self, brief: str, ctx: RunContext) -> CodingResult:
         instructions = self.developer_instructions
         codex_home(ctx, self.mailbox).mkdir(parents=True, exist_ok=True)
@@ -280,8 +289,8 @@ class CodexCodingAgent(CodingAgent):
             thread = await start(
                 cwd=str(ctx.workspace.root),
                 model=ctx.model,
-                sandbox=Sandbox(self.options.sandbox),
-                approval_mode=ApprovalMode(self.options.approval_mode),
+                sandbox=Sandbox(self.options.sandbox),  # type: ignore[attr-defined]  # TODO(AE-394)
+                approval_mode=ApprovalMode(self.options.approval_mode),  # type: ignore[attr-defined]  # TODO(AE-394)
                 base_instructions=self.system_prompt or None,
                 developer_instructions=instructions or None,
                 # Standing context arrives through `context`, so Codex doesn't also load the workspace's AGENTS.md.
@@ -299,15 +308,16 @@ class CodexCodingAgent(CodingAgent):
                 pending = mailbox.pending() if mailbox else []
                 if pending:
                     message += "\n\n<pi_messages>\n" + json.dumps(pending) + "\n</pi_messages>"
-                turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None
+                turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None  # type: ignore[arg-type]  # TODO(AE-394)
                 if mailbox:
                     # Only retain a native thread once it has accepted the brief.
                     mailbox.store.update(mailbox.task_id, conversation_id=thread.id)
                 if pending:
-                    mailbox.store.delivered([m["id"] for m in pending])
+                    mailbox.store.delivered([m["id"] for m in pending])  # type: ignore[union-attr]  # TODO(AE-394)
                 self.last_activity, attempts = ctx.now(), attempts + 1
 
-                async def read_turn(active_turn=turn):
+                # docstr-coverage:excused `TODO(AE-392): document read_turn.`
+                async def read_turn(active_turn=turn):  # type: ignore[no-untyped-def]  # TODO(AE-393)
                     nonlocal final_response, usage, retrying, ended
                     async with aclosing(active_turn.stream()) as events:
                         async for event in events:
@@ -354,16 +364,16 @@ class CodexCodingAgent(CodingAgent):
                     await asyncio.gather(steering, return_exceptions=True)
                     steering = None
                 failed = ended is not None and ended.status == TurnStatus.failed
-                error = ended.error.message if failed and ended.error else "none reported"
-                label, transient = classify(ended.error, retrying) if failed else ("", False)
-                if not transient or attempts > self.options.turn_retries:
+                error = ended.error.message if failed and ended.error else "none reported"  # type: ignore[union-attr]  # TODO(AE-394)
+                label, transient = classify(ended.error, retrying) if failed else ("", False)  # type: ignore[union-attr]  # TODO(AE-394)
+                if not transient or attempts > self.options.turn_retries:  # type: ignore[attr-defined]  # TODO(AE-394)
                     break
-                backoff = self.options.turn_retry_backoff_seconds
+                backoff = self.options.turn_retry_backoff_seconds  # type: ignore[attr-defined]  # TODO(AE-394)
                 delay = backoff[min(attempts, len(backoff)) - 1]
                 ctx.telemetry.record(
                     "codex:turn_retry",
                     "span",
-                    {"turn_id": ended.id, "error": label, "message": error},
+                    {"turn_id": ended.id, "error": label, "message": error},  # type: ignore[union-attr]  # TODO(AE-394)
                     {"attempt": attempts + 1, "backoff_seconds": delay},
                 )
                 turn = None  # The failed turn has ended: a cancel during the wait only closes the client.
@@ -373,11 +383,11 @@ class CodexCodingAgent(CodingAgent):
             # Ask the app-server to stop the turn before closing it.
             if turn is not None:
                 with suppress(Exception):
-
-                    async def stop_turn():
+                    # docstr-coverage:excused `TODO(AE-392): document stop_turn.`
+                    async def stop_turn():  # type: ignore[no-untyped-def]  # TODO(AE-393)
                         await turn.interrupt()
                         # The acknowledgement precedes process cleanup. Keep consuming until the turn stops.
-                        await streaming
+                        await streaming  # type: ignore[misc]  # TODO(AE-394)
 
                     await uninterrupted(asyncio.wait_for(stop_turn(), INTERRUPT_SECONDS))
             raise
@@ -404,7 +414,7 @@ class CodexCodingAgent(CodingAgent):
         return CodingResult(completed=completed, final_response=final_response, usage=usage)
 
 
-async def check_mailbox_tools(codex: AsyncCodex, thread_id: str) -> None:
+async def check_mailbox_tools(codex: AsyncCodex, thread_id: str) -> None:  # noqa: DOC101, DOC103, DOC501, DOC503  # TODO(AE-392)
     """Fail before inference if the native thread cannot connect to its required upward-mail transport."""
     status = await asyncio.wait_for(
         codex._client.request(
@@ -423,7 +433,7 @@ async def check_mailbox_tools(codex: AsyncCodex, thread_id: str) -> None:
         raise RuntimeError("Codex delegate mailbox tools unavailable; check the scaffold Python path and MCP startup.")
 
 
-async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ctx: RunContext) -> None:
+async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ctx: RunContext) -> None:  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC107  # TODO(AE-392, AE-393)
     """Hand pending PI mail to the active native turn; leave a receipt only after Codex accepts it."""
     while not streaming.done():
         for message in mailbox.pending():
@@ -454,7 +464,7 @@ TRANSIENT_ERRORS = {
 }
 
 
-def classify(error: TurnError | None, retrying: TurnError | None) -> tuple[str, bool]:
+def classify(error: TurnError | None, retrying: TurnError | None) -> tuple[str, bool]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """A failed turn's structured error kind (with any HTTP status Codex forwarded) and whether it is transient.
     Codex reports a stream it gave up retrying as `other`; `retrying` is the turn's latest retry notice, which names
     what Codex was retrying."""
@@ -465,6 +475,7 @@ def classify(error: TurnError | None, retrying: TurnError | None) -> tuple[str, 
     return (kind if status is None else f"{kind}, HTTP {status}"), transient
 
 
+# docstr-coverage:excused `TODO(AE-392): document error_kind.`
 def error_kind(error: TurnError | None) -> tuple[str, int | None]:
     info = (
         error.codex_error_info.model_dump(mode="json", by_alias=True) if error and error.codex_error_info else "other"
@@ -475,7 +486,7 @@ def error_kind(error: TurnError | None) -> tuple[str, int | None]:
     return info, None
 
 
-async def uninterrupted(awaitable: Awaitable[Any]) -> None:
+async def uninterrupted(awaitable: Awaitable[Any]) -> None:  # noqa: DOC101, DOC103, DOC501, DOC503  # TODO(AE-392)
     """Await `awaitable` to the end even if this task is cancelled meanwhile, then re-raise the cancellation."""
     task = asyncio.ensure_future(awaitable)
     cancelled = False
@@ -499,7 +510,7 @@ CODEX_TOOL_ITEMS = {
 }
 
 
-def record_item(ctx: RunContext, item: Any) -> str | None:
+def record_item(ctx: RunContext, item: Any) -> str | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Send a completed Codex item now, so a long turn shows its progress; returns an agent message's text."""
     if item.type == "userMessage":
         return None

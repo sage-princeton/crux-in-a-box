@@ -9,21 +9,25 @@ from drop_ins import edit
 from scripted import ScriptedModel, call, say
 
 
-def interactive(root):
+# docstr-coverage:excused `TODO(AE-397): document interactive.`
+def interactive(root):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(root, "scaffold.toml", 'delegates = ["engineer", "reviewer"]', 'delegates = ["reviewer"]')
     with (root / "scaffold.toml").open("a") as config:
         config.write('\n[runtime]\ntype = "openai-agents"\ninteractive_delegates = true\n')
 
 
-def tool(runtime, agent, name):
+# docstr-coverage:excused `TODO(AE-397): document tool.`
+def tool(runtime, agent, name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return next(t for t in runtime.agents[agent].tools if t.name == name)
 
 
-async def invoke(runtime, name, **args):
+# docstr-coverage:excused `TODO(AE-397): document invoke.`
+async def invoke(runtime, name, **args):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return json.loads(await tool(runtime, "pm", name).on_invoke_tool(None, json.dumps(args)))
 
 
-def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_assistant_questions_progress_steering_and_same_session_resume.`
+def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     researcher = ScriptedModel(
         call("ask_pi", {"message": "Which dataset?"}, "q"),
@@ -33,7 +37,8 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
     )
     scaffold = assemble(drop_in_dir, {"reviewer": researcher})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             started = await invoke(runtime, "reviewer", brief="Compare methods")
             task_id = started["id"]
@@ -64,20 +69,23 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
     asyncio.run(run())
 
 
-def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_interrupt_progress_and_restart_preserve_identity.`
+def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     researcher = ScriptedModel(say("resumed"))
     scaffold = assemble(drop_in_dir, {"reviewer": researcher})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         active = asyncio.Event()
         original = researcher.get_response
 
-        async def blocked(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document blocked.`
+        async def blocked(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             active.set()
             await asyncio.Future()
 
-        researcher.get_response = blocked
+        researcher.get_response = blocked  # type: ignore[method-assign]  # TODO(AE-399)
         async with scaffold.runtime as runtime:
             task = await invoke(runtime, "reviewer", brief="Keep this brief")
             await active.wait()
@@ -86,7 +94,7 @@ def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble)
             stopped = await invoke(runtime, "interrupt_delegate", task_id=task["id"])
             assert stopped["status"] == "interrupted"
             assert runtime.delegates.tasks[task["id"]].done()
-        researcher.get_response = original
+        researcher.get_response = original  # type: ignore[method-assign]  # TODO(AE-399)
         restarted = assemble(drop_in_dir, {"reviewer": researcher})
         async with restarted.runtime as runtime:
             await invoke(
@@ -105,24 +113,28 @@ def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble)
     asyncio.run(run())
 
 
-def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question.`
+def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     pm = ScriptedModel(say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             entered, release = asyncio.Event(), asyncio.Event()
             original = pm.get_response
 
-            async def model(*args, **kwargs):
+            # docstr-coverage:excused `TODO(AE-397): document model.`
+            async def model(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 entered.set()
                 await release.wait()
                 return await original(*args, **kwargs)
 
-            pm.get_response = model
+            pm.get_response = model  # type: ignore[method-assign]  # TODO(AE-399)
 
-            async def delegate(task, prompt):
+            # docstr-coverage:excused `TODO(AE-397): document delegate.`
+            async def delegate(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 await asyncio.Future()
 
             runtime.delegates.execute = delegate
@@ -144,12 +156,14 @@ def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_di
     asyncio.run(run())
 
 
-def test_pending_pi_message_is_in_every_active_delegate_call(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_pending_pi_message_is_in_every_active_delegate_call.`
+def test_pending_pi_message_is_in_every_active_delegate_call(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     researcher = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "read"), say("done"))
     scaffold = assemble(drop_in_dir, {"reviewer": researcher})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             task = await invoke(runtime, "reviewer", brief="Inspect")
             await invoke(
@@ -171,16 +185,19 @@ def test_pending_pi_message_is_in_every_active_delegate_call(drop_in_dir, assemb
     asyncio.run(run())
 
 
-def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_mail_arriving_during_final_response_gets_a_followup_turn.`
+def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     researcher = ScriptedModel(say("old result"), say("updated result"))
     scaffold = assemble(drop_in_dir, {"reviewer": researcher})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             original = researcher.get_response
 
-            async def respond(*args, **kwargs):
+            # docstr-coverage:excused `TODO(AE-397): document respond.`
+            async def respond(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 result = await original(*args, **kwargs)
                 if len(researcher.inputs) == 1:
                     task = runtime.delegates.mailboxes.latest("reviewer")
@@ -194,7 +211,7 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
                     )
                 return result
 
-            researcher.get_response = respond
+            researcher.get_response = respond  # type: ignore[method-assign]  # TODO(AE-399)
             task = await invoke(runtime, "reviewer", brief="Analyze")
             await runtime.delegates.tasks[task["id"]]
             result = (await invoke(runtime, "delegate_inbox", wait_seconds=0))["results"][0]
@@ -204,12 +221,14 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
     asyncio.run(run())
 
 
-def test_coding_interrupt_before_start_retains_the_original_brief(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_interrupt_before_start_retains_the_original_brief.`
+def test_coding_interrupt_before_start_retains_the_original_brief(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'delegates = ["reviewer"]', 'delegates = ["engineer"]')
     scaffold = assemble(drop_in_dir)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             task = await invoke(runtime, "engineer", brief="ORIGINAL assignment")
             await invoke(runtime, "interrupt_delegate", task_id=task["id"])
@@ -224,7 +243,8 @@ def test_coding_interrupt_before_start_retains_the_original_brief(drop_in_dir, a
 
 
 @pytest.mark.parametrize("event", ["progress", "completed", "failed"])
-def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_dir, assemble, event):
+# docstr-coverage:excused `TODO(AE-397): document test_pi_handles_another_delegate_event_before_slow_worker_finishes.`
+def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_dir, assemble, event):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'delegates = ["reviewer"]', 'delegates = ["engineer", "reviewer"]')
     pm = ScriptedModel(
@@ -237,15 +257,18 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
     reviewer = ScriptedModel(say("analysis finished"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             release = asyncio.Event()
             original_pi, original_review = pm.get_response, reviewer.get_response
 
-            async def slow(brief, ctx):
+            # docstr-coverage:excused `TODO(AE-397): document slow.`
+            async def slow(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 await asyncio.Future()
 
-            async def review(*args, **kwargs):
+            # docstr-coverage:excused `TODO(AE-397): document review.`
+            async def review(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 await release.wait()
                 if event == "failed":
                     raise RuntimeError("analysis failed")
@@ -255,7 +278,8 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                     await asyncio.Future()
                 return await original_review(*args, **kwargs)
 
-            async def pi(*args, **kwargs):
+            # docstr-coverage:excused `TODO(AE-397): document pi.`
+            async def pi(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 if len(pm.inputs) == 1:
                     asyncio.get_running_loop().call_later(0.02, release.set)
                 elif len(pm.inputs) == 2:
@@ -275,7 +299,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                 return await original_pi(*args, **kwargs)
 
             scaffold.coding_agents["engineer"].execute = slow
-            reviewer.get_response, pm.get_response = review, pi
+            reviewer.get_response, pm.get_response = review, pi  # type: ignore[method-assign]  # TODO(AE-399)
             names = {t.name for t in runtime.agents["pm"].tools}
             assert "delegate_inbox" in names
             assert not {"engineer_result", "reviewer_result"} & names
@@ -292,7 +316,8 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 
 
 @pytest.mark.parametrize(("limit", "expected"), [("0.25", 0.25), ("1800", 1800), ('"unlimited"', 3600)])
-def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expected):
+# docstr-coverage:excused `TODO(AE-397): document test_inbox_wait_uses_the_configured_bound.`
+def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expected):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     edit(
         drop_in_dir,
@@ -302,10 +327,11 @@ def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expe
     )
     scaffold = assemble(drop_in_dir)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
-
-            async def inbox(seconds):
+            # docstr-coverage:excused `TODO(AE-397): document inbox.`
+            async def inbox(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 assert seconds == expected
                 return {"tasks": [], "messages": [], "results": []}
 

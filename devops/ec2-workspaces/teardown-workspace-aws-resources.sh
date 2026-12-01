@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
 # Terminate the instance for a slug, release its Elastic IP and remove its SSH alias.
@@ -9,9 +11,17 @@ set -euo pipefail
 #
 # Usage: ./teardown-workspace-aws-resources.sh CONFIG_FILE [--yes]
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
   exit 1
@@ -35,6 +45,8 @@ done
 [ -n "$CONFIG_FILE" ] || die "Usage: $0 CONFIG_FILE [--yes]"
 [ -f "$CONFIG_FILE" ] || die "Config file not found: $CONFIG_FILE"
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 cfg() { sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*([^#[:space:]]*).*/\1/p" "$CONFIG_FILE" | head -1; }
 PROFILE="$(cfg AWS_PROFILE)"
 REGION="$(cfg AWS_REGION)"
@@ -46,6 +58,8 @@ SLUG="$(cfg RUN_SLUG)"
 ELASTIC_IP_OVERRIDE="$(cfg ELASTIC_IP_ADDRESS)"
 
 if [ -n "$PROFILE" ]; then PROFILE_ARGS=(--profile "$PROFILE"); else PROFILE_ARGS=(); fi
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 
 INSTANCE_ID="$(aws_ ec2 describe-instances \

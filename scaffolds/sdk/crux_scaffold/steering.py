@@ -33,6 +33,7 @@ WITHHELD = (
 )
 
 
+# docstr-coverage:excused `TODO(AE-392): document SteeringOptions.`
 class SteeringOptions(Options):
     server: str = Field(min_length=1)
     channel_id: str = Field(min_length=1)
@@ -42,6 +43,7 @@ class SteeringOptions(Options):
     max_pages: int = Field(100, ge=1)
 
 
+# docstr-coverage:excused `TODO(AE-392): document Escalation.`
 class Escalation(Options):
     request_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,80}$")
     failure: str = Field(min_length=1, max_length=4000)
@@ -50,7 +52,9 @@ class Escalation(Options):
     meanwhile: str = Field(min_length=1, max_length=4000)
 
 
+# docstr-coverage:excused `TODO(AE-392): document Steering.`
 class Steering:
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
     def __init__(
         self,
         options: SteeringOptions,
@@ -82,7 +86,7 @@ class Steering:
                 self.state["source"].pop("operator_ids", None)
             if self.state["version"] != 1 or self.state["source"] != source:
                 raise ValueError
-            for request in self.state["outbox"].values():
+            for request in self.state["outbox"].values():  # type: ignore[union-attr]  # TODO(AE-394)
                 if request["status"] == "sending":
                     request["status"] = UNCERTAIN
         except (ValueError, KeyError, TypeError):
@@ -91,12 +95,14 @@ class Steering:
                 "restore its configuration or use a new state directory"
             ) from None
 
+    # docstr-coverage:excused `TODO(AE-392): document save.`
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(self.state, indent=2))
         temporary.replace(self.path)
 
+    # docstr-coverage:excused `TODO(AE-392): document event.`
     def event(self, name: str, **metadata: Any) -> None:
         self.telemetry.record(
             f"steering:{name}",
@@ -105,15 +111,18 @@ class Steering:
             {"channel": self.options.channel_id, "thread": self.options.thread_ts, "agent": self.recipient, **metadata},
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document pending.`
     def pending(self) -> list[dict]:
-        return [message for message in self.state["inbox"] if message["delivery"] == "pending"]
+        return [message for message in self.state["inbox"] if message["delivery"] == "pending"]  # type: ignore[union-attr]  # TODO(AE-394)
 
+    # docstr-coverage:excused `TODO(AE-392): document delivered.`
     def delivered(self, ts: str) -> None:
-        message = next(message for message in self.state["inbox"] if message["ts"] == ts)
+        message = next(message for message in self.state["inbox"] if message["ts"] == ts)  # type: ignore[union-attr]  # TODO(AE-394)
         message["delivery"] = "delivered"
         self.save()
         self.event("delivered", message_id=ts, source=message["user"])
 
+    # docstr-coverage:excused `TODO(AE-392): document poll.`
     async def poll(self) -> None:
         async with self.lock:
             try:
@@ -128,9 +137,9 @@ class Steering:
                 self.save()
                 self.event("read_failed", status=self.state["status"])
                 return
-            known = {message["ts"] for message in self.state["inbox"]}
+            known = {message["ts"] for message in self.state["inbox"]}  # type: ignore[union-attr]  # TODO(AE-394)
             added = []
-            cursor = Decimal(self.state["cursor"])
+            cursor = Decimal(self.state["cursor"])  # type: ignore[arg-type]  # TODO(AE-394)
             for message in sorted(messages, key=lambda message: Decimal(message["ts"])):
                 if Decimal(message["ts"]) <= cursor or message["ts"] in known:
                     continue
@@ -138,7 +147,7 @@ class Steering:
                 in_scope = not thread or thread == (self.options.thread_ts or message["ts"])
                 if message["user"] and not message["bot"] and in_scope:
                     message["delivery"] = "pending"
-                    self.state["inbox"].append(message)
+                    self.state["inbox"].append(message)  # type: ignore[union-attr]  # TODO(AE-394)
                     known.add(message["ts"])
                     added.append(message)
             if messages:
@@ -148,6 +157,7 @@ class Steering:
             for message in added:
                 self.event("received", message_id=message["ts"], source=message["user"], delivery="pending")
 
+    # docstr-coverage:excused `TODO(AE-392): document _scan.`
     async def _scan(self) -> list[dict] | None:
         messages, seen_cursors = [], set()
         cursor = ""
@@ -167,7 +177,8 @@ class Steering:
             messages.extend(page)
             # History is newest first; replies are oldest first and must traverse every page.
             reached_previous = not self.options.thread_ts and any(
-                Decimal(message["ts"]) <= Decimal(self.state["cursor"]) for message in page
+                Decimal(message["ts"]) <= Decimal(self.state["cursor"])  # type: ignore[arg-type]  # TODO(AE-394)
+                for message in page
             )
             if not cursor or reached_previous:
                 return messages
@@ -176,15 +187,16 @@ class Steering:
             seen_cursors.add(cursor)
         return None
 
+    # docstr-coverage:excused `TODO(AE-392): document escalate.`
     async def escalate(self, request: Escalation) -> str:
         async with self.lock:
-            previous = self.state["outbox"].get(request.request_id)
+            previous = self.state["outbox"].get(request.request_id)  # type: ignore[union-attr]  # TODO(AE-394)
             if previous:
                 if previous["request"] != request.model_dump():
                     raise ToolError("request_id already used for a different escalation; use a new request_id")
                 return f"Escalation {request.request_id}: {previous['status']}"
             entry = {"request": request.model_dump(), "status": "sending"}
-            self.state["outbox"][request.request_id] = entry
+            self.state["outbox"][request.request_id] = entry  # type: ignore[index]  # TODO(AE-394)
             self.save()
             self.event("escalation", request_id=request.request_id, status="sending")
             arguments = {
@@ -212,6 +224,7 @@ class Steering:
             self.event("escalation_outcome", request_id=request.request_id, status=entry["status"])
             return f"Escalation {request.request_id}: {entry['status']}"
 
+    # docstr-coverage:excused `TODO(AE-392): document envelope.`
     def envelope(self, message: dict) -> dict:
         return {
             "role": "user",
@@ -228,7 +241,7 @@ class Steering:
         }
 
 
-def is_envelope(item: Any) -> bool:
+def is_envelope(item: Any) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     """Whether a conversation item is a delivered operator steering message (see Steering.envelope)."""
     return (
         isinstance(item, dict)
@@ -238,7 +251,7 @@ def is_envelope(item: Any) -> bool:
     )
 
 
-def within_run(tool: str, text: str, after_ts: str) -> str | None:
+def within_run(tool: str, text: str, after_ts: str) -> str | None:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392)
     """An agent's view of Slack MCP output: messages at or before `after_ts`, the run's start, removed.
 
     Any message listing (a CSV with a `MsgID` column) is filtered, whichever tool or channel it came from. Its
@@ -266,12 +279,13 @@ def within_run(tool: str, text: str, after_ts: str) -> str | None:
     if len(kept) == len(listed):
         return text
     output = io.StringIO()
-    writer = csv.DictWriter(output, fieldnames=reader.fieldnames, lineterminator="\n")
+    writer = csv.DictWriter(output, fieldnames=reader.fieldnames, lineterminator="\n")  # type: ignore[arg-type]  # TODO(AE-394)
     writer.writeheader()
     writer.writerows(kept)
     return output.getvalue()
 
 
+# docstr-coverage:excused `TODO(AE-392): document _parse_page.`
 def _parse_page(text: str) -> tuple[list[dict], str]:
     if not text.strip():
         return [], ""

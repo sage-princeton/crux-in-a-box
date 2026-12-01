@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -15,7 +15,8 @@ START = datetime(2026, 11, 4, 6, 29, 2, tzinfo=UTC)
 
 @pytest.mark.parametrize("strategy", ['type = "persistent"', 'type = "trim_recent"\nmax_items = 1'])
 @pytest.mark.parametrize("next_task", ["Plan experiment B", "Check experiment A"])
-def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir, assemble, strategy, next_task):
+# docstr-coverage:excused `TODO(AE-397): document test_fresh_context_follows_history_without_entering_the_session.`
+def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir, assemble, strategy, next_task):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', f'orchestrator = "pm"\n[context]\n{strategy}')
     edit(
         drop_in_dir,
@@ -31,7 +32,8 @@ def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir,
     )
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             await runtime.run("Check experiment A", workflow="main")
             await runtime.run(next_task, workflow="main")
@@ -58,11 +60,13 @@ def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir,
     )
 
 
-def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_restart_filters_legacy_snapshots_in_both_wire_shapes.`
+def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             await runtime.session.add_items(
                 [
@@ -83,7 +87,8 @@ def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assem
     assert "Historical scientific question" in str(pm.inputs)
 
 
-def test_workflow_and_rest_changes_do_not_change_instructions(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_workflow_and_rest_changes_do_not_change_instructions.`
+def test_workflow_and_rest_changes_do_not_change_instructions(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold = assemble(drop_in_dir)
     before = scaffold._instructions("pm")
     scaffold.state.iteration = 4
@@ -95,7 +100,8 @@ def test_workflow_and_rest_changes_do_not_change_instructions(drop_in_dir, assem
     assert "iteration 3" in state
 
 
-def test_every_call_states_the_process_start_and_restarts(drop_in_dir, assemble, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_every_call_states_the_process_start_and_restarts.`
+def test_every_call_states_the_process_start_and_restarts(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     pm = ScriptedModel(say("done"))
     scaffold = assemble(drop_in_dir, {"pm": pm})
     assert "Scaffold process started" not in scaffold._research_context("pm")
@@ -118,7 +124,8 @@ def test_every_call_states_the_process_start_and_restarts(drop_in_dir, assemble,
     assert (saved.usage.started_at, saved.process_started_at, saved.restarts) == (START, START + timedelta(hours=1), 1)
 
 
-def test_coding_context_is_refreshed_in_the_brief_not_developer_instructions(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_context_is_refreshed_in_the_brief_not_developer_instructions.`
+def test_coding_context_is_refreshed_in_the_brief_not_developer_instructions(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -135,7 +142,8 @@ def test_coding_context_is_refreshed_in_the_brief_not_developer_instructions(dro
     assert "Engineering standing context." in worker.instructions[0]
 
 
-def test_coding_brief_carries_the_resource_status_at_dispatch(drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_brief_carries_the_resource_status_at_dispatch.`
+def test_coding_brief_carries_the_resource_status_at_dispatch(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",

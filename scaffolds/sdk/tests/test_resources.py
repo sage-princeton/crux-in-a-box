@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -37,24 +37,29 @@ PAYLOAD = {
 }
 
 
-def context(env=None, clock=None):
+# docstr-coverage:excused `TODO(AE-397): document context.`
+def context(env=None, clock=None):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return SimpleNamespace(
         env=ENV if env is None else env, usage=SimpleNamespace(started_at=START), now=clock or (lambda: NOW)
     )
 
 
-def snapshot(value=1.25):
+# docstr-coverage:excused `TODO(AE-397): document snapshot.`
+def snapshot(value=1.25):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return ResourceSnapshot(as_of=NOW, metrics={"cost_usd": ResourceMetric(value=value, unit="USD")})
 
 
+# docstr-coverage:excused `TODO(AE-397): document ScriptedResource.`
 class ScriptedResource(ResourceProvider):
     type_name = "test-resource"
 
-    def __init__(self, *results, **options):
+    # docstr-coverage:excused `TODO(AE-397): document __init__.`
+    def __init__(self, *results, **options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         super().__init__("models", ResourceOptions(**options))
         self.results, self.calls = list(results), 0
 
-    async def read(self, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document read.`
+    async def read(self, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         self.calls += 1
         result = self.results.pop(0)
         if isinstance(result, Exception):
@@ -63,27 +68,31 @@ class ScriptedResource(ResourceProvider):
 
 
 @pytest.mark.parametrize("value", [-1, float("inf"), float("nan")])
-def test_metric_values_and_resource_limits_are_finite_and_nonnegative(value):
+# docstr-coverage:excused `TODO(AE-397): document test_metric_values_and_resource_limits_are_finite_and_nonnegative.`
+def test_metric_values_and_resource_limits_are_finite_and_nonnegative(value):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(ValidationError):
         ResourceMetric(value=value, unit="USD")
     with pytest.raises(ValidationError):
-        ResourceOptions(limits={"credits": value})
+        ResourceOptions(limits={"credits": value})  # type: ignore[call-arg]  # TODO(AE-399)
 
 
-def test_resource_options_are_strict_and_snapshots_require_timezone():
+# docstr-coverage:excused `TODO(AE-397): document test_resource_options_are_strict_and_snapshots_require_timezone.`
+def test_resource_options_are_strict_and_snapshots_require_timezone():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     for options in [{"refresh_seconds": -1}, {"timeout_seconds": 0}, {"typo": 1}]:
         with pytest.raises(ValidationError):
-            ResourceOptions(**options)
+            ResourceOptions(**options)  # type: ignore[arg-type]  # TODO(AE-399)
     with pytest.raises(ValidationError):
         ResourceSnapshot(as_of=NOW.replace(tzinfo=None), metrics={})
 
 
-def test_monitor_refreshes_caches_and_force_refreshes_without_resetting_limits():
+# docstr-coverage:excused `TODO(AE-397): document test_monitor_refreshes_caches_and_force_refreshes_without_resetting_limits.`
+def test_monitor_refreshes_caches_and_force_refreshes_without_resetting_limits():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     provider = ScriptedResource(snapshot(), snapshot(2), refresh_seconds=60, limits={"cost_usd": 2})
     monitor = ResourceMonitor({"models": provider})
     ctx = context()
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(ctx)
         assert monitor.status("models") == "fresh"
         assert not monitor.exhausted()
@@ -94,17 +103,19 @@ def test_monitor_refreshes_caches_and_force_refreshes_without_resetting_limits()
 
     asyncio.run(run())
     assert monitor.exhausted()
-    assert monitor.snapshot("models").metrics["cost_usd"].value == 2
+    assert monitor.snapshot("models").metrics["cost_usd"].value == 2  # type: ignore[union-attr]  # TODO(AE-399)
     report = monitor.describe(NOW + timedelta(seconds=10))
     assert "cost_usd: 2 USD" in report and "remaining 0 USD" in report
     assert "age 10s" in report and "2026-10-15T13:00:00Z" in report
 
 
-def test_refresh_failures_preserve_snapshot_and_never_report_a_fake_zero_or_exception():
+# docstr-coverage:excused `TODO(AE-397): document test_refresh_failures_preserve_snapshot_and_never_report_a_fake_zero_or_exception.`
+def test_refresh_failures_preserve_snapshot_and_never_report_a_fake_zero_or_exception():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     provider = ScriptedResource(snapshot(2), RuntimeError("secret-test"), limits={"cost_usd": 2})
     monitor = ResourceMonitor({"models": provider, "credits": ScriptedResource(RuntimeError("secret-test"))})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(context())
         await monitor.refresh(context())
 
@@ -118,9 +129,12 @@ def test_refresh_failures_preserve_snapshot_and_never_report_a_fake_zero_or_exce
     assert "cost_usd: 2 USD" in report and "unavailable" in report and "stale" in report
 
 
-def test_monitor_times_out_providers_and_refreshes_independently():
+# docstr-coverage:excused `TODO(AE-397): document test_monitor_times_out_providers_and_refreshes_independently.`
+def test_monitor_times_out_providers_and_refreshes_independently():  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    # docstr-coverage:excused `TODO(AE-397): document SlowResource.`
     class SlowResource(ScriptedResource):
-        async def read(self, ctx):
+        # docstr-coverage:excused `TODO(AE-397): document read.`
+        async def read(self, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await asyncio.Event().wait()
 
     monitor = ResourceMonitor({"slow": SlowResource(timeout_seconds=0.01), "models": ScriptedResource(snapshot())})
@@ -129,12 +143,14 @@ def test_monitor_times_out_providers_and_refreshes_independently():
     assert monitor.status("models") == "fresh"
 
 
-def test_empty_refresh_retains_populated_snapshot_and_its_exhausted_limit():
+# docstr-coverage:excused `TODO(AE-397): document test_empty_refresh_retains_populated_snapshot_and_its_exhausted_limit.`
+def test_empty_refresh_retains_populated_snapshot_and_its_exhausted_limit():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     empty = ResourceSnapshot(as_of=NOW, metrics={}, note="no observations yet")
     provider = ScriptedResource(empty, snapshot(2), empty, limits={"cost_usd": 2})
     monitor = ResourceMonitor({"models": provider})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(context())
         assert monitor.status("models") == "fresh"
         assert "no observations yet" in monitor.describe(NOW)
@@ -145,16 +161,18 @@ def test_empty_refresh_retains_populated_snapshot_and_its_exhausted_limit():
     asyncio.run(run())
     assert monitor.exhausted()
     assert monitor.status("models") == "stale"
-    assert monitor.snapshot("models").metrics["cost_usd"].value == 2
+    assert monitor.snapshot("models").metrics["cost_usd"].value == 2  # type: ignore[union-attr]  # TODO(AE-399)
     assert "retaining last successful measurements" in monitor.describe(NOW)
 
 
-def test_sanitized_resource_errors_are_visible_and_clear_after_success():
+# docstr-coverage:excused `TODO(AE-397): document test_sanitized_resource_errors_are_visible_and_clear_after_success.`
+def test_sanitized_resource_errors_are_visible_and_clear_after_success():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     action = "AWS authentication expired; run aws configure sso --use-device-code"
     provider = ScriptedResource(ResourceReadError(action), snapshot())
     monitor = ResourceMonitor({"aws": provider})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(context())
         assert monitor.status("aws") == "unavailable"
         assert action in monitor.describe(NOW)
@@ -165,7 +183,8 @@ def test_sanitized_resource_errors_are_visible_and_clear_after_success():
     assert action not in monitor.describe(NOW)
 
 
-def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_timestamp():
+# docstr-coverage:excused `TODO(AE-397): document test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_timestamp.`
+def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_timestamp():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     previous = ResourceSnapshot(
         as_of=NOW,
         metrics={"cost_usd": ResourceMetric(value=2, unit="USD"), "running_pods": ResourceMetric(value=1, unit="pods")},
@@ -177,7 +196,8 @@ def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_
     )
     monitor = ResourceMonitor({"compute": ScriptedResource(previous, partial, limits={"cost_usd": 2})})
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(context())
         await monitor.refresh(context())
 
@@ -185,12 +205,12 @@ def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_
     assert monitor.exhausted()
     assert monitor.status("compute") == "fresh"
     retained = monitor.snapshot("compute")
-    assert retained.as_of == partial.as_of
-    assert retained.metrics["running_pods"].value == 0
-    assert not retained.metrics["running_pods"].stale
-    assert retained.metrics["cost_usd"].value == 2
-    assert retained.metrics["cost_usd"].stale
-    assert retained.metrics["cost_usd"].as_of == NOW
+    assert retained.as_of == partial.as_of  # type: ignore[union-attr]  # TODO(AE-399)
+    assert retained.metrics["running_pods"].value == 0  # type: ignore[union-attr]  # TODO(AE-399)
+    assert not retained.metrics["running_pods"].stale  # type: ignore[union-attr]  # TODO(AE-399)
+    assert retained.metrics["cost_usd"].value == 2  # type: ignore[union-attr]  # TODO(AE-399)
+    assert retained.metrics["cost_usd"].stale  # type: ignore[union-attr]  # TODO(AE-399)
+    assert retained.metrics["cost_usd"].as_of == NOW  # type: ignore[union-attr]  # TODO(AE-399)
     report = monitor.describe(NOW + timedelta(minutes=1))
     assert "billing pending" in report
     assert "cost_usd: unknown; limit 2; remaining unknown" in report
@@ -200,7 +220,8 @@ def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_
     assert "running_pods: 0 pods" in report
 
 
-def test_repeated_partial_refreshes_and_failure_do_not_refresh_retained_cost_age():
+# docstr-coverage:excused `TODO(AE-397): document test_repeated_partial_refreshes_and_failure_do_not_refresh_retained_cost_age.`
+def test_repeated_partial_refreshes_and_failure_do_not_refresh_retained_cost_age():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     original = snapshot(2)
     partials = [
         ResourceSnapshot(
@@ -216,36 +237,39 @@ def test_repeated_partial_refreshes_and_failure_do_not_refresh_retained_cost_age
     monitor = ResourceMonitor({"compute": provider})
     ctx = context()
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(ctx, force=True)
         for _ in partials:
             await monitor.refresh(ctx, force=True)
-            metric = monitor.snapshot("compute").metrics["cost_usd"]
+            metric = monitor.snapshot("compute").metrics["cost_usd"]  # type: ignore[union-attr]  # TODO(AE-399)
             assert metric.stale and metric.as_of == NOW
             assert monitor.exhausted()
         await monitor.refresh(ctx)
         assert monitor.status("compute") == "cached"
         await monitor.refresh(ctx, force=True)
         assert monitor.status("compute") == "stale"
-        assert monitor.snapshot("compute").metrics["running_pods"].value == 1
-        assert monitor.snapshot("compute").metrics["cost_usd"].as_of == NOW
+        assert monitor.snapshot("compute").metrics["running_pods"].value == 1  # type: ignore[union-attr]  # TODO(AE-399)
+        assert monitor.snapshot("compute").metrics["cost_usd"].as_of == NOW  # type: ignore[union-attr]  # TODO(AE-399)
         assert "age 180s" in monitor.describe(NOW + timedelta(minutes=3))
         await monitor.refresh(ctx, force=True)
 
     asyncio.run(run())
     assert monitor.status("compute") == "fresh"
-    metric = monitor.snapshot("compute").metrics["cost_usd"]
+    metric = monitor.snapshot("compute").metrics["cost_usd"]  # type: ignore[union-attr]  # TODO(AE-399)
     assert metric.value == 3 and not metric.stale
     assert "cost_usd: 3 USD" in monitor.describe(NOW)
 
 
-def test_metric_measurement_timestamps_require_timezone():
+# docstr-coverage:excused `TODO(AE-397): document test_metric_measurement_timestamps_require_timezone.`
+def test_metric_measurement_timestamps_require_timezone():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert ResourceMetric(value=2, unit="USD", as_of=NOW).as_of == NOW
     with pytest.raises(ValidationError):
         ResourceMetric(value=2, unit="USD", as_of=NOW.replace(tzinfo=None))
 
 
-def test_cache_expires_and_unknown_limited_metric_is_reported():
+# docstr-coverage:excused `TODO(AE-397): document test_cache_expires_and_unknown_limited_metric_is_reported.`
+def test_cache_expires_and_unknown_limited_metric_is_reported():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     clock = [NOW]
     provider = ScriptedResource(
         ResourceSnapshot(as_of=NOW, metrics={}), snapshot(), refresh_seconds=60, limits={"cost_usd": 5}
@@ -253,7 +277,8 @@ def test_cache_expires_and_unknown_limited_metric_is_reported():
     monitor = ResourceMonitor({"models": provider})
     ctx = context(clock=lambda: clock[0])
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await monitor.refresh(ctx)
         assert "cost_usd: unknown" in monitor.describe(clock[0])
         assert not monitor.exhausted()
@@ -273,19 +298,22 @@ def test_cache_expires_and_unknown_limited_metric_is_reported():
         {**ENV, "RUN_SLUG": ""},
     ],
 )
-def test_langfuse_validates_configuration_before_running(env):
+# docstr-coverage:excused `TODO(AE-397): document test_langfuse_validates_configuration_before_running.`
+def test_langfuse_validates_configuration_before_running(env):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError):
         RESOURCE_PROVIDERS.create("models", {"type": "langfuse"}).validate(env)
 
 
-def http_response(monkeypatch, payload):
+# docstr-coverage:excused `TODO(AE-397): document http_response.`
+def http_response(monkeypatch, payload):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     opener = MagicMock()
     opener.return_value.__enter__.return_value.read.return_value = json.dumps(payload).encode()
     monkeypatch.setattr("crux_scaffold.resources.urllib.request.urlopen", opener)
     return opener
 
 
-def test_langfuse_fetches_exact_run_window_and_reports_remote_usage_without_local_addition(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_langfuse_fetches_exact_run_window_and_reports_remote_usage_without_local_addition.`
+def test_langfuse_fetches_exact_run_window_and_reports_remote_usage_without_local_addition(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     opener = http_response(monkeypatch, PAYLOAD)
     provider = RESOURCE_PROVIDERS.create("models", {"type": "langfuse"})
     provider.validate(ENV)
@@ -299,7 +327,8 @@ def test_langfuse_fetches_exact_run_window_and_reports_remote_usage_without_loca
     assert result.metrics["total_tokens"].value == 150
 
 
-def test_langfuse_no_observations_is_unknown_not_zero(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_langfuse_no_observations_is_unknown_not_zero.`
+def test_langfuse_no_observations_is_unknown_not_zero(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     http_response(
         monkeypatch,
         {
@@ -331,7 +360,8 @@ def test_langfuse_no_observations_is_unknown_not_zero(monkeypatch):
         {"retrieved_at": NOW.replace(tzinfo=None).isoformat()},
     ],
 )
-def test_langfuse_rejects_incorrect_scope_or_malformed_measurements(monkeypatch, change):
+# docstr-coverage:excused `TODO(AE-397): document test_langfuse_rejects_incorrect_scope_or_malformed_measurements.`
+def test_langfuse_rejects_incorrect_scope_or_malformed_measurements(monkeypatch, change):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     http_response(monkeypatch, {**PAYLOAD, **change})
     with pytest.raises(ValueError):
         asyncio.run(RESOURCE_PROVIDERS.create("models", {"type": "langfuse"}).read(context()))

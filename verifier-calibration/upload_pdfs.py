@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Upload each dataset PDF to the Anthropic Files API once; cache paper_id ->
 file_id in pdf_file_ids.json. Idempotent: skips ids already uploaded. The runner
 references file_id rather than inlining base64 — each PDF is reused across
@@ -9,12 +10,13 @@ import json
 import os
 import sys
 
-import anthropic
+import anthropic  # type: ignore[import-not-found]  # TODO(AE-389)
 
 MAX_PDF_BYTES = 28 * 1024 * 1024
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="dataset.jsonl")
     ap.add_argument(
@@ -46,8 +48,8 @@ def main():
         import openai
 
         client = openai.OpenAI(timeout=300.0, max_retries=6)
-    cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
-    rows = [json.loads(l) for l in open(args.dataset)]
+    cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}  # noqa: SIM115  # TODO(AE-411)
+    rows = [json.loads(l) for l in open(args.dataset)]  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
 
     for i, row in enumerate(rows, 1):
         pid = row["id"]
@@ -69,7 +71,7 @@ def main():
             else:
                 fid = client.files.create(file=(f"{pid}.pdf", f, "application/pdf"), purpose="user_data").id
         cache[pid] = fid
-        json.dump(cache, open(cache_path, "w"), indent=2)
+        json.dump(cache, open(cache_path, "w"), indent=2)  # noqa: SIM115  # TODO(AE-411)
         print(f"[{i}/{len(rows)}] {pid} ({size // 1024}KB) -> {fid}")
 
     print(f"cached {len(cache)} {args.provider}/{args.variant} file ids in {cache_path}")

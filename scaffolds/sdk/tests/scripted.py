@@ -26,10 +26,12 @@ from crux_scaffold.usage import TokenUsage
 from crux_scaffold.workspace import RunContext
 
 
+# docstr-coverage:excused `TODO(AE-397): document current_task.`
 def current_task(brief: str) -> str:
     return brief.rsplit("\n\n# Current task\n\n", 1)[-1]
 
 
+# docstr-coverage:excused `TODO(AE-397): document call.`
 def call(name: str, arguments: dict, call_id: str) -> ResponseFunctionToolCall:
     return ResponseFunctionToolCall(
         arguments=json.dumps(arguments),
@@ -41,6 +43,7 @@ def call(name: str, arguments: dict, call_id: str) -> ResponseFunctionToolCall:
     )
 
 
+# docstr-coverage:excused `TODO(AE-397): document say.`
 def say(text: str) -> ResponseOutputMessage:
     return ResponseOutputMessage(
         id="msg_1",
@@ -55,12 +58,14 @@ class ScriptedModel(Model):
     """Replays scripted model outputs and records what the model was sent. Like the real Responses model, it traces
     each call as a response span."""
 
-    def __init__(self, *turns):
+    # docstr-coverage:excused `TODO(AE-397): document __init__.`
+    def __init__(self, *turns):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106  # TODO(AE-397, AE-398)
         self.turns = list(turns)
         self.instructions: list = []
         self.inputs: list = []
 
-    async def get_response(self, system_instructions, input, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document get_response.`
+    async def get_response(self, system_instructions, input, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         self.instructions.append(system_instructions)
         self.inputs.append(input)
         if not self.turns:
@@ -91,18 +96,21 @@ class ScriptedModel(Model):
             output=output, response_id=None, usage=Usage(requests=1, input_tokens=10, output_tokens=5, total_tokens=15)
         )
 
-    def stream_response(self, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document stream_response.`
+    def stream_response(self, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         raise NotImplementedError
 
 
 class StoppedModel(ScriptedModel):
     """The scaffold is stopped, as by `systemctl stop`, while the model is answering."""
 
-    async def get_response(self, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document get_response.`
+    async def get_response(self, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         os.kill(os.getpid(), signal.SIGTERM)
         await asyncio.sleep(30)
 
 
+# docstr-coverage:excused `TODO(AE-397): document ScriptedCodingOptions.`
 class ScriptedCodingOptions(CodingAgentOptions):
     writes: dict[str, str] = Field(default_factory=dict)
     response: str = "done"
@@ -115,7 +123,8 @@ class ScriptedCodingAgent(CodingAgent):
     type_name = "scripted"
     Options = ScriptedCodingOptions
 
-    def __init__(
+    # docstr-coverage:excused `TODO(AE-397): document __init__.`
+    def __init__(  # noqa: DOC101, DOC103  # TODO(AE-397)
         self,
         name: str,
         options: ScriptedCodingOptions,
@@ -134,6 +143,7 @@ class ScriptedCodingAgent(CodingAgent):
         self.briefs: list[str] = []
         self.instructions: list[str] = []
 
+    # docstr-coverage:excused `TODO(AE-397): document execute.`
     async def execute(self, brief: str, ctx: RunContext) -> CodingResult:
         if self.mailbox:
             messages = self.mailbox.pending()
@@ -142,19 +152,19 @@ class ScriptedCodingAgent(CodingAgent):
                 self.mailbox.store.delivered([message["id"] for message in messages])
         self.briefs.append(brief)
         self.instructions.append(self.developer_instructions)
-        for rel, content in self.options.writes.items():
+        for rel, content in self.options.writes.items():  # type: ignore[attr-defined]  # TODO(AE-399)
             ctx.workspace.write_file(rel, content)
         previous = self.usage_so_far if self.mailbox else TokenUsage()
         return CodingResult(
             completed=True,
-            final_response=self.options.response,
+            final_response=self.options.response,  # type: ignore[attr-defined]  # TODO(AE-399)
             usage=TokenUsage(
                 requests=1, input_tokens=previous.input_tokens + 100, output_tokens=previous.output_tokens + 50
             ),
         )
 
 
-def tool_outputs(model_input) -> list[str]:
+def tool_outputs(model_input) -> list[str]:  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-397, AE-398)
     """The tool results in what a scripted model was sent."""
     return [
         item["output"] for item in model_input if isinstance(item, dict) and item.get("type") == "function_call_output"

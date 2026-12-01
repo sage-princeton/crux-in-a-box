@@ -5,7 +5,8 @@ import re
 from pathlib import Path
 
 
-def prepare(root, channel, after_ts):
+# docstr-coverage:excused `TODO(AE-386): document prepare.`
+def prepare(root, channel, after_ts):  # type: ignore[no-untyped-def]  # TODO(AE-387)
     for value, pattern, name in ((channel, r"[CG][A-Z0-9]+", "channel"), (after_ts, r"\d+(?:\.\d+)?", "after_ts")):
         if not re.fullmatch(pattern, value):
             raise ValueError(f"Invalid {name}")

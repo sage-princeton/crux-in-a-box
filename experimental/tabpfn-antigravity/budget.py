@@ -24,7 +24,7 @@ def add_start_limits(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--runpod-usd", type=float, help="Separate RunPod budget in USD")
 
 
-def publish_text(path: Path, text: str, mode: int = 0o644) -> None:
+def publish_text(path: Path, text: str, mode: int = 0o644) -> None:  # noqa: DOC104, DOC105  # TODO(AE-383)
     """Atomically replace a text document under a service-owned directory.
 
     :param path: Destination with an existing trusted parent directory.
@@ -71,7 +71,7 @@ class Budget:
         self.ledger = Ledger(state / "traces.db")
 
     @classmethod
-    def start(
+    def start(  # type: ignore[no-untyped-def]  # TODO(AE-384)
         cls,
         state: Path,
         seconds: int | None = None,
@@ -121,7 +121,7 @@ class Budget:
             raise ValueError("Existing run has different limits")
         return budget
 
-    def phase(self, elapsed: float, spend: float, unpriced: int, runpod_spend: float | None = None) -> str:
+    def phase(self, elapsed: float, spend: float, unpriced: int, runpod_spend: float | None = None) -> str:  # noqa: DOC104, DOC105  # TODO(AE-383)
         """Select the operating phase from time and cost across all conversations.
 
         :param elapsed: Elapsed study seconds.

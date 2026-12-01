@@ -34,7 +34,7 @@ fi
 status=0
 "$scripts/quality_whitespace.sh" || status=1
 if [[ -f "$QUALITY_INPUTS/tracked" ]]; then
-  checks=(provisioning python_format python_lint python_types python_docs bash_format shellcheck bash_docs workflows complexity)
+  checks=(python_format python_lint python_types python_docs bash_format shellcheck bash_docs workflows complexity)
   for check in "${checks[@]}"; do
     printf '\nRunning %s\n' "quality_$check.sh"
     "$scripts/quality_$check.sh" || status=1

@@ -8,6 +8,8 @@
 # stop-hook (the tracing plugin's Stop hook; does not export reasoning summaries).
 # Function bodies keep the code's original top-level indentation so heredoc output is unchanged.
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock, bash-file-doc
 scaffold_install_preflight() {
   : "${ACP_GATEWAY_VERSION:?}" "${ACP_GATEWAY_TARBALL_URL:?}" "${ACP_GATEWAY_SHA256:?}"
   case "$AGENT_PLATFORM" in
@@ -17,6 +19,8 @@ scaffold_install_preflight() {
   esac
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_install() {
   # ====== CODEX CLI ======
   # Pinned like the agent packages below. It was previously installed unpinned,
@@ -92,6 +96,8 @@ scaffold_install() {
   ok "acp-gateway $(acp-gateway --help 2>&1 | head -1)"
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_preflight() {
   : "${CONTROL_MCP_BASE:?}"
   if [ "$AGENT_PLATFORM" = codex ]; then
@@ -113,12 +119,16 @@ scaffold_preflight() {
   fi
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_read_secrets() {
   WORKSPACE_ID="$(get AGENTRQ_WORKSPACE_ID)" || die "AGENTRQ_WORKSPACE_ID missing from $RUN_SECRETS_PATH"
   WORKSPACE_TOKEN="$(get AGENTRQ_WORKSPACE_TOKEN)" || die "AGENTRQ_WORKSPACE_TOKEN missing from $RUN_SECRETS_PATH"
   SECRET_COUNT=$((SECRET_COUNT + 2))
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_agent_env() {
   jq -cn --arg platform "$AGENT_PLATFORM" --arg provider "$MODEL_PROVIDER" \
     --arg name "$API_KEY_NAME" --arg key "$AGENT_API_KEY" --arg model "$MODEL" '
@@ -134,12 +144,16 @@ scaffold_agent_env() {
   } else {($name): $key} end'
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_extra_env() {
   if [ "$AGENT_PLATFORM" = claude ]; then
     printf 'CLAUDE_CODE_EXECUTABLE=/usr/bin/claude\n'
   fi
 }
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 scaffold_configure() {
   CODEX_DIR="$RUN_HOME/.codex"
 

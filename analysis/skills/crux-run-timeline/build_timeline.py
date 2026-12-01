@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Build a self-contained HTML timeline + root-cause page from a CRUX run mirror.
 
 Usage:
@@ -59,11 +60,13 @@ SECRET = re.compile(
 )
 
 
-def scrub(s):
+# docstr-coverage:excused `TODO(AE-377): document scrub.`
+def scrub(s):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     return SECRET.sub("«redacted-credential»", s)
 
 
-def esc(s):
+# docstr-coverage:excused `TODO(AE-377): document esc.`
+def esc(s):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     return html.escape(scrub(s))
 
 
@@ -81,7 +84,7 @@ subtitle = meta.get("subtitle", "")
 
 # ---- parse LOG entries ----
 hdr = re.compile(r"^### (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?: host clock| UTC)? — (.*)$")
-entries, cur = [], None
+entries, cur = [], None  # type: ignore[var-annotated]  # TODO(AE-379)
 for ln in LOG.read_text(encoding="utf-8").split("\n"):
     m = hdr.match(ln)
     if m:
@@ -89,13 +92,14 @@ for ln in LOG.read_text(encoding="utf-8").split("\n"):
             entries.append(cur)
         cur = {"date": m.group(1), "time": m.group(2), "title": m.group(3).strip(), "body": []}
     elif cur is not None:
-        cur["body"].append(ln)
+        cur["body"].append(ln)  # type: ignore[union-attr]  # TODO(AE-379)
 if cur:
     entries.append(cur)
-entries = [e for e in entries if re.match(r"\d{4}-\d{2}-\d{2}", e["date"])]
+entries = [e for e in entries if re.match(r"\d{4}-\d{2}-\d{2}", e["date"])]  # type: ignore[arg-type]  # TODO(AE-379)
 
 
-def classify(title):
+# docstr-coverage:excused `TODO(AE-377): document classify.`
+def classify(title):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     t = title.lower()
     if (
         "tier-3" in t
@@ -142,15 +146,15 @@ def classify(title):
 
 for e in entries:
     e["cls"] = classify(e["title"])
-    cm = re.search(r"[Cc]andidate[- ](\d+)", e["title"])
+    cm = re.search(r"[Cc]andidate[- ](\d+)", e["title"])  # type: ignore[arg-type]  # TODO(AE-379)
     e["cand"] = f"C{cm.group(1)}" if cm else ""
-    mm = re.search(r"\bM-(\d+)\b", e["title"])
+    mm = re.search(r"\bM-(\d+)\b", e["title"])  # type: ignore[arg-type]  # TODO(AE-379)
     e["memo"] = f"M-{mm.group(1)}" if mm else ""
 
 # ---- parse telemetry (optional; strictly ground-truthed) ----------------------
 # We only report facts we can count directly from the stream. No field is
 # assumed; unknown/missing values are simply not reported.
-from collections import Counter as _Counter
+from collections import Counter as _Counter  # noqa: E402  # TODO(AE-390)
 
 tel = {
     "present": False,
@@ -169,10 +173,11 @@ tel = {
 }
 
 
-def _epoch_ms_to_utc(ms):
+# docstr-coverage:excused `TODO(AE-377): document _epoch_ms_to_utc.`
+def _epoch_ms_to_utc(ms):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     try:
         return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.UTC)
-    except Exception:
+    except Exception:  # noqa: BLE001  # TODO(AE-405)
         return None
 
 
@@ -183,45 +188,45 @@ if TEL.exists():
             ln = ln.strip()
             if not ln:
                 continue
-            tel["lines"] += 1
+            tel["lines"] += 1  # type: ignore[operator]  # TODO(AE-379)
             try:
                 o = json.loads(ln)
-            except Exception:
-                tel["bad"] += 1
+            except Exception:  # noqa: BLE001  # TODO(AE-405)
+                tel["bad"] += 1  # type: ignore[operator]  # TODO(AE-379)
                 continue
             if not isinstance(o, dict):
-                tel["bad"] += 1
+                tel["bad"] += 1  # type: ignore[operator]  # TODO(AE-379)
                 continue
             t = o.get("type", "?")
-            tel["types"][t] += 1
+            tel["types"][t] += 1  # type: ignore[index]  # TODO(AE-379)
             sk = o.get("sessionKey")
             if sk:
-                tel["sessions"].add(sk)
+                tel["sessions"].add(sk)  # type: ignore[attr-defined]  # TODO(AE-379)
             if t == "tool.start":
-                tel["starts"] += 1
+                tel["starts"] += 1  # type: ignore[operator]  # TODO(AE-379)
                 name = o.get("toolName") or "?"
-                tel["tools"][name] += 1
+                tel["tools"][name] += 1  # type: ignore[index]  # TODO(AE-379)
                 if name == "collaborationspawn_agent":
                     p = o.get("params")
                     tn = p.get("task_name") if isinstance(p, dict) else None
                     if isinstance(tn, str) and tn.strip():
-                        tel["spawns"].append(scrub(tn.strip()))
+                        tel["spawns"].append(scrub(tn.strip()))  # type: ignore[attr-defined]  # TODO(AE-379)
             elif t == "tool.end":
-                tel["ends"] += 1
+                tel["ends"] += 1  # type: ignore[operator]  # TODO(AE-379)
                 name = o.get("toolName") or "?"
                 if o.get("success") is False:
-                    tel["tool_fail"][name] += 1
+                    tel["tool_fail"][name] += 1  # type: ignore[index]  # TODO(AE-379)
                 err = o.get("error")
                 if err:
-                    tel["tool_err"].append((name, scrub(str(err))[:140]))
+                    tel["tool_err"].append((name, scrub(str(err))[:140]))  # type: ignore[attr-defined]  # TODO(AE-379)
             elif t == "agent.start":
-                tel["agents"][o.get("agentId") or "?"] += 1
+                tel["agents"][o.get("agentId") or "?"] += 1  # type: ignore[index]  # TODO(AE-379)
             elif t in ("message.in", "message.out"):
                 dt = _epoch_ms_to_utc(o.get("timestamp")) if o.get("timestamp") else None
                 clen = o.get("contentLength")
                 if clen is None and isinstance(o.get("content"), str):
                     clen = len(o["content"])
-                tel["op_msgs"].append(
+                tel["op_msgs"].append(  # type: ignore[attr-defined]  # TODO(AE-379)
                     {
                         "dir": "in" if t == "message.in" else "out",
                         "dt": dt,
@@ -229,7 +234,7 @@ if TEL.exists():
                     }
                 )
 
-tel_present = tel["present"] and tel["lines"] > 0
+tel_present = tel["present"] and tel["lines"] > 0  # type: ignore[operator]  # TODO(AE-379)
 
 CLS_META = {
     "credential": ("#e11d48", "Key / credential"),
@@ -244,7 +249,8 @@ CLS_META = {
 }
 
 
-def body_html(body):
+# docstr-coverage:excused `TODO(AE-377): document body_html.`
+def body_html(body):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     txt = "\n".join(body).strip()
     if not txt:
         return ""
@@ -257,10 +263,10 @@ def body_html(body):
 # ---- event stream ----
 rows, day_seen = [], set()
 for e in entries:
-    color, _ = CLS_META[e["cls"]]
+    color, _ = CLS_META[e["cls"]]  # type: ignore[index]  # TODO(AE-379)
     if e["date"] not in day_seen:
         day_seen.add(e["date"])
-        dt = datetime.datetime.strptime(e["date"], "%Y-%m-%d")
+        dt = datetime.datetime.strptime(e["date"], "%Y-%m-%d")  # type: ignore[arg-type]  # noqa: DTZ007  # TODO(AE-379, AE-406)
         rows.append(f'<div class="daymark">{dt.strftime("%A %d %B %Y")}</div>')
     tags = ""
     if e["cand"]:
@@ -304,7 +310,8 @@ for w in whys:
 
 
 # ---- telemetry activity panel (only if telemetry present) --------------------
-def _bar_rows(counter, top=15):
+# docstr-coverage:excused `TODO(AE-377): document _bar_rows.`
+def _bar_rows(counter, top=15):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     items = counter.most_common(top)
     mx = max((c for _, c in items), default=1)
     out = []
@@ -320,12 +327,12 @@ def _bar_rows(counter, top=15):
 
 tel_html = ""
 if tel_present:
-    total_tools = sum(tel["tools"].values())
-    n_fail = sum(tel["tool_fail"].values())
-    n_spawn = len(tel["spawns"])
-    n_sess = len(tel["sessions"])
-    n_ops = len(tel["op_msgs"])
-    op_in = sum(1 for m in tel["op_msgs"] if m["dir"] == "in")
+    total_tools = sum(tel["tools"].values())  # type: ignore[attr-defined]  # TODO(AE-379)
+    n_fail = sum(tel["tool_fail"].values())  # type: ignore[attr-defined]  # TODO(AE-379)
+    n_spawn = len(tel["spawns"])  # type: ignore[arg-type]  # TODO(AE-379)
+    n_sess = len(tel["sessions"])  # type: ignore[arg-type]  # TODO(AE-379)
+    n_ops = len(tel["op_msgs"])  # type: ignore[arg-type]  # TODO(AE-379)
+    op_in = sum(1 for m in tel["op_msgs"] if m["dir"] == "in")  # type: ignore[attr-defined, misc]  # TODO(AE-379)
     op_out = n_ops - op_in
 
     # headline stat cards — every number is counted from the file
@@ -336,7 +343,8 @@ if tel_present:
         (f"{n_fail:,}", "failed tool calls"),
     ]
     cards_html = "".join(
-        f'<div class="tstat"><div class="tstat-n">{v}</div><div class="tstat-l">{esc(l)}</div></div>' for v, l in cards
+        f'<div class="tstat"><div class="tstat-n">{v}</div><div class="tstat-l">{esc(l)}</div></div>'
+        for v, l in cards  # noqa: E741  # TODO(AE-391)
     )
 
     # tool histogram
@@ -345,7 +353,7 @@ if tel_present:
     # subagent tasks (task_name is descriptive and safe; scrubbed anyway)
     spawn_html = ""
     if tel["spawns"]:
-        uniq = list(dict.fromkeys(tel["spawns"]))
+        uniq = list(dict.fromkeys(tel["spawns"]))  # type: ignore[call-overload]  # TODO(AE-379)
         chips = "".join(f'<span class="tchip">{s}</span>' for s in uniq[:60])
         more = f' <span class="tmore">+{len(uniq) - 60} more</span>' if len(uniq) > 60 else ""
         spawn_html = (
@@ -356,14 +364,14 @@ if tel_present:
     # tool errors (proven failures only)
     err_html = ""
     if tel["tool_err"]:
-        lis = "".join(f"<li><code>{esc(n)}</code> — {esc(msg)}</li>" for n, msg in tel["tool_err"][:20])
-        err_html = f'<h3 class="tsub">Tool failures ({len(tel["tool_err"])})</h3><ul class="terr">{lis}</ul>'
+        lis = "".join(f"<li><code>{esc(n)}</code> — {esc(msg)}</li>" for n, msg in tel["tool_err"][:20])  # type: ignore[index]  # TODO(AE-379)
+        err_html = f'<h3 class="tsub">Tool failures ({len(tel["tool_err"])})</h3><ul class="terr">{lis}</ul>'  # type: ignore[arg-type]  # TODO(AE-379)
 
     # operator messages with real timestamps (only message.in carries one)
     op_html = ""
     if tel["op_msgs"]:
         rows_op = []
-        for m in tel["op_msgs"]:
+        for m in tel["op_msgs"]:  # type: ignore[attr-defined]  # TODO(AE-379)
             when = m["dt"].strftime("%Y-%m-%d %H:%M UTC") if m["dt"] else "time not recorded"
             arrow = "operator → agent" if m["dir"] == "in" else "agent → operator"
             ln = f" · {m['len']} chars" if m["len"] is not None else ""
@@ -383,12 +391,12 @@ if tel_present:
         "<h2>What the agent actually did (from telemetry)</h2>"
         f'<p class="note" style="margin:0 0 14px">{src}</p>'
         f'<div class="tstats">{cards_html}</div>'
-        f'<h3 class="tsub">Tools used (top 15 of {len(tel["tools"])})</h3>'
+        f'<h3 class="tsub">Tools used (top 15 of {len(tel["tools"])})</h3>'  # type: ignore[arg-type]  # TODO(AE-379)
         f'<div class="tbars">{tool_bars}</div>'
         f"{spawn_html}{err_html}{op_html}"
     )
 
-from collections import Counter
+from collections import Counter  # noqa: E402  # TODO(AE-390)
 
 counts = Counter(e["cls"] for e in entries)
 legend = "".join(
@@ -397,7 +405,8 @@ legend = "".join(
 )
 
 
-def section(cond, htmlstr):
+# docstr-coverage:excused `TODO(AE-377): document section.`
+def section(cond, htmlstr):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     return htmlstr if cond else ""
 
 
@@ -543,7 +552,7 @@ leaks = SECRET.findall(HTML)
 assert not leaks, f"SECRET LEAK in output: {leaks[:1]}"
 OUT.write_text(HTML, encoding="utf-8")
 tel_note = (
-    f", {tel['lines']} telemetry records ({sum(tel['tools'].values())} tool calls, {len(tel['spawns'])} spawns)"
+    f", {tel['lines']} telemetry records ({sum(tel['tools'].values())} tool calls, {len(tel['spawns'])} spawns)"  # type: ignore[arg-type, attr-defined]  # TODO(AE-379)
     if tel_present
     else " (no telemetry)"
 )

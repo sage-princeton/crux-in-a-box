@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: D100  # TODO(AE-397)
 import json
 import signal
 from types import SimpleNamespace
@@ -34,7 +34,8 @@ ENV = {"RUN_SLUG": "Demo-Slug", "CRUX_WORKSPACE_ID": "ws1", "CRUX_MODEL": "gpt-t
 
 
 @pytest.fixture(scope="module")
-def langfuse():
+# docstr-coverage:excused `TODO(AE-397): document langfuse.`
+def langfuse():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     exporter = InMemorySpanExporter()
     telemetry = telemetry_from_env(
         {
@@ -49,7 +50,8 @@ def langfuse():
     return telemetry, exporter
 
 
-def test_identity_matches_the_acp_platforms_and_lowercases_the_environment():
+# docstr-coverage:excused `TODO(AE-397): document test_identity_matches_the_acp_platforms_and_lowercases_the_environment.`
+def test_identity_matches_the_acp_platforms_and_lowercases_the_environment():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     identity = RunIdentity.from_env(ENV)
     assert identity.metadata() == {
         "workspaceId": "ws1",
@@ -63,11 +65,13 @@ def test_identity_matches_the_acp_platforms_and_lowercases_the_environment():
     assert RunIdentity.from_env({}).run_slug == "local"
 
 
-def test_without_langfuse_keys_telemetry_is_off():
+# docstr-coverage:excused `TODO(AE-397): document test_without_langfuse_keys_telemetry_is_off.`
+def test_without_langfuse_keys_telemetry_is_off():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert isinstance(telemetry_from_env({"LANGFUSE_PUBLIC_KEY": "pk-only"}, RunIdentity.from_env({})), NullTelemetry)
 
 
-def test_each_iteration_is_one_trace_holding_sdk_spans_gates_and_coding_agent_work(langfuse, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_each_iteration_is_one_trace_holding_sdk_spans_gates_and_coding_agent_work.`
+def test_each_iteration_is_one_trace_holding_sdk_spans_gates_and_coding_agent_work(langfuse, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     assert isinstance(telemetry, LangfuseTelemetry)
     exporter.clear()
@@ -93,7 +97,8 @@ def test_each_iteration_is_one_trace_holding_sdk_spans_gates_and_coding_agent_wo
     assert {span.context.trace_id for span in spans} == {root.context.trace_id}
 
 
-def test_traces_are_grouped_by_the_run_session(langfuse):
+# docstr-coverage:excused `TODO(AE-397): document test_traces_are_grouped_by_the_run_session.`
+def test_traces_are_grouped_by_the_run_session(langfuse):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     for name in ("clarify #1", "clarify #2"):
@@ -106,7 +111,8 @@ def test_traces_are_grouped_by_the_run_session(langfuse):
     assert {span.attributes["session.id"] for span in roots} == {"Demo-Slug"}
 
 
-def test_blind_review_traces_every_call_and_the_reviewer_authored_verdict(langfuse, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_blind_review_traces_every_call_and_the_reviewer_authored_verdict.`
+def test_blind_review_traces_every_call_and_the_reviewer_authored_verdict(langfuse, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     configure_blind(drop_in_dir)
@@ -128,7 +134,8 @@ def test_blind_review_traces_every_call_and_the_reviewer_authored_verdict(langfu
 
 
 @pytest.mark.parametrize("role", ["pm", "reviewer", "judge"])
-def test_sdk_roles_export_each_model_call_before_their_task_finishes(langfuse, drop_in_dir, assemble, role):
+# docstr-coverage:excused `TODO(AE-397): document test_sdk_roles_export_each_model_call_before_their_task_finishes.`
+def test_sdk_roles_export_each_model_call_before_their_task_finishes(langfuse, drop_in_dir, assemble, role):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     path = "AGENTS.md"
@@ -147,7 +154,8 @@ def test_sdk_roles_export_each_model_call_before_their_task_finishes(langfuse, d
     scaffold = assemble(drop_in_dir, models, env=ENV, telemetry=telemetry)
     respond, observed = target.get_response, []
 
-    async def response(*args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document response.`
+    async def response(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         if len(target.inputs) == 1:
             telemetry.flush()
             finished = [
@@ -166,16 +174,18 @@ def test_sdk_roles_export_each_model_call_before_their_task_finishes(langfuse, d
         result.usage.input_tokens_details.cache_write_tokens = 4
         return result
 
-    target.get_response = response
+    target.get_response = response  # type: ignore[method-assign]  # TODO(AE-399)
     assert asyncio.run(scaffold.run()).status == "completed"
     assert observed == [role]
 
 
-def test_a_stopped_scaffold_sends_what_finished_and_marks_what_did_not(langfuse):
+# docstr-coverage:excused `TODO(AE-397): document test_a_stopped_scaffold_sends_what_finished_and_marks_what_did_not.`
+def test_a_stopped_scaffold_sends_what_finished_and_marks_what_did_not(langfuse):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
 
-    async def stopped_mid_turn():
+    # docstr-coverage:excused `TODO(AE-397): document stopped_mid_turn.`
+    async def stopped_mid_turn():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         with telemetry.trace("implement #1"), telemetry.generation("engineer", "gpt-codex-test", "TASK"):
             telemetry.record("codex:commandExecution", "tool", "ls", {"exitCode": 0})
             raise asyncio.CancelledError
@@ -192,7 +202,8 @@ def test_a_stopped_scaffold_sends_what_finished_and_marks_what_did_not(langfuse)
         assert "stopped" in spans[name].attributes["langfuse.observation.status_message"]
 
 
-def test_a_generation_carries_its_model_and_the_output_and_usage_set_inside_it(langfuse):
+# docstr-coverage:excused `TODO(AE-397): document test_a_generation_carries_its_model_and_the_output_and_usage_set_inside_it.`
+def test_a_generation_carries_its_model_and_the_output_and_usage_set_inside_it(langfuse):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     with telemetry.trace("implement #1"), telemetry.generation("engineer", "gpt-codex-test", "TASK") as outcome:
@@ -205,14 +216,16 @@ def test_a_generation_carries_its_model_and_the_output_and_usage_set_inside_it(l
 
 
 @pytest.mark.parametrize("ending", ["completed", "cancelled", "failed"])
-def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfuse, tmp_path, ending):
+# docstr-coverage:excused `TODO(AE-397): document test_worker_usage_is_exported_before_the_brief_ends_and_counted_once.`
+def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfuse, tmp_path, ending):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     first = usage(100, 30, cached=25, cache_write=5, reasoning=20)
     second = usage(250, 80, cached=75, cache_write=10, reasoning=50)
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", ENV, UsageLedger(), Budget(), telemetry)
+    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", ENV, UsageLedger(), Budget(), telemetry)  # type: ignore[call-arg]  # TODO(AE-399)
 
-    def charged():
+    # docstr-coverage:excused `TODO(AE-397): document charged.`
+    def charged():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         telemetry.flush()
         return [
             json.loads(span.attributes["langfuse.observation.usage_details"])
@@ -221,11 +234,14 @@ def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfus
             and any(json.loads(span.attributes["langfuse.observation.usage_details"]).values())
         ]
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         paused, resume = asyncio.Event(), asyncio.Event()
 
+        # docstr-coverage:excused `TODO(AE-397): document PausedTurn.`
         class PausedTurn:
-            async def stream(self):
+            # docstr-coverage:excused `TODO(AE-397): document stream.`
+            async def stream(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 yield SimpleNamespace(payload=first)
                 paused.set()
                 await resume.wait()
@@ -238,15 +254,17 @@ def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfus
                 yield SimpleNamespace(payload=item(ANSWER))
                 yield SimpleNamespace(payload=completed())
 
-            async def interrupt(self):
+            # docstr-coverage:excused `TODO(AE-397): document interrupt.`
+            async def interrupt(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 pass
 
         fake = FakeCodex([])
 
-        async def turn(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document turn.`
+        async def turn(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             return PausedTurn()
 
-        fake.thread.turn = turn
+        fake.thread.turn = turn  # type: ignore[method-assign]  # TODO(AE-399)
         agent = CODING_AGENTS.create(
             "engineer",
             {"type": "codex", "description": "x", "system_prompt": "prompts/worker.md"},
@@ -272,7 +290,7 @@ def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfus
             # Always collect the worker, including when an assertion fails before it finishes.
             result = await asyncio.gather(task, return_exceptions=True)
         if ending == "completed":
-            assert result[0].completed
+            assert result[0].completed  # type: ignore[union-attr]  # TODO(AE-399)
         else:
             assert isinstance(result[0], asyncio.CancelledError if ending == "cancelled" else RuntimeError)
 
@@ -311,7 +329,8 @@ def test_worker_usage_is_exported_before_the_brief_ends_and_counted_once(langfus
     assert all(span.attributes["session.id"] == ENV["RUN_SLUG"] for span in increments)
 
 
-def test_sigterm_mid_turn_sends_the_iteration_marked_as_stopped(langfuse, drop_in_dir, tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_sigterm_mid_turn_sends_the_iteration_marked_as_stopped.`
+def test_sigterm_mid_turn_sends_the_iteration_marked_as_stopped(langfuse, drop_in_dir, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     status = main(
@@ -325,7 +344,7 @@ def test_sigterm_mid_turn_sends_the_iteration_marked_as_stopped(langfuse, drop_i
     assert iteration.attributes["langfuse.observation.level"] == "WARNING"
 
 
-def test_a_long_conversation_keeps_every_generation_in_the_run_session(langfuse, drop_in_dir, assemble):
+def test_a_long_conversation_keeps_every_generation_in_the_run_session(langfuse, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107  # TODO(AE-397, AE-398)
     """OpenTelemetry keeps at most 128 attributes per span and evicts the oldest, which are Langfuse's own. The
     SDK's flattened per-message attributes grow with the conversation, so they must not be recorded."""
     telemetry, exporter = langfuse
@@ -344,13 +363,17 @@ def test_a_long_conversation_keeps_every_generation_in_the_run_session(langfuse,
         assert "input.value" in span.attributes and "output.value" in span.attributes
 
 
-def test_openai_agents_reasoning_summary_is_exported_in_the_sdk_response(langfuse, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_openai_agents_reasoning_summary_is_exported_in_the_sdk_response.`
+def test_openai_agents_reasoning_summary_is_exported_in_the_sdk_response(langfuse, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     set_tracing_disabled(False)
     summary = "I compared the alternatives before selecting the implementation."
     reasoning = ResponseReasoningItem(
-        id="rs_reasoning", type="reasoning", summary=[{"type": "summary_text", "text": summary}], status="completed"
+        id="rs_reasoning",
+        type="reasoning",
+        summary=[{"type": "summary_text", "text": summary}],  # type: ignore[list-item]  # TODO(AE-399)
+        status="completed",
     )
     asyncio.run(
         assemble(drop_in_dir, {"pm": ScriptedModel(reasoning, say("done"))}, env=ENV, telemetry=telemetry).run()
@@ -370,7 +393,8 @@ def test_openai_agents_reasoning_summary_is_exported_in_the_sdk_response(langfus
         (200, [1, 3, 5], [1, 3, 5], [[0], [0, 1, 2], [0, 1, 2, 3, 4]]),
     ],
 )
-def test_context_selections_reach_langfuse_without_logging_history_or_adding_usage(
+# docstr-coverage:excused `TODO(AE-397): document test_context_selections_reach_langfuse_without_logging_history_or_adding_usage.`
+def test_context_selections_reach_langfuse_without_logging_history_or_adding_usage(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     langfuse,
     drop_in_dir,
     assemble,
@@ -390,7 +414,8 @@ def test_context_selections_reach_langfuse_without_logging_history_or_adding_usa
     pm = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "read"), say("first"), say("second"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=ENV, telemetry=telemetry)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         with telemetry.trace("selection test"):
             async with scaffold.runtime as runtime:
                 await runtime.run("history-only-sentinel", workflow="main")
@@ -431,7 +456,8 @@ def test_context_selections_reach_langfuse_without_logging_history_or_adding_usa
         ([], []),
     ],
 )
-def test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_double_counting(
+# docstr-coverage:excused `TODO(AE-397): document test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_double_counting.`
+def test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_double_counting(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     langfuse,
     tmp_path,
     summary,
@@ -457,7 +483,7 @@ def test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_doubl
         {"type": "codex", "description": "x", "system_prompt": "prompts/worker.md"},
         client_factory=lambda ctx: fake,
     )
-    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", ENV, UsageLedger(), Budget(), telemetry)
+    ctx = RunContext(Workspace(tmp_path), tmp_path / "state", ENV, UsageLedger(), Budget(), telemetry)  # type: ignore[call-arg]  # TODO(AE-399)
     with telemetry.trace("coding test"):
         asyncio.run(agent.run("TASK", ctx))
     telemetry.flush()
@@ -480,7 +506,7 @@ def test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_doubl
     assert json.loads(generation.attributes["langfuse.observation.usage_details"]) == {"input": 0, "output": 0}
     increments = [span for span in spans if span.name == "engineer:usage"]
     assert len(increments) == 2
-    totals = {}
+    totals = {}  # type: ignore[var-annotated]  # TODO(AE-399)
     for span in increments:
         assert span.parent.span_id == generation.context.span_id
         for key, count in json.loads(span.attributes["langfuse.observation.usage_details"]).items():
@@ -503,7 +529,8 @@ def test_codex_reasoning_fields_and_usage_snapshots_reach_langfuse_without_doubl
     )
 
 
-def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_ledger(
+# docstr-coverage:excused `TODO(AE-397): document test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_ledger.`
+def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_ledger(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     langfuse,
     drop_in_dir,
     assemble,
@@ -513,7 +540,7 @@ def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_l
     model = ScriptedModel(say("handoff"))
     get_response = model.get_response
 
-    async def metered(*args, **kwargs):
+    async def metered(*args, **kwargs):  # type: ignore[no-untyped-def]  # noqa: DOC103, DOC106, DOC201  # TODO(AE-397, AE-398)
         """Return deterministic cache, reasoning and total-token usage.
 
         :param args: Forwarded model-call arguments.
@@ -526,17 +553,17 @@ def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_l
             input_tokens=1000,
             output_tokens=200,
             total_tokens=1200,
-            input_tokens_details={"cached_tokens": 600, "cache_write_tokens": 20},
-            output_tokens_details={"reasoning_tokens": 50},
+            input_tokens_details={"cached_tokens": 600, "cache_write_tokens": 20},  # type: ignore[arg-type]  # TODO(AE-399)
+            output_tokens_details={"reasoning_tokens": 50},  # type: ignore[arg-type]  # TODO(AE-399)
         )
         return response
 
-    model.get_response = metered
+    model.get_response = metered  # type: ignore[method-assign]  # TODO(AE-399)
     scaffold = assemble(drop_in_dir, {"pm": model}, env=ENV, telemetry=telemetry)
     scaffold.runtime.build()
     with telemetry.trace("compaction test"):
         asyncio.run(
-            CONTEXT_STRATEGIES.create("context", {"type": "compaction"})._summarize(
+            CONTEXT_STRATEGIES.create("context", {"type": "compaction"})._summarize(  # type: ignore[attr-defined]  # TODO(AE-399)
                 [{"role": "user", "content": "Completed history"}],
                 ctx=scaffold.context,
                 agent=scaffold.runtime.agents["pm"],
@@ -566,7 +593,8 @@ def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_l
     )
 
 
-def test_the_probe_traces_its_agent_sdk_call_under_the_probe_trace(langfuse, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_the_probe_traces_its_agent_sdk_call_under_the_probe_trace.`
+def test_the_probe_traces_its_agent_sdk_call_under_the_probe_trace(langfuse, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     telemetry, exporter = langfuse
     exporter.clear()
     set_tracing_disabled(True)
@@ -579,10 +607,12 @@ def test_the_probe_traces_its_agent_sdk_call_under_the_probe_trace(langfuse, mon
     assert llm and {span.context.trace_id for span in llm} == {root.context.trace_id}
 
 
-def test_probe_sets_auto_reasoning_summary_mode(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_sets_auto_reasoning_summary_mode.`
+def test_probe_sets_auto_reasoning_summary_mode(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     captured = {}
 
-    async def run(agent, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run(agent, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         captured["agent"] = agent
         return type("Result", (), {"final_output": "ok"})()
 
@@ -591,7 +621,7 @@ def test_probe_sets_auto_reasoning_summary_mode(monkeypatch):
     assert captured["agent"].model_settings.reasoning.summary == "auto"
 
 
-def test_generation_usage_is_split_into_the_exclusive_buckets_langfuse_prices():
+def test_generation_usage_is_split_into_the_exclusive_buckets_langfuse_prices():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     """Langfuse stores flat usage as given and prices each key separately, so OpenAI-style inclusive counts (input
     includes cache reads and writes; output includes reasoning) would be billed twice or at the wrong rate."""
     usage = TokenUsage(
@@ -612,7 +642,8 @@ def test_generation_usage_is_split_into_the_exclusive_buckets_langfuse_prices():
     assert usage_details(TokenUsage(requests=1, input_tokens=10, output_tokens=5)) == {"input": 10, "output": 5}
 
 
-def test_native_generation_payloads_match_models_across_delegation_and_turns(langfuse, drop_in_dir, assemble):
+# docstr-coverage:excused `TODO(AE-397): document test_native_generation_payloads_match_models_across_delegation_and_turns.`
+def test_native_generation_payloads_match_models_across_delegation_and_turns(langfuse, drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from drop_ins import edit
 
     telemetry, exporter = langfuse
@@ -628,7 +659,8 @@ def test_native_generation_payloads_match_models_across_delegation_and_turns(lan
     reviewer = ScriptedModel(say("checked"))
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}, env=ENV, telemetry=telemetry)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             with telemetry.trace("context-test"):
                 await runtime.run("First task", workflow="main")

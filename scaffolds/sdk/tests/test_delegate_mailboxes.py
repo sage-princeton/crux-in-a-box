@@ -5,7 +5,8 @@ import pytest
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 
 
-def test_mail_survives_restart_and_reply_is_correlated(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_mail_survives_restart_and_reply_is_correlated.`
+def test_mail_survives_restart_and_reply_is_correlated(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     path = tmp_path / "delegates.sqlite"
     boxes = DelegateMailboxes(path)
     task = boxes.start("researcher", "Find evidence")
@@ -24,7 +25,8 @@ def test_mail_survives_restart_and_reply_is_correlated(tmp_path):
     assert reopened.summary()[0]["progress"]["text"].startswith("Read three")
 
 
-def test_task_ids_prevent_cross_task_replies_and_overlap(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_task_ids_prevent_cross_task_replies_and_overlap.`
+def test_task_ids_prevent_cross_task_replies_and_overlap(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     first = boxes.start("worker", "One")
     with pytest.raises(ValueError, match="outstanding"):
@@ -39,7 +41,8 @@ def test_task_ids_prevent_cross_task_replies_and_overlap(tmp_path):
         boxes.send("missing", "hello")
 
 
-def test_restart_marks_active_work_interrupted_without_erasing_history(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_restart_marks_active_work_interrupted_without_erasing_history.`
+def test_restart_marks_active_work_interrupted_without_erasing_history(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("worker", "One")
     boxes.update(task["id"], conversation_id="native-thread", usage={"input_tokens": 100})
@@ -54,7 +57,8 @@ def test_restart_marks_active_work_interrupted_without_erasing_history(tmp_path)
     assert not hasattr(boxes.delegate(task["id"]), "send")
 
 
-def test_events_have_stable_ids_and_delivery_is_idempotent(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_events_have_stable_ids_and_delivery_is_idempotent.`
+def test_events_have_stable_ids_and_delivery_is_idempotent(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("worker", "One")
     msg = boxes.delegate(task["id"]).report_progress("Writing tests")

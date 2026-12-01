@@ -21,23 +21,27 @@ IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?(?:=[A-Za-z0-9.+:~_-]+)?\Z")
 
 
+# docstr-coverage:excused `TODO(AE-380): document ProvisionError.`
 class ProvisionError(Exception):
     pass
 
 
-def require(condition, message):
+# docstr-coverage:excused `TODO(AE-380): document require.`
+def require(condition, message):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     if not condition:
         raise ProvisionError(message)
 
 
-def fields(value, allowed, required=()):
+# docstr-coverage:excused `TODO(AE-380): document fields.`
+def fields(value, allowed, required=()):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     require(
         isinstance(value, dict) and not value.keys() - set(allowed) and set(required) <= value.keys(),
         "Invalid provision.json fields.",
     )
 
 
-def load_manifest(path):
+# docstr-coverage:excused `TODO(AE-380): document load_manifest.`
+def load_manifest(path):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     if not Path(path).exists():
         return {"version": 1}
     try:
@@ -104,14 +108,16 @@ def load_manifest(path):
     return manifest
 
 
-def environment(tools_dir):
+# docstr-coverage:excused `TODO(AE-380): document environment.`
+def environment(tools_dir):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     env = os.environ.copy()
     paths = env.get("PATH", os.defpath).split(os.pathsep)
     env["PATH"] = os.pathsep.join([str(tools_dir), *(path for path in paths if path != str(tools_dir))])
     return env
 
 
-def run_quiet(argv, *, timeout, env=None):
+# docstr-coverage:excused `TODO(AE-380): document run_quiet.`
+def run_quiet(argv, *, timeout, env=None):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     subprocess.run(
         argv,
         check=True,
@@ -123,7 +129,8 @@ def run_quiet(argv, *, timeout, env=None):
     )
 
 
-def digest(path):
+# docstr-coverage:excused `TODO(AE-380): document digest.`
+def digest(path):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     result = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -131,13 +138,15 @@ def digest(path):
     return result.hexdigest()
 
 
-def download(url, target):
+# docstr-coverage:excused `TODO(AE-380): document download.`
+def download(url, target):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     with urllib.request.urlopen(url, timeout=60) as response, Path(target).open("wb") as output:
         require(urllib.parse.urlsplit(response.geturl()).scheme == "https", "Download redirected away from HTTPS.")
         shutil.copyfileobj(response, output)
 
 
-def install_tool(tool, tools_dir):
+# docstr-coverage:excused `TODO(AE-380): document install_tool.`
+def install_tool(tool, tools_dir):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     target = tools_dir / tool["name"]
     receipt = tools_dir / ("." + tool["name"] + ".json")
     source_digest = tool["sha256"].lower()
@@ -155,8 +164,8 @@ def install_tool(tool, tools_dir):
     except (OSError, ValueError, AttributeError):
         pass
     with tempfile.TemporaryDirectory(prefix=".install-", dir=tools_dir) as temporary:
-        temporary = Path(temporary)
-        archive, binary = temporary / "download", temporary / "binary"
+        temporary = Path(temporary)  # type: ignore[assignment]  # TODO(AE-382)
+        archive, binary = temporary / "download", temporary / "binary"  # type: ignore[operator]  # TODO(AE-382)
         download(tool["url"], archive)
         require(digest(archive) == source_digest, "Download SHA-256 mismatch.")
         if "member" in tool:
@@ -165,19 +174,20 @@ def install_tool(tool, tools_dir):
                 require(
                     len(matches) == 1 and matches[0].isreg(), "Archive must contain one regular file matching member."
                 )
-                with bundle.extractfile(matches[0]) as source, binary.open("wb") as output:
+                with bundle.extractfile(matches[0]) as source, binary.open("wb") as output:  # type: ignore[union-attr]  # TODO(AE-382)
                     shutil.copyfileobj(source, output)
         else:
             archive.rename(binary)
         saved = {"source_sha256": source_digest, "member": tool.get("member"), "binary_sha256": digest(binary)}
-        temporary_receipt = temporary / "receipt"
+        temporary_receipt = temporary / "receipt"  # type: ignore[operator]  # TODO(AE-382)
         temporary_receipt.write_text(json.dumps(saved))
         binary.chmod(0o755)
         os.replace(binary, target)
         os.replace(temporary_receipt, receipt)
 
 
-def install(manifest, tools_dir):
+# docstr-coverage:excused `TODO(AE-380): document install.`
+def install(manifest, tools_dir):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     packages = manifest.get("apt_packages", [])
     if packages:
         env = os.environ.copy()
@@ -199,7 +209,8 @@ def install(manifest, tools_dir):
                 ) from None
 
 
-def check(manifest, tools_dir):
+# docstr-coverage:excused `TODO(AE-380): document check.`
+def check(manifest, tools_dir):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     env = environment(tools_dir)
     for tool in manifest.get("tools", []):
         require(
@@ -215,7 +226,8 @@ def check(manifest, tools_dir):
     return env
 
 
-def main(argv=None):
+# docstr-coverage:excused `TODO(AE-380): document main.`
+def main(argv=None):  # type: ignore[no-untyped-def]  # TODO(AE-381)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("validate", "install", "check", "exec"))
     parser.add_argument("--manifest", required=True)

@@ -17,35 +17,41 @@ from crux_scaffold.usage import Budget, UsageLedger
 from crux_scaffold.workspace import RunContext, Workspace
 
 
+# docstr-coverage:excused `TODO(AE-397): document ResumableCodex.`
 class ResumableCodex(FakeCodex):
-    def __init__(self, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document __init__.`
+    def __init__(self, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         super().__init__(*args, **kwargs)
-        self.thread.id = "native-thread"
+        self.thread.id = "native-thread"  # type: ignore[attr-defined]  # TODO(AE-399)
         self.resumes = []
         self._client = SimpleNamespace(request=self.mailbox_status)
 
-    async def mailbox_status(self, *args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document mailbox_status.`
+    async def mailbox_status(self, *args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return SimpleNamespace(
             data=[SimpleNamespace(name="crux_delegate", tools_error=None, tools={"ask_pi": {}, "report_progress": {}})]
         )
 
-    async def thread_resume(self, thread_id, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document thread_resume.`
+    async def thread_resume(self, thread_id, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         self.resumes.append(thread_id)
         return self.thread
 
 
-def context(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document context.`
+def context(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return RunContext(
         Workspace(tmp_path),
         tmp_path / "state",
         {"CRUX_MODEL": "test", "CRUX_REASONING_EFFORT": "high"},
         UsageLedger(),
-        Budget(),
+        Budget(),  # type: ignore[call-arg]  # TODO(AE-399)
         NullTelemetry(),
     )
 
 
-def test_resume_uses_same_native_thread_without_double_counting(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_resume_uses_same_native_thread_without_double_counting.`
+def test_resume_uses_same_native_thread_without_double_counting(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "state/delegates.sqlite")
     task = boxes.start("engineer", "Implement")
     first = ResumableCodex([usage(1200, 300, reasoning=40), item(ANSWER), completed()])
@@ -54,7 +60,8 @@ def test_resume_uses_same_native_thread_without_double_counting(tmp_path):
     agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: next(clients))
     ctx = context(tmp_path)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         await agent.run("Implement", ctx, mailbox=boxes.delegate(task["id"]))
         boxes.send(task["id"], "Add a control")
         await agent.run("Continue", ctx, mailbox=boxes.delegate(task["id"]))
@@ -70,31 +77,37 @@ def test_resume_uses_same_native_thread_without_double_counting(tmp_path):
     assert not boxes.delegate(task["id"]).pending()
 
 
-def test_active_turn_receives_native_steer(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_active_turn_receives_native_steer.`
+def test_active_turn_receives_native_steer(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "state/delegates.sqlite")
     task = boxes.start("engineer", "Implement")
     ctx = context(tmp_path)
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         running, steered = asyncio.Event(), asyncio.Event()
         messages = []
 
+        # docstr-coverage:excused `TODO(AE-397): document Turn.`
         class Turn:
-            async def stream(self):
+            # docstr-coverage:excused `TODO(AE-397): document stream.`
+            async def stream(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 running.set()
                 await steered.wait()
                 yield SimpleNamespace(payload=completed())
 
-            async def steer(self, message):
+            # docstr-coverage:excused `TODO(AE-397): document steer.`
+            async def steer(self, message):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 messages.append(message)
                 steered.set()
 
         fake = ResumableCodex([])
 
-        async def turn(*args, **kwargs):
+        # docstr-coverage:excused `TODO(AE-397): document turn.`
+        async def turn(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             return Turn()
 
-        fake.thread.turn = turn
+        fake.thread.turn = turn  # type: ignore[method-assign]  # TODO(AE-399)
         agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
         work = asyncio.create_task(agent.run("Implement", ctx, mailbox=boxes.delegate(task["id"])))
         await running.wait()
@@ -106,11 +119,13 @@ def test_active_turn_receives_native_steer(tmp_path):
     asyncio.run(run())
 
 
-def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_worker_mcp_exposes_only_bound_questions_and_progress.`
+def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("engineer", "Implement")
 
-    async def run():
+    # docstr-coverage:excused `TODO(AE-397): document run.`
+    async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "crux_scaffold.delegate_mcp", str(boxes.path), task["id"]],
@@ -121,7 +136,7 @@ def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):
             assert {t.name for t in (await session.list_tools()).tools} == {"ask_pi", "report_progress"}
             answer = await session.call_tool("ask_pi", {"message": "Which baseline?"})
             assert not answer.is_error
-            question = json.loads(answer.content[0].text)
+            question = json.loads(answer.content[0].text)  # type: ignore[union-attr]  # TODO(AE-399)
             assert question["task_id"] == task["id"]
             answer = await session.call_tool("report_progress", {"message": "Tests ready"})
             assert not answer.is_error
@@ -130,7 +145,8 @@ def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):
     asyncio.run(run())
 
 
-def test_native_mailbox_subprocess_receives_package_path(tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_native_mailbox_subprocess_receives_package_path.`
+def test_native_mailbox_subprocess_receives_package_path(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from crux_scaffold.coding_agents import codex_client
 
     seen = []
@@ -146,7 +162,8 @@ def test_native_mailbox_subprocess_receives_package_path(tmp_path, monkeypatch):
     }
 
 
-def test_parallel_worker_homes_are_distinct_and_stable_on_resume(tmp_path, monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_parallel_worker_homes_are_distinct_and_stable_on_resume.`
+def test_parallel_worker_homes_are_distinct_and_stable_on_resume(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     from crux_scaffold.coding_agents import codex_client
 
     seen = []
@@ -162,12 +179,14 @@ def test_parallel_worker_homes_are_distinct_and_stable_on_resume(tmp_path, monke
     assert homes[0] != homes[1]
 
 
-def test_broken_mailbox_fails_before_any_worker_inference(tmp_path):
+# docstr-coverage:excused `TODO(AE-397): document test_broken_mailbox_fails_before_any_worker_inference.`
+def test_broken_mailbox_fails_before_any_worker_inference(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("worker", "Work")
     fake = ResumableCodex([])
 
-    async def unavailable(*args, **kwargs):
+    # docstr-coverage:excused `TODO(AE-397): document unavailable.`
+    async def unavailable(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return SimpleNamespace(data=[])
 
     fake._client.request = unavailable

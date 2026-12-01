@@ -1,4 +1,4 @@
-import errno
+import errno  # noqa: D100  # TODO(AE-397)
 import json
 import signal
 
@@ -13,7 +13,8 @@ from drop_ins import edit
 from scripted import ScriptedModel, StoppedModel, say
 
 
-def run_cli(drop_in_dir, tmp_path, models, command="run"):
+# docstr-coverage:excused `TODO(AE-397): document run_cli.`
+def run_cli(drop_in_dir, tmp_path, models, command="run"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return main(
         [command, "--drop-in", str(drop_in_dir), "--state-dir", str(tmp_path / "state")],
         env={"CRUX_MODEL": "unscripted"},
@@ -21,7 +22,8 @@ def run_cli(drop_in_dir, tmp_path, models, command="run"):
     )
 
 
-def test_check_prints_the_assembly_without_calling_a_model(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_check_prints_the_assembly_without_calling_a_model.`
+def test_check_prints_the_assembly_without_calling_a_model(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     models = {"pm": ScriptedModel(), "reviewer": ScriptedModel()}
     assert run_cli(drop_in_dir, tmp_path, models, "check") == 0
     out = capsys.readouterr().out
@@ -32,7 +34,8 @@ def test_check_prints_the_assembly_without_calling_a_model(drop_in_dir, tmp_path
     assert models["pm"].inputs == []
 
 
-def test_unresolved_placeholders_stop_the_run_before_any_model_call(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_unresolved_placeholders_stop_the_run_before_any_model_call.`
+def test_unresolved_placeholders_stop_the_run_before_any_model_call(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "PROMPT.md", "channel C123", "channel {{SLACK_CHANNEL_ID}}")
     pm = ScriptedModel(say("should not run"))
     assert run_cli(drop_in_dir, tmp_path, {"pm": pm}) == 2
@@ -40,7 +43,8 @@ def test_unresolved_placeholders_stop_the_run_before_any_model_call(drop_in_dir,
     assert pm.inputs == []
 
 
-def test_excessive_delegation_depth_stops_before_any_model_call(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_excessive_delegation_depth_stops_before_any_model_call.`
+def test_excessive_delegation_depth_stops_before_any_model_call(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write("\n[delegation]\nmax_depth = 0\n")
     pm = ScriptedModel(say("should not run"))
@@ -49,14 +53,16 @@ def test_excessive_delegation_depth_stops_before_any_model_call(drop_in_dir, tmp
     assert pm.inputs == []
 
 
-def test_run_prints_the_outcome_and_warns_when_tracing_is_off(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_run_prints_the_outcome_and_warns_when_tracing_is_off.`
+def test_run_prints_the_outcome_and_warns_when_tracing_is_off(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert run_cli(drop_in_dir, tmp_path, {"pm": ScriptedModel(say("All done."))}) == 0
     captured = capsys.readouterr()
     assert captured.out == "loop completed in phase main\nAll done.\n"
     assert "tracing off" in captured.err
 
 
-def test_a_loop_that_does_not_complete_exits_3(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_a_loop_that_does_not_complete_exits_3.`
+def test_a_loop_that_does_not_complete_exits_3(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(
         drop_in_dir,
         "scaffold.toml",
@@ -69,7 +75,7 @@ def test_a_loop_that_does_not_complete_exits_3(drop_in_dir, tmp_path, capsys):
     assert capsys.readouterr().out.startswith("loop iterations_exhausted in phase main")
 
 
-def test_irreducible_context_exits_without_systemd_retry(drop_in_dir, tmp_path, capsys):
+def test_irreducible_context_exits_without_systemd_retry(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107  # TODO(AE-397, AE-398)
     """Preserve pending state and use an exit code already excluded from systemd restarts."""
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[context]\ntype = "compaction"\ntrigger_tokens = 1500\n')
@@ -83,7 +89,8 @@ def test_irreducible_context_exits_without_systemd_retry(drop_in_dir, tmp_path, 
     assert list((tmp_path / "state").glob("pending-turn-*.json"))
 
 
-def test_sigterm_stops_the_run_cleanly_so_a_restart_resumes_it(drop_in_dir, tmp_path, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_sigterm_stops_the_run_cleanly_so_a_restart_resumes_it.`
+def test_sigterm_stops_the_run_cleanly_so_a_restart_resumes_it(drop_in_dir, tmp_path, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert run_cli(drop_in_dir, tmp_path, {"pm": StoppedModel()}) == 128 + signal.SIGTERM
     assert "stopped by SIGTERM" in capsys.readouterr().err
     saved = json.loads((tmp_path / "state" / "state.json").read_text())
@@ -92,33 +99,41 @@ def test_sigterm_stops_the_run_cleanly_so_a_restart_resumes_it(drop_in_dir, tmp_
     assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
 
 
-def test_probe_requires_langfuse(capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_requires_langfuse.`
+def test_probe_requires_langfuse(capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert main(["probe"], env={}) == 1
     assert "LANGFUSE_PUBLIC_KEY" in capsys.readouterr().err
 
 
+# docstr-coverage:excused `TODO(AE-397): document AuthorizedClient.`
 class AuthorizedClient:
-    def auth_check(self):
+    # docstr-coverage:excused `TODO(AE-397): document auth_check.`
+    def auth_check(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return True
 
-    def flush(self):
+    # docstr-coverage:excused `TODO(AE-397): document flush.`
+    def flush(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return None
 
 
 @pytest.fixture
-def probe_telemetry(monkeypatch):
-    telemetry = LangfuseTelemetry(AuthorizedClient(), RunIdentity.from_env({}))
+# docstr-coverage:excused `TODO(AE-397): document probe_telemetry.`
+def probe_telemetry(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    telemetry = LangfuseTelemetry(AuthorizedClient(), RunIdentity.from_env({}))  # type: ignore[arg-type]  # TODO(AE-399)
     monkeypatch.setattr(LangfuseTelemetry, "trace", lambda self, name: __import__("contextlib").nullcontext())
     return telemetry
 
 
-def test_probe_passes_only_when_every_probed_agent_answers(monkeypatch, probe_telemetry, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_passes_only_when_every_probed_agent_answers.`
+def test_probe_passes_only_when_every_probed_agent_answers(monkeypatch, probe_telemetry, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     runtime = RUNTIMES.get("openai-agents")
 
-    async def answer(env, prompt, telemetry):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(env, prompt, telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return cli.PROBE_MARKER
 
-    async def coding_answer(type_name, env, telemetry, request):
+    # docstr-coverage:excused `TODO(AE-397): document coding_answer.`
+    async def coding_answer(type_name, env, telemetry, request):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return "something else"
 
     monkeypatch.setattr(runtime, "probe", answer)
@@ -129,12 +144,14 @@ def test_probe_passes_only_when_every_probed_agent_answers(monkeypatch, probe_te
     assert "codex did not answer SCAFFOLD-PROBE" in capsys.readouterr().err
 
 
-def test_probe_uses_the_drop_ins_runtime_options(drop_in_dir, monkeypatch, probe_telemetry):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_uses_the_drop_ins_runtime_options.`
+def test_probe_uses_the_drop_ins_runtime_options(drop_in_dir, monkeypatch, probe_telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[runtime]\ntype = "openai-agents"\nmax_turns = 17\n')
     seen = []
 
-    async def answer(env, prompt, telemetry, *, options):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         seen.append(options.max_turns)
         return cli.PROBE_MARKER
 
@@ -143,7 +160,8 @@ def test_probe_uses_the_drop_ins_runtime_options(drop_in_dir, monkeypatch, probe
     assert seen == [17]
 
 
-def test_provisioning_probe_reads_provider_before_operator_preparation(drop_in_dir, monkeypatch, probe_telemetry):
+# docstr-coverage:excused `TODO(AE-397): document test_provisioning_probe_reads_provider_before_operator_preparation.`
+def test_provisioning_probe_reads_provider_before_operator_preparation(drop_in_dir, monkeypatch, probe_telemetry):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write("""
 [runtime]
@@ -161,7 +179,8 @@ after_ts = "{{SLACK_AFTER_TS}}"
     edit(drop_in_dir, "PROMPT.md", "channel C123", "channel {{SLACK_CHANNEL_ID}}")
     seen = []
 
-    async def answer(env, prompt, telemetry, *, options):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         seen.append(options.model_provider.api_key_env)
         assert options.steering is None
         return cli.PROBE_MARKER
@@ -171,7 +190,8 @@ after_ts = "{{SLACK_AFTER_TS}}"
     assert seen == ["OPENROUTER_API_KEY"]
 
 
-def test_probe_rejects_the_removed_runtime_argument(drop_in_dir, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_rejects_the_removed_runtime_argument.`
+def test_probe_rejects_the_removed_runtime_argument(drop_in_dir, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(SystemExit) as exit_info:
         main(["probe", "--drop-in", str(drop_in_dir), "--runtime", "other"], env={})
     assert exit_info.value.code == 2
@@ -179,14 +199,16 @@ def test_probe_rejects_the_removed_runtime_argument(drop_in_dir, capsys):
 
 
 @pytest.mark.parametrize("command", ["check", "run"])
-def test_the_state_directory_is_required(drop_in_dir, command, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_the_state_directory_is_required.`
+def test_the_state_directory_is_required(drop_in_dir, command, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(SystemExit) as exit_info:
         main([command, "--drop-in", str(drop_in_dir)], env={"CRUX_MODEL": "unscripted"})
     assert exit_info.value.code == 2
     assert "--state-dir" in capsys.readouterr().err
 
 
-def test_coding_probe_retries_temporary_directory_cleanup(monkeypatch):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_probe_retries_temporary_directory_cleanup.`
+def test_coding_probe_retries_temporary_directory_cleanup(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     import asyncio
 
     from crux_scaffold.coding_agents import CodexCodingAgent, CodingResult
@@ -196,19 +218,22 @@ def test_coding_probe_retries_temporary_directory_cleanup(monkeypatch):
     cleanup = cli.tempfile.TemporaryDirectory.cleanup
     directories, attempts, delays, prompts = [], [], [], []
 
-    async def answer(self, request, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(self, request, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         directories.append(ctx.workspace.root)
         prompts.append(self.system_prompt)
         (ctx.state_dir / "plugins").mkdir(parents=True)
         return CodingResult(completed=True, final_response=request, usage=TokenUsage())
 
-    def racing_cleanup(directory):
+    # docstr-coverage:excused `TODO(AE-397): document racing_cleanup.`
+    def racing_cleanup(directory):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         attempts.append(directory.name)
         if len(attempts) == 1:
             raise OSError(errno.ENOTEMPTY, "Directory not empty", "plugins")
         cleanup(directory)
 
-    async def sleep(delay):
+    # docstr-coverage:excused `TODO(AE-397): document sleep.`
+    async def sleep(delay):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         delays.append(delay)
 
     monkeypatch.setattr(CodexCodingAgent, "run", answer)
@@ -225,7 +250,8 @@ def test_coding_probe_retries_temporary_directory_cleanup(monkeypatch):
 
 
 @pytest.mark.parametrize("error,expected_attempts", [(errno.ENOTEMPTY, 6), (errno.EACCES, 1)])
-def test_coding_probe_does_not_hide_cleanup_errors(monkeypatch, tmp_path, error, expected_attempts):
+# docstr-coverage:excused `TODO(AE-397): document test_coding_probe_does_not_hide_cleanup_errors.`
+def test_coding_probe_does_not_hide_cleanup_errors(monkeypatch, tmp_path, error, expected_attempts):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     import asyncio
 
     from crux_scaffold.coding_agents import CodexCodingAgent, CodingResult
@@ -234,17 +260,21 @@ def test_coding_probe_does_not_hide_cleanup_errors(monkeypatch, tmp_path, error,
 
     attempts = []
 
+    # docstr-coverage:excused `TODO(AE-397): document BusyDirectory.`
     class BusyDirectory:
         name = str(tmp_path)
 
-        def cleanup(self):
+        # docstr-coverage:excused `TODO(AE-397): document cleanup.`
+        def cleanup(self):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             attempts.append(1)
             raise OSError(error, "cleanup failed")
 
-    async def answer(self, request, ctx):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(self, request, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return CodingResult(completed=True, final_response=request, usage=TokenUsage())
 
-    async def sleep(delay):
+    # docstr-coverage:excused `TODO(AE-397): document sleep.`
+    async def sleep(delay):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         pass
 
     monkeypatch.setattr(CodexCodingAgent, "run", answer)
@@ -256,13 +286,15 @@ def test_coding_probe_does_not_hide_cleanup_errors(monkeypatch, tmp_path, error,
     assert len(attempts) == expected_attempts
 
 
-def test_probe_also_checks_every_judge_panel_model(drop_in_dir, monkeypatch, probe_telemetry, capsys):
+# docstr-coverage:excused `TODO(AE-397): document test_probe_also_checks_every_judge_panel_model.`
+def test_probe_also_checks_every_judge_panel_model(drop_in_dir, monkeypatch, probe_telemetry, capsys):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     (drop_in_dir / "rubric.md").write_text("Review.")
     with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[gates.panel]\ntype = "llm_judge"\nrubric = "rubric.md"\nmodels = ["vendor/a", "vendor/b"]\n')
     asked = []
 
-    async def answer(env, prompt, telemetry, *, options):
+    # docstr-coverage:excused `TODO(AE-397): document answer.`
+    async def answer(env, prompt, telemetry, *, options):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         asked.append(env.get("CRUX_MODEL"))
         if env.get("CRUX_MODEL") == "vendor/b":
             raise RuntimeError("No endpoints found for vendor/b")

@@ -5,13 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from budget import Budget, hook_response
+from budget import Budget, hook_response  # type: ignore[import-not-found]  # TODO(AE-389)
 
 
 class BudgetTests(unittest.TestCase):
     """Exercise both reserve triggers and enforce the original start time."""
 
-    def test_restart_preserves_start_and_envelope(self):
+    def test_restart_preserves_start_and_envelope(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Ignore a second start and any elapsed downtime counts against the run."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -22,7 +22,7 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(status["remaining_seconds"], 10)
             self.assertEqual(Budget(root).status(now=120)["phase"], "stopped")
 
-    def test_cost_reserve_and_hard_stop(self):
+    def test_cost_reserve_and_hard_stop(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Count all actors and include the final ten percent in the hard limit."""
         with tempfile.TemporaryDirectory() as tmp:
             budget = Budget.start(Path(tmp), 100, 10, now=1)
@@ -30,7 +30,7 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(budget.phase(10, 10, 0), "stopped")
             self.assertEqual(hook_response({"phase": "accounting-hold"})["terminationBehavior"], "terminate")
 
-    def test_production_defaults_and_phase_boundaries(self):
+    def test_production_defaults_and_phase_boundaries(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Apply the five-day and combined model envelope independently of GPU billing."""
         with tempfile.TemporaryDirectory() as tmp:
             budget = Budget.start(Path(tmp), now=123)
@@ -45,7 +45,7 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(budget.phase(0, 0, 0, 1_350), "finalize")
             self.assertEqual(budget.phase(0, 0, 0, 1_500), "stopped")
 
-    def test_resume_keeps_legacy_and_custom_limits(self):
+    def test_resume_keeps_legacy_and_custom_limits(self):  # type: ignore[no-untyped-def]  # TODO(AE-384)
         """Changing launch defaults must preserve old studies and shortened validation runs."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -24,6 +24,7 @@ class TurnEnd(Enum):
     SUPERSEDED = "superseded"
     STOPPED = "stopped"
 
+    # docstr-coverage:excused `TODO(AE-400): document warning.`
     def warning(self, agent: str) -> str | None:
         match self:
             case TurnEnd.COMPLETE:
@@ -60,6 +61,7 @@ class ToolCall:
     output: object = None
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document complete.`
     def complete(self) -> bool:
         return self.finished is not None
 
@@ -113,10 +115,11 @@ class Turn:
     end: TurnEnd | None = None
     output: str | None = None
 
+    # docstr-coverage:excused `TODO(AE-400): document finish.`
     def finish(self, at: float, end: TurnEnd, output: str | None = None) -> None:
         self.ended, self.end, self.output = at, end, output
 
-    def open_step(self, at: float) -> ModelStep:
+    def open_step(self, at: float) -> ModelStep:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-400)
         """The model response `at` belongs to: the current one, or a new one if the last is complete."""
         if not self.steps or self.steps[-1].complete:
             self.steps.append(ModelStep(len(self.steps), at, at))
@@ -129,7 +132,7 @@ class Turn:
         """Names of the records the source could not interpret, for spotting format drift."""
         return sorted({r.name for r in self.records if r.unrecognized})
 
-    def current_step(self) -> ModelStep | None:
+    def current_step(self) -> ModelStep | None:  # noqa: DOC201  # TODO(AE-400)
         """The model response still waiting for its usage, if any."""
         return self.steps[-1] if self.steps and not self.steps[-1].complete else None
 
@@ -144,5 +147,6 @@ class Thread:
     parent_thread_id: str | None = None
 
     @property
+    # docstr-coverage:excused `TODO(AE-400): document is_subagent.`
     def is_subagent(self) -> bool:
         return self.parent_thread_id is not None

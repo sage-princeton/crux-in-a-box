@@ -25,7 +25,8 @@ METRICS = {
 }
 
 
-def _response(status, body):
+# docstr-coverage:excused `TODO(AE-400): document _response.`
+def _response(status, body):  # type: ignore[no-untyped-def]  # TODO(AE-401)
     return {
         "statusCode": status,
         "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
@@ -33,18 +34,20 @@ def _response(status, body):
     }
 
 
-def _timestamp(value):
+# docstr-coverage:excused `TODO(AE-400): document _timestamp.`
+def _timestamp(value):  # type: ignore[no-untyped-def]  # TODO(AE-401)
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
-def _parse_request(event, now):
+# docstr-coverage:excused `TODO(AE-400): document _parse_request.`
+def _parse_request(event, now):  # type: ignore[no-untyped-def]  # TODO(AE-401)
     body = event.get("body", "{}")
     if event.get("isBase64Encoded"):
         body = base64.b64decode(body, validate=True).decode("utf-8")
     if isinstance(body, str):
         body = json.loads(body)
     if not isinstance(body, dict):
-        raise ValueError
+        raise ValueError  # noqa: TRY004  # TODO(AE-407)
     run_slug = body.get("run_slug")
     if not isinstance(run_slug, str) or not run_slug.strip() or len(run_slug) > 200:
         raise ValueError
@@ -54,7 +57,7 @@ def _parse_request(event, now):
     if start_date:
         start = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=UTC)
     else:
-        start = datetime.fromisoformat(from_timestamp.replace("Z", "+00:00"))
+        start = datetime.fromisoformat(from_timestamp.replace("Z", "+00:00"))  # type: ignore[union-attr]  # noqa: FURB162  # TODO(AE-402, AE-408)
         if start.tzinfo is None or start.utcoffset() is None:
             raise ValueError
     if start >= now:
@@ -62,7 +65,8 @@ def _parse_request(event, now):
     return run_slug.strip(), _timestamp(start)
 
 
-def fetch_usage(environment, start, end, base_url, public_key, secret_key):
+# docstr-coverage:excused `TODO(AE-400): document fetch_usage.`
+def fetch_usage(environment, start, end, base_url, public_key, secret_key):  # type: ignore[no-untyped-def]  # TODO(AE-401)
     query = {
         "view": "observations",
         "dimensions": [],
@@ -88,7 +92,7 @@ def fetch_usage(environment, start, end, base_url, public_key, secret_key):
     for key in [*(f"sum_{measure}" for measure in METRICS.values()), "count_count"]:
         value = row[key]
         if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-            raise ValueError("invalid metric")
+            raise ValueError("invalid metric")  # noqa: TRY004  # TODO(AE-407)
         number = float(value)
         if not math.isfinite(number) or number < 0 or (key != "sum_totalCost" and not number.is_integer()):
             raise ValueError("invalid metric")
@@ -96,7 +100,8 @@ def fetch_usage(environment, start, end, base_url, public_key, secret_key):
     return row
 
 
-def lambda_handler(event, context):
+# docstr-coverage:excused `TODO(AE-400): document lambda_handler.`
+def lambda_handler(event, context):  # type: ignore[no-untyped-def]  # TODO(AE-401)
     token = os.environ.get("COST_TRACKER_TOKEN")
     if not token:
         return _response(500, {"error": "cost tracker is not configured"})

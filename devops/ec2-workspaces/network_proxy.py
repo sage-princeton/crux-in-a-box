@@ -41,7 +41,7 @@ class PolicyError(Exception):
     """A policy could not be loaded or safely evaluated."""
 
 
-def views(text: str) -> tuple[str, ...]:
+def views(text: str) -> tuple[str, ...]:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-380)
     """The forms of a response body the rules are matched against: percent-decoded markup, the readable text
     without tags or entities (search engines highlight query words with tags inside titles), and the targets of
     encoded redirect links."""
@@ -62,7 +62,7 @@ def views(text: str) -> tuple[str, ...]:
     return (decoded, readable, *targets)
 
 
-def inspectable(headers: Headers) -> bool:
+def inspectable(headers: Headers) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-380)
     """Whether a response is text small enough to check before it is forwarded; event streams always stream."""
     kind = headers.get("content-type", "").split(";")[0].strip().lower()
     if kind == "text/event-stream" or not (
@@ -73,7 +73,9 @@ def inspectable(headers: Headers) -> bool:
     return not (length.isdigit() and int(length) > INSPECT_LIMIT)
 
 
+# docstr-coverage:excused `TODO(AE-380): document Policy.`
 class Policy:
+    # docstr-coverage:excused `TODO(AE-380): document __init__.`
     def __init__(
         self,
         patterns: tuple[re.Pattern[str], ...],
@@ -85,6 +87,7 @@ class Policy:
         self.content_patterns = content_patterns
 
     @classmethod
+    # docstr-coverage:excused `TODO(AE-380): document load.`
     def load(cls, path: Path | str) -> Self:
         try:
             data = tomllib.loads(Path(path).read_text())
@@ -113,6 +116,7 @@ class Policy:
                 "optional inspect_hosts domains and optional content_blacklist regex strings"
             ) from from_error
 
+    # docstr-coverage:excused `TODO(AE-380): document match.`
     def match(self, url: str) -> int | None:
         for _ in range(8):
             decoded = unquote(url, errors="strict")
@@ -124,12 +128,12 @@ class Policy:
                 raise PolicyError("URL encoding exceeds the policy decoding limit")
         return next((index for index, pattern in enumerate(self.patterns, 1) if pattern.search(url)), None)
 
-    def inspects(self, host: str | None) -> bool:
+    def inspects(self, host: str | None) -> bool:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-380)
         """Whether responses from this host (a listed domain or its subdomain) are checked."""
         host = (host or "").lower().rstrip(".")
         return any(host == domain or host.endswith("." + domain) for domain in self.inspect_hosts)
 
-    def match_content(self, text: str) -> int | str | None:
+    def match_content(self, text: str) -> int | str | None:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-380)
         """The first rule matching a response body: a URL rule by number, else content rule N as `content:N`.
         URL rules apply because result pages list the blocked URLs among their results."""
         forms = views(text)
@@ -138,13 +142,17 @@ class Policy:
         return next((rule for rule, pattern in rules if any(pattern.search(form) for form in forms)), None)
 
 
+# docstr-coverage:excused `TODO(AE-380): document Blacklist.`
 class Blacklist:
+    # docstr-coverage:excused `TODO(AE-380): document __init__.`
     def __init__(self) -> None:
         self.policy: Policy | None = None
 
+    # docstr-coverage:excused `TODO(AE-380): document load.`
     def load(self, loader: Loader) -> None:
         loader.add_option("crux_network_policy", str, "", "Operator-owned TOML URL blacklist")
 
+    # docstr-coverage:excused `TODO(AE-380): document configure.`
     def configure(self, updated: set[str]) -> None:
         if "crux_network_policy" in updated:
             from mitmproxy import ctx, exceptions
@@ -154,6 +162,7 @@ class Blacklist:
             except PolicyError as error:
                 raise exceptions.OptionsError(str(error)) from error
 
+    # docstr-coverage:excused `TODO(AE-380): document request.`
     def request(self, flow: HTTPFlow) -> None:
         from mitmproxy import http
 
@@ -167,9 +176,10 @@ class Blacklist:
             if rule is None:
                 return
         except Exception:  # noqa: BLE001 - Fail closed: an addon exception would otherwise forward the flow.
-            rule = "policy_error"
-        self.deny(flow, rule)
+            rule = "policy_error"  # type: ignore[assignment]  # TODO(AE-382)
+        self.deny(flow, rule)  # type: ignore[arg-type]  # TODO(AE-382)
 
+    # docstr-coverage:excused `TODO(AE-380): document responseheaders.`
     def responseheaders(self, flow: HTTPFlow) -> None:
         # mitmproxy otherwise holds every response until it is complete, which stalls model event streams and
         # buffers large downloads in memory. Only responses that will be checked are held.
@@ -177,13 +187,14 @@ class Blacklist:
             held = (
                 self.policy is not None
                 and self.policy.inspects(flow.request.host)
-                and inspectable(flow.response.headers)
+                and inspectable(flow.response.headers)  # type: ignore[union-attr]  # TODO(AE-382)
             )
         except Exception:  # noqa: BLE001 - Fail closed: hold the response so it is still checked.
             held = True
         if not held:
-            flow.response.stream = True
+            flow.response.stream = True  # type: ignore[union-attr]  # TODO(AE-382)
 
+    # docstr-coverage:excused `TODO(AE-380): document response.`
     def response(self, flow: HTTPFlow) -> None:
         if flow.response is None or flow.response.stream:
             return
@@ -198,6 +209,7 @@ class Blacklist:
         self.deny(flow, rule)
 
     @staticmethod
+    # docstr-coverage:excused `TODO(AE-380): document deny.`
     def deny(flow: HTTPFlow, rule: int | str) -> None:
         from mitmproxy import http
 
@@ -212,6 +224,7 @@ class Blacklist:
 addons = [Blacklist()]
 
 
+# docstr-coverage:excused `TODO(AE-380): document main.`
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", type=Path, required=True)

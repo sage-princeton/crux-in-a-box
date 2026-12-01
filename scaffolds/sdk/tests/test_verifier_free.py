@@ -1,4 +1,4 @@
-import importlib.util
+import importlib.util  # noqa: D100  # TODO(AE-397)
 import json
 import shutil
 from pathlib import Path
@@ -29,34 +29,38 @@ ENV = {
 
 
 @pytest.fixture
-def full(tmp_path):
+def full(tmp_path):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-397, AE-398)
     """A staged copy of the full profile with its Slack placeholders resolved, as prepare.py does before launch."""
     root = shutil.copytree(
         ROOT, tmp_path / "vftts", ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__")
     )
     spec = importlib.util.spec_from_file_location("vftts_prepare", root / "prepare.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # TODO(AE-399)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]  # TODO(AE-399)
     module.prepare(root, "CTEST", "1.000000")
     return root
 
 
 @pytest.fixture
-def scaffold(tmp_path, full):
+# docstr-coverage:excused `TODO(AE-397): document scaffold.`
+def scaffold(tmp_path, full):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     return Scaffold(DropInDirectory.load(full), ENV, state_dir=tmp_path / "state", telemetry=NullTelemetry())
 
 
-def test_full_profile_requires_preparation():
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_requires_preparation.`
+def test_full_profile_requires_preparation():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     with pytest.raises(InvalidDropInError, match="unresolved placeholders"):
         DropInDirectory.load(ROOT)
 
 
-def test_full_profile_assembles_without_network(tmp_path, capsys, full):
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_assembles_without_network.`
+def test_full_profile_assembles_without_network(tmp_path, capsys, full):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     assert main(["check", "--drop-in", str(full), "--state-dir", str(tmp_path / "state")], env=ENV) == 0
     assert "openrouter-experiments" in capsys.readouterr().out
 
 
-def test_full_profile_has_seven_day_budgets_and_an_unlimited_experiment_resource():
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_has_seven_day_budgets_and_an_unlimited_experiment_resource.`
+def test_full_profile_has_seven_day_budgets_and_an_unlimited_experiment_resource():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     import tomllib
 
     full = tomllib.loads((ROOT / "scaffold.toml").read_text())
@@ -65,7 +69,8 @@ def test_full_profile_has_seven_day_budgets_and_an_unlimited_experiment_resource
     assert "limits" not in full["resources"]["experiments"]
 
 
-def test_full_profile_uses_the_shared_research_loop_team_and_review_panel(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_uses_the_shared_research_loop_team_and_review_panel.`
+def test_full_profile_uses_the_shared_research_loop_team_and_review_panel(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     config = scaffold.drop_in.config
     assert scaffold.loop.type_name == "tabpfn_research"
     assert "gpu" not in config.resources
@@ -81,7 +86,8 @@ def test_full_profile_uses_the_shared_research_loop_team_and_review_panel(scaffo
     scaffold.runtime.describe()
 
 
-def test_full_profile_enters_finalization_at_its_seven_day_reserves(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_enters_finalization_at_its_seven_day_reserves.`
+def test_full_profile_enters_finalization_at_its_seven_day_reserves(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.usage.started_at = scaffold.context.now()
     assert scaffold.loop.options.reserve_wall_seconds == 60480
     scaffold.context.resources._snapshots["models"] = ResourceSnapshot(
@@ -94,7 +100,8 @@ def test_full_profile_enters_finalization_at_its_seven_day_reserves(scaffold):
     assert scaffold.loop.reserve_reason(scaffold.context) == "model spend reserve"
 
 
-def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):
+# docstr-coverage:excused `TODO(AE-397): document test_exhausted_experiments_leave_inference_and_finalization_available.`
+def test_exhausted_experiments_leave_inference_and_finalization_available(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold.context.usage.started_at = scaffold.context.now()
     scaffold.context.resources._snapshots["experiments"] = ResourceSnapshot(
         as_of=scaffold.context.now(),
@@ -107,7 +114,8 @@ def test_exhausted_experiments_leave_inference_and_finalization_available(scaffo
     assert not scaffold.context.budget_exhausted()
 
 
-def test_full_example_needs_no_gpu_or_search_credentials():
+# docstr-coverage:excused `TODO(AE-397): document test_full_example_needs_no_gpu_or_search_credentials.`
+def test_full_example_needs_no_gpu_or_search_credentials():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = json.loads((ROOT / "secrets.json.example").read_text())
     assert not {"RUNPOD_API_KEY", "SERPAPI_KEY"} & env.keys()
     assert {"HF_TOKEN", "OPENROUTER_EXPERIMENT_API_KEY", "SLACK_BOT_TOKEN"} <= env.keys()
@@ -118,7 +126,8 @@ def test_full_example_needs_no_gpu_or_search_credentials():
 
 
 @pytest.mark.parametrize("spent, expected_remaining", [(0, 3000), (1000, 2000), (3000, 0)])
-def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
+# docstr-coverage:excused `TODO(AE-397): document test_experiments_use_the_run_allowance_under_a_larger_provider_cap.`
+def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(  # type: ignore[no-untyped-def]  # TODO(AE-398)
     monkeypatch, tmp_path, spent, expected_remaining
 ):
     env = {**ENV, "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "experiments")}
@@ -146,7 +155,8 @@ def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
             )
 
 
-def test_failed_review_feedback_reaches_every_phase_continuation(full):
+# docstr-coverage:excused `TODO(AE-397): document test_failed_review_feedback_reaches_every_phase_continuation.`
+def test_failed_review_feedback_reaches_every_phase_continuation(full):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     import tomllib
 
     from crux_scaffold.config import PhaseConfig
@@ -162,7 +172,8 @@ def test_failed_review_feedback_reaches_every_phase_continuation(full):
         assert feedback in prompt
 
 
-def test_full_profile_bundles_only_the_question_and_scaffold_files():
+# docstr-coverage:excused `TODO(AE-397): document test_full_profile_bundles_only_the_question_and_scaffold_files.`
+def test_full_profile_bundles_only_the_question_and_scaffold_files():  # type: ignore[no-untyped-def]  # TODO(AE-398)
     workspace = {
         path.relative_to(ROOT / "workspace").as_posix()
         for path in (ROOT / "workspace").rglob("*")

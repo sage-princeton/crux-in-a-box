@@ -1,4 +1,4 @@
-from __future__ import annotations
+from __future__ import annotations  # noqa: D100  # TODO(AE-392)
 
 import argparse
 import asyncio
@@ -28,12 +28,15 @@ EXIT_OK, EXIT_PROBE_FAILED, EXIT_CONFIG, EXIT_STOPPED = 0, 1, 2, 3
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT)
 
 
+# docstr-coverage:excused `TODO(AE-392): document Stopped.`
 class Stopped(Exception):
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
     def __init__(self, signum: int) -> None:
         super().__init__(signal.Signals(signum).name)
         self.signum = signum
 
 
+# docstr-coverage:excused `TODO(AE-392): document main.`
 def main(
     argv: Sequence[str] | None = None,
     env: Mapping[str, str] | None = None,
@@ -113,12 +116,13 @@ def main(
     return EXIT_OK if outcome.status == "completed" else EXIT_STOPPED
 
 
-async def until_stopped[T](coro: Coroutine[Any, Any, T]) -> T:
+async def until_stopped[T](coro: Coroutine[Any, Any, T]) -> T:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392)
     """Turn SIGTERM and SIGINT into cancellation, so open observations end, marked as stopped, and are flushed."""
     task = asyncio.ensure_future(coro)
     loop = asyncio.get_running_loop()
     received: list[int] = []
 
+    # docstr-coverage:excused `TODO(AE-392): document stop.`
     def stop(signum: int) -> None:
         received.append(signum)
         task.cancel()
@@ -136,7 +140,7 @@ async def until_stopped[T](coro: Coroutine[Any, Any, T]) -> T:
             loop.remove_signal_handler(signum)
 
 
-async def run_probe(
+async def run_probe(  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
     runtime: str,
     coding_agent: str | None,
     env: Mapping[str, str],
@@ -182,16 +186,17 @@ async def run_probe(
     return EXIT_OK
 
 
+# docstr-coverage:excused `TODO(AE-392): document probe_coding_agent.`
 async def probe_coding_agent(type_name: str, env: Mapping[str, str], telemetry: Telemetry, request: str) -> str:
     # The probe has no drop-in to read a prompt file from: it names one for the options and passes the text itself.
     cls, options = CODING_AGENTS.resolve(
         "probe", {"type": type_name, "description": "provisioning probe", "system_prompt": "probe"}
     )
-    agent = cls("probe", options, system_prompt=PROBE_INSTRUCTIONS)
+    agent = cls("probe", options, system_prompt=PROBE_INSTRUCTIONS)  # type: ignore[arg-type]  # TODO(AE-394)
     directory = tempfile.TemporaryDirectory()
     try:
         root = Path(directory.name)
-        ctx = RunContext(Workspace(root), root / ".state", env, UsageLedger(), Budget(), telemetry)
+        ctx = RunContext(Workspace(root), root / ".state", env, UsageLedger(), Budget(), telemetry)  # type: ignore[call-arg]  # TODO(AE-394)
         return (await agent.run(request, ctx)).final_response
     finally:
         for attempt in range(6):

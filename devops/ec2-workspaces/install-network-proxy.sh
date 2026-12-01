@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Opt-in URL filtering for an inactive SDK run. Never changes the host firewall outside this box.
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-file-doc
 set -euo pipefail
 
+# TODO(AE-395): document the Bash contract.
+# ast-grep-ignore: bash-docblock
 die() {
   echo "$*" >&2
   exit 1

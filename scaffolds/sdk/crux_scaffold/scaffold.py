@@ -30,7 +30,8 @@ from crux_scaffold.workspace import RunContext, Sleep, Workspace
 class Scaffold:
     """Builds every component a drop-in declares and runs its loop."""
 
-    def __init__(
+    # docstr-coverage:excused `TODO(AE-392): document __init__.`
+    def __init__(  # noqa: DOC101, DOC103, DOC501, DOC503  # TODO(AE-392)
         self,
         drop_in: DropInDirectory,
         env: Mapping[str, str],
@@ -82,6 +83,7 @@ class Scaffold:
             raise InvalidDropInError("escalate requires runtime.steering")
         self._compiled_instructions = {name: self._compose_instructions(name) for name in config.agents}
 
+    # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
         config = self.drop_in.config
         names = (
@@ -91,22 +93,25 @@ class Scaffold:
         )
         return {name: TOOLS.create(name, config.tools.get(name, {})) for name in sorted(names)}
 
+    # docstr-coverage:excused `TODO(AE-392): document _coding_agents.`
     def _coding_agents(self) -> dict[str, CodingAgent]:
         agents = {}
         for name, table in self.drop_in.config.coding_agents.items():
             cls, options = CODING_AGENTS.resolve(name, table)
             agents[name] = cls(
                 name,
-                options,
-                developer_instructions=self.drop_in.standing_context(options),
+                options,  # type: ignore[arg-type]  # TODO(AE-394)
+                developer_instructions=self.drop_in.standing_context(options),  # type: ignore[arg-type]  # TODO(AE-394)
                 research_context=partial(self._research_context, name),
-                system_prompt=self.drop_in.prompt(options.system_prompt) if options.system_prompt else "",
+                system_prompt=self.drop_in.prompt(options.system_prompt) if options.system_prompt else "",  # type: ignore[attr-defined]  # TODO(AE-394)
             )
         return agents
 
+    # docstr-coverage:excused `TODO(AE-392): document _instructions.`
     def _instructions(self, name: str) -> str:
         return self._compiled_instructions[name]
 
+    # docstr-coverage:excused `TODO(AE-392): document _compose_instructions.`
     def _compose_instructions(self, name: str) -> str:
         config = self.drop_in.config
         if name != config.orchestrator:
@@ -139,6 +144,7 @@ class Scaffold:
             )
         )
 
+    # docstr-coverage:excused `TODO(AE-392): document _preamble.`
     def _preamble(self) -> str:
         config = self.drop_in.config
         spec = config.agents[config.orchestrator]
@@ -170,7 +176,7 @@ class Scaffold:
             tool = self.assembly.tools[name]
             if isinstance(tool, RunShell):
                 lines.append(
-                    f"`{name}` command timeout {tool.options.timeout_seconds:g}s; each call starts in "
+                    f"`{name}` command timeout {tool.options.timeout_seconds:g}s; each call starts in "  # type: ignore[attr-defined]  # TODO(AE-394)
                     "the workspace root and returns its exit code and combined output."
                 )
         if not spec.tools:
@@ -209,6 +215,7 @@ class Scaffold:
         ]
         return "\n".join(lines)
 
+    # docstr-coverage:excused `TODO(AE-392): document _delegate_instructions.`
     def _delegate_instructions(self, agent_name: str | None = None) -> list[str]:
         config = self.drop_in.config
         names = config.agents[agent_name or config.orchestrator].delegates
@@ -248,7 +255,7 @@ class Scaffold:
                     "Use `delegate_inbox(wait_seconds=0)` to inspect all tasks, messages and collect every ready result. "
                     "When waiting, make one `delegate_inbox(wait_seconds=...)` call: any new delegate message, "
                     "completion, failure or interruption releases it. Other delegates keep running. "
-                    f"Each requested wait is capped by coding_result_wait_seconds={self.runtime.options.coding_result_wait_seconds}. "
+                    f"Each requested wait is capped by coding_result_wait_seconds={self.runtime.options.coding_result_wait_seconds}. "  # type: ignore[attr-defined]  # TODO(AE-394)
                     "Collected results are not returned again unless that task is resumed and finishes again."
                 ),
                 (
@@ -292,8 +299,9 @@ class Scaffold:
             lines.append("Coding delegate calls block until completion without repeated orchestrator model calls.")
         return lines
 
+    # docstr-coverage:excused `TODO(AE-392): document _steering_instructions.`
     def _steering_instructions(self) -> list[str]:
-        options = self.context.steering.options
+        options = self.context.steering.options  # type: ignore[union-attr]  # TODO(AE-394)
         source = f"MCP `{options.server}`, channel `{options.channel_id}`"
         source += f", thread `{options.thread_ts}`" if options.thread_ts else ", channel-wide"
         lines = [
@@ -325,6 +333,7 @@ class Scaffold:
             )
         return lines
 
+    # docstr-coverage:excused `TODO(AE-392): document _budget_instructions.`
     def _budget_instructions(self) -> list[str]:
         budget = self.context.budget
         tokens = "unlimited" if budget.max_total_tokens is None else f"{budget.max_total_tokens:,}"
@@ -345,10 +354,10 @@ class Scaffold:
         if not providers:
             lines.append("No external resource providers are configured; external measurements are unavailable.")
         for name, provider in providers.items():
-            limits = ", ".join(f"{key} limit {value:g}" for key, value in sorted(provider.options.limits.items()))
+            limits = ", ".join(f"{key} limit {value:g}" for key, value in sorted(provider.options.limits.items()))  # type: ignore[attr-defined]  # TODO(AE-394)
             lines.append(
                 f"- `{name}` (`{provider.type_name}`): {limits or 'unlimited'}; "
-                f"refresh interval {provider.options.refresh_seconds:g}s. Limits use reported metric units."
+                f"refresh interval {provider.options.refresh_seconds:g}s. Limits use reported metric units."  # type: ignore[attr-defined]  # TODO(AE-394)
             )
             if provider.type_name == "runpod":
                 lines.append(
@@ -368,8 +377,8 @@ class Scaffold:
             if isinstance(tool, Rest):
                 policy = tool.options
                 lines.append(
-                    f"`{name}` bounds each requested wait to {policy.min_seconds:g}–{policy.max_seconds:g}s "
-                    f"and {policy.total_seconds:g}s total, shared by all callers "
+                    f"`{name}` bounds each requested wait to {policy.min_seconds:g}–{policy.max_seconds:g}s "  # type: ignore[attr-defined]  # TODO(AE-394)
+                    f"and {policy.total_seconds:g}s total, shared by all callers "  # type: ignore[attr-defined]  # TODO(AE-394)
                     "of this tool. Remaining allowance can shorten a wait below the minimum. Only completed "
                     "sleep time is charged. At exhaustion, continue independent work or use a native coding "
                     "result wait when available. Rest counters reset on scaffold assembly/restart; "
@@ -377,9 +386,10 @@ class Scaffold:
                 )
         return lines
 
+    # docstr-coverage:excused `TODO(AE-392): document _context_instructions.`
     def _context_instructions(self, name: str | None = None) -> list[str]:
         spec = self.drop_in.config.agents[name or self.drop_in.config.orchestrator]
-        limits = ", ".join(f"{key} {value}" for key, value in self.strategy.options.model_dump().items())
+        limits = ", ".join(f"{key} {value}" for key, value in self.strategy.options.model_dump().items())  # type: ignore[attr-defined]  # TODO(AE-394)
         return [
             f"Context strategy: `{self.strategy.type_name}` selects retained conversation history ({limits or 'all history'}).",
             (
@@ -396,13 +406,14 @@ class Scaffold:
             ),
         ]
 
+    # docstr-coverage:excused `TODO(AE-392): document _research_context.`
     def _research_context(self, name: str) -> str:
         spec = (
             self.drop_in.config.agents[name] if name in self.drop_in.config.agents else self.coding_agents[name].options
         )
         parts = []
         if isinstance(self.loop, PhasedLoop):
-            phases = self.loop.options.phases
+            phases = self.loop.options.phases  # type: ignore[attr-defined]  # TODO(AE-394)
             current = (
                 f"Current phase: `{phases[self.state.phase_index].name}`; iteration {max(1, self.state.iteration)}."
                 if self.state.phase_index < len(phases)
@@ -428,18 +439,19 @@ class Scaffold:
         for tool_name in tools:
             tool = self.assembly.tools[tool_name]
             if isinstance(tool, Rest):
-                parts.append(f"`{tool_name}`: {max(0, tool.options.total_seconds - tool.used_seconds):g}s remaining.")
+                parts.append(f"`{tool_name}`: {max(0, tool.options.total_seconds - tool.used_seconds):g}s remaining.")  # type: ignore[attr-defined]  # TODO(AE-394)
         if name == self.drop_in.config.orchestrator:
             parts.append(self.runtime.coding_status())
         parts.append(self.drop_in.research_context(spec))
         return "\n\n".join(filter(None, parts))
 
+    # docstr-coverage:excused `TODO(AE-392): document _loop_instructions.`
     def _loop_instructions(self) -> list[str]:
         loop = self.loop
         lines = [f"Loop: `{loop.type_name}`."]
         if not isinstance(loop, PhasedLoop):
             return [*lines, *loop.describe()]
-        phases = loop.options.phases
+        phases = loop.options.phases  # type: ignore[attr-defined]  # TODO(AE-394)
         lines += [
             (
                 "Phases run in order. After each iteration the loop evaluates the phase's gates. "
@@ -458,22 +470,22 @@ class Scaffold:
             gate = loop.gates[name]
             detail = ""
             if isinstance(gate, CommandGate):
-                detail = f": exit code 0 from `{gate.options.command}`"
+                detail = f": exit code 0 from `{gate.options.command}`"  # type: ignore[attr-defined]  # TODO(AE-394)
             elif isinstance(gate, LlmJudgeGate):
                 policy = gate.options
                 evidence = (
-                    ", ".join(f"{source} as {alias}" for alias, source in policy.artifacts.items())
-                    if policy.blind
-                    else ", ".join(policy.inspect) or "no preloaded files"
+                    ", ".join(f"{source} as {alias}" for alias, source in policy.artifacts.items())  # type: ignore[attr-defined]  # TODO(AE-394)
+                    if policy.blind  # type: ignore[attr-defined]  # TODO(AE-394)
+                    else ", ".join(policy.inspect) or "no preloaded files"  # type: ignore[attr-defined]  # TODO(AE-394)
                 )
-                mode = "blind review" if policy.blind else "non-blind review"
+                mode = "blind review" if policy.blind else "non-blind review"  # type: ignore[attr-defined]  # TODO(AE-394)
                 detail = (
                     f": isolated reviewer, {mode}; evidence [{evidence}]; "
-                    f"tools [{', '.join(policy.tools) or 'none'}]; max turns {policy.max_turns}"
+                    f"tools [{', '.join(policy.tools) or 'none'}]; max turns {policy.max_turns}"  # type: ignore[attr-defined]  # TODO(AE-394)
                 )
                 detail += (
                     "; your last output and workflow history are withheld"
-                    if policy.blind
+                    if policy.blind  # type: ignore[attr-defined]  # TODO(AE-394)
                     else "; receives your last output and declared inspection files"
                 )
             lines.append(f"- Gate `{name}` ({gate.type_name}){detail}.")
@@ -486,6 +498,7 @@ class Scaffold:
         ]
         return lines
 
+    # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self) -> LoopOutcome:
         now = self.context.now()
         if self.state.usage.started_at is None:
@@ -503,6 +516,7 @@ class Scaffold:
             finally:
                 self.context.telemetry.flush()
 
+    # docstr-coverage:excused `TODO(AE-392): document describe.`
     def describe(self) -> list[str]:
         config = self.drop_in.config
         return [

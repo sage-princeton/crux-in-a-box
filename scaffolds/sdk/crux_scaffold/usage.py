@@ -1,4 +1,4 @@
-from __future__ import annotations
+from __future__ import annotations  # noqa: D100  # TODO(AE-392)
 
 from datetime import UTC, datetime
 
@@ -18,6 +18,7 @@ class TokenUsage(BaseModel):
     reasoning_output_tokens: int = 0
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document total_tokens.`
     def total_tokens(self) -> int:
         return self.input_tokens + self.output_tokens
 
@@ -28,6 +29,7 @@ class UsageLedger(BaseModel):
     by_source: dict[str, TokenUsage] = {}
     started_at: AwareDatetime | None = None
 
+    # docstr-coverage:excused `TODO(AE-392): document add.`
     def add(
         self,
         source: str,
@@ -47,6 +49,7 @@ class UsageLedger(BaseModel):
         usage.reasoning_output_tokens += reasoning_output_tokens
 
     @property
+    # docstr-coverage:excused `TODO(AE-392): document total_tokens.`
     def total_tokens(self) -> int:
         return sum(usage.total_tokens for usage in self.by_source.values())
 
@@ -59,6 +62,7 @@ class Budget(Options):
     max_wall_seconds: float | None = Field(None, ge=0, allow_inf_nan=False)
     model_resource: str = "models"
 
+    # docstr-coverage:excused `TODO(AE-392): document exhausted.`
     def exhausted(
         self,
         ledger: UsageLedger,
@@ -76,11 +80,13 @@ class Budget(Options):
         )
 
     @staticmethod
+    # docstr-coverage:excused `TODO(AE-392): document elapsed.`
     def elapsed(ledger: UsageLedger, now: datetime | None = None) -> float | None:
         if ledger.started_at is None:
             return None
         return max(0, ((now or datetime.now(UTC)) - ledger.started_at).total_seconds())
 
+    # docstr-coverage:excused `TODO(AE-392): document describe.`
     def describe(
         self,
         ledger: UsageLedger,

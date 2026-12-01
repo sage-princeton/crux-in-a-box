@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Compare two verifier runs over the same papers.
 
 Two uses:
@@ -26,15 +27,18 @@ import json
 STRATUM_ORDER = ["bottom_tail", "low", "mid", "high", "top_tail"]
 
 
-def load(path):
-    return {json.loads(l)["id"]: json.loads(l) for l in open(path)}
+# docstr-coverage:excused `TODO(AE-377): document load.`
+def load(path):  # type: ignore[no-untyped-def]  # TODO(AE-378)
+    return {json.loads(l)["id"]: json.loads(l) for l in open(path)}  # noqa: E741  # TODO(AE-391)
 
 
-def mean(v):
+# docstr-coverage:excused `TODO(AE-377): document mean.`
+def mean(v):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     return sum(v) / len(v) if v else float("nan")
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="dataset.jsonl")
     ap.add_argument("--a", required=True, help="arm A (e.g. banner-visible)")
@@ -44,7 +48,7 @@ def main():
     ap.add_argument("--report", default="")
     args = ap.parse_args()
 
-    data = {json.loads(l)["id"]: json.loads(l) for l in open(args.dataset)}
+    data = {json.loads(l)["id"]: json.loads(l) for l in open(args.dataset)}  # noqa: E741, SIM115  # TODO(AE-391, AE-411)
     A, B = load(args.a), load(args.b)
     ids = [i for i in A if i in B and A[i].get("score_1to6") is not None and B[i].get("score_1to6") is not None]
     if not ids:
@@ -66,7 +70,7 @@ def main():
     la = args.label_a or "/".join(str(v) for _, v, _ in differs) or "A"
     lb = args.label_b or "/".join(str(v) for _, _, v in differs) or "B"
 
-    L = []
+    L = []  # type: ignore[var-annotated]  # TODO(AE-379)
     P = L.append
     P(f"# Verifier comparison — `{la}` vs `{lb}`\n")
     P(
@@ -139,7 +143,7 @@ def main():
     report = "\n".join(L)
     print(report)
     if args.report:
-        open(args.report, "w").write(report + "\n")
+        open(args.report, "w").write(report + "\n")  # noqa: SIM115  # TODO(AE-411)
         print(f"\n[wrote {args.report}]")
 
 

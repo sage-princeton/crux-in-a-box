@@ -25,7 +25,7 @@ SDK = HERE.parents[1] / "scaffolds/sdk"
 VENV = Path("/opt/tabpfn-study-venv")
 
 
-def run(*args: object) -> None:
+def run(*args: object) -> None:  # noqa: DOC103  # TODO(AE-383)
     """Execute an installation or service-management step and propagate failure.
 
     :param args: Command and arguments for the checked subprocess.
@@ -43,7 +43,7 @@ def directory(path: Path, user: str, mode: int) -> None:
     run("install", "-d", "-m", f"{mode:o}", "-o", user, "-g", user, path)
 
 
-def service_files(slug: str) -> dict[str, str]:
+def service_files(slug: str) -> dict[str, str]:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Render systemd definitions using the installed checkout and dedicated host identities.
 
     :param slug: Study identifier shared by traces and blind review calls.
@@ -214,7 +214,7 @@ def install(slug: str) -> None:
     }
     hook["tabpfn-tools"] = {
         "PreToolUse": [
-            {"matcher": "", "hooks": [{"type": "command", "command": f"/usr/bin/python3 {HERE}/tool_hook.py"}]}
+            {"matcher": "", "hooks": [{"type": "command", "command": f"/usr/bin/python3 {HERE}/tool_hook.py"}]}  # type: ignore[dict-item]  # TODO(AE-385)
         ]
     }
     # Write workspace-owned paths as the research user, including when provisioning is retried.
@@ -230,7 +230,7 @@ def install(slug: str) -> None:
     run("systemctl", "daemon-reload")
 
 
-def credentials(values: dict) -> None:
+def credentials(values: dict) -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Write separate root-readable systemd environment files from an operator's stdin.
 
     :param values: Credential fields received over SSH stdin.
@@ -257,7 +257,7 @@ def credentials(values: dict) -> None:
         path.with_suffix(".new").replace(path)
 
 
-def main() -> None:
+def main() -> None:  # noqa: DOC501, DOC503  # TODO(AE-383)
     """Install, configure, start/resume or trace the isolated study.
 
     :returns: None after the selected command completes.

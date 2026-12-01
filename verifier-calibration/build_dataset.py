@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# noqa: EXE001  # TODO(AE-404)
 """Build the calibration train/test sets from PeerRead ICLR 2017.
 
 The question this dataset has to answer is a *tail* question: does the verifier
@@ -42,7 +43,7 @@ STRATA = [
 MAX_PDF_BYTES = 28 * 1024 * 1024
 
 
-def dedupe_reviews(reviews):
+def dedupe_reviews(reviews):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-377, AE-378)
     """PeerRead stores each paper's review list concatenated with itself."""
     h = len(reviews) // 2
     if h and json.dumps(reviews[:h], sort_keys=True) == json.dumps(reviews[h:], sort_keys=True):
@@ -50,7 +51,7 @@ def dedupe_reviews(reviews):
     return reviews
 
 
-def official(reviews):
+def official(reviews):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-377, AE-378)
     """Official reviews carrying a numeric recommendation (drops meta-reviews,
     the PC decision note, and public comments)."""
     out = []
@@ -69,12 +70,13 @@ def official(reviews):
     return out
 
 
-def load_pool(base, venue_dir):
+# docstr-coverage:excused `TODO(AE-377): document load_pool.`
+def load_pool(base, venue_dir):  # type: ignore[no-untyped-def]  # TODO(AE-378)
     pool = []
     # sorted(): plain glob() returns filesystem order, which makes the sample
     # depend on the machine even with a fixed seed.
     for rp in sorted(glob.glob(os.path.join(base, venue_dir, "*", "reviews", "*.json"))):
-        d = json.load(open(rp))
+        d = json.load(open(rp))  # noqa: SIM115  # TODO(AE-411)
         if d.get("accepted") not in (True, False):
             continue
         offs = official(dedupe_reviews(d.get("reviews", [])))
@@ -108,7 +110,7 @@ def load_pool(base, venue_dir):
     return pool
 
 
-def rank_key(p, name, lo, hi):
+def rank_key(p, name, lo, hi):  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC106, DOC107, DOC201  # TODO(AE-377, AE-378)
     """Order candidates best-first within a stratum.
 
     Tails: most extreme first, then tightest reviewer agreement, then most
@@ -124,7 +126,8 @@ def rank_key(p, name, lo, hi):
     return (abs(p["human_mean"] - (lo + hi) / 2),) + agreement + (p["id"],)
 
 
-def main():
+# docstr-coverage:excused `TODO(AE-377): document main.`
+def main():  # type: ignore[no-untyped-def]  # TODO(AE-378)
     ap = argparse.ArgumentParser()
     ap.add_argument("--peerread", required=True)
     ap.add_argument("--venue-dir", default="iclr_2017")

@@ -12,13 +12,15 @@ class SpanSink(ABC):
     """Accepts a batch of OTLP/JSON spans. send() returns only once the batch is accepted, else raises OSError."""
 
     @abstractmethod
+    # docstr-coverage:excused `TODO(AE-400): document send.`
     def send(self, spans: list[dict]) -> None: ...
 
 
 class LangfuseOtlpSink(SpanSink):
     """Langfuse's OTLP/HTTP traces endpoint, authenticated with a project key pair."""
 
-    def __init__(self, base_url: str, public_key: str, secret_key: str, service_name: str = "codex"):
+    # docstr-coverage:excused `TODO(AE-400): document __init__.`
+    def __init__(self, base_url: str, public_key: str, secret_key: str, service_name: str = "codex"):  # noqa: DOC101, DOC103  # TODO(AE-400)
         self.url = base_url.rstrip("/") + "/api/public/otel/v1/traces"
         token = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
         self.headers = {
@@ -28,6 +30,7 @@ class LangfuseOtlpSink(SpanSink):
         }
         self.resource = {"attributes": [{"key": "service.name", "value": {"stringValue": service_name}}]}
 
+    # docstr-coverage:excused `TODO(AE-400): document send.`
     def send(self, spans: list[dict]) -> None:
         body = {
             "resourceSpans": [
