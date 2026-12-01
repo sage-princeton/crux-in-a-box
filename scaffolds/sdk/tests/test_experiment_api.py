@@ -19,19 +19,35 @@ from crux_scaffold.usage import UsageLedger
 
 
 def environment(tmp_path):
-    return {"OPENROUTER_API_KEY": "fixture-agent", "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment",
-            "OPENROUTER_EXPERIMENT_BUDGET_USD": "4", "RUN_SLUG": "vf-smoke",
-            "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "credits")}
+    return {
+        "OPENROUTER_API_KEY": "fixture-agent",
+        "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment",
+        "OPENROUTER_EXPERIMENT_BUDGET_USD": "4",
+        "RUN_SLUG": "vf-smoke",
+        "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "credits"),
+    }
 
 
 def key(usage=0.25, remaining=3.75, **changes):
-    return {"data": {"usage": usage, "limit": 4, "limit_remaining": remaining,
-                     "limit_reset": None, "byok_usage": 0, **changes}}
+    return {
+        "data": {
+            "usage": usage,
+            "limit": 4,
+            "limit_remaining": remaining,
+            "limit_reset": None,
+            "byok_usage": 0,
+            **changes,
+        }
+    }
 
 
 def response(identifier="gen-one", cost=0.1, **usage):
-    return {"id": identifier, "model": "openai/model", "choices": [{"message": {"content": "B"}}],
-            "usage": {"cost": cost, "is_byok": False, "prompt_tokens": 12, "completion_tokens": 3, **usage}}
+    return {
+        "id": identifier,
+        "model": "openai/model",
+        "choices": [{"message": {"content": "B"}}],
+        "usage": {"cost": cost, "is_byok": False, "prompt_tokens": 12, "completion_tokens": 3, **usage},
+    }
 
 
 def transport(monkeypatch, replies):
@@ -54,8 +70,9 @@ def transport(monkeypatch, replies):
 def test_separate_credential_and_shared_provider_total(monkeypatch, tmp_path):
     env = environment(tmp_path)
     requests = transport(monkeypatch, [key(), response(), key(usage=0.35, remaining=3.65)])
-    result = api.complete(env, "openai/model", "Which option?", provider="openai", max_tokens=64,
-                          agent="worker-a", experiment="pilot")
+    result = api.complete(
+        env, "openai/model", "Which option?", provider="openai", max_tokens=64, agent="worker-a", experiment="pilot"
+    )
     assert result["answer"] == "B"
     assert json.loads(requests[1].data)["provider"] == {"only": ["openai"], "allow_fallbacks": False}
     status = api.status(env)
@@ -66,17 +83,23 @@ def test_separate_credential_and_shared_provider_total(monkeypatch, tmp_path):
     assert "fixture-" not in json.dumps(status)
 
 
-@pytest.mark.parametrize("change", [{"OPENROUTER_EXPERIMENT_API_KEY": "fixture-agent"},
-                                    {"OPENROUTER_EXPERIMENT_API_KEY": ""},
-                                    {"OPENROUTER_EXPERIMENT_BUDGET_USD": "nan"}])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"OPENROUTER_EXPERIMENT_API_KEY": "fixture-agent"},
+        {"OPENROUTER_EXPERIMENT_API_KEY": ""},
+        {"OPENROUTER_EXPERIMENT_BUDGET_USD": "nan"},
+    ],
+)
 def test_invalid_credentials_fail_before_network(tmp_path, change):
     env = {**environment(tmp_path), **change}
     with pytest.raises(InvalidDropInError):
         api.validate(env)
 
 
-@pytest.mark.parametrize("changes", [{"limit": None}, {"limit": 5}, {"limit_reset": "daily"},
-                                      {"usage": -1}, {"byok_usage": 0.01}])
+@pytest.mark.parametrize(
+    "changes", [{"limit": None}, {"limit": 5}, {"limit_reset": "daily"}, {"usage": -1}, {"byok_usage": 0.01}]
+)
 def test_unbounded_resetting_malformed_or_byok_keys_are_refused(monkeypatch, tmp_path, changes):
     transport(monkeypatch, [key(**changes)])
     with pytest.raises(api.ExperimentError):
@@ -97,14 +120,19 @@ def test_smoke_allowance_can_be_lower_than_an_explicit_provider_backstop(monkeyp
 
 def test_explicit_byok_mode_counts_upstream_spend_and_requires_provider_cap(monkeypatch, tmp_path):
     env = {**environment(tmp_path), "OPENROUTER_EXPERIMENT_BILLING_MODE": "byok"}
-    transport(monkeypatch, [key(usage=.1, byok_usage=.5, include_byok_in_limit=True),
-                           response(cost=.001, is_byok=True, cost_details={"upstream_inference_cost": .02}),
-                           key(usage=.101, byok_usage=.52, include_byok_in_limit=True)])
+    transport(
+        monkeypatch,
+        [
+            key(usage=0.1, byok_usage=0.5, include_byok_in_limit=True),
+            response(cost=0.001, is_byok=True, cost_details={"upstream_inference_cost": 0.02}),
+            key(usage=0.101, byok_usage=0.52, include_byok_in_limit=True),
+        ],
+    )
     result = api.complete(env, "openai/model", "Q", provider="openai", max_tokens=64, agent="a", experiment="e")
-    assert result["receipt"]["cost_usd"] == pytest.approx(.021)
-    assert result["receipt"]["openrouter_cost_usd"] == .001
-    assert result["receipt"]["upstream_cost_usd"] == .02
-    assert api.status(env)["spent_usd"] == pytest.approx(.621)
+    assert result["receipt"]["cost_usd"] == pytest.approx(0.021)
+    assert result["receipt"]["openrouter_cost_usd"] == 0.001
+    assert result["receipt"]["upstream_cost_usd"] == 0.02
+    assert api.status(env)["spent_usd"] == pytest.approx(0.621)
 
 
 def test_byok_without_an_inclusive_key_cap_is_refused(monkeypatch, tmp_path):
@@ -116,13 +144,13 @@ def test_byok_without_an_inclusive_key_cap_is_refused(monkeypatch, tmp_path):
 
 def test_transient_in_flight_hold_retries_without_changing_credentials(monkeypatch, tmp_path):
     body = {"error": {"metadata": {"limit_source": "openrouter_in_flight_budget"}}}
-    error = HTTPError("https://openrouter.ai", 402, "held", {"Retry-After": "1"},
-                      io.BytesIO(json.dumps(body).encode()))
+    error = HTTPError("https://openrouter.ai", 402, "held", {"Retry-After": "1"}, io.BytesIO(json.dumps(body).encode()))
     requests = transport(monkeypatch, [key(), error, response()])
     waits = []
     monkeypatch.setattr(api.time, "sleep", waits.append)
-    api.complete(environment(tmp_path), "openai/model", "Q", provider="openai", max_tokens=64,
-                 agent="a", experiment="e")
+    api.complete(
+        environment(tmp_path), "openai/model", "Q", provider="openai", max_tokens=64, agent="a", experiment="e"
+    )
     assert waits == [1]
     assert len(requests) == 3
 
@@ -131,8 +159,9 @@ def test_exhausted_experiments_do_not_exhaust_run_budget(monkeypatch, tmp_path):
     env = environment(tmp_path)
     provider = api.OpenRouterExperiments("experiments", api.ExperimentOptions())
     provider.validate(env)
-    ctx = SimpleNamespace(env=env, now=lambda: datetime.now(UTC), usage=UsageLedger(),
-                          workspace=SimpleNamespace(root=tmp_path))
+    ctx = SimpleNamespace(
+        env=env, now=lambda: datetime.now(UTC), usage=UsageLedger(), workspace=SimpleNamespace(root=tmp_path)
+    )
     monitor = ResourceMonitor({"experiments": provider})
     transport(monkeypatch, [key(usage=4, remaining=0), key(usage=4, remaining=0)])
     asyncio.run(monitor.refresh(ctx))
@@ -182,24 +211,41 @@ def test_missing_usage_is_unknown_not_a_free_request(monkeypatch, tmp_path):
     del result["usage"]["cost"]
     transport(monkeypatch, [key(), result])
     with pytest.raises(api.ExperimentError, match="usage"):
-        api.complete(environment(tmp_path), "openai/model", "Q", provider="openai", max_tokens=64,
-                     agent="a", experiment="e")
+        api.complete(
+            environment(tmp_path), "openai/model", "Q", provider="openai", max_tokens=64, agent="a", experiment="e"
+        )
 
 
-@pytest.mark.parametrize("format,mime", [("PNG", "image/png"), ("JPEG", "image/jpeg"),
-                                       ("WEBP", "image/webp"), ("GIF", "image/gif")])
+@pytest.mark.parametrize(
+    "format,mime", [("PNG", "image/png"), ("JPEG", "image/jpeg"), ("WEBP", "image/webp"), ("GIF", "image/gif")]
+)
 def test_images_use_the_same_isolated_call_and_receipt(monkeypatch, tmp_path, format, mime):
     path = tmp_path / "image.bin"
     Image.new("RGB", (2, 2), "red").save(path, format=format)
     requests = transport(monkeypatch, [key(), response()])
-    result = api.complete(environment(tmp_path), "openai/model", "Describe this image.", provider="openai",
-                          max_tokens=64, agent="a", experiment="vision", image_files=[path])
+    result = api.complete(
+        environment(tmp_path),
+        "openai/model",
+        "Describe this image.",
+        provider="openai",
+        max_tokens=64,
+        agent="a",
+        experiment="vision",
+        image_files=[path],
+    )
     payload = json.loads(requests[1].data)
-    assert payload["messages"] == [{"role": "user", "content": [
-        {"type": "text", "text": "Describe this image."},
-        {"type": "image_url", "image_url": {"url": f"data:{mime};base64," +
-                                          base64.b64encode(path.read_bytes()).decode("ascii")}},
-    ]}]
+    assert payload["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Describe this image."},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")},
+                },
+            ],
+        }
+    ]
     assert payload["provider"] == {"only": ["openai"], "allow_fallbacks": False}
     assert result["receipt"]["cost_usd"] == 0.1
     assert result["receipt"]["billing_mode"] == "credits"
@@ -216,13 +262,35 @@ def test_cli_accepts_multiple_images_in_order(monkeypatch, tmp_path, capsys):
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("Compare the images.")
     requests = transport(monkeypatch, [key(), response()])
-    assert api.main(["call", "--model", "openai/model", "--provider", "openai", "--agent", "a",
-                     "--experiment", "vision", "--max-tokens", "64", "--prompt-file", str(prompt),
-                     "--image-file", str(images[0]), "--image-file", str(images[1])],
-                    env=environment(tmp_path)) == 0
+    assert (
+        api.main(
+            [
+                "call",
+                "--model",
+                "openai/model",
+                "--provider",
+                "openai",
+                "--agent",
+                "a",
+                "--experiment",
+                "vision",
+                "--max-tokens",
+                "64",
+                "--prompt-file",
+                str(prompt),
+                "--image-file",
+                str(images[0]),
+                "--image-file",
+                str(images[1]),
+            ],
+            env=environment(tmp_path),
+        )
+        == 0
+    )
     content = json.loads(requests[1].data)["messages"][0]["content"]
     assert [base64.b64decode(part["image_url"]["url"].split(",", 1)[1]) for part in content[1:]] == [
-        path.read_bytes() for path in images]
+        path.read_bytes() for path in images
+    ]
     assert json.loads(capsys.readouterr().out)["receipt"]["image_count"] == 2
 
 
@@ -240,8 +308,16 @@ def test_invalid_images_fail_without_network_or_content_leaks(monkeypatch, tmp_p
         path.write_bytes(b"x" * 129)
     requests = transport(monkeypatch, [])
     with pytest.raises(api.ExperimentError) as error:
-        api.complete(environment(tmp_path), "openai/model", "private prompt", provider="openai",
-                     max_tokens=64, agent="a", experiment="vision", image_files=[path])
+        api.complete(
+            environment(tmp_path),
+            "openai/model",
+            "private prompt",
+            provider="openai",
+            max_tokens=64,
+            agent="a",
+            experiment="vision",
+            image_files=[path],
+        )
     assert "private" not in str(error.value)
     assert not requests
 
@@ -252,8 +328,16 @@ def test_encoded_request_size_is_bounded_before_submission(monkeypatch, tmp_path
     monkeypatch.setattr(api, "MAX_REQUEST_BYTES", 512)
     requests = transport(monkeypatch, [key()])
     with pytest.raises(api.ExperimentError, match="request exceeds"):
-        api.complete(environment(tmp_path), "openai/model", "Q" * 512, provider="openai",
-                     max_tokens=64, agent="a", experiment="vision", image_files=[path])
+        api.complete(
+            environment(tmp_path),
+            "openai/model",
+            "Q" * 512,
+            provider="openai",
+            max_tokens=64,
+            agent="a",
+            experiment="vision",
+            image_files=[path],
+        )
     assert all(request.data is None for request in requests)
 
 
@@ -262,10 +346,26 @@ def test_images_cannot_bypass_exhaustion_or_billing_mode(monkeypatch, tmp_path):
     Image.new("RGB", (2, 2)).save(path)
     requests = transport(monkeypatch, [key(usage=4, remaining=0)])
     with pytest.raises(api.ExperimentError, match="exhausted"):
-        api.complete(environment(tmp_path), "openai/model", "Q", provider="openai",
-                     max_tokens=64, agent="a", experiment="vision", image_files=[path])
+        api.complete(
+            environment(tmp_path),
+            "openai/model",
+            "Q",
+            provider="openai",
+            max_tokens=64,
+            agent="a",
+            experiment="vision",
+            image_files=[path],
+        )
     assert len(requests) == 1
     transport(monkeypatch, [key(), response(is_byok=True)])
     with pytest.raises(api.ExperimentError, match="billing mode"):
-        api.complete(environment(tmp_path), "openai/model", "Q", provider="openai",
-                     max_tokens=64, agent="a", experiment="vision", image_files=[path])
+        api.complete(
+            environment(tmp_path),
+            "openai/model",
+            "Q",
+            provider="openai",
+            max_tokens=64,
+            agent="a",
+            experiment="vision",
+            image_files=[path],
+        )

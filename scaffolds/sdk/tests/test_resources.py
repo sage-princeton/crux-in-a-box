@@ -20,17 +20,27 @@ from crux_scaffold.resources import (
 
 START = datetime(2026, 10, 15, 12, tzinfo=UTC)
 NOW = START + timedelta(hours=1)
-ENV = {"COST_TRACKER_URL": "https://tracker.example/cost", "COST_TRACKER_TOKEN": "secret-test",
-       "RUN_SLUG": "CRUX-Test"}
-PAYLOAD = {"source": "langfuse", "run_slug": "CRUX-Test", "environment": "crux-test",
-           "from_timestamp": START.isoformat(), "to_timestamp": NOW.isoformat(),
-           "retrieved_at": NOW.isoformat(), "has_data": True, "observations": 4,
-           "total_spend": 1.25, "total_tokens": 150, "input_tokens": 120, "output_tokens": 30}
+ENV = {"COST_TRACKER_URL": "https://tracker.example/cost", "COST_TRACKER_TOKEN": "secret-test", "RUN_SLUG": "CRUX-Test"}
+PAYLOAD = {
+    "source": "langfuse",
+    "run_slug": "CRUX-Test",
+    "environment": "crux-test",
+    "from_timestamp": START.isoformat(),
+    "to_timestamp": NOW.isoformat(),
+    "retrieved_at": NOW.isoformat(),
+    "has_data": True,
+    "observations": 4,
+    "total_spend": 1.25,
+    "total_tokens": 150,
+    "input_tokens": 120,
+    "output_tokens": 30,
+}
 
 
 def context(env=None, clock=None):
-    return SimpleNamespace(env=ENV if env is None else env, usage=SimpleNamespace(started_at=START),
-                           now=clock or (lambda: NOW))
+    return SimpleNamespace(
+        env=ENV if env is None else env, usage=SimpleNamespace(started_at=START), now=clock or (lambda: NOW)
+    )
 
 
 def snapshot(value=1.25):
@@ -156,10 +166,15 @@ def test_sanitized_resource_errors_are_visible_and_clear_after_success():
 
 
 def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_timestamp():
-    previous = ResourceSnapshot(as_of=NOW, metrics={"cost_usd": ResourceMetric(value=2, unit="USD"),
-                                                   "running_pods": ResourceMetric(value=1, unit="pods")})
-    partial = ResourceSnapshot(as_of=NOW + timedelta(minutes=1), metrics={
-        "running_pods": ResourceMetric(value=0, unit="pods")}, note="billing pending")
+    previous = ResourceSnapshot(
+        as_of=NOW,
+        metrics={"cost_usd": ResourceMetric(value=2, unit="USD"), "running_pods": ResourceMetric(value=1, unit="pods")},
+    )
+    partial = ResourceSnapshot(
+        as_of=NOW + timedelta(minutes=1),
+        metrics={"running_pods": ResourceMetric(value=0, unit="pods")},
+        note="billing pending",
+    )
     monitor = ResourceMonitor({"compute": ScriptedResource(previous, partial, limits={"cost_usd": 2})})
 
     async def run():
@@ -187,10 +202,17 @@ def test_partial_refresh_updates_live_counts_and_retains_cost_with_its_original_
 
 def test_repeated_partial_refreshes_and_failure_do_not_refresh_retained_cost_age():
     original = snapshot(2)
-    partials = [ResourceSnapshot(as_of=NOW + timedelta(minutes=i), metrics={
-        "running_pods": ResourceMetric(value=1, unit="pods")}, note="billing pending") for i in (1, 2)]
-    provider = ScriptedResource(original, *partials, RuntimeError("secret-test"), snapshot(3),
-                                refresh_seconds=60, limits={"cost_usd": 2})
+    partials = [
+        ResourceSnapshot(
+            as_of=NOW + timedelta(minutes=i),
+            metrics={"running_pods": ResourceMetric(value=1, unit="pods")},
+            note="billing pending",
+        )
+        for i in (1, 2)
+    ]
+    provider = ScriptedResource(
+        original, *partials, RuntimeError("secret-test"), snapshot(3), refresh_seconds=60, limits={"cost_usd": 2}
+    )
     monitor = ResourceMonitor({"compute": provider})
     ctx = context()
 
@@ -225,8 +247,9 @@ def test_metric_measurement_timestamps_require_timezone():
 
 def test_cache_expires_and_unknown_limited_metric_is_reported():
     clock = [NOW]
-    provider = ScriptedResource(ResourceSnapshot(as_of=NOW, metrics={}), snapshot(), refresh_seconds=60,
-                                limits={"cost_usd": 5})
+    provider = ScriptedResource(
+        ResourceSnapshot(as_of=NOW, metrics={}), snapshot(), refresh_seconds=60, limits={"cost_usd": 5}
+    )
     monitor = ResourceMonitor({"models": provider})
     ctx = context(clock=lambda: clock[0])
 
@@ -241,9 +264,15 @@ def test_cache_expires_and_unknown_limited_metric_is_reported():
     assert provider.calls == 2
 
 
-@pytest.mark.parametrize("env", [{}, {**ENV, "COST_TRACKER_URL": "http://tracker.example"},
-                                  {**ENV, "COST_TRACKER_URL": "https://operator@tracker.example"},
-                                  {**ENV, "RUN_SLUG": ""}])
+@pytest.mark.parametrize(
+    "env",
+    [
+        {},
+        {**ENV, "COST_TRACKER_URL": "http://tracker.example"},
+        {**ENV, "COST_TRACKER_URL": "https://operator@tracker.example"},
+        {**ENV, "RUN_SLUG": ""},
+    ],
+)
 def test_langfuse_validates_configuration_before_running(env):
     with pytest.raises(InvalidDropInError):
         RESOURCE_PROVIDERS.create("models", {"type": "langfuse"}).validate(env)
@@ -271,19 +300,37 @@ def test_langfuse_fetches_exact_run_window_and_reports_remote_usage_without_loca
 
 
 def test_langfuse_no_observations_is_unknown_not_zero(monkeypatch):
-    http_response(monkeypatch, {**PAYLOAD, "has_data": False, "observations": 0, "total_spend": 0,
-                               "total_tokens": 0, "input_tokens": 0, "output_tokens": 0})
+    http_response(
+        monkeypatch,
+        {
+            **PAYLOAD,
+            "has_data": False,
+            "observations": 0,
+            "total_spend": 0,
+            "total_tokens": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+        },
+    )
     result = asyncio.run(RESOURCE_PROVIDERS.create("models", {"type": "langfuse"}).read(context()))
     assert result.metrics == {}
     assert result.note == "no observations yet"
 
 
-@pytest.mark.parametrize("change", [{"environment": "other-run"}, {"run_slug": "other-run"},
-                                    {"from_timestamp": (START - timedelta(hours=1)).isoformat()},
-                                    {"to_timestamp": (START - timedelta(seconds=1)).isoformat()},
-                                    {"total_spend": float("nan")}, {"total_tokens": -1},
-                                    {"has_data": "false"}, {"observations": 0},
-                                    {"retrieved_at": NOW.replace(tzinfo=None).isoformat()}])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"environment": "other-run"},
+        {"run_slug": "other-run"},
+        {"from_timestamp": (START - timedelta(hours=1)).isoformat()},
+        {"to_timestamp": (START - timedelta(seconds=1)).isoformat()},
+        {"total_spend": float("nan")},
+        {"total_tokens": -1},
+        {"has_data": "false"},
+        {"observations": 0},
+        {"retrieved_at": NOW.replace(tzinfo=None).isoformat()},
+    ],
+)
 def test_langfuse_rejects_incorrect_scope_or_malformed_measurements(monkeypatch, change):
     http_response(monkeypatch, {**PAYLOAD, **change})
     with pytest.raises(ValueError):

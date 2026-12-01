@@ -9,8 +9,11 @@ set -euo pipefail
 # defaults to codex; the module lists the version pins it requires.
 
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2; exit 1; }
+ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+die() {
+  printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=devops/ec2-workspaces/scaffolds/acp.sh
@@ -38,7 +41,7 @@ ok "apt packages in"
 info "needrestart: exclude crux-acp-gateway and crux-sdk-run from automatic restarts"
 NR_DROPIN=/etc/needrestart/conf.d/crux.conf
 install -d -m 755 "$(dirname "$NR_DROPIN")"
-cat > "$NR_DROPIN" <<'PERL'
+cat >"$NR_DROPIN" <<'PERL'
 $nrconf{override_rc}{qr(^crux-acp-gateway\.service$)} = 0;
 $nrconf{override_rc}{qr(^crux-sdk-run\.service$)} = 0;
 PERL

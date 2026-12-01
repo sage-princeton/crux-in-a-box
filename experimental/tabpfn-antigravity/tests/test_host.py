@@ -1,4 +1,5 @@
 """Exercise the separation of credentials on a single research host."""
+
 import unittest
 
 from host import service_files

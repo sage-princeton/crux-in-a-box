@@ -1,4 +1,5 @@
 """The command line every agent's entry script shares: run passes forever, or once."""
+
 from __future__ import annotations
 
 import argparse
@@ -20,14 +21,18 @@ def main(source: TranscriptSource, argv: list[str] | None = None) -> int:
     parser.add_argument("--state-dir", type=Path, help=f"default: {source.state_dir}")
     parser.add_argument("--interval", type=float, default=30, help="seconds between passes")
     parser.add_argument("--once", action="store_true", help="run one pass and exit")
-    parser.add_argument("--finalize", action="store_true",
-                        help=f"also end each transcript's open last turn; for after {source.agent} has exited")
+    parser.add_argument(
+        "--finalize",
+        action="store_true",
+        help=f"also end each transcript's open last turn; for after {source.agent} has exited",
+    )
     args = parser.parse_args(argv)
 
     config = json.loads((args.config or source.config_file).read_text())
     state_dir = args.state_dir or source.state_dir
-    sink = LangfuseOtlpSink(config["base_url"], config["public_key"], config["secret_key"],
-                            service_name=source.agent.lower())
+    sink = LangfuseOtlpSink(
+        config["base_url"], config["public_key"], config["secret_key"], service_name=source.agent.lower()
+    )
     exporter = Exporter(source, sink, SentLedger(state_dir), TraceSettings.from_config(config))
     name = f"{source.agent.lower()}-live-trace"
 

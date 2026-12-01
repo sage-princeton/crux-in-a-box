@@ -21,9 +21,8 @@ from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.telemetry import NullTelemetry, RunIdentity, telemetry_from_env
 
-ENV = {"CRUX_MODEL": "google/gemini-4-argon", "CRUX_REASONING_EFFORT": "low",
-       "OPENROUTER_API_KEY": "test-key"}
-PROVIDER_CONFIG = '''
+ENV = {"CRUX_MODEL": "google/gemini-4-argon", "CRUX_REASONING_EFFORT": "low", "OPENROUTER_API_KEY": "test-key"}
+PROVIDER_CONFIG = """
 [runtime]
 type = "openai-agents"
 
@@ -36,26 +35,51 @@ api_key_env = "OPENROUTER_API_KEY"
 [runtime.model_provider.extra_body.provider]
 only = ["google-vertex"]
 allow_fallbacks = false
-'''
+"""
 
 
 def response(*output):
-    return {"id": "gen-test", "object": "response", "created_at": 1, "status": "completed",
-            "model": ENV["CRUX_MODEL"], "output": list(output), "parallel_tool_calls": True,
-            "tools": [], "tool_choice": "auto",
-            "usage": {"input_tokens": 100, "input_tokens_details": {"cached_tokens": 25},
-                      "output_tokens": 30, "output_tokens_details": {"reasoning_tokens": 20},
-                      "total_tokens": 130, "is_byok": True, "cost": 0}}
+    return {
+        "id": "gen-test",
+        "object": "response",
+        "created_at": 1,
+        "status": "completed",
+        "model": ENV["CRUX_MODEL"],
+        "output": list(output),
+        "parallel_tool_calls": True,
+        "tools": [],
+        "tool_choice": "auto",
+        "usage": {
+            "input_tokens": 100,
+            "input_tokens_details": {"cached_tokens": 25},
+            "output_tokens": 30,
+            "output_tokens_details": {"reasoning_tokens": 20},
+            "total_tokens": 130,
+            "is_byok": True,
+            "cost": 0,
+        },
+    }
 
 
 def say(text):
-    return {"type": "message", "id": "msg-test", "role": "assistant", "status": "completed",
-            "content": [{"type": "output_text", "text": text, "annotations": []}]}
+    return {
+        "type": "message",
+        "id": "msg-test",
+        "role": "assistant",
+        "status": "completed",
+        "content": [{"type": "output_text", "text": text, "annotations": []}],
+    }
 
 
 def call(name, arguments, id="call-test"):
-    return {"type": "function_call", "id": id, "call_id": id, "name": name,
-            "arguments": json.dumps(arguments), "status": "completed"}
+    return {
+        "type": "function_call",
+        "id": id,
+        "call_id": id,
+        "name": name,
+        "arguments": json.dumps(arguments),
+        "status": "completed",
+    }
 
 
 @pytest.fixture
@@ -74,7 +98,9 @@ def router(monkeypatch, drop_in_dir):
 
     def client(**kwargs):
         configs.append(kwargs)
-        return AsyncOpenAI(**kwargs, max_retries=0, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)))
+        return AsyncOpenAI(
+            **kwargs, max_retries=0, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle))
+        )
 
     monkeypatch.setattr("crux_scaffold.agent_runtimes.openai_agents_sdk.AsyncOpenAI", client)
     return requests, pending, configs
@@ -82,13 +108,23 @@ def router(monkeypatch, drop_in_dir):
 
 def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, assemble):
     requests, pending, configs = router
-    reasoning = {"type": "reasoning", "id": "rs-test", "summary": [{"type": "summary_text", "text": "Check file"}],
-                 "encrypted_content": "signed-state"}
-    pending.extend([
-        response(reasoning, call("write_file", {"path": "NOTE.md", "content": "hello"}),
-                 call("reviewer", {"input": "Review NOTE.md"}, "review-call")),
-        response(say("looks fine")), response(say("done")),
-    ])
+    reasoning = {
+        "type": "reasoning",
+        "id": "rs-test",
+        "summary": [{"type": "summary_text", "text": "Check file"}],
+        "encrypted_content": "signed-state",
+    }
+    pending.extend(
+        [
+            response(
+                reasoning,
+                call("write_file", {"path": "NOTE.md", "content": "hello"}),
+                call("reviewer", {"input": "Review NOTE.md"}, "review-call"),
+            ),
+            response(say("looks fine")),
+            response(say("done")),
+        ]
+    )
     scaffold = assemble(drop_in_dir, env=ENV)
     assert asyncio.run(scaffold.run()).final_output == "done"
     assert (scaffold.drop_in.workspace / "NOTE.md").read_text() == "hello"
@@ -101,7 +137,7 @@ def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, as
     assert "<resource_status>" in str(requests[1]["input"][-1])
     assert "Handle the request" not in str(requests[1]["input"])
     assert requests[0]["instructions"] == requests[2]["instructions"]
-    assert requests[0]["input"][:-1] == requests[2]["input"][:len(requests[0]["input"]) - 1]
+    assert requests[0]["input"][:-1] == requests[2]["input"][: len(requests[0]["input"]) - 1]
     assert all(request["input"][-1]["role"] == "user" for request in requests)
     assert all(str(request["input"]).count("<resource_status>") == 1 for request in requests)
     assert any(item.get("encrypted_content") == "signed-state" for item in requests[2]["input"])
@@ -118,8 +154,15 @@ def test_the_orchestrator_history_survives_a_restart(router, drop_in_dir, assemb
         async with scaffold.runtime as runtime:
             return await runtime.run(prompt, workflow="test")
 
-    pending.extend([response({"type": "reasoning", "id": "rs-memory", "summary": [],
-                              "encrypted_content": "remembered-signature"}, say("remember 42")), response(say("42"))])
+    pending.extend(
+        [
+            response(
+                {"type": "reasoning", "id": "rs-memory", "summary": [], "encrypted_content": "remembered-signature"},
+                say("remember 42"),
+            ),
+            response(say("42")),
+        ]
+    )
     asyncio.run(turn(assemble(drop_in_dir, env=ENV), "remember"))
     asyncio.run(turn(assemble(drop_in_dir, env=ENV), "recall"))
     assert "remember 42" in str(requests[1]["input"])
@@ -132,8 +175,10 @@ def test_the_same_provider_settings_apply_to_the_probe(router, drop_in_dir):
     requests, pending, _ = router
     pending.append(response(say("SCAFFOLD-PROBE")))
     _, options = RUNTIMES.resolve("runtime", DropInDirectory.load(drop_in_dir).config.runtime)
-    assert asyncio.run(OpenAIAgentsRuntime.probe(ENV, "Say SCAFFOLD-PROBE", NullTelemetry(),
-                                               options=options)) == "SCAFFOLD-PROBE"
+    assert (
+        asyncio.run(OpenAIAgentsRuntime.probe(ENV, "Say SCAFFOLD-PROBE", NullTelemetry(), options=options))
+        == "SCAFFOLD-PROBE"
+    )
     assert requests[0]["provider"]["only"] == ["google-vertex"] and requests[0]["store"] is False
 
 
@@ -164,28 +209,35 @@ def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router
     config.write_text(config.read_text().split("[runtime.model_provider.extra_body.provider]")[0])
     model = "google/gemini-4-carbon@preset/ai-studio-priority"
     env = {**ENV, "CRUX_MODEL": model}
-    pending.extend([
-        response(call("reviewer", {"input": "Review the evidence."})),
-        response(say("Checked.")),
-        response(say("done")),
-        response(say(json.dumps({"passed": True, "feedback": "Checked.", "next_prompt": None}))),
-        response(say("SCAFFOLD-PROBE")),
-    ])
+    pending.extend(
+        [
+            response(call("reviewer", {"input": "Review the evidence."})),
+            response(say("Checked.")),
+            response(say("done")),
+            response(say(json.dumps({"passed": True, "feedback": "Checked.", "next_prompt": None}))),
+            response(say("SCAFFOLD-PROBE")),
+        ]
+    )
     scaffold = assemble(drop_in_dir, env=env)
 
     async def run():
         async with scaffold.runtime as runtime:
             await runtime.run("Start.", workflow="test")
             verdict = await runtime.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
-        assert await OpenAIAgentsRuntime.probe(env, "Say SCAFFOLD-PROBE", NullTelemetry(),
-                                             options=scaffold.runtime.options) == "SCAFFOLD-PROBE"
+        assert (
+            await OpenAIAgentsRuntime.probe(
+                env, "Say SCAFFOLD-PROBE", NullTelemetry(), options=scaffold.runtime.options
+            )
+            == "SCAFFOLD-PROBE"
+        )
         return verdict
 
     assert asyncio.run(run()).passed
     assert len(requests) == 5
     assert all(request["model"] == model for request in requests)
-    assert all(not {"max_output_tokens", "max_tokens", "service_tier", "provider"} & request.keys()
-               for request in requests)
+    assert all(
+        not {"max_output_tokens", "max_tokens", "service_tier", "provider"} & request.keys() for request in requests
+    )
 
 
 @pytest.mark.parametrize("name", ["tabpfn-full", "contrastive-rl-full"])
@@ -195,29 +247,37 @@ def test_carbon_drop_ins_use_the_preset_without_request_overrides(name):
     assert not {"max_output_tokens", "service_tier", "extra_body"} & provider.keys()
     for gate in ("research_review", "final_review"):
         assert config["gates"][gate]["models"] == [
-            "google/gemini-4-carbon@preset/ai-studio-priority", "anthropic/claude-opus-5.5", "openai/gpt-6-astra",
+            "google/gemini-4-carbon@preset/ai-studio-priority",
+            "anthropic/claude-opus-5.5",
+            "openai/gpt-6-astra",
         ]
     example = (Path(__file__).resolve().parents[1] / "run-harness" / name / "placeholders.txt.example").read_text()
     assert "\nOPENAI_AGENTS_MODEL=google/gemini-4-carbon@preset/ai-studio-priority\n" in example
 
 
-@pytest.mark.parametrize("run_model,judge_model", [
-    (ENV["CRUX_MODEL"], "anthropic/claude-opus-5.5"),
-    ("anthropic/claude-opus-5.5", ENV["CRUX_MODEL"]),
-    ("anthropic/claude-opus-5.5", "google/gemini-4-carbon@preset/ai-studio-priority"),
-])
+@pytest.mark.parametrize(
+    "run_model,judge_model",
+    [
+        (ENV["CRUX_MODEL"], "anthropic/claude-opus-5.5"),
+        ("anthropic/claude-opus-5.5", ENV["CRUX_MODEL"]),
+        ("anthropic/claude-opus-5.5", "google/gemini-4-carbon@preset/ai-studio-priority"),
+    ],
+)
 def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, assemble, run_model, judge_model):
     requests, pending, _ = router
-    pending.extend([
-        response(call("read_file", {"path": "AGENTS.md"})),
-        response(say('{"passed":true,"feedback":"Checked.","next_prompt":null}')),
-    ])
+    pending.extend(
+        [
+            response(call("read_file", {"path": "AGENTS.md"})),
+            response(say('{"passed":true,"feedback":"Checked.","next_prompt":null}')),
+        ]
+    )
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_MODEL": run_model})
 
     async def judge():
         async with scaffold.runtime as runtime:
-            return await runtime.judge("quality", "Check the evidence.", "Evidence.",
-                                       tools=["read_file"], max_turns=2, model=judge_model)
+            return await runtime.judge(
+                "quality", "Check the evidence.", "Evidence.", tools=["read_file"], max_turns=2, model=judge_model
+            )
 
     assert asyncio.run(judge()).passed
     assert len(requests) == 2
@@ -239,24 +299,37 @@ def test_missing_provider_credentials_fail_before_any_request(router, drop_in_di
     assert requests == []
 
 
-@pytest.mark.parametrize("old,new,error", [
-    ('type = "openai-compatible"', '', "Field required"),
-    ('api = "responses"', '', "Field required"),
-    ('api = "responses"', 'api = "typo"', "responses"),
-    ('type = "openai-compatible"', 'type = "typo"', "openai-compatible"),
-    ('base_url = "https://openrouter.ai/api/v1"', '', "requires base_url"),
-    ('api_key_env = "OPENROUTER_API_KEY"', 'api_key_env = "bad-name"', "String should match"),
-    ('[runtime.model_provider.extra_body.provider]',
-     '[runtime.model_provider.extra_body]\nmodel = "other"\n[runtime.model_provider.extra_body.provider]',
-     "cannot override"),
-    ('[runtime.model_provider.extra_body.provider]',
-     '[runtime.model_provider.extra_body]\nreasoning_effort = "high"\n[runtime.model_provider.extra_body.provider]',
-     "cannot override"),
-    ('api_key_env = "OPENROUTER_API_KEY"', 'api_key_env = "OPENROUTER_API_KEY"\nmax_output_tokens = 65536',
-     "Extra inputs are not permitted"),
-    ('api_key_env = "OPENROUTER_API_KEY"', 'api_key_env = "OPENROUTER_API_KEY"\nservice_tier = "priority"',
-     "Extra inputs are not permitted"),
-])
+@pytest.mark.parametrize(
+    "old,new,error",
+    [
+        ('type = "openai-compatible"', "", "Field required"),
+        ('api = "responses"', "", "Field required"),
+        ('api = "responses"', 'api = "typo"', "responses"),
+        ('type = "openai-compatible"', 'type = "typo"', "openai-compatible"),
+        ('base_url = "https://openrouter.ai/api/v1"', "", "requires base_url"),
+        ('api_key_env = "OPENROUTER_API_KEY"', 'api_key_env = "bad-name"', "String should match"),
+        (
+            "[runtime.model_provider.extra_body.provider]",
+            '[runtime.model_provider.extra_body]\nmodel = "other"\n[runtime.model_provider.extra_body.provider]',
+            "cannot override",
+        ),
+        (
+            "[runtime.model_provider.extra_body.provider]",
+            '[runtime.model_provider.extra_body]\nreasoning_effort = "high"\n[runtime.model_provider.extra_body.provider]',
+            "cannot override",
+        ),
+        (
+            'api_key_env = "OPENROUTER_API_KEY"',
+            'api_key_env = "OPENROUTER_API_KEY"\nmax_output_tokens = 65536',
+            "Extra inputs are not permitted",
+        ),
+        (
+            'api_key_env = "OPENROUTER_API_KEY"',
+            'api_key_env = "OPENROUTER_API_KEY"\nservice_tier = "priority"',
+            "Extra inputs are not permitted",
+        ),
+    ],
+)
 def test_invalid_provider_settings_are_rejected(router, drop_in_dir, assemble, old, new, error):
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace(old, new))
@@ -273,8 +346,10 @@ def test_a_vertex_only_route_never_falls_back(router, drop_in_dir, assemble, mon
     with pytest.raises(APIStatusError, match="No eligible Vertex endpoint"):
         asyncio.run(assemble(drop_in_dir, env=ENV).run())
     assert len(requests) == 2
-    assert all(request["provider"]["only"] == ["google-vertex"] and request["provider"]["allow_fallbacks"] is False
-               for request in requests)
+    assert all(
+        request["provider"]["only"] == ["google-vertex"] and request["provider"]["allow_fallbacks"] is False
+        for request in requests
+    )
 
 
 @pytest.mark.parametrize("source", ["pi", "judge", "compaction"])
@@ -282,22 +357,48 @@ def test_unrecoverable_http400_stops_without_retry_and_preserves_state(router, d
     requests, pending, _ = router
     config = drop_in_dir / "scaffold.toml"
     if source == "judge":
-        config.write_text(config.read_text().replace('continue_prompt = "prompts/continue.md"',
-                          'continue_prompt = "prompts/continue.md"\ngates = ["review"]') +
-                          '\n[gates.review]\ntype = "llm_judge"\nrubric = "PROMPT.md"\n')
+        config.write_text(
+            config.read_text().replace(
+                'continue_prompt = "prompts/continue.md"', 'continue_prompt = "prompts/continue.md"\ngates = ["review"]'
+            )
+            + '\n[gates.review]\ntype = "llm_judge"\nrubric = "PROMPT.md"\n'
+        )
         pending.append(response(say("ready")))
     elif source == "compaction":
         config.write_text(config.read_text() + '\n[context]\ntype = "compaction"\ntrigger_tokens = 12000\n')
         state = tmp_path / "state"
         state.mkdir()
         session = SQLiteSession("pm", state / "sessions.sqlite")
-        asyncio.run(session.add_items([{"role": "user", "content": "historical task " * 10000},
-                                       {"role": "assistant", "content": "Earlier work completed."}]))
-    pending.append((400, {"error": {"message": "Provider returned error secret-test-value", "code": 400,
-                                   "metadata": {"raw": json.dumps({"error": {
-                                       "status": "INVALID_ARGUMENT",
-                                       "message": "Please ensure that function response turn comes immediately "
-                                                  "after a function call turn."}})}}}))
+        asyncio.run(
+            session.add_items(
+                [
+                    {"role": "user", "content": "historical task " * 10000},
+                    {"role": "assistant", "content": "Earlier work completed."},
+                ]
+            )
+        )
+    pending.append(
+        (
+            400,
+            {
+                "error": {
+                    "message": "Provider returned error secret-test-value",
+                    "code": 400,
+                    "metadata": {
+                        "raw": json.dumps(
+                            {
+                                "error": {
+                                    "status": "INVALID_ARGUMENT",
+                                    "message": "Please ensure that function response turn comes immediately "
+                                    "after a function call turn.",
+                                }
+                            }
+                        )
+                    },
+                }
+            },
+        )
+    )
     state = tmp_path / "state"
     assert main(["run", "--drop-in", str(drop_in_dir), "--state-dir", str(state)], env=ENV) == 2
     assert len(requests) == (2 if source == "judge" else 1)
@@ -312,25 +413,35 @@ def test_unrecoverable_http400_stops_without_retry_and_preserves_state(router, d
 def test_existing_pending_reset_recovers_without_history_edits_or_extra_model_calls(router, drop_in_dir, tmp_path):
     requests, pending, _ = router
     config = drop_in_dir / "scaffold.toml"
-    config.write_text(config.read_text().replace('tools = ["read_file", "write_file", "rest"]',
-                      'tools = ["read_file", "write_file", "rest", "restart_context"]') +
-                      '\n[context]\ntype = "compaction"\ntrigger_tokens = 12000\n')
+    config.write_text(
+        config.read_text().replace(
+            'tools = ["read_file", "write_file", "rest"]',
+            'tools = ["read_file", "write_file", "rest", "restart_context"]',
+        )
+        + '\n[context]\ntype = "compaction"\ntrigger_tokens = 12000\n'
+    )
     prompt = DropInDirectory.load(drop_in_dir).prompt("PROMPT.md")
-    history = [{"role": "user", "content": prompt}, call("read_file", {"path": "AGENTS.md"}, "old"),
-               {"type": "function_call_output", "call_id": "old", "output": "old direction"},
-               {"type": "reasoning", "id": "rs-reset", "summary": [], "encrypted_content": "old-signature"},
-               call("restart_context", {"handoff": "Continue with B."}, "reset"),
-               {"type": "function_call_output", "call_id": "reset",
-                "output": "Context restarted. Continue with B."}]
+    history = [
+        {"role": "user", "content": prompt},
+        call("read_file", {"path": "AGENTS.md"}, "old"),
+        {"type": "function_call_output", "call_id": "old", "output": "old direction"},
+        {"type": "reasoning", "id": "rs-reset", "summary": [], "encrypted_content": "old-signature"},
+        call("restart_context", {"handoff": "Continue with B."}, "reset"),
+        {"type": "function_call_output", "call_id": "reset", "output": "Context restarted. Continue with B."},
+    ]
     state = tmp_path / "state"
     state.mkdir()
     session = SQLiteSession("pm", state / "sessions.sqlite")
     asyncio.run(session.add_items(history))
     suffix = hashlib.sha256(b"pm").hexdigest()
-    (state / f"pending-turn-{suffix}.json").write_text(json.dumps({
-        "workflow": "main", "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "history_items": 0}))
-    (state / f"compaction-{suffix}.json").write_text(json.dumps({
-        "covered_items": 3, "prefix_sha256": "old-checkpoint", "summary": "old direction"}))
+    (state / f"pending-turn-{suffix}.json").write_text(
+        json.dumps(
+            {"workflow": "main", "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "history_items": 0}
+        )
+    )
+    (state / f"compaction-{suffix}.json").write_text(
+        json.dumps({"covered_items": 3, "prefix_sha256": "old-checkpoint", "summary": "old direction"})
+    )
     pending.append(response(say("Resumed B.")))
     assert main(["run", "--drop-in", str(drop_in_dir), "--state-dir", str(state)], env=ENV) == 0
     assert len(requests) == 1 and requests[0]["input"][0]["role"] == "user"
@@ -339,24 +450,36 @@ def test_existing_pending_reset_recovers_without_history_edits_or_extra_model_ca
     assert "old-signature" not in json.dumps(requests[0]["input"])
     saved = asyncio.run(session.get_items())
     assert len(saved) == len(history) + 1
-    assert saved[:len(history)] == history
+    assert saved[: len(history)] == history
     assert sum(item.get("content") == prompt for item in saved) == 1
     assert not list(state.glob("pending-turn-*.json"))
 
 
 @pytest.mark.parametrize("reasoning_field", ["summary", "content", "encrypted_only"])
 def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(
-    router, drop_in_dir, assemble, reasoning_field,
+    router,
+    drop_in_dir,
+    assemble,
+    reasoning_field,
 ):
     _, pending, _ = router
     exporter = InMemorySpanExporter()
-    env = {**ENV, "RUN_SLUG": "Google-Argon-Smoke-Test", "LANGFUSE_PUBLIC_KEY": f"pk-or-test-{reasoning_field}",
-           "LANGFUSE_SECRET_KEY": "sk-or-test", "LANGFUSE_BASE_URL": "http://127.0.0.1:9"}
+    env = {
+        **ENV,
+        "RUN_SLUG": "Google-Argon-Smoke-Test",
+        "LANGFUSE_PUBLIC_KEY": f"pk-or-test-{reasoning_field}",
+        "LANGFUSE_SECRET_KEY": "sk-or-test",
+        "LANGFUSE_BASE_URL": "http://127.0.0.1:9",
+    }
     telemetry = telemetry_from_env(env, RunIdentity.from_env(env), span_exporter=exporter)
     reasoning = {"type": "reasoning", "id": "rs-test", "summary": [], "encrypted_content": "opaque-fixture"}
     if reasoning_field != "encrypted_only":
-        reasoning[reasoning_field] = [{"type": "summary_text" if reasoning_field == "summary" else "reasoning_text",
-                                      "text": "Compared the alternatives"}]
+        reasoning[reasoning_field] = [
+            {
+                "type": "summary_text" if reasoning_field == "summary" else "reasoning_text",
+                "text": "Compared the alternatives",
+            }
+        ]
     pending.append(response(reasoning, say("done")))
     scaffold = assemble(drop_in_dir, env=env, telemetry=telemetry)
     asyncio.run(scaffold.run())
@@ -366,7 +489,8 @@ def test_openrouter_generations_reach_langfuse_with_model_reasoning_and_usage(
     generation = generations[0]
     assert generation.attributes["llm.model_name"] == ENV["CRUX_MODEL"]
     assert ("Compared the alternatives" in generation.attributes["output.value"]) == (
-        reasoning_field != "encrypted_only")
+        reasoning_field != "encrypted_only"
+    )
     assert generation.attributes["session.id"] == "Google-Argon-Smoke-Test"
     assert generation.attributes["llm.token_count.prompt"] == 100
     assert generation.attributes["llm.token_count.completion"] == 30
@@ -378,10 +502,16 @@ def test_a_chat_completions_provider_uses_the_sdk_adapter(router, drop_in_dir, a
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace('api = "responses"', 'api = "chat-completions"'))
     requests, pending, _ = router
-    pending.append({"id": "chat-test", "object": "chat.completion", "created": 1, "model": ENV["CRUX_MODEL"],
-                    "choices": [{"index": 0, "finish_reason": "stop", "message": {
-                        "role": "assistant", "content": "done"}}],
-                    "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130}})
+    pending.append(
+        {
+            "id": "chat-test",
+            "object": "chat.completion",
+            "created": 1,
+            "model": ENV["CRUX_MODEL"],
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "done"}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130},
+        }
+    )
     assert asyncio.run(assemble(drop_in_dir, env=ENV).run()).final_output == "done"
     assert requests[0]["messages"] and "input" not in requests[0]
     assert "include" not in requests[0] and requests[0]["reasoning_effort"] == "low"
@@ -392,33 +522,69 @@ def test_a_chat_completions_provider_uses_the_sdk_adapter(router, drop_in_dir, a
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
 @pytest.mark.parametrize("strategy", ["persistent", "trim_recent"])
 def test_claude_cache_boundaries_follow_retained_history_without_entering_the_session(
-    router, drop_in_dir, assemble, api, strategy,
+    router,
+    drop_in_dir,
+    assemble,
+    api,
+    strategy,
 ):
     path = drop_in_dir / "scaffold.toml"
-    path.write_text(path.read_text().replace('api = "responses"', f'api = "{api}"')
-                    + f'\n[context]\ntype = "{strategy}"\n'
-                    + ('max_items = 3\n' if strategy == "trim_recent" else ''))
+    path.write_text(
+        path.read_text().replace('api = "responses"', f'api = "{api}"')
+        + f'\n[context]\ntype = "{strategy}"\n'
+        + ("max_items = 3\n" if strategy == "trim_recent" else "")
+    )
     requests, pending, _ = router
     env = {**ENV, "CRUX_MODEL": "anthropic/claude-fable-5.1@preset/vertex-only"}
-    outputs = [call("write_file", {"path": "NOTE.md", "content": "one"}),
-               call("write_file", {"path": "NOTE.md", "content": "two"}, "call-two"), say("done"), say("recalled")]
+    outputs = [
+        call("write_file", {"path": "NOTE.md", "content": "one"}),
+        call("write_file", {"path": "NOTE.md", "content": "two"}, "call-two"),
+        say("done"),
+        say("recalled"),
+    ]
     for output in outputs:
         if api == "responses":
             pending.append(response(output))
         else:
-            message = ({"role": "assistant", "content": None, "tool_calls": [
-                {"id": output["call_id"], "type": "function", "function": {
-                    "name": output["name"], "arguments": output["arguments"]}}]}
-                if output["type"] == "function_call" else {"role": "assistant", "content": output["content"][0]["text"]})
-            pending.append({"id": "chat-test", "object": "chat.completion", "created": 1,
-                            "model": env["CRUX_MODEL"], "choices": [{"index": 0,
-                                "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
-                                "message": message}], "usage": {"prompt_tokens": 100, "completion_tokens": 30,
-                                                                    "total_tokens": 130}})
+            message = (
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": output["call_id"],
+                            "type": "function",
+                            "function": {"name": output["name"], "arguments": output["arguments"]},
+                        }
+                    ],
+                }
+                if output["type"] == "function_call"
+                else {"role": "assistant", "content": output["content"][0]["text"]}
+            )
+            pending.append(
+                {
+                    "id": "chat-test",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": env["CRUX_MODEL"],
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
+                            "message": message,
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130},
+                }
+            )
 
     exporter = InMemorySpanExporter()
-    env.update(RUN_SLUG="Context-Wire-Test", LANGFUSE_PUBLIC_KEY=f"pk-context-{api}-{strategy}",
-               LANGFUSE_SECRET_KEY="sk-context-test", LANGFUSE_BASE_URL="http://127.0.0.1:9")
+    env.update(
+        RUN_SLUG="Context-Wire-Test",
+        LANGFUSE_PUBLIC_KEY=f"pk-context-{api}-{strategy}",
+        LANGFUSE_SECRET_KEY="sk-context-test",
+        LANGFUSE_BASE_URL="http://127.0.0.1:9",
+    )
     telemetry = telemetry_from_env(env, RunIdentity.from_env(env), span_exporter=exporter)
 
     async def turn(prompt):
@@ -452,8 +618,9 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
         last = next(item for item in reversed(items) if "prompt_cache_breakpoint" in str(item))
         assert last.get("type") == "function_call_output" if api == "responses" else last["role"] == "tool"
 
-    generations = [span for span in exporter.get_finished_spans()
-                   if span.attributes.get("openinference.span.kind") == "LLM"]
+    generations = [
+        span for span in exporter.get_finished_spans() if span.attributes.get("openinference.span.kind") == "LLM"
+    ]
     assert len(generations) == len(requests)
     for span, request in zip(generations, requests, strict=True):
         assert not any(key.startswith("langfuse.observation.") for key in span.attributes)
@@ -464,11 +631,14 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
         assert len(span.attributes) < 128
 
 
-@pytest.mark.parametrize("model,host", [
-    ("google/gemini-4-argon", "https://openrouter.ai/api/v1"),
-    ("openai/gpt-5.4-mini", "https://openrouter.ai/api/v1"),
-    ("anthropic/claude-fable-5.1", "https://another-provider.example/api/v1"),
-])
+@pytest.mark.parametrize(
+    "model,host",
+    [
+        ("google/gemini-4-argon", "https://openrouter.ai/api/v1"),
+        ("openai/gpt-5.4-mini", "https://openrouter.ai/api/v1"),
+        ("anthropic/claude-fable-5.1", "https://another-provider.example/api/v1"),
+    ],
+)
 def test_claude_cache_markers_do_not_reach_other_models_or_gateways(router, drop_in_dir, assemble, model, host):
     path = drop_in_dir / "scaffold.toml"
     path.write_text(path.read_text().replace("https://openrouter.ai/api/v1", host))
@@ -482,9 +652,15 @@ def test_explicit_extension_breakpoints_take_precedence(router, drop_in_dir, ass
     requests, pending, _ = router
     pending.append(response(say("done")))
     scaffold = assemble(drop_in_dir, env={**ENV, "CRUX_MODEL": "anthropic/claude-fable-5.1"})
-    scaffold.strategy.select = lambda history: [{"role": "developer", "content": [
-        {"type": "input_text", "text": str(index), "prompt_cache_breakpoint": {"mode": "explicit"}}
-        for index in range(4)]}]
+    scaffold.strategy.select = lambda history: [
+        {
+            "role": "developer",
+            "content": [
+                {"type": "input_text", "text": str(index), "prompt_cache_breakpoint": {"mode": "explicit"}}
+                for index in range(4)
+            ],
+        }
+    ]
     asyncio.run(scaffold.run())
     assert str(requests[0]).count("prompt_cache_breakpoint") == 4
 
@@ -492,7 +668,11 @@ def test_explicit_extension_breakpoints_take_precedence(router, drop_in_dir, ass
 @pytest.mark.parametrize("api", ["responses", "chat-completions"])
 @pytest.mark.parametrize("model", [ENV["CRUX_MODEL"], "anthropic/claude-fable-5.1"])
 def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
-    router, drop_in_dir, assemble, api, model,
+    router,
+    drop_in_dir,
+    assemble,
+    api,
+    model,
 ):
     """Verify compaction uses ordinary inference and preserves cache boundaries.
 
@@ -503,29 +683,65 @@ def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
     :param model: Provider model identifier.
     """
     path = drop_in_dir / "scaffold.toml"
-    path.write_text(path.read_text().replace('api = "responses"', f'api = "{api}"')
-                    + '\n[context]\ntype = "compaction"\ntrigger_tokens = 10000\nkeep_recent_items = 2\n')
+    path.write_text(
+        path.read_text().replace('api = "responses"', f'api = "{api}"')
+        + '\n[context]\ntype = "compaction"\ntrigger_tokens = 10000\nkeep_recent_items = 2\n'
+    )
     (drop_in_dir / "workspace/bulk.txt").write_text("evidence " * 2200)
     requests, pending, _ = router
-    for output in [call("read_file", {"path": "bulk.txt"}, "first"),
-                   call("read_file", {"path": "bulk.txt"}, "second"), say("Keep the task and conclusions."),
-                   say("done " * 4000), say("Updated handoff."), say("recalled")]:
+    for output in [
+        call("read_file", {"path": "bulk.txt"}, "first"),
+        call("read_file", {"path": "bulk.txt"}, "second"),
+        say("Keep the task and conclusions."),
+        say("done " * 4000),
+        say("Updated handoff."),
+        say("recalled"),
+    ]:
         if api == "responses":
             pending.append(response(output))
         else:
-            message = ({"role": "assistant", "content": None, "tool_calls": [
-                {"id": output["call_id"], "type": "function", "function": {
-                    "name": output["name"], "arguments": output["arguments"]}}]}
-                if output["type"] == "function_call" else {"role": "assistant", "content": output["content"][0]["text"]})
-            pending.append({"id": "chat-test", "object": "chat.completion", "created": 1,
-                            "model": ENV["CRUX_MODEL"], "choices": [{"index": 0,
-                                "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
-                                "message": message}], "usage": {"prompt_tokens": 100, "completion_tokens": 30,
-                                                                    "total_tokens": 130}})
+            message = (
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": output["call_id"],
+                            "type": "function",
+                            "function": {"name": output["name"], "arguments": output["arguments"]},
+                        }
+                    ],
+                }
+                if output["type"] == "function_call"
+                else {"role": "assistant", "content": output["content"][0]["text"]}
+            )
+            pending.append(
+                {
+                    "id": "chat-test",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": ENV["CRUX_MODEL"],
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
+                            "message": message,
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130},
+                }
+            )
     exporter = InMemorySpanExporter()
-    env = {**ENV, "CRUX_MODEL": model, "RUN_SLUG": "Compaction-Wire-Test", "LANGFUSE_PUBLIC_KEY": f"pk-compaction-{api}-{model}",
-           "LANGFUSE_SECRET_KEY": "sk-test", "LANGFUSE_BASE_URL": "http://127.0.0.1:9"}
+    env = {
+        **ENV,
+        "CRUX_MODEL": model,
+        "RUN_SLUG": "Compaction-Wire-Test",
+        "LANGFUSE_PUBLIC_KEY": f"pk-compaction-{api}-{model}",
+        "LANGFUSE_SECRET_KEY": "sk-test",
+        "LANGFUSE_BASE_URL": "http://127.0.0.1:9",
+    }
     telemetry = telemetry_from_env(env, RunIdentity.from_env(env), span_exporter=exporter)
+
     async def run(prompt):
         """Exercise the test conversation and inspect durable state.
 
@@ -536,6 +752,7 @@ def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(
             with telemetry.trace("compaction-wire"):
                 await runtime.run(prompt, workflow="main")
             return scaffold, await runtime.session.get_items()
+
     scaffold, stored = asyncio.run(run("Read twice"))
     assert len(stored) == 6
     assert "Keep the task" not in str(stored) and "<resource_status>" not in str(stored)
@@ -581,12 +798,18 @@ def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, 
     :param drop_in_dir: Minimal temporary drop-in.
     :param assemble: Scaffold assembly fixture.
     """
-    with (drop_in_dir / 'scaffold.toml').open('a') as config:
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[context]\ntype = "compaction"\ntrigger_tokens = 6000\nkeep_recent_items = 20\n')
-    (drop_in_dir / 'workspace' / 'large.txt').write_text('evidence ' * 10000)
+    (drop_in_dir / "workspace" / "large.txt").write_text("evidence " * 10000)
     requests, pending, _ = router
-    pending.extend([response(call('read_file', {'path': 'large.txt'})), response(say('Evidence reviewed. Finish.')),
-                    response(say('done')), response(say('recalled'))])
+    pending.extend(
+        [
+            response(call("read_file", {"path": "large.txt"})),
+            response(say("Evidence reviewed. Finish.")),
+            response(say("done")),
+            response(say("recalled")),
+        ]
+    )
     scaffold = assemble(drop_in_dir, env=ENV)
 
     async def run():
@@ -595,17 +818,17 @@ def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, 
         :returns: None; assertions check both inference and storage.
         """
         async with scaffold.runtime as runtime:
-            await runtime.run('Read large.txt, then finish.', workflow='main')
-            await runtime.run('Recall the findings.', workflow='main')
+            await runtime.run("Read large.txt, then finish.", workflow="main")
+            await runtime.run("Recall the findings.", workflow="main")
             stored = await runtime.session.get_items()
-            assert any(item.get('type') == 'function_call_output' and len(item['output']) >= 20000 for item in stored)
+            assert any(item.get("type") == "function_call_output" and len(item["output"]) >= 20000 for item in stored)
 
     asyncio.run(run())
     assert len(requests) == 4
-    assert 'CONTEXT CHECKPOINT COMPACTION' in str(requests[1]['input'][-1])
-    assert not requests[1].get('tools')
+    assert "CONTEXT CHECKPOINT COMPACTION" in str(requests[1]["input"][-1])
+    assert not requests[1].get("tools")
     for request in (requests[2], requests[3]):
-        assert 'Evidence reviewed.' in str(request['input'])
-        assert '<resource_status>' in str(request['input'][-1])
-        assert estimate_tokens([request.get('instructions'), request['input'], request['tools']]) < 6000
-    assert scaffold.context.usage.by_source['compaction:pm'].requests == 1
+        assert "Evidence reviewed." in str(request["input"])
+        assert "<resource_status>" in str(request["input"][-1])
+        assert estimate_tokens([request.get("instructions"), request["input"], request["tools"]]) < 6000
+    assert scaffold.context.usage.by_source["compaction:pm"].requests == 1

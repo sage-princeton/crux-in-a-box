@@ -181,36 +181,52 @@ class OpenAIAgentsRuntime(AgentRuntime):
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
         self.delegates: DelegateTasks | None = None
-        self._delegate_context: ContextVar[tuple[str, list[dict]] | None] = ContextVar('delegate_context', default=None)
+        self._delegate_context: ContextVar[tuple[str, list[dict]] | None] = ContextVar("delegate_context", default=None)
         if options.interactive_delegates:
-            self.delegates = DelegateTasks(DelegateMailboxes(assembly.context.state_dir / 'delegates.sqlite'),
-                                           self._run_delegate, assembly.context.telemetry)
+            self.delegates = DelegateTasks(
+                DelegateMailboxes(assembly.context.state_dir / "delegates.sqlite"),
+                self._run_delegate,
+                assembly.context.telemetry,
+            )
 
     def build(self) -> None:
         if self.agents:
             return
         config, ctx = self.assembly.drop_in.config, self.assembly.context
-        if (self.options.model_provider.type == "openai-compatible"
-                or self.options.model_provider.max_request_bytes is not None):
+        if (
+            self.options.model_provider.type == "openai-compatible"
+            or self.options.model_provider.max_request_bytes is not None
+        ):
             self.client = _validate_and_get_client(self.options.model_provider, ctx.env)
             self.provider = OpenAIProvider(
                 openai_client=self.client, use_responses=self.options.model_provider.api == "responses"
             )
-        if self.delegates and any(spec.delegates for name, spec in config.agents.items() if name != config.orchestrator):
-            raise InvalidDropInError('interactive_delegates supports direct PI delegates only')
+        if self.delegates and any(
+            spec.delegates for name, spec in config.agents.items() if name != config.orchestrator
+        ):
+            raise InvalidDropInError("interactive_delegates supports direct PI delegates only")
         if self.options.background_coding or self.delegates:
             declared = set(self.assembly.tools) | set(config.agents) | set(config.coding_agents)
             self._check_result_names(declared)
-        self._restart_tools = {name for name in config.agents[config.orchestrator].tools
-                               if self.assembly.tools[name].type_name == "restart_context"}
+        self._restart_tools = {
+            name
+            for name in config.agents[config.orchestrator].tools
+            if self.assembly.tools[name].type_name == "restart_context"
+        }
         used = {server for agent in config.agents.values() for server in agent.mcp_servers}
         if self.options.steering:
             used.add(self.options.steering.server)
         used = sorted(used)
         steering = self.options.steering
-        self.servers = {name: _mcp_server(name, config.mcp_servers[name], ctx.env,
-                                          after_ts=steering.after_ts if steering and name == steering.server else None)
-                        for name in used}
+        self.servers = {
+            name: _mcp_server(
+                name,
+                config.mcp_servers[name],
+                ctx.env,
+                after_ts=steering.after_ts if steering and name == steering.server else None,
+            )
+            for name in used
+        }
         for name in delegation_order(config.agents):
             spec = config.agents[name]
             tools = [self._function_tool(self.assembly.tools[tool]) for tool in spec.tools]
@@ -307,11 +323,15 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 await self.session.add_items([{"role": "user", "content": report}])
             outcome.final_output = "\n\n".join(part for part in [outcome.final_output, *remaining] if part)
             if self.delegates:
-                outstanding = [task for task in self.delegates.status() if not task['collected']]
+                outstanding = [task for task in self.delegates.status() if not task["collected"]]
                 if outstanding:
-                    outcome = TurnOutcome(completed=False, final_output=(
-                        'Delegate work is outstanding. Read delegate_inbox, answer questions, and collect results '
-                        'before finishing. Interrupt work explicitly if it should stop.\n' + json.dumps(outstanding)))
+                    outcome = TurnOutcome(
+                        completed=False,
+                        final_output=(
+                            "Delegate work is outstanding. Read delegate_inbox, answer questions, and collect results "
+                            "before finishing. Interrupt work explicitly if it should stop.\n" + json.dumps(outstanding)
+                        ),
+                    )
             self._pending_turn_path().unlink(missing_ok=True)
             return outcome
         except BaseException as exc:
@@ -354,8 +374,14 @@ class OpenAIAgentsRuntime(AgentRuntime):
     def _check_result_names(self, names: set[str]) -> None:
         config = self.assembly.drop_in.config
         if self.delegates:
-            generated = {'send_message', 'interrupt_delegate', 'request_progress', 'delegate_inbox',
-                         'ask_pi', 'report_progress'}
+            generated = {
+                "send_message",
+                "interrupt_delegate",
+                "request_progress",
+                "delegate_inbox",
+                "ask_pi",
+                "report_progress",
+            }
         else:
             generated = {
                 f"{delegate}_result"
@@ -379,18 +405,23 @@ class OpenAIAgentsRuntime(AgentRuntime):
     def coding_status(self) -> str:
         now, entries = self.assembly.context.now(), []
         for name, task in self._coding_tasks.items():
-            entries.append(f"`{name}` finished, result not collected" if task.done()
-                           else f"`{name}` {self._running(name, now)}")
-        entries += [f"`{name}` cancelled at {_stamp(stopped)} (started {_stamp(started)}), not yet reported"
-                    for name, (started, stopped) in self._coding_cancelled.items()]
+            entries.append(
+                f"`{name}` finished, result not collected" if task.done() else f"`{name}` {self._running(name, now)}"
+            )
+        entries += [
+            f"`{name}` cancelled at {_stamp(stopped)} (started {_stamp(started)}), not yet reported"
+            for name, (started, stopped) in self._coding_cancelled.items()
+        ]
         return f"Coding briefs: {'; '.join(entries)}." if entries else ""
 
     # TODO(AE-318): rename this formatter to _format_running_coding_task.
     def _running(self, name: str, now: datetime) -> str:
         started = self._coding_started[name]
         last = max(started, self.assembly.coding_agents[name].last_activity or started)
-        return (f"running since {_stamp(started)} ({(now - started).total_seconds():.0f}s; "
-                f"last activity {(now - last).total_seconds():.0f}s ago)")
+        return (
+            f"running since {_stamp(started)} ({(now - started).total_seconds():.0f}s; "
+            f"last activity {(now - last).total_seconds():.0f}s ago)"
+        )
 
     async def _coding_result(self, name: str, *, wait: bool, timeout: float | None = None) -> str:
         # TODO(AE-318): move lifecycle decisions and status formatting into the coding-task abstraction.
@@ -403,12 +434,16 @@ class OpenAIAgentsRuntime(AgentRuntime):
             if name not in self._coding_cancelled:
                 return f"error: No uncollected coding task for '{name}'."
             started, stopped = self._coding_cancelled.pop(name)
-            return (f"[coding agent cancelled] {name}: the scaffold cancelled the brief started {_stamp(started)} "
-                    f"at {_stamp(stopped)} and stopped the worker. Partial changes from it may be in the workspace.")
+            return (
+                f"[coding agent cancelled] {name}: the scaffold cancelled the brief started {_stamp(started)} "
+                f"at {_stamp(stopped)} and stopped the worker. Partial changes from it may be in the workspace."
+            )
         if not task.done():
             waited = f" Waited {timeout:g}s; the brief continues." if wait and timeout is not None else ""
-            return (f"[coding agent running] {name}: {self._running(name, self.assembly.context.now())}.{waited} "
-                    f"Use rest before checking again, or call {name}_result(wait=true).")
+            return (
+                f"[coding agent running] {name}: {self._running(name, self.assembly.context.now())}.{waited} "
+                f"Use rest before checking again, or call {name}_result(wait=true)."
+            )
         if self._coding_tasks.get(name) is task:
             del self._coding_tasks[name]
         try:
@@ -463,8 +498,10 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 context=ctx,
                 max_turns=max_turns,
                 hooks=UsageHooks(ctx.usage, f"{JUDGE}:{name}"),
-                run_config=RunConfig(workflow_name=f"{JUDGE}:{name}", call_model_input_filter=partial(
-                    self._select_cache_input, model=model or ctx.model)),
+                run_config=RunConfig(
+                    workflow_name=f"{JUDGE}:{name}",
+                    call_model_input_filter=partial(self._select_cache_input, model=model or ctx.model),
+                ),
             )
         except BadRequestError:
             raise ModelRequestError from None
@@ -538,21 +575,24 @@ class OpenAIAgentsRuntime(AgentRuntime):
         if self.delegates:
             boxes = self.delegates.mailboxes
             if is_orchestrator:
-                messages = boxes.pending('pi')
-                annotations.append('<delegate_status>\n' + json.dumps(self.delegates.status()) + '\n</delegate_status>')
+                messages = boxes.pending("pi")
+                annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
                 if messages:
-                    annotations.append('<delegate_messages>\n' + json.dumps(messages) + '\n</delegate_messages>')
-                    await self.session.add_items([{'role': 'user', 'content': annotations[-1]}])
-                    boxes.delivered([m['id'] for m in messages])
-            elif delegate_context and boxes.get(delegate_context[0])['name'] == data.agent.name:
+                    annotations.append("<delegate_messages>\n" + json.dumps(messages) + "\n</delegate_messages>")
+                    await self.session.add_items([{"role": "user", "content": annotations[-1]}])
+                    boxes.delivered([m["id"] for m in messages])
+            elif delegate_context and boxes.get(delegate_context[0])["name"] == data.agent.name:
                 session_id, pinned_mail = delegate_context
-                messages = boxes.pending('delegate', session_id)
+                messages = boxes.pending("delegate", session_id)
                 if messages:
-                    envelope = {'role': 'user', 'content': '<pi_messages>\n' + json.dumps(messages) + '\n</pi_messages>'}
+                    envelope = {
+                        "role": "user",
+                        "content": "<pi_messages>\n" + json.dumps(messages) + "\n</pi_messages>",
+                    }
                     session = self.assembly.context_strategy.session(session_id, self.assembly.context)
                     await session.add_items([envelope])
                     pinned_mail.append(envelope)
-                    boxes.delivered([m['id'] for m in messages])
+                    boxes.delivered([m["id"] for m in messages])
             self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
@@ -600,38 +640,69 @@ class OpenAIAgentsRuntime(AgentRuntime):
         research = self.assembly.research_context(data.agent.name)
         status = await ctx.budget_status()
         request_context = {
-            "instructions": data.model_data.instructions, "research": research, "resources": status,
-            "tools": [{"type": "function", "name": tool.name, "description": tool.description,
-                       "parameters": tool.params_json_schema, "strict": tool.strict_json_schema}
-                      for tool in await data.agent.get_all_tools(RunContextWrapper(data.context))
-                      if isinstance(tool, FunctionTool)],
+            "instructions": data.model_data.instructions,
+            "research": research,
+            "resources": status,
+            "tools": [
+                {
+                    "type": "function",
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.params_json_schema,
+                    "strict": tool.strict_json_schema,
+                }
+                for tool in await data.agent.get_all_tools(RunContextWrapper(data.context))
+                if isinstance(tool, FunctionTool)
+            ],
         }
 
         prepare_request = partial(
-            self._prepare_request, request_context=request_context, prompt_item=prompt_item,
-            annotations=annotations, pinned_steering=(self._steering_items if steering and is_orchestrator else []) + pinned_mail,
+            self._prepare_request,
+            request_context=request_context,
+            prompt_item=prompt_item,
+            annotations=annotations,
+            pinned_steering=(self._steering_items if steering and is_orchestrator else []) + pinned_mail,
         )
-        items = list(await strategy.select_for_call(
-            list(history), ctx=ctx,
-            session_id=session_id,
-            request_context=request_context, agent=data.agent, model_provider=self.run_config.model_provider,
-            prepare_input=self._cache_input, research_context=lambda: self.assembly.research_context(data.agent.name),
-            prepare_request=prepare_request,
-        ))
+        items = list(
+            await strategy.select_for_call(
+                list(history),
+                ctx=ctx,
+                session_id=session_id,
+                request_context=request_context,
+                agent=data.agent,
+                model_provider=self.run_config.model_provider,
+                prepare_input=self._cache_input,
+                research_context=lambda: self.assembly.research_context(data.agent.name),
+                prepare_request=prepare_request,
+            )
+        )
         positions = {id(item): index for index, item in enumerate(history)}
         retained = [positions.get(id(item)) for item in items]
         self.assembly.context.telemetry.record(
-            "context:select", "span",
-            {"agent": data.agent.name, "strategy": strategy.type_name,
-             "max_items": getattr(strategy.options, "max_items", None), "items_before": len(history)},
-            {"items_selected": len(items), "items_dropped": len(history) - len(set(retained) - {None}),
-             "retained_positions": retained},
+            "context:select",
+            "span",
+            {
+                "agent": data.agent.name,
+                "strategy": strategy.type_name,
+                "max_items": getattr(strategy.options, "max_items", None),
+                "items_before": len(history),
+            },
+            {
+                "items_selected": len(items),
+                "items_dropped": len(history) - len(set(retained) - {None}),
+                "retained_positions": retained,
+            },
         )
         return prepare_request(items)
 
     def _prepare_request(
-        self, selected: list[Any], *, request_context: dict[str, Any], prompt_item: dict | None,
-        annotations: list[str], pinned_steering: list[dict],
+        self,
+        selected: list[Any],
+        *,
+        request_context: dict[str, Any],
+        prompt_item: dict | None,
+        annotations: list[str],
+        pinned_steering: list[dict],
     ) -> ModelInputData:
         """Render the same request for token checks and ordinary inference.
 
@@ -649,8 +720,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
                     items.pop(index)
                     break
         items.extend(item for item in pinned_steering if item not in items)
-        tail = [f"<research_context>\n{request_context['research']}\n</research_context>", *annotations,
-                f"<resource_status>\n{request_context['resources']}\n</resource_status>"]
+        tail = [
+            f"<research_context>\n{request_context['research']}\n</research_context>",
+            *annotations,
+            f"<resource_status>\n{request_context['resources']}\n</resource_status>",
+        ]
         if prompt_item is not None:
             tail.append(f"# Current task\n\n{prompt_item['content']}")
         result = self._cache_input(ModelInputData(input=items, instructions=request_context["instructions"]))
@@ -667,8 +741,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
         Normalize text consistently on every request and copy it so markers cannot enter sessions.
         """
         provider = self.options.model_provider
-        if (provider.type != "openai-compatible" or provider.base_url.host != "openrouter.ai"
-                or not (model or self.assembly.context.model).removeprefix("~").startswith("anthropic/")):
+        if (
+            provider.type != "openai-compatible"
+            or provider.base_url.host != "openrouter.ai"
+            or not (model or self.assembly.context.model).removeprefix("~").startswith("anthropic/")
+        ):
             return data
         selected = list(data.input)
         if data.instructions:
@@ -689,8 +766,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
             else:
                 continue
             explicit |= any(isinstance(part, dict) and "prompt_cache_breakpoint" in part for part in content)
-            texts = [position for position, part in enumerate(content)
-                     if isinstance(part, dict) and part.get("type") == "input_text" and part.get("text")]
+            texts = [
+                position
+                for position, part in enumerate(content)
+                if isinstance(part, dict) and part.get("type") == "input_text" and part.get("text")
+            ]
             if not texts:
                 continue
             selected[index] = {**item, field: content}
@@ -755,34 +835,55 @@ class OpenAIAgentsRuntime(AgentRuntime):
             try:
                 return json.dumps(await callback(arguments.model_validate_json(raw)))
             except (ValueError, ValidationError) as exc:
-                return json.dumps({'error': str(exc)})
-        return FunctionTool(name=name, description=description, on_invoke_tool=invoke,
-                            params_json_schema=ensure_strict_json_schema(arguments.model_json_schema()))
+                return json.dumps({"error": str(exc)})
+
+        return FunctionTool(
+            name=name,
+            description=description,
+            on_invoke_tool=invoke,
+            params_json_schema=ensure_strict_json_schema(arguments.model_json_schema()),
+        )
 
     def _interactive_tool(self, name: str) -> FunctionTool:
         async def start(args):
             return self.delegates.start(name, args.brief)
+
         config = self.assembly.drop_in.config
-        description = (config.agents[name].description if name in config.agents else self.assembly.coding_agents[name].description)
-        return self._json_tool(name, description +
-                               ' Starts in the background; collect results with delegate_inbox.', BriefArguments, start)
+        description = (
+            config.agents[name].description if name in config.agents else self.assembly.coding_agents[name].description
+        )
+        return self._json_tool(
+            name, description + " Starts in the background; collect results with delegate_inbox.", BriefArguments, start
+        )
 
     # TODO(AE-329): Move communication tool construction into a dedicated class.
     def _communication_tools(self, name: str) -> list[FunctionTool]:
         config = self.assembly.drop_in.config
         if name != config.orchestrator:
+
             async def report(args, *, question):
                 active = self._delegate_context.get()
                 if not active:
-                    raise ValueError('No active delegate conversation')
+                    raise ValueError("No active delegate conversation")
                 mailbox = self.delegates.mailboxes.delegate(active[0])
                 receipt = mailbox.ask_pi(args.message) if question else mailbox.report_progress(args.message)
                 self.delegates.flush_events()
                 return receipt
-            return [self._json_tool('ask_pi', 'Ask the PI a question without interrupting it. Continue independent work.',
-                                    MessageArguments, partial(report, question=True)),
-                    self._json_tool('report_progress', 'Report completed work, evidence, blockers and next step to the PI.',
-                                    MessageArguments, partial(report, question=False))]
+
+            return [
+                self._json_tool(
+                    "ask_pi",
+                    "Ask the PI a question without interrupting it. Continue independent work.",
+                    MessageArguments,
+                    partial(report, question=True),
+                ),
+                self._json_tool(
+                    "report_progress",
+                    "Report completed work, evidence, blockers and next step to the PI.",
+                    MessageArguments,
+                    partial(report, question=False),
+                ),
+            ]
 
         async def send(args):
             return await self.delegates.send(**args.model_dump())
@@ -795,45 +896,69 @@ class OpenAIAgentsRuntime(AgentRuntime):
 
         async def inbox(args):
             limit = self.options.coding_result_wait_seconds
-            seconds = args.wait_seconds if limit == 'unlimited' else min(args.wait_seconds, limit)
+            seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
             return await self.delegates.inbox(seconds)
 
-        tools = [self._json_tool('send_message', 'Steer or answer a delegate. Resumes ended conversations; interrupt=true '
-                                'stops active work before resuming. Use task IDs from dispatch/inbox.', SendArguments, send),
-                 self._json_tool('interrupt_delegate', 'Stop a delegate and await cleanup. Does not resume it.',
-                                 TaskArguments, stop),
-                 self._json_tool('request_progress', 'Ask an active delegate for a fresh progress report; returns a receipt, '
-                                 'not the report. Read delegate_inbox for the response.', TaskArguments, progress),
-                 self._json_tool('delegate_inbox', 'Inspect all delegate status and messages and collect every ready result. '
-                                 'wait_seconds=0 checks immediately; a positive wait wakes on any new message or task '
-                                 'completion, failure or interruption, or returns when idle or timed out. Waiting never '
-                                 'stops delegate work.',
-                                 InboxArguments, inbox)]
+        tools = [
+            self._json_tool(
+                "send_message",
+                "Steer or answer a delegate. Resumes ended conversations; interrupt=true "
+                "stops active work before resuming. Use task IDs from dispatch/inbox.",
+                SendArguments,
+                send,
+            ),
+            self._json_tool(
+                "interrupt_delegate", "Stop a delegate and await cleanup. Does not resume it.", TaskArguments, stop
+            ),
+            self._json_tool(
+                "request_progress",
+                "Ask an active delegate for a fresh progress report; returns a receipt, "
+                "not the report. Read delegate_inbox for the response.",
+                TaskArguments,
+                progress,
+            ),
+            self._json_tool(
+                "delegate_inbox",
+                "Inspect all delegate status and messages and collect every ready result. "
+                "wait_seconds=0 checks immediately; a positive wait wakes on any new message or task "
+                "completion, failure or interruption, or returns when idle or timed out. Waiting never "
+                "stops delegate work.",
+                InboxArguments,
+                inbox,
+            ),
+        ]
         return tools
 
     async def _run_delegate(self, task: dict, prompt: str) -> str:
         ctx = self.assembly.context
-        name = task['name']
+        name = task["name"]
         if name in self.assembly.coding_agents:
-            if prompt != task['brief'] and not self.delegates.mailboxes.get(task['id'])['conversation_id']:
-                prompt = task['brief'] + '\n\n' + prompt
+            if prompt != task["brief"] and not self.delegates.mailboxes.get(task["id"])["conversation_id"]:
+                prompt = task["brief"] + "\n\n" + prompt
             async with self.delegation_slot(background=True):
                 result = await self.assembly.coding_agents[name].run(
-                    prompt, ctx, mailbox=self.delegates.mailboxes.delegate(task['id']))
+                    prompt, ctx, mailbox=self.delegates.mailboxes.delegate(task["id"])
+                )
                 if not result.completed:
                     raise RuntimeError(result.as_tool_output())
                 return result.as_tool_output()
-        session = self.assembly.context_strategy.session(task['id'], ctx)
-        if prompt != task['brief'] and not await session.get_items():
-            prompt = task['brief'] + '\n\n' + prompt
+        session = self.assembly.context_strategy.session(task["id"], ctx)
+        if prompt != task["brief"] and not await session.get_items():
+            prompt = task["brief"] + "\n\n" + prompt
         # Persist the incoming turn before inference so injected mail retains its true chronological position.
-        await session.add_items([{'role': 'user', 'content': prompt}])
-        token = self._delegate_context.set((task['id'], []))
+        await session.add_items([{"role": "user", "content": prompt}])
+        token = self._delegate_context.set((task["id"], []))
         try:
             async with self.delegation_slot(background=True):
-                result = await Runner.run(self.agents[name], [], context=ctx, session=session, hooks=self.hooks,
-                                          max_turns=count_limit(self.assembly.drop_in.config.agents[name].max_turns),
-                                          run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task['id']}"))
+                result = await Runner.run(
+                    self.agents[name],
+                    [],
+                    context=ctx,
+                    session=session,
+                    hooks=self.hooks,
+                    max_turns=count_limit(self.assembly.drop_in.config.agents[name].max_turns),
+                    run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task['id']}"),
+                )
                 return str(result.final_output)
         finally:
             self._delegate_context.reset(token)
@@ -852,9 +977,11 @@ class OpenAIAgentsRuntime(AgentRuntime):
                 if task := self._coding_tasks.get(agent.name):
                     if task.done():
                         return f"error: Collect {agent.name}_result before starting another brief for '{agent.name}'."
-                    return (f"error: '{agent.name}' is still {self._running(agent.name, ctx.now())}. Check it with "
-                            f"{agent.name}_result(wait=false) or collect it with {agent.name}_result(wait=true) "
-                            "before starting another brief.")
+                    return (
+                        f"error: '{agent.name}' is still {self._running(agent.name, ctx.now())}. Check it with "
+                        f"{agent.name}_result(wait=false) or collect it with {agent.name}_result(wait=true) "
+                        "before starting another brief."
+                    )
                 self._coding_started[agent.name] = ctx.now()
                 self._coding_tasks[agent.name] = asyncio.create_task(execute())
                 cancelled = self._coding_cancelled.pop(agent.name, None)
@@ -862,8 +989,12 @@ class OpenAIAgentsRuntime(AgentRuntime):
                     f"[coding agent started] {agent.name}. Choose rest durations while it works; "
                     f"call {agent.name}_result(wait=false) to check or {agent.name}_result(wait=true) to await "
                     "and collect the result."
-                    + (f" Its previous brief was cancelled at {_stamp(cancelled[1])}; partial changes from it may be "
-                       "in the workspace." if cancelled else "")
+                    + (
+                        f" Its previous brief was cancelled at {_stamp(cancelled[1])}; partial changes from it may be "
+                        "in the workspace."
+                        if cancelled
+                        else ""
+                    )
                 )
             return (await execute()).as_tool_output()
 
@@ -882,11 +1013,16 @@ def _stamp(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
 
 
-def _mcp_server(name: str, config: McpServerConfig, env: Mapping[str, str], *,
-                after_ts: str | None = None) -> MCPServerStdio:
-    options = {"params": {"command": config.command, "args": config.args, "env": config.resolved_env(name, env)},
-               "name": name, "cache_tools_list": True, "client_session_timeout_seconds": config.timeout_seconds,
-               "max_retry_attempts": 0}
+def _mcp_server(
+    name: str, config: McpServerConfig, env: Mapping[str, str], *, after_ts: str | None = None
+) -> MCPServerStdio:
+    options = {
+        "params": {"command": config.command, "args": config.args, "env": config.resolved_env(name, env)},
+        "name": name,
+        "cache_tools_list": True,
+        "client_session_timeout_seconds": config.timeout_seconds,
+        "max_retry_attempts": 0,
+    }
     return MCPServerStdio(**options) if after_ts is None else _SteeringServer(after_ts=after_ts, **options)
 
 
@@ -897,8 +1033,9 @@ class _SteeringServer(MCPServerStdio):
         super().__init__(**options)
         self.after_ts = after_ts
 
-    async def call_tool(self, tool_name: str, arguments: dict[str, Any] | None,
-                        meta: dict[str, Any] | None = None) -> CallToolResult:
+    async def call_tool(
+        self, tool_name: str, arguments: dict[str, Any] | None, meta: dict[str, Any] | None = None
+    ) -> CallToolResult:
         result = await super().call_tool(tool_name, arguments, meta)
         if result.is_error:
             return result
@@ -936,7 +1073,7 @@ def _validate_and_get_client(options: ModelProviderOptions, env: Mapping[str, st
             if size > options.max_request_bytes:
                 raise RequestSizeExceededError(size, options.max_request_bytes)
 
-        client_options['http_client'] = DefaultAsyncHttpxClient(event_hooks={'request': [check_request_size]})
+        client_options["http_client"] = DefaultAsyncHttpxClient(event_hooks={"request": [check_request_size]})
     return AsyncOpenAI(api_key=api_key, base_url=str(options.base_url) if options.base_url else None, **client_options)
 
 
@@ -944,9 +1081,11 @@ def _provider_ended_response(context: RetryPolicyContext) -> bool:
     """A response the provider cut short for its own reasons, such as a content-filter cutoff or a failed status. The
     SDK reports these with one message prefix. Running out of output tokens would only repeat, so it isn't retried."""
     message = str(context.error)
-    return (isinstance(context.error, ModelBehaviorError)
-            and message.startswith("Responses stream ended with terminal event")
-            and "max_output_tokens" not in message)
+    return (
+        isinstance(context.error, ModelBehaviorError)
+        and message.startswith("Responses stream ended with terminal event")
+        and "max_output_tokens" not in message
+    )
 
 
 # A provider outage, overload or filter cutoff should cost a wait, not the run: an exception here cancels the
@@ -966,7 +1105,8 @@ def _model_settings(options: ModelProviderOptions, env: Mapping[str, str]) -> Mo
     settings = ModelSettings(
         reasoning=Reasoning(effort=env.get("CRUX_REASONING_EFFORT") or None, summary="auto"),
         retry=ModelRetrySettings(
-            max_retries=MODEL_RETRIES, policy=TRANSIENT_FAILURES,
+            max_retries=MODEL_RETRIES,
+            policy=TRANSIENT_FAILURES,
             backoff=ModelRetryBackoffSettings(initial_delay=2, max_delay=60, multiplier=2, jitter=True),
         ),
     )

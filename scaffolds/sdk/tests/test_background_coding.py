@@ -18,10 +18,13 @@ def background(root, *, max_turns=50):
 
 
 def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_in_dir, assemble):
-    pm = ScriptedModel([
-        call("engineer", {"brief": "delayed"}, "coding"),
-        call("rest", {"seconds": 5, "reason": "coding"}, "rest"),
-    ], say("done"))
+    pm = ScriptedModel(
+        [
+            call("engineer", {"brief": "delayed"}, "coding"),
+            call("rest", {"seconds": 5, "reason": "coding"}, "rest"),
+        ],
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     events = []
 
@@ -54,16 +57,26 @@ def test_default_parallel_rest_does_not_release_pi_before_coding_finishes(drop_i
 
 def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir, assemble, tmp_path):
     background(drop_in_dir)
-    edit(drop_in_dir, "scaffold.toml", "min_seconds = 5\nmax_seconds = 60\ntotal_seconds = 90",
-         "min_seconds = 10\nmax_seconds = 900\ntotal_seconds = 1645")
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        "min_seconds = 5\nmax_seconds = 60\ntotal_seconds = 90",
+        "min_seconds = 10\nmax_seconds = 900\ntotal_seconds = 1645",
+    )
     requests = [1, 600, 9000, 100, 1, 1]
-    turns = [call("engineer", {"brief": "short"}, "short"),
-             call("rest", {"seconds": 30, "reason": "small change"}, "short-rest"),
-             call("engineer_result", {"wait": True}, "short-result"),
-             call("engineer", {"brief": "long"}, "long")]
+    turns = [
+        call("engineer", {"brief": "short"}, "short"),
+        call("rest", {"seconds": 30, "reason": "small change"}, "short-rest"),
+        call("engineer_result", {"wait": True}, "short-result"),
+        call("engineer", {"brief": "long"}, "long"),
+    ]
     for i, seconds in enumerate(requests):
-        turns.extend([call("rest", {"seconds": seconds, "reason": f"revised estimate {i}"}, f"rest-{i}"),
-                      call("engineer_result", {"wait": False}, f"status-{i}")])
+        turns.extend(
+            [
+                call("rest", {"seconds": seconds, "reason": f"revised estimate {i}"}, f"rest-{i}"),
+                call("engineer_result", {"wait": False}, f"status-{i}"),
+            ]
+        )
     turns.extend([call("engineer_result", {"wait": True}, "long-result"), say("reviewed both results")])
     pm = ScriptedModel(*turns)
     scaffold = assemble(drop_in_dir, {"pm": pm})
@@ -125,9 +138,12 @@ def test_pi_revises_rest_while_workers_progress_and_collects_results(drop_in_dir
 
 def test_uncollected_coding_work_cannot_be_replaced(drop_in_dir, assemble):
     background(drop_in_dir)
-    pm = ScriptedModel(call("engineer", {"brief": "first"}, "first"),
-                       call("engineer", {"brief": "replacement"}, "replace"),
-                       call("engineer_result", {"wait": True}, "result"), say("done"))
+    pm = ScriptedModel(
+        call("engineer", {"brief": "first"}, "first"),
+        call("engineer", {"brief": "replacement"}, "replace"),
+        call("engineer_result", {"wait": True}, "result"),
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     asyncio.run(scaffold.run())
     assert list(map(current_task, scaffold.coding_agents["engineer"].briefs)) == ["first"]
@@ -136,11 +152,14 @@ def test_uncollected_coding_work_cannot_be_replaced(drop_in_dir, assemble):
 
 def test_result_errors_are_recoverable_and_worker_exceptions_are_delivered(drop_in_dir, assemble):
     background(drop_in_dir)
-    pm = ScriptedModel(call("engineer_result", {"wait": False}, "empty"),
-                       call("engineer", {"brief": "fail"}, "start"),
-                       call("engineer_result", {"wait": True}, "result"),
-                       call("engineer", {"brief": "retry"}, "retry"),
-                       call("engineer_result", {"wait": True}, "retry-result"), say("recovered"))
+    pm = ScriptedModel(
+        call("engineer_result", {"wait": False}, "empty"),
+        call("engineer", {"brief": "fail"}, "start"),
+        call("engineer_result", {"wait": True}, "result"),
+        call("engineer", {"brief": "retry"}, "retry"),
+        call("engineer_result", {"wait": True}, "retry-result"),
+        say("recovered"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     execute = scaffold.coding_agents["engineer"].execute
 
@@ -220,11 +239,18 @@ START = datetime(2026, 11, 4, 10, tzinfo=UTC)
 
 def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(drop_in_dir, assemble):
     background(drop_in_dir)
-    edit(drop_in_dir, "scaffold.toml", "background_coding = true",
-         "background_coding = true\ncoding_result_wait_seconds = 0.2")
-    pm = ScriptedModel(call("engineer", {"brief": "long"}, "start"),
-                       call("engineer_result", {"wait": True}, "bounded"),
-                       call("engineer_result", {"wait": True}, "collect"), say("done"))
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        "background_coding = true",
+        "background_coding = true\ncoding_result_wait_seconds = 0.2",
+    )
+    pm = ScriptedModel(
+        call("engineer", {"brief": "long"}, "start"),
+        call("engineer_result", {"wait": True}, "bounded"),
+        call("engineer_result", {"wait": True}, "collect"),
+        say("done"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     worker, respond, clock = scaffold.coding_agents["engineer"], pm.get_response, [START]
     execute = worker.execute
@@ -250,8 +276,10 @@ def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(d
     assert asyncio.run(run()).final_output == "done"
     running = "running since 2026-11-04T10:01:00+00:00 (60s; last activity 60s ago)"
     outputs = tool_outputs(pm.inputs[-1])
-    assert outputs[1] == (f"[coding agent running] engineer: {running}. Waited 0.2s; the brief continues. "
-                          "Use rest before checking again, or call engineer_result(wait=true).")
+    assert outputs[1] == (
+        f"[coding agent running] engineer: {running}. Waited 0.2s; the brief continues. "
+        "Use rest before checking again, or call engineer_result(wait=true)."
+    )
     assert outputs[2] == "[coding agent completed]\nwrote site/NOTE.md"
     assert len(worker.briefs) == 1
     assert f"Coding briefs: `engineer` {running}." in str(pm.inputs[2])
@@ -260,9 +288,12 @@ def test_a_bounded_result_wait_reports_the_running_brief_and_leaves_it_running(d
 
 def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in_dir, assemble):
     background(drop_in_dir)
-    pm = ScriptedModel(call("engineer", {"brief": "work"}, "start"),
-                       call("engineer_result", {"wait": True}, "wait"),
-                       call("engineer_result", {"wait": False}, "check"), say("finalized"))
+    pm = ScriptedModel(
+        call("engineer", {"brief": "work"}, "start"),
+        call("engineer_result", {"wait": True}, "wait"),
+        call("engineer_result", {"wait": False}, "check"),
+        say("finalized"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     scaffold.context.now = lambda: START
     runtime, events = scaffold.runtime, []
@@ -298,7 +329,8 @@ def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in
     stamp = "2026-11-04T10:00:00+00:00"
     assert tool_outputs(pm.inputs[-1])[-1] == (
         f"[coding agent cancelled] engineer: the scaffold cancelled the brief started {stamp} at {stamp} and "
-        "stopped the worker. Partial changes from it may be in the workspace.")
+        "stopped the worker. Partial changes from it may be in the workspace."
+    )
     assert f"Coding briefs: `engineer` cancelled at {stamp} (started {stamp}), not yet reported." in str(pm.inputs[2])
     assert "Coding briefs" not in str(pm.inputs[-1])
 
@@ -317,11 +349,14 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
     edit(drop_in_dir, "scaffold.toml", 'type = "scripted"', 'type = "codex"\nsystem_prompt = "prompts/engineer.md"')
     (drop_in_dir / "prompts/engineer.md").write_text("You are the engineer.\n")
     edit(drop_in_dir, "scaffold.toml", 'writes = { "site/NOTE.md" = "done" }\nresponse = "wrote site/NOTE.md"', "")
-    pm = ScriptedModel(call("engineer", {"brief": "implement"}, "start"),
-                       call("rest", {"seconds": 10, "reason": "initial estimate"}, "rest1"),
-                       call("engineer_result", {"wait": False}, "status"),
-                       call("rest", {"seconds": 30, "reason": "tests need longer"}, "rest2"),
-                       call("engineer_result", {"wait": True}, "result"), say("reviewed"))
+    pm = ScriptedModel(
+        call("engineer", {"brief": "implement"}, "start"),
+        call("rest", {"seconds": 10, "reason": "initial estimate"}, "rest1"),
+        call("engineer_result", {"wait": False}, "status"),
+        call("rest", {"seconds": 30, "reason": "tests need longer"}, "rest2"),
+        call("engineer_result", {"wait": True}, "result"),
+        say("reviewed"),
+    )
     log, waits = [], []
     telemetry = RecordingTelemetry(log)
     scaffold = assemble(drop_in_dir, {"pm": pm}, telemetry=telemetry)
@@ -369,16 +404,18 @@ def test_codex_stream_delivers_progress_during_rest_and_final_result_to_pi(drop_
     assert "running" in tool_outputs(pm.inputs[-1])[2].lower()
     assert tool_outputs(pm.inputs[-1])[-1] == "[coding agent completed]\nAdded location; 6 tests pass."
     assert scaffold.context.usage.by_source["engineer"].total_tokens == 1500
-    assert [(name, tokens) for name, *_, tokens in telemetry.generations] == [
-        ("engineer:usage", 1500), ("engineer", 0)]
+    assert [(name, tokens) for name, *_, tokens in telemetry.generations] == [("engineer:usage", 1500), ("engineer", 0)]
     assert len(fake.starts) == 1
 
 
 def test_rest_allowance_is_shared_between_agents_using_the_same_tool(drop_in_dir, assemble, slept):
     edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file"]', 'tools = ["rest"]')
     edit(drop_in_dir, "scaffold.toml", "total_seconds = 90", "total_seconds = 15")
-    pm = ScriptedModel(call("rest", {"seconds": 10, "reason": "PI"}, "pi-rest"),
-                       call("reviewer", {"input": "rest"}, "delegate"), say("done"))
+    pm = ScriptedModel(
+        call("rest", {"seconds": 10, "reason": "PI"}, "pi-rest"),
+        call("reviewer", {"input": "rest"}, "delegate"),
+        say("done"),
+    )
     reviewer = ScriptedModel(call("rest", {"seconds": 10, "reason": "reviewer"}, "reviewer-rest"), say("done"))
     asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}).run())
     assert slept == [10, 5]

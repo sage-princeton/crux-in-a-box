@@ -12,15 +12,21 @@ set -euo pipefail
 # Place agent-config.sh and scaffold.sh beside this script.
 
 info() { printf "\033[1;34m  ▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
+ok() { printf "\033[1;32m  ✓ %s\033[0m\n" "$*"; }
 warn() { printf "\033[1;33m  ! %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2; exit 1; }
+die() {
+  printf "\033[1;31m  ✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
 : "${AWS_REGION:?}" "${RUN_SECRETS_PATH:?}" "${SYSTEM_SSM_PARAM:?}" "${RUN_SLUG:?}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=devops/ec2-workspaces/agent-config.sh
 source "$SCRIPT_DIR/agent-config.sh"
-cfg() { local key="$1"; printf '%s' "${!key:-}"; }
+cfg() {
+  local key="$1"
+  printf '%s' "${!key:-}"
+}
 # shellcheck source=devops/ec2-workspaces/scaffolds/acp.sh
 source "$SCRIPT_DIR/scaffold.sh"
 load_agent_config settings
@@ -30,7 +36,7 @@ umask 077
 
 RUN_USER=ubuntu
 RUN_HOME="/home/$RUN_USER"
-WORK_DIR=/srv/crux-run          # the run's root; the agent process's working directory
+WORK_DIR=/srv/crux-run # the run's root; the agent process's working directory
 PROBE_LOG=/var/log/crux-agent-probe.log
 
 # ====== PER-RUN SECRETS FROM THE SCP'D FILE ======
@@ -38,8 +44,8 @@ PROBE_LOG=/var/log/crux-agent-probe.log
 # soon as the values are held in shell variables. They persist only in the
 # mode-600 files written below.
 info "Reading per-run secrets from $RUN_SECRETS_PATH"
-[ -f "$RUN_SECRETS_PATH" ] \
-  || die "$RUN_SECRETS_PATH not found. provision-workspace-aws-resources.sh scps it before running this script; a manual re-run needs it scp'd again."
+[ -f "$RUN_SECRETS_PATH" ] ||
+  die "$RUN_SECRETS_PATH not found. provision-workspace-aws-resources.sh scps it before running this script; a manual re-run needs it scp'd again."
 SECRETS="$(cat "$RUN_SECRETS_PATH")"
 
 get() { printf '%s' "$SECRETS" | jq -re --arg k "$1" '.[$k] // empty'; }
@@ -58,8 +64,8 @@ ok "Read $SECRET_COUNT per-run value$([ "$SECRET_COUNT" = 1 ] || echo s) plus pe
 # only privilege is GetParameter on this one path.
 info "Fetching system config from SSM $SYSTEM_SSM_PARAM"
 SYS="$(aws ssm get-parameter --region "$AWS_REGION" --name "$SYSTEM_SSM_PARAM" \
-  --with-decryption --query 'Parameter.Value' --output text)" \
-  || die "Could not read $SYSTEM_SSM_PARAM. Upload it once: provision-workspace-aws-resources.sh --put-system-secrets <file>"
+  --with-decryption --query 'Parameter.Value' --output text)" ||
+  die "Could not read $SYSTEM_SSM_PARAM. Upload it once: provision-workspace-aws-resources.sh --put-system-secrets <file>"
 
 sys() { printf '%s' "$SYS" | jq -re --arg k "$1" '.[$k] // empty'; }
 
@@ -83,7 +89,7 @@ install -d -m 700 -o "$RUN_USER" -g "$RUN_USER" "$RUN_HOME/.cache/crux-run"
   printf 'PATH=/opt/crux-run-tools/bin:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\nHOME=%s\n' "$RUN_HOME" "$RUN_HOME"
   printf 'XDG_CACHE_HOME=%s/.cache/crux-run\n' "$RUN_HOME"
   scaffold_extra_env
-} > "$RUN_ENV_FILE"
+} >"$RUN_ENV_FILE"
 chmod 600 "$RUN_ENV_FILE"
 
 scaffold_configure

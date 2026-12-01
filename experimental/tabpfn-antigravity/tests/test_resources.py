@@ -1,4 +1,5 @@
 """Verify optional scientific resource delivery without accessing provider services."""
+
 import os
 import unittest
 from unittest.mock import patch
@@ -15,7 +16,16 @@ class ResearchResourcesTests(unittest.TestCase):
             self.assertEqual(research_resources(), {})
             os.environ.update(RUN_SLUG="study", HF_TOKEN="fixture")
             self.assertEqual(research_resources(), {"RUN_SLUG": "study", "HF_TOKEN": "fixture"})
-            os.environ.update(RUNPOD_API_KEY="pod", PRIOR_LABS_API_KEY="prior",
-                              OPENROUTER_API_KEY="review", GEMINI_API_KEY="model")
-            self.assertEqual(research_resources(), {"RUN_SLUG": "study", "HF_TOKEN": "fixture",
-                             "RUNPOD_API_KEY": "pod", "PRIOR_LABS_API_KEY": "prior", "TABPFN_TOKEN": "prior"})
+            os.environ.update(
+                RUNPOD_API_KEY="pod", PRIOR_LABS_API_KEY="prior", OPENROUTER_API_KEY="review", GEMINI_API_KEY="model"
+            )
+            self.assertEqual(
+                research_resources(),
+                {
+                    "RUN_SLUG": "study",
+                    "HF_TOKEN": "fixture",
+                    "RUNPOD_API_KEY": "pod",
+                    "PRIOR_LABS_API_KEY": "prior",
+                    "TABPFN_TOKEN": "prior",
+                },
+            )

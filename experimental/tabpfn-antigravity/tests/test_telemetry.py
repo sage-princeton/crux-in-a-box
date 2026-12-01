@@ -1,4 +1,5 @@
 """Regression tests for incremental, retryable Antigravity usage export."""
+
 import json
 import tempfile
 import unittest
@@ -12,10 +13,18 @@ class TraceTests(unittest.TestCase):
 
     def test_duplicate_step_is_charged_once(self):
         """Export a completed call before exit and preserve the pending batch on restart."""
-        row = {"step_index": 2, "type": "PLANNER_RESPONSE", "status": "DONE",
-               "created_at": "2026-11-20T00:00:00Z", "model": "gemini-4-neon-xhigh",
-               "input_tokens": 1000, "cache_read_tokens": 100, "output_tokens": 50,
-               "thinking": "private", "response": "private"}
+        row = {
+            "step_index": 2,
+            "type": "PLANNER_RESPONSE",
+            "status": "DONE",
+            "created_at": "2026-11-20T00:00:00Z",
+            "model": "gemini-4-neon-xhigh",
+            "input_tokens": 1000,
+            "cache_read_tokens": 100,
+            "output_tokens": 50,
+            "thinking": "private",
+            "response": "private",
+        }
         observation = Observation.from_step("study", "conv", row)
         with tempfile.TemporaryDirectory() as directory:
             ledger = Ledger(Path(directory) / "trace.db")
@@ -37,15 +46,31 @@ class TraceTests(unittest.TestCase):
 
     def test_missing_usage_is_visible(self):
         """Distinguish a model response without metering from a free call."""
-        ob = Observation.from_step("study", "conv", {"type": "PLANNER_RESPONSE", "step_index": 0,
-                                  "status": "DONE", "created_at": "2026-11-20T00:00:00Z"})
+        ob = Observation.from_step(
+            "study",
+            "conv",
+            {"type": "PLANNER_RESPONSE", "step_index": 0, "status": "DONE", "created_at": "2026-11-20T00:00:00Z"},
+        )
         self.assertIsNone(ob.cost)
 
     def test_cached_prompt_can_exceed_uncached_input(self):
         """Preserve the separate token buckets observed in a live multi-call Neon session."""
-        ob = Observation.from_step("run", "conversation", {"step_index": 15, "type": "PLANNER_RESPONSE",
-            "status": "DONE", "created_at": "2026-11-20T00:00:00Z", "model": "gemini-4-neon-xhigh",
-            "input_tokens": 3228, "cache_read_tokens": 9646, "output_tokens": 411})
+        ob = Observation.from_step(
+            "run",
+            "conversation",
+            {
+                "step_index": 15,
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "created_at": "2026-11-20T00:00:00Z",
+                "model": "gemini-4-neon-xhigh",
+                "input_tokens": 3228,
+                "cache_read_tokens": 9646,
+                "output_tokens": 411,
+            },
+        )
         attrs = {v["key"]: v["value"]["stringValue"] for v in ob.span["attributes"]}
-        self.assertEqual(json.loads(attrs["langfuse.observation.usage_details"]),
-                         {"input": 3228, "input_cached_tokens": 9646, "output": 411})
+        self.assertEqual(
+            json.loads(attrs["langfuse.observation.usage_details"]),
+            {"input": 3228, "input_cached_tokens": 9646, "output": 411},
+        )

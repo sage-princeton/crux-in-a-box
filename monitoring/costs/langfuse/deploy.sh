@@ -15,19 +15,26 @@ environment. LANGFUSE_BASE_URL defaults to https://us.cloud.langfuse.com.
 Credentials are never accepted as command-line arguments.
 EOF
 }
-die() { printf '%s\n' "$*" >&2; exit 1; }
+die() {
+  printf '%s\n' "$*" >&2
+  exit 1
+}
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --profile|--region|--function-name)
-      [[ -n "${2:-}" && "$2" != --* ]] || die "$1 requires a value"
-      case "$1" in
-        --profile) PROFILE="$2" ;;
-        --region) REGION="$2" ;;
-        --function-name) FUNCTION_NAME="$2" ;;
-      esac
-      shift 2 ;;
-    -h|--help) usage; exit 0 ;;
-    *) die "Unknown argument: $1" ;;
+  --profile | --region | --function-name)
+    [[ -n "${2:-}" && "$2" != --* ]] || die "$1 requires a value"
+    case "$1" in
+    --profile) PROFILE="$2" ;;
+    --region) REGION="$2" ;;
+    --function-name) FUNCTION_NAME="$2" ;;
+    esac
+    shift 2
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *) die "Unknown argument: $1" ;;
   esac
 done
 [[ -n "$PROFILE" ]] || die 'Set --profile or AWS_PROFILE; no default AWS profile is used.'
@@ -112,8 +119,8 @@ else
       --zip-file "fileb://$DEPLOY_TMP/function.zip" --query FunctionArn --output text 2>"$DEPLOY_TMP/error")"; then
       break
     fi
-    if [[ "$attempt" == 6 ]] || ! grep -Fq '(InvalidParameterValueException)' "$DEPLOY_TMP/error" \
-      || ! grep -Fq 'cannot be assumed by Lambda' "$DEPLOY_TMP/error"; then
+    if [[ "$attempt" == 6 ]] || ! grep -Fq '(InvalidParameterValueException)' "$DEPLOY_TMP/error" ||
+      ! grep -Fq 'cannot be assumed by Lambda' "$DEPLOY_TMP/error"; then
       cat "$DEPLOY_TMP/error" >&2
       exit 1
     fi

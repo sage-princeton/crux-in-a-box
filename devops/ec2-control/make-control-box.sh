@@ -17,9 +17,12 @@ set -euo pipefail
 
 # ====== HELPERS ======
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2; exit 1; }
+die() {
+  printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -30,17 +33,31 @@ DRY_RUN=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --put-secrets) PUT_SECRETS="${2:-}"; [ -n "$PUT_SECRETS" ] || die "--put-secrets needs a file"; shift 2 ;;
-    --dry-run)     DRY_RUN=1; shift ;;
-    -h|--help)     sed -n '4,16p' "$0"; exit 0 ;;
-    -*)            die "Unknown flag: $1" ;;
-    *)             [ -z "$CONFIG_FILE" ] || die "Only one config file"; CONFIG_FILE="$1"; shift ;;
+  --put-secrets)
+    PUT_SECRETS="${2:-}"
+    [ -n "$PUT_SECRETS" ] || die "--put-secrets needs a file"
+    shift 2
+    ;;
+  --dry-run)
+    DRY_RUN=1
+    shift
+    ;;
+  -h | --help)
+    sed -n '4,16p' "$0"
+    exit 0
+    ;;
+  -*) die "Unknown flag: $1" ;;
+  *)
+    [ -z "$CONFIG_FILE" ] || die "Only one config file"
+    CONFIG_FILE="$1"
+    shift
+    ;;
   esac
 done
 
 CONFIG_FILE="${CONFIG_FILE:-$SCRIPT_DIR/placeholders-control.txt}"
-[ -f "$CONFIG_FILE" ] \
-  || die "Config file not found: $CONFIG_FILE (copy placeholders-control.txt.example)"
+[ -f "$CONFIG_FILE" ] ||
+  die "Config file not found: $CONFIG_FILE (copy placeholders-control.txt.example)"
 
 # ====== LOAD CONFIG (KEY=VALUE) ======
 declare -A CFG=()
@@ -49,16 +66,17 @@ while IFS= read -r line || [ -n "$line" ]; do
   line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
   [ -z "$line" ] && continue
   case "$line" in *=*) ;; *) continue ;; esac
-  key="${line%%=*}"; val="${line#*=}"
+  key="${line%%=*}"
+  val="${line#*=}"
   key="$(printf '%s' "$key" | sed -e 's/[[:space:]]*$//')"
   val="$(printf '%s' "$val" | sed -e 's/^[[:space:]]*//')"
   CFG["$key"]="$val"
-done < "$CONFIG_FILE"
+done <"$CONFIG_FILE"
 
 # Collect every missing key at once rather than one re-run per key.
 MISSING=()
 for k in AWS_REGION CONTROL_SLUG OPERATOR_CIDR INSTANCE_TYPE \
-         ROOT_DISK_GB DATA_DISK_GB KEY_NAME; do
+  ROOT_DISK_GB DATA_DISK_GB KEY_NAME; do
   [ -n "${CFG[$k]:-}" ] || MISSING+=("$k")
 done
 [ ${#MISSING[@]} -eq 0 ] || die "Missing required key(s) in $CONFIG_FILE: ${MISSING[*]}"
@@ -81,7 +99,7 @@ TLS_INGRESS_CIDR="${CFG[TLS_INGRESS_CIDR]:-$OPERATOR_CIDR}"
 # Parse comma-separated CIDR=LABEL entries into CIDR and label arrays.
 # Labels become AWS rule descriptions.
 # Example: OPERATOR_CIDR=203.0.113.10/32=andrew,198.51.100.7/32=alice
-parse_cidr_list() {   # $1 list, $2 array prefix, $3 require /32, $4 key name for errors
+parse_cidr_list() { # $1 list, $2 array prefix, $3 require /32, $4 key name for errors
   local list="$1" prefix="$2" require32="$3" keyname="$4" entry cidr label i=0
   # shellcheck disable=SC2034
   eval "${prefix}_CIDRS=(); ${prefix}_LABELS=()"
@@ -90,36 +108,49 @@ parse_cidr_list() {   # $1 list, $2 array prefix, $3 require /32, $4 key name fo
     entry="$(printf '%s' "$entry" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
     [ -n "$entry" ] || continue
     case "$entry" in
-      *=*) cidr="${entry%%=*}"; label="${entry#*=}" ;;
-      *)   cidr="$entry";       label="" ;;
+    *=*)
+      cidr="${entry%%=*}"
+      label="${entry#*=}"
+      ;;
+    *)
+      cidr="$entry"
+      label=""
+      ;;
     esac
     cidr="$(printf '%s' "$cidr" | sed -e 's/[[:space:]]*$//')"
     label="$(printf '%s' "$label" | sed -e 's/^[[:space:]]*//')"
     case "$cidr" in
-      */*) ;;
-      *) die "'$cidr' in $keyname is not a CIDR. Entries look like 203.0.113.10/32 or 203.0.113.10/32=alice, separated by commas." ;;
+    */*) ;;
+    *) die "'$cidr' in $keyname is not a CIDR. Entries look like 203.0.113.10/32 or 203.0.113.10/32=alice, separated by commas." ;;
     esac
     if [ "$require32" = 1 ]; then
       case "$cidr" in
-        */32) ;;
-        *) die "'$cidr' in OPERATOR_CIDR must be a /32 — SSH is the break-glass path and widening it opens more than you. Add several /32 entries instead." ;;
+      */32) ;;
+      *) die "'$cidr' in OPERATOR_CIDR must be a /32 — SSH is the break-glass path and widening it opens more than you. Add several /32 entries instead." ;;
       esac
     fi
     eval "${prefix}_CIDRS+=(\"\$cidr\"); ${prefix}_LABELS+=(\"\$label\")"
-    i=$((i+1))
+    i=$((i + 1))
   done
   [ "$i" -gt 0 ] || die "$keyname is empty in $CONFIG_FILE"
 }
 parse_cidr_list "$OPERATOR_CIDR" OP 1 OPERATOR_CIDR
 parse_cidr_list "$TLS_INGRESS_CIDR" TLS 0 TLS_INGRESS_CIDR
 # Comma-joined, so the summaries read as lists rather than a trailing space.
-OP_SUMMARY="$(IFS=,; printf '%s' "${OP_CIDRS[*]}")"
-TLS_SUMMARY="$(IFS=,; printf '%s' "${TLS_CIDRS[*]}")"
+OP_SUMMARY="$(
+  IFS=,
+  printf '%s' "${OP_CIDRS[*]}"
+)"
+TLS_SUMMARY="$(
+  IFS=,
+  printf '%s' "${TLS_CIDRS[*]}"
+)"
 # A hostname that does not resolve to this box fails the ACME check, and
 # Let's Encrypt rate-limits failures. Checked again after the EIP is known.
 case "$TLS_HOSTNAME" in
-  localhost|*.ec2.internal|*.compute-1.amazonaws.com|*.compute.amazonaws.com)
-    die "TLS_HOSTNAME '$TLS_HOSTNAME' is not publicly resolvable, so Let's Encrypt cannot validate it. Leave it empty for the sslip.io default." ;;
+localhost | *.ec2.internal | *.compute-1.amazonaws.com | *.compute.amazonaws.com)
+  die "TLS_HOSTNAME '$TLS_HOSTNAME' is not publicly resolvable, so Let's Encrypt cannot validate it. Leave it empty for the sslip.io default."
+  ;;
 esac
 
 CONTROL_SG="crux-control-sg"
@@ -142,26 +173,29 @@ else
 fi
 
 # IAM is global; everything else is regional.
-aws_()     { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
+aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 aws_iam_() { aws "${PROFILE_ARGS[@]}" iam "$@"; }
 
 # ====== PREFLIGHT ======
 info "Preflight"
 command -v aws >/dev/null || die "aws CLI not found"
-command -v jq  >/dev/null || die "jq not found (brew install jq)"
+command -v jq >/dev/null || die "jq not found (brew install jq)"
 command -v ssh >/dev/null || die "ssh not found"
-aws_ sts get-caller-identity >/dev/null 2>&1 \
-  || die "Not authenticated with $CRED_DESC. $AUTH_HINT"
+aws_ sts get-caller-identity >/dev/null 2>&1 ||
+  die "Not authenticated with $CRED_DESC. $AUTH_HINT"
 ACCOUNT_ID="$(aws_ sts get-caller-identity --query Account --output text)"
 ok "Authenticated to account $ACCOUNT_ID in $REGION using $CRED_DESC"
 
 # ====== --put-secrets: upload the AgentRQ .env and exit ======
 if [ -n "$PUT_SECRETS" ]; then
   [ -f "$PUT_SECRETS" ] || die "No such file: $PUT_SECRETS"
-  grep -q 'CHANGE' "$PUT_SECRETS" 2>/dev/null \
-    && die "$PUT_SECRETS still contains a CHANGE... placeholder. Rotate the secrets first."
+  grep -q 'CHANGE' "$PUT_SECRETS" 2>/dev/null &&
+    die "$PUT_SECRETS still contains a CHANGE... placeholder. Rotate the secrets first."
   info "Uploading $PUT_SECRETS to SSM Parameter Store at $SSM_ENV_PARAM (SecureString)"
-  if [ "$DRY_RUN" = 1 ]; then ok "[dry-run] would put-parameter $SSM_ENV_PARAM"; exit 0; fi
+  if [ "$DRY_RUN" = 1 ]; then
+    ok "[dry-run] would put-parameter $SSM_ENV_PARAM"
+    exit 0
+  fi
   aws_ ssm put-parameter \
     --name "$SSM_ENV_PARAM" --type SecureString --overwrite \
     --value "$(cat "$PUT_SECRETS")" \
@@ -196,7 +230,7 @@ Delete the key pair and re-run, or restore the .pem — the private key cannot b
 else
   [ -e "$KEY_FILE" ] && die "$KEY_FILE already exists but the AWS key pair does not. Move it aside first."
   aws_ ec2 create-key-pair --key-name "$KEY_NAME" \
-    --query 'KeyMaterial' --output text > "$KEY_FILE"
+    --query 'KeyMaterial' --output text >"$KEY_FILE"
   chmod 400 "$KEY_FILE"
   ok "Created key pair; private key at $KEY_FILE (mode 400)"
 fi
@@ -241,14 +275,17 @@ allow() {
   local out
   if out=$(aws_ ec2 authorize-security-group-ingress "$@" 2>&1); then return 0; fi
   case "$out" in
-    *InvalidPermission.Duplicate*) return 0 ;;
-    *) printf '%s\n' "$out" >&2; return 1 ;;
+  *InvalidPermission.Duplicate*) return 0 ;;
+  *)
+    printf '%s\n' "$out" >&2
+    return 1
+    ;;
   esac
 }
 
 # --cidr cannot carry a Description, so labelled entries go through
 # --ip-permissions instead. Same duplicate-swallowing via allow().
-allow_labelled() {            # $1 sg, $2 port, $3 cidr, $4 label
+allow_labelled() { # $1 sg, $2 port, $3 cidr, $4 label
   local sg="$1" port="$2" cidr="$3" label="$4" desc
   desc="${label:-crux}"
   allow --group-id "$sg" --ip-permissions \
@@ -260,12 +297,12 @@ RUN_SG_ID="$(ensure_sg "$RUN_SG" "CRUX ACP run boxes - egress only, SSH break-gl
 CONTROL_SG_ID="$(ensure_sg "$CONTROL_SG" "CRUX AgentRQ control plane - SSH only, no public web port")"
 
 for i in "${!OP_CIDRS[@]}"; do
-  allow_labelled "$RUN_SG_ID"     22 "${OP_CIDRS[$i]}" "${OP_LABELS[$i]}"
+  allow_labelled "$RUN_SG_ID" 22 "${OP_CIDRS[$i]}" "${OP_LABELS[$i]}"
   allow_labelled "$CONTROL_SG_ID" 22 "${OP_CIDRS[$i]}" "${OP_LABELS[$i]}"
 done
 # Allow AgentRQ access from instances in the workspace security group.
 allow --group-id "$CONTROL_SG_ID" --protocol tcp --port "$AGENTRQ_PORT" \
-      --source-group "$RUN_SG_ID"
+  --source-group "$RUN_SG_ID"
 # Restrict HTTPS ingress. Keep port 80 public for HTTP-01 validation and renewal.
 for i in "${!TLS_CIDRS[@]}"; do
   allow_labelled "$CONTROL_SG_ID" 443 "${TLS_CIDRS[$i]}" "${TLS_LABELS[$i]}"
@@ -296,7 +333,7 @@ aws_iam_ put-role-policy --role-name "$IAM_ROLE" \
 ok "Inline policy: ssm:GetParameter on $SSM_ENV_PARAM only"
 
 if aws_iam_ get-instance-profile \
-     --instance-profile-name "$IAM_PROFILE" >/dev/null 2>&1; then
+  --instance-profile-name "$IAM_PROFILE" >/dev/null 2>&1; then
   ok "Instance profile exists"
 else
   aws_iam_ create-instance-profile \
@@ -320,7 +357,7 @@ ok "AMI $AMI_ID"
 info "Instance '$SLUG'"
 INSTANCE_ID="$(aws_ ec2 describe-instances \
   --filters "Name=tag:Name,Values=$SLUG" \
-            "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  "Name=instance-state-name,Values=pending,running,stopping,stopped" \
   --query 'Reservations[].Instances[0].InstanceId' --output text)"
 
 if [ -n "$INSTANCE_ID" ] && [ "$INSTANCE_ID" != "None" ]; then
@@ -412,17 +449,18 @@ fi
 RESOLVED="$(python3 -c 'import socket,sys
 try: print(socket.gethostbyname(sys.argv[1]))
 except OSError: pass' "$TLS_HOSTNAME" 2>/dev/null || true)"
-[ -n "$RESOLVED" ] \
-  || die "$TLS_HOSTNAME does not resolve. For a custom domain, add an A record to $PUBLIC_IP first."
-[ "$RESOLVED" = "$PUBLIC_IP" ] \
-  || die "$TLS_HOSTNAME resolves to $RESOLVED, not this box ($PUBLIC_IP). Let's Encrypt would fail the challenge."
+[ -n "$RESOLVED" ] ||
+  die "$TLS_HOSTNAME does not resolve. For a custom domain, add an A record to $PUBLIC_IP first."
+[ "$RESOLVED" = "$PUBLIC_IP" ] ||
+  die "$TLS_HOSTNAME resolves to $RESOLVED, not this box ($PUBLIC_IP). Let's Encrypt would fail the challenge."
 ok "$TLS_HOSTNAME resolves to $PUBLIC_IP"
 
 # ====== SSH CONFIG ENTRY ======
 # Create the SSH alias required by workspace scripts.
 info "~/.ssh/config entry for '$SLUG'"
 SSH_CONFIG="$HOME/.ssh/config"
-touch "$SSH_CONFIG"; chmod 600 "$SSH_CONFIG"
+touch "$SSH_CONFIG"
+chmod 600 "$SSH_CONFIG"
 if grep -qE "^Host[[:space:]]+$SLUG\$" "$SSH_CONFIG"; then
   # Rewrite the block in place so a re-associated EIP does not leave a stale
   # HostName behind.
@@ -438,7 +476,7 @@ open(path, "w").write(pattern.sub(block, text))
 PY
   ok "Updated existing entry"
 else
-  cat >> "$SSH_CONFIG" <<ENTRY
+  cat >>"$SSH_CONFIG" <<ENTRY
 
 Host $SLUG
     HostName $PUBLIC_IP
@@ -461,7 +499,9 @@ ok "known_hosts is clean for this address"
 info "Waiting for SSH on $SLUG"
 for i in $(seq 1 40); do
   if ssh -o ConnectTimeout=5 -o BatchMode=yes "$SLUG" true 2>/dev/null; then
-    ok "SSH is up (after ~$((i*5))s)"; SSH_UP=1; break
+    ok "SSH is up (after ~$((i * 5))s)"
+    SSH_UP=1
+    break
   fi
   sleep 5
 done

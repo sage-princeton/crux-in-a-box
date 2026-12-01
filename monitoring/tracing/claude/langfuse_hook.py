@@ -12,18 +12,18 @@ Preserve the LOCAL integration points when updating from upstream:
 - CC_LANGFUSE_METADATA for workspace settings and tags.
 """
 
+import hashlib
 import json
 import logging
 import os
 import sys
 import threading
 import time
-import hashlib
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 # --- Langfuse import (fail-open) ---
 try:
@@ -31,6 +31,7 @@ try:
     from opentelemetry import trace as otel_trace_api
 except Exception:
     sys.exit(0)
+
 
 # --- Paths ---
 # LOCAL: project-local state when CC_LANGFUSE_STATE_DIR is set (absolute paths
@@ -42,6 +43,7 @@ def _resolve_state_dir() -> Path:
         if candidate.is_absolute():
             return candidate
     return Path.home() / ".claude" / "state"
+
 
 STATE_DIR = _resolve_state_dir()
 LOG_FILE = STATE_DIR / "langfuse_hook.log"
@@ -55,9 +57,10 @@ except ValueError:
     MAX_CHARS = 20000
 
 # ----------------- Logging -----------------
-_logger: Optional[logging.Logger] = None
+_logger: logging.Logger | None = None
 
-def _get_logger() -> Optional[logging.Logger]:
+
+def _get_logger() -> logging.Logger | None:
     global _logger
     if _logger is not None:
         return _logger
@@ -67,15 +70,18 @@ def _get_logger() -> Optional[logging.Logger]:
         lg.setLevel(logging.DEBUG if DEBUG else logging.INFO)
         if not lg.handlers:
             h = RotatingFileHandler(str(LOG_FILE), maxBytes=5_000_000, backupCount=3)
-            h.setFormatter(logging.Formatter(
-                "%(asctime)s [%(levelname)s] %(message)s",
-                datefmt="%Y-%m-%d %H:%M:%S",
-            ))
+            h.setFormatter(
+                logging.Formatter(
+                    "%(asctime)s [%(levelname)s] %(message)s",
+                    datefmt="%Y-%m-%d %H:%M:%S",
+                )
+            )
             lg.addHandler(h)
         _logger = lg
         return _logger
     except Exception:
         return None
+
 
 def debug(msg: str) -> None:
     if not DEBUG:
@@ -87,6 +93,7 @@ def debug(msg: str) -> None:
         except Exception:
             pass
 
+
 def info(msg: str) -> None:
     lg = _get_logger()
     if lg is not None:
@@ -94,6 +101,7 @@ def info(msg: str) -> None:
             lg.info(msg)
         except Exception:
             pass
+
 
 # ----------------- State locking (best-effort) -----------------
 class FileLock:
@@ -120,9 +128,7 @@ class FileLock:
                     return self
                 except BlockingIOError:
                     if time.time() > deadline:
-                        raise TimeoutError(
-                            f"could not acquire {self.path} within {self.timeout_s}s"
-                        )
+                        raise TimeoutError(f"could not acquire {self.path} within {self.timeout_s}s")
                     time.sleep(0.05)
         except BaseException:
             # __exit__ is not called when __enter__ raises — close the fh
@@ -136,6 +142,7 @@ class FileLock:
     def __exit__(self, exc_type, exc, tb):
         try:
             import fcntl
+
             fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)
         except Exception:
             pass
@@ -144,7 +151,8 @@ class FileLock:
         except Exception:
             pass
 
-def load_state() -> Dict[str, Any]:
+
+def load_state() -> dict[str, Any]:
     try:
         if not STATE_FILE.exists():
             return {}
@@ -152,10 +160,11 @@ def load_state() -> Dict[str, Any]:
     except Exception:
         return {}
 
-def save_state(state: Dict[str, Any]) -> None:
+
+def save_state(state: dict[str, Any]) -> None:
     try:
         # Drop session entries older than 30 days to keep the file bounded.
-        cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+        cutoff = datetime.now(UTC) - timedelta(days=30)
         for k in list(state.keys()):
             entry = state.get(k)
             if not isinstance(entry, dict):
@@ -176,13 +185,15 @@ def save_state(state: Dict[str, Any]) -> None:
     except Exception as e:
         debug(f"save_state failed: {e}")
 
+
 def state_key(session_id: str, transcript_path: str) -> str:
     # stable key even if session_id collides
     raw = f"{session_id}::{transcript_path}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
+
 # ----------------- Hook payload -----------------
-def read_hook_payload() -> Dict[str, Any]:
+def read_hook_payload() -> dict[str, Any]:
     """
     Claude Code hooks pass a JSON payload on stdin.
     This script tolerates missing/empty stdin by returning {}.
@@ -200,21 +211,16 @@ def read_hook_payload() -> Dict[str, Any]:
         debug(f"read_hook_payload exception: {e!r}")
         return {}
 
-def extract_session_and_transcript(payload: Dict[str, Any]) -> Tuple[Optional[str], Optional[Path]]:
+
+def extract_session_and_transcript(payload: dict[str, Any]) -> tuple[str | None, Path | None]:
     """
     Tries a few plausible field names; exact keys can vary across hook types/versions.
     Prefer structured values from stdin over heuristics.
     """
-    session_id = (
-        payload.get("sessionId")
-        or payload.get("session_id")
-        or payload.get("session", {}).get("id")
-    )
+    session_id = payload.get("sessionId") or payload.get("session_id") or payload.get("session", {}).get("id")
 
     transcript = (
-        payload.get("transcriptPath")
-        or payload.get("transcript_path")
-        or payload.get("transcript", {}).get("path")
+        payload.get("transcriptPath") or payload.get("transcript_path") or payload.get("transcript", {}).get("path")
     )
 
     if transcript:
@@ -227,15 +233,17 @@ def extract_session_and_transcript(payload: Dict[str, Any]) -> Tuple[Optional[st
 
     return session_id, transcript_path
 
+
 # ----------------- Transcript parsing helpers -----------------
-def get_content(msg: Dict[str, Any]) -> Any:
+def get_content(msg: dict[str, Any]) -> Any:
     if not isinstance(msg, dict):
         return None
     if "message" in msg and isinstance(msg.get("message"), dict):
         return msg["message"].get("content")
     return msg.get("content")
 
-def get_role(msg: Dict[str, Any]) -> Optional[str]:
+
+def get_role(msg: dict[str, Any]) -> str | None:
     # Claude Code transcript lines commonly have type=user/assistant OR message.role
     t = msg.get("type")
     if t in ("user", "assistant"):
@@ -247,7 +255,8 @@ def get_role(msg: Dict[str, Any]) -> Optional[str]:
             return r
     return None
 
-def is_tool_result(msg: Dict[str, Any]) -> bool:
+
+def is_tool_result(msg: dict[str, Any]) -> bool:
     role = get_role(msg)
     if role != "user":
         return False
@@ -256,27 +265,30 @@ def is_tool_result(msg: Dict[str, Any]) -> bool:
         return any(isinstance(x, dict) and x.get("type") == "tool_result" for x in content)
     return False
 
-def iter_tool_results(content: Any) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
+
+def iter_tool_results(content: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     if isinstance(content, list):
         for x in content:
             if isinstance(x, dict) and x.get("type") == "tool_result":
                 out.append(x)
     return out
 
-def iter_tool_uses(content: Any) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
+
+def iter_tool_uses(content: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     if isinstance(content, list):
         for x in content:
             if isinstance(x, dict) and x.get("type") == "tool_use":
                 out.append(x)
     return out
 
+
 def extract_text(content: Any) -> str:
     if isinstance(content, str):
         return content
     if isinstance(content, list):
-        parts: List[str] = []
+        parts: list[str] = []
         for x in content:
             if isinstance(x, dict) and x.get("type") == "text":
                 parts.append(x.get("text", ""))
@@ -285,22 +297,30 @@ def extract_text(content: Any) -> str:
         return "\n".join([p for p in parts if p])
     return ""
 
-def truncate_text(s: str, max_chars: int = MAX_CHARS) -> Tuple[str, Dict[str, Any]]:
+
+def truncate_text(s: str, max_chars: int = MAX_CHARS) -> tuple[str, dict[str, Any]]:
     if s is None:
         return "", {"truncated": False, "orig_len": 0}
     orig_len = len(s)
     if orig_len <= max_chars:
         return s, {"truncated": False, "orig_len": orig_len}
     head = s[:max_chars]
-    return head, {"truncated": True, "orig_len": orig_len, "kept_len": len(head), "sha256": hashlib.sha256(s.encode("utf-8")).hexdigest()}
+    return head, {
+        "truncated": True,
+        "orig_len": orig_len,
+        "kept_len": len(head),
+        "sha256": hashlib.sha256(s.encode("utf-8")).hexdigest(),
+    }
 
-def get_model(msg: Dict[str, Any]) -> str:
+
+def get_model(msg: dict[str, Any]) -> str:
     m = msg.get("message")
     if isinstance(m, dict):
         return m.get("model") or "claude"
     return "claude"
 
-def get_usage(msg: Dict[str, Any]) -> Optional[Dict[str, int]]:
+
+def get_usage(msg: dict[str, Any]) -> dict[str, int] | None:
     """Extract Anthropic token usage from an assistant message, if present."""
     m = msg.get("message")
     if not isinstance(m, dict):
@@ -308,7 +328,7 @@ def get_usage(msg: Dict[str, Any]) -> Optional[Dict[str, int]]:
     u = m.get("usage")
     if not isinstance(u, dict):
         return None
-    details: Dict[str, int] = {}
+    details: dict[str, int] = {}
     for src, dst in (
         ("input_tokens", "input"),
         ("output_tokens", "output"),
@@ -320,7 +340,8 @@ def get_usage(msg: Dict[str, Any]) -> Optional[Dict[str, int]]:
             details[dst] = v
     return details or None
 
-def get_message_id(msg: Dict[str, Any]) -> Optional[str]:
+
+def get_message_id(msg: dict[str, Any]) -> str | None:
     m = msg.get("message")
     if isinstance(m, dict):
         mid = m.get("id")
@@ -328,7 +349,8 @@ def get_message_id(msg: Dict[str, Any]) -> Optional[str]:
             return mid
     return None
 
-def parse_ts(value: Any) -> Optional[datetime]:
+
+def parse_ts(value: Any) -> datetime | None:
     """Parse a Claude Code jsonl row timestamp (ISO 8601 with trailing Z)."""
     if isinstance(value, dict):
         value = value.get("timestamp")
@@ -339,6 +361,7 @@ def parse_ts(value: Any) -> Optional[datetime]:
     except Exception:
         return None
 
+
 # ----------------- Incremental reader -----------------
 @dataclass
 class SessionState:
@@ -346,7 +369,8 @@ class SessionState:
     buffer: str = ""
     turn_count: int = 0
 
-def load_session_state(global_state: Dict[str, Any], key: str) -> SessionState:
+
+def load_session_state(global_state: dict[str, Any], key: str) -> SessionState:
     s = global_state.get(key, {})
     return SessionState(
         offset=int(s.get("offset", 0)),
@@ -354,15 +378,17 @@ def load_session_state(global_state: Dict[str, Any], key: str) -> SessionState:
         turn_count=int(s.get("turn_count", 0)),
     )
 
-def write_session_state(global_state: Dict[str, Any], key: str, ss: SessionState) -> None:
+
+def write_session_state(global_state: dict[str, Any], key: str, ss: SessionState) -> None:
     global_state[key] = {
         "offset": ss.offset,
         "buffer": ss.buffer,
         "turn_count": ss.turn_count,
-        "updated": datetime.now(timezone.utc).isoformat(),
+        "updated": datetime.now(UTC).isoformat(),
     }
 
-def read_new_jsonl(transcript_path: Path, ss: SessionState) -> Tuple[List[Dict[str, Any]], SessionState]:
+
+def read_new_jsonl(transcript_path: Path, ss: SessionState) -> tuple[list[dict[str, Any]], SessionState]:
     """
     Reads only new bytes since ss.offset. Keeps ss.buffer for partial last line.
     Returns parsed JSON lines (best-effort) and updated state.
@@ -399,7 +425,7 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> Tuple[List[Dict[s
     ss.buffer = lines[-1]
     ss.offset = new_offset
 
-    msgs: List[Dict[str, Any]] = []
+    msgs: list[dict[str, Any]] = []
     for line in lines[:-1]:
         line = line.strip()
         if not line:
@@ -411,14 +437,16 @@ def read_new_jsonl(transcript_path: Path, ss: SessionState) -> Tuple[List[Dict[s
 
     return msgs, ss
 
+
 # ----------------- Turn assembly -----------------
 @dataclass
 class Turn:
-    user_msg: Dict[str, Any]
-    assistant_msgs: List[Dict[str, Any]]
-    tool_results_by_id: Dict[str, Any]
+    user_msg: dict[str, Any]
+    assistant_msgs: list[dict[str, Any]]
+    tool_results_by_id: dict[str, Any]
 
-def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
+
+def build_turns(messages: list[dict[str, Any]]) -> list[Turn]:
     """
     Groups incremental transcript rows into turns:
     user (non-tool-result) -> assistant messages -> (tool_result rows, possibly interleaved)
@@ -426,14 +454,14 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
     - assistant message dedupe by message.id (latest row wins)
     - tool results dedupe by tool_use_id (latest wins)
     """
-    turns: List[Turn] = []
-    current_user: Optional[Dict[str, Any]] = None
+    turns: list[Turn] = []
+    current_user: dict[str, Any] | None = None
 
     # assistant messages for current turn:
-    assistant_order: List[str] = []             # message ids in order of first appearance (or synthetic)
-    assistant_latest: Dict[str, Dict[str, Any]] = {}  # id -> latest msg
+    assistant_order: list[str] = []  # message ids in order of first appearance (or synthetic)
+    assistant_latest: dict[str, dict[str, Any]] = {}  # id -> latest msg
 
-    tool_results_by_id: Dict[str, Any] = {}     # tool_use_id -> content
+    tool_results_by_id: dict[str, Any] = {}  # tool_use_id -> content
 
     def flush_turn():
         nonlocal current_user, assistant_order, assistant_latest, tool_results_by_id, turns
@@ -442,7 +470,9 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
         if not assistant_latest:
             return
         assistants = [assistant_latest[mid] for mid in assistant_order if mid in assistant_latest]
-        turns.append(Turn(user_msg=current_user, assistant_msgs=assistants, tool_results_by_id=dict(tool_results_by_id)))
+        turns.append(
+            Turn(user_msg=current_user, assistant_msgs=assistants, tool_results_by_id=dict(tool_results_by_id))
+        )
 
     for msg in messages:
         role = get_role(msg)
@@ -484,18 +514,24 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
     flush_turn()
     return turns
 
+
 # ----------------- Langfuse emit -----------------
-def _to_ns(ts: Optional[datetime]) -> Optional[int]:
+def _to_ns(ts: datetime | None) -> int | None:
     """Convert a datetime to OTel-style nanoseconds since epoch."""
     if ts is None:
         return None
     return int(ts.timestamp() * 1_000_000_000)
 
 
-def _start_backdated(langfuse: Langfuse, *, name: str, as_type: str,
-                     start_time: Optional[datetime],
-                     parent_otel_span: Any = None,
-                     **obs_kwargs: Any) -> Any:
+def _start_backdated(
+    langfuse: Langfuse,
+    *,
+    name: str,
+    as_type: str,
+    start_time: datetime | None,
+    parent_otel_span: Any = None,
+    **obs_kwargs: Any,
+) -> Any:
     """Create a Langfuse observation with an explicit OTel start_time.
 
     Bypasses langfuse.start_observation() (which has no start_time kwarg in
@@ -515,7 +551,7 @@ def _start_backdated(langfuse: Langfuse, *, name: str, as_type: str,
         raise RuntimeError(
             f"Langfuse SDK {sdk_version} is missing _otel_tracer or "
             f"_create_observation_from_otel_span. This hook targets SDK 4.x; "
-            f"pin with `pip install \"langfuse>=4.7.0,<5\"` or update the hook script."
+            f'pin with `pip install "langfuse>=4.7.0,<5"` or update the hook script.'
         )
     start_ns = _to_ns(start_time)
     if parent_otel_span is not None:
@@ -531,12 +567,11 @@ def _start_backdated(langfuse: Langfuse, *, name: str, as_type: str,
 
 
 # LOCAL: optional metadata keeps the standalone hook usable outside CRUX.
-def configured_metadata() -> Dict[str, str]:
+def configured_metadata() -> dict[str, str]:
     try:
         metadata = json.loads(os.environ.get("CC_LANGFUSE_METADATA", "{}"))
         if not isinstance(metadata, dict) or not all(
-            isinstance(key, str) and key.isascii() and key.isalnum()
-            and isinstance(value, str) and len(value) <= 200
+            isinstance(key, str) and key.isascii() and key.isalnum() and isinstance(value, str) and len(value) <= 200
             for key, value in metadata.items()
         ):
             raise ValueError("expected alphanumeric keys and string values up to 200 characters")
@@ -567,8 +602,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
     metadata = configured_metadata()
     tags = ["claude-code"] + [
         f"{prefix}:{metadata[key]}"
-        for prefix, key in (("workspace", "workspaceId"), ("run", "runSlug"),
-                            ("platform", "agentPlatform"))
+        for prefix, key in (("workspace", "workspaceId"), ("run", "runSlug"), ("platform", "agentPlatform"))
         if metadata.get(key)
     ]
     with propagate_attributes(
@@ -598,7 +632,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
         # prev_ts = the moment the next generation could have started (= when the previous
         # batch of tool results all returned, or the original user message timestamp).
         prev_ts = user_ts
-        prev_tool_results: List[Dict[str, Any]] = []  # populated after each batch, surfaced as next gen's input
+        prev_tool_results: list[dict[str, Any]] = []  # populated after each batch, surfaced as next gen's input
 
         for idx, am in enumerate(turn.assistant_msgs):
             am_ts = parse_ts(am)
@@ -626,19 +660,21 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                     tu_input_serialized, _ = truncate_text(tu_input)
                 else:
                     tu_input_serialized = tu_input
-                gen_tool_calls.append({
-                    "id": tu.get("id"),
-                    "name": tu.get("name"),
-                    "input": tu_input_serialized,
-                })
+                gen_tool_calls.append(
+                    {
+                        "id": tu.get("id"),
+                        "name": tu.get("name"),
+                        "input": tu_input_serialized,
+                    }
+                )
 
-            gen_output: Dict[str, Any] = {"role": "assistant"}
+            gen_output: dict[str, Any] = {"role": "assistant"}
             if am_text:
                 gen_output["content"] = am_text
             if gen_tool_calls:
                 gen_output["tool_calls"] = gen_tool_calls
 
-            gen_kwargs: Dict[str, Any] = dict(
+            gen_kwargs: dict[str, Any] = dict(
                 model=model,
                 input=gen_input,
                 output=gen_output,
@@ -663,8 +699,8 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
 
             # Tool observations: nested under this generation. Each starts when the assistant
             # emitted the tool_use (am_ts) and ends when its tool_result row arrived.
-            batch_result_ts: List[datetime] = []
-            batch_tool_results: List[Dict[str, Any]] = []
+            batch_result_ts: list[datetime] = []
+            batch_tool_results: list[dict[str, Any]] = []
             for tu in tool_uses:
                 tid = str(tu.get("id") or "")
                 tname = tu.get("name") or "unknown"
@@ -702,11 +738,13 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                 tool_span.update(output=out_trunc)
                 tool_span.end(end_time=_to_ns(tr_ts or am_ts))
 
-                batch_tool_results.append({
-                    "tool_use_id": tid,
-                    "tool_name": tname,
-                    "output": out_trunc,
-                })
+                batch_tool_results.append(
+                    {
+                        "tool_use_id": tid,
+                        "tool_name": tname,
+                        "output": out_trunc,
+                    }
+                )
 
             # End the generation AFTER its tools so the timeline cleanly contains them.
             # If there were tool calls, gen ends with the last result; otherwise at am_ts.
@@ -724,6 +762,7 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
 
         trace_span.update(output={"role": "assistant", "content": final_assistant_text})
         trace_span.end(end_time=_to_ns(turn_end_ts or last_assistant_ts or user_ts))
+
 
 # ----------------- Main -----------------
 def main() -> int:
@@ -809,17 +848,20 @@ def main() -> int:
         # Cap flush+shutdown at 5s so a slow/unreachable Langfuse can't stall Claude Code.
         if langfuse is not None:
             try:
+
                 def _flush_and_shutdown():
                     try:
                         langfuse.flush()
                     except Exception:
                         pass
                     langfuse.shutdown()
+
                 t = threading.Thread(target=_flush_and_shutdown, daemon=True)
                 t.start()
                 t.join(5.0)
             except Exception:
                 pass
+
 
 if __name__ == "__main__":
     sys.exit(main())

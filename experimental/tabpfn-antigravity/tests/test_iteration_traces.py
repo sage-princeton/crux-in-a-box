@@ -1,4 +1,5 @@
 """Regression coverage for live delegation, content fidelity, delayed sources and replay."""
+
 import json
 import os
 import tempfile
@@ -55,18 +56,34 @@ class LiveTraceTests(unittest.TestCase):
 
     def test_inflight_tree_and_replay(self):
         """Query before completion, recover exact ancestry, and preserve a priced generation on replay."""
-        spawn = {"step": 2, "time": self.stamp, "name": "swarm",
-                 "args": {"action": "add", "name": "worker", "brief": "Measure latency"}}
+        spawn = {
+            "step": 2,
+            "time": self.stamp,
+            "name": "swarm",
+            "args": {"action": "add", "name": "worker", "brief": "Measure latency"},
+        }
         self.append(self.logs[self.coord] / "tabpfn-tool-starts.jsonl", spawn)
         (self.swarm / "members.json").write_text(json.dumps({"members": {"worker": {"conversation_id": self.child}}}))
-        self.append(self.swarm / "board.jsonl", {"agent": "coordinator", "text": "@worker Measure latency",
-                                                 "seq": 1, "kind": "brief", "time": "2026-11-20 12:20:00"})
+        self.append(
+            self.swarm / "board.jsonl",
+            {
+                "agent": "coordinator",
+                "text": "@worker Measure latency",
+                "seq": 1,
+                "kind": "brief",
+                "time": "2026-11-20 12:20:00",
+            },
+        )
         self.append(self.logs[self.child] / "tabpfn-tool-starts.jsonl", self.start)
         self.reader.collect(self.ledger)
         spans = {row["name"]: row for row in self.ledger.pending()}
         self.assertEqual(spans["coordinator"]["parentSpanId"], spans[self.scope]["spanId"])
-        for child, parent in (("swarm", "coordinator"), ("worker", "swarm"), ("worker.brief", "worker"),
-                              ("run_command", "worker")):
+        for child, parent in (
+            ("swarm", "coordinator"),
+            ("worker", "swarm"),
+            ("worker.brief", "worker"),
+            ("run_command", "worker"),
+        ):
             self.assertEqual(spans[child]["parentSpanId"], spans[parent]["spanId"])
         self.assertEqual({row["traceId"] for row in spans.values()}, {trace_id("study", self.scope)})
         self.assertNotIn("tool.result", spans)
@@ -76,10 +93,29 @@ class LiveTraceTests(unittest.TestCase):
         self.assertEqual(self.ledger.pending(), [])
         stamp = datetime.fromtimestamp(self.stamp, UTC).isoformat()
         native = self.logs[self.child] / "transcript.jsonl"
-        self.append(native, {"step_index": 4, "type": "GENERIC", "status": "DONE", "created_at": stamp,
-                             "content": "elapsed=3s " + self.secret})
-        self.append(native, {"step_index": 5, "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": stamp,
-                             "model": "neon", "input_tokens": 12, "output_tokens": 1, "thinking": "private deliberation"})
+        self.append(
+            native,
+            {
+                "step_index": 4,
+                "type": "GENERIC",
+                "status": "DONE",
+                "created_at": stamp,
+                "content": "elapsed=3s " + self.secret,
+            },
+        )
+        self.append(
+            native,
+            {
+                "step_index": 5,
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "created_at": stamp,
+                "model": "neon",
+                "input_tokens": 12,
+                "output_tokens": 1,
+                "thinking": "private deliberation",
+            },
+        )
         reader.collect(self.ledger)
         pending = self.ledger.pending()
         result = next(o for o in pending if o["name"] == "tool.result")
@@ -102,20 +138,37 @@ class LiveTraceTests(unittest.TestCase):
         """
         prompt = "/swarm Research milestone. " + self.secret
         (self.root / (self.scope + ".prompt")).write_text(prompt)
-        self.append(self.logs[self.coord] / "tabpfn-tool-starts.jsonl", {
-            "step": 2, "time": self.stamp, "name": "swarm",
-            "args": {"action": "add", "name": "analyst", "brief": "Compute the estimate"}})
+        self.append(
+            self.logs[self.coord] / "tabpfn-tool-starts.jsonl",
+            {
+                "step": 2,
+                "time": self.stamp,
+                "name": "swarm",
+                "args": {"action": "add", "name": "analyst", "brief": "Compute the estimate"},
+            },
+        )
         (self.swarm / "members.json").write_text(json.dumps({"members": {"analyst": {"conversation_id": self.child}}}))
         self.reader.collect(self.ledger)
         ids = {s["name"]: s["spanId"] for s in self.ledger.pending()}
         self.ledger.ack(self.ledger.pending())
         stamp = datetime.fromtimestamp(self.stamp, UTC).isoformat()
         for source, response in [(self.child, "I verified the estimate"), (self.coord, "I submitted the paper")]:
-            self.append(self.logs[source] / "transcript.jsonl", {
-                "step_index": 7, "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": stamp,
-                "content": response, "thinking": "private deliberation", "model": "neon"})
-        self.append(self.swarm / "board.jsonl", {"agent": "analyst", "text": "Computed: " + self.secret,
-                                                 "seq": 3, "time": stamp})
+            self.append(
+                self.logs[source] / "transcript.jsonl",
+                {
+                    "step_index": 7,
+                    "type": "PLANNER_RESPONSE",
+                    "status": "DONE",
+                    "created_at": stamp,
+                    "content": response,
+                    "thinking": "private deliberation",
+                    "model": "neon",
+                },
+            )
+        self.append(
+            self.swarm / "board.jsonl",
+            {"agent": "analyst", "text": "Computed: " + self.secret, "seq": 3, "time": stamp},
+        )
         self.reader.collect(self.ledger)
         updates = {s["name"]: s for s in self.ledger.pending()}
         for name in (self.scope, "coordinator", "analyst", "swarm"):
@@ -130,8 +183,10 @@ class LiveTraceTests(unittest.TestCase):
                     self.assertEqual(attrs["langfuse.trace.output"], attrs["langfuse.observation.output"])
             else:
                 self.assertIn("Compute the estimate", attrs["langfuse.observation.input"])
-                self.assertEqual(json.loads(attrs["langfuse.observation.output"]),
-                                 {"response": "I verified the estimate", "board_posts": ["Computed: " + self.secret]})
+                self.assertEqual(
+                    json.loads(attrs["langfuse.observation.output"]),
+                    {"response": "I verified the estimate", "board_posts": ["Computed: " + self.secret]},
+                )
         self.assertNotIn("private deliberation", json.dumps(updates))
         self.assertIn(self.secret, json.dumps(updates))
         self.ledger.ack(self.ledger.pending())
@@ -141,21 +196,33 @@ class LiveTraceTests(unittest.TestCase):
     def test_terminal_reply_supersedes_transcript_preview(self):
         """Publish the complete matching CLI result on the same coordinator and iteration IDs."""
         self.journal.finish(1, "returned")
-        self.append(self.root / (self.scope + ".jsonl"), {"event": "result", "result": {
-            "conversation_id": self.coord, "response": "Returned manuscript " + self.secret}})
+        self.append(
+            self.root / (self.scope + ".jsonl"),
+            {
+                "event": "result",
+                "result": {"conversation_id": self.coord, "response": "Returned manuscript " + self.secret},
+            },
+        )
         self.reader.collect(self.ledger)
         for row in self.ledger.pending():
             if row["name"] in (self.scope, "coordinator"):
                 attrs = {a["key"]: a["value"]["stringValue"] for a in row["attributes"]}
-                self.assertEqual(json.loads(attrs["langfuse.observation.output"])["response"],
-                                 "Returned manuscript " + self.secret)
+                self.assertEqual(
+                    json.loads(attrs["langfuse.observation.output"])["response"], "Returned manuscript " + self.secret
+                )
 
     def test_legacy_prompt_excludes_native_envelope(self):
         """Recover a delimited historical user request and omit CLI-generated settings."""
-        self.append(self.logs[self.coord] / "transcript.jsonl", {
-            "step_index": 1, "type": "USER_INPUT", "status": "DONE",
-            "created_at": datetime.fromtimestamp(self.stamp, UTC).isoformat(),
-            "content": "<USER_REQUEST> draft it </USER_REQUEST><ADDITIONAL_METADATA>private setting"})
+        self.append(
+            self.logs[self.coord] / "transcript.jsonl",
+            {
+                "step_index": 1,
+                "type": "USER_INPUT",
+                "status": "DONE",
+                "created_at": datetime.fromtimestamp(self.stamp, UTC).isoformat(),
+                "content": "<USER_REQUEST> draft it </USER_REQUEST><ADDITIONAL_METADATA>private setting",
+            },
+        )
         self.reader.collect(self.ledger)
         rows = {row["name"]: row for row in self.ledger.pending()}
         self.assertIn("draft it", str(rows["coordinator"]))
@@ -164,8 +231,10 @@ class LiveTraceTests(unittest.TestCase):
     def test_late_tool_and_partial_record(self):
         """Revisit an already metered result after its pre-tool file arrives."""
         stamp = datetime.fromtimestamp(self.stamp, UTC).isoformat()
-        self.append(self.logs[self.coord] / "transcript.jsonl", {"step_index": 4, "type": "GENERIC", "status": "DONE",
-                                                               "created_at": stamp, "content": "stdout"})
+        self.append(
+            self.logs[self.coord] / "transcript.jsonl",
+            {"step_index": 4, "type": "GENERIC", "status": "DONE", "created_at": stamp, "content": "stdout"},
+        )
         hook = self.logs[self.coord] / "tabpfn-tool-starts.jsonl"
         hook.write_text(json.dumps(self.start)[:-1])
         self.reader.collect(self.ledger)
@@ -178,8 +247,11 @@ class LiveTraceTests(unittest.TestCase):
 
     def test_unmodified_tool_input_and_private_outbox(self):
         """Preserve nested argument names and full text while ignoring files outside the brain."""
-        args = {"nested": [{"Authorization": "Bearer example"}], "api_key": self.secret,
-                "command": "x" * 9000 + self.secret}
+        args = {
+            "nested": [{"Authorization": "Bearer example"}],
+            "api_key": self.secret,
+            "command": "x" * 9000 + self.secret,
+        }
         self.append(self.logs[self.coord] / "tabpfn-tool-starts.jsonl", {**self.start, "args": args})
         self.reader.collect(self.ledger)
         tool = next(row for row in self.ledger.pending() if row["name"] == "run_command")

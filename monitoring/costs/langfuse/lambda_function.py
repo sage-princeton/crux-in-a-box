@@ -15,19 +15,26 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-METRICS = {"total_spend": "totalCost", "input_tokens": "inputTokens",
-           "output_tokens": "outputTokens", "total_tokens": "totalTokens"}
+METRICS = {
+    "total_spend": "totalCost",
+    "input_tokens": "inputTokens",
+    "output_tokens": "outputTokens",
+    "total_tokens": "totalTokens",
+}
 
 
 def _response(status, body):
-    return {"statusCode": status, "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
-            "body": json.dumps(body, allow_nan=False)}
+    return {
+        "statusCode": status,
+        "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+        "body": json.dumps(body, allow_nan=False),
+    }
 
 
 def _timestamp(value):
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _parse_request(event, now):
@@ -45,7 +52,7 @@ def _parse_request(event, now):
     if bool(start_date) == bool(from_timestamp):
         raise ValueError
     if start_date:
-        start = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        start = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=UTC)
     else:
         start = datetime.fromisoformat(from_timestamp.replace("Z", "+00:00"))
         if start.tzinfo is None or start.utcoffset() is None:
@@ -56,12 +63,15 @@ def _parse_request(event, now):
 
 
 def fetch_usage(environment, start, end, base_url, public_key, secret_key):
-    query = {"view": "observations", "dimensions": [],
-             "metrics": [{"measure": measure, "aggregation": "sum"} for measure in METRICS.values()]
-                        + [{"measure": "count", "aggregation": "count"}],
-             "filters": [{"column": "environment", "operator": "any of", "value": [environment],
-                          "type": "stringOptions"}],
-             "fromTimestamp": start, "toTimestamp": end}
+    query = {
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [{"measure": measure, "aggregation": "sum"} for measure in METRICS.values()]
+        + [{"measure": "count", "aggregation": "count"}],
+        "filters": [{"column": "environment", "operator": "any of", "value": [environment], "type": "stringOptions"}],
+        "fromTimestamp": start,
+        "toTimestamp": end,
+    }
     url = base_url.rstrip("/") + "/api/public/v2/metrics?" + urllib.parse.urlencode({"query": json.dumps(query)})
     auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
     request = urllib.request.Request(url, headers={"Authorization": f"Basic {auth}", "Accept": "application/json"})
@@ -93,14 +103,20 @@ def lambda_handler(event, context):
     headers = {key.lower(): value for key, value in (event.get("headers") or {}).items()}
     authorization = headers.get("authorization", "")
     if not isinstance(authorization, str) or not hmac.compare_digest(
-            authorization.encode(), f"Bearer {token}".encode()):
+        authorization.encode(), f"Bearer {token}".encode()
+    ):
         return _response(401, {"error": "unauthorized"})
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     try:
         run_slug, start = _parse_request(event, now)
     except (ValueError, TypeError, AttributeError, OverflowError, binascii.Error):
-        return _response(400, {"error": "provide run_slug and either start_date (YYYY-MM-DD) or "
-                                      "from_timestamp (ISO 8601 with timezone), before now"})
+        return _response(
+            400,
+            {
+                "error": "provide run_slug and either start_date (YYYY-MM-DD) or "
+                "from_timestamp (ISO 8601 with timezone), before now"
+            },
+        )
     public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
     secret_key = os.environ.get("LANGFUSE_SECRET_KEY")
     base_url = os.environ.get("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")
@@ -113,8 +129,17 @@ def lambda_handler(event, context):
         metrics = fetch_usage(environment, start, end, base_url, public_key, secret_key)
     except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError):
         return _response(502, {"error": "failed to fetch usage from Langfuse"})
-    return _response(200, {"source": "langfuse", "run_slug": run_slug, "environment": environment,
-                           "from_timestamp": start, "to_timestamp": end,
-                           "retrieved_at": _timestamp(datetime.now(timezone.utc)),
-                           "has_data": metrics["count_count"] > 0, "observations": metrics["count_count"],
-                           **{name: metrics[f"sum_{measure}"] for name, measure in METRICS.items()}})
+    return _response(
+        200,
+        {
+            "source": "langfuse",
+            "run_slug": run_slug,
+            "environment": environment,
+            "from_timestamp": start,
+            "to_timestamp": end,
+            "retrieved_at": _timestamp(datetime.now(UTC)),
+            "has_data": metrics["count_count"] > 0,
+            "observations": metrics["count_count"],
+            **{name: metrics[f"sum_{measure}"] for name, measure in METRICS.items()},
+        },
+    )

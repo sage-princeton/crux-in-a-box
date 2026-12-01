@@ -16,6 +16,7 @@ CountLimit = Annotated[int, Field(strict=True, ge=1)] | Literal["unlimited"]
 def count_limit(value: CountLimit) -> int | None:
     return None if value == "unlimited" else value
 
+
 class Options(BaseModel):
     """A component's declared options. Unknown keys are errors so typos fail at load time."""
 
@@ -46,7 +47,8 @@ class Registry[C: Component]:
         # Re-importing a drop-in extension replaces its classes; a different class taking the name is a conflict.
         if existing is not None and (existing.__module__, existing.__qualname__) != (cls.__module__, cls.__qualname__):
             raise InvalidDropInError(
-                f"{self.kind} type '{cls.type_name}' is already registered by {existing.__qualname__}")
+                f"{self.kind} type '{cls.type_name}' is already registered by {existing.__qualname__}"
+            )
         self._types[cls.type_name] = cls
         return cls
 

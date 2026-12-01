@@ -1,4 +1,5 @@
 """Launch a tagged EC2 study box and provision its committed source over operator-authenticated SSH."""
+
 import argparse
 import hashlib
 import json
@@ -14,8 +15,13 @@ from resources import OPTIONAL
 
 CANONICAL_AMI = "/aws/service/canonical/ubuntu/server/noble/stable/current/amd64/hvm/ebs-gp3/ami-id"
 SOURCE = HERE.parents[1]
-PATHS = ["experimental/tabpfn-antigravity", "monitoring/tracing/codex/live_trace", "scaffolds/sdk/crux_scaffold",
-         "scaffolds/sdk/requirements.txt", "scaffolds/sdk/run-harness/tabpfn-full"]
+PATHS = [
+    "experimental/tabpfn-antigravity",
+    "monitoring/tracing/codex/live_trace",
+    "scaffolds/sdk/crux_scaffold",
+    "scaffolds/sdk/requirements.txt",
+    "scaffolds/sdk/run-harness/tabpfn-full",
+]
 DEST = "/opt/tabpfn-source"
 
 
@@ -43,13 +49,29 @@ class Launch:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", self.slug) or self.gib < 32:
             raise ValueError("Invalid study name or root disk size")
         tags = [{"Key": "Name", "Value": self.slug}, {"Key": "TabPFNStudy", "Value": self.slug}]
-        return {"ImageId": self.image, "InstanceType": self.instance_type, "KeyName": self.key,
-                "SubnetId": self.subnet, "SecurityGroupIds": [self.security_group], "MinCount": 1, "MaxCount": 1,
-                "ClientToken": hashlib.sha256(("tabpfn-antigravity/" + self.slug).encode()).hexdigest(),
-                "MetadataOptions": {"HttpEndpoint": "enabled", "HttpTokens": "required", "HttpPutResponseHopLimit": 1},
-                "BlockDeviceMappings": [{"DeviceName": root_device, "Ebs": {"VolumeType": "gp3",
-                    "Encrypted": True, "VolumeSize": self.gib, "DeleteOnTermination": False}}],
-                "TagSpecifications": [{"ResourceType": resource, "Tags": tags} for resource in ("instance", "volume")]}
+        return {
+            "ImageId": self.image,
+            "InstanceType": self.instance_type,
+            "KeyName": self.key,
+            "SubnetId": self.subnet,
+            "SecurityGroupIds": [self.security_group],
+            "MinCount": 1,
+            "MaxCount": 1,
+            "ClientToken": hashlib.sha256(("tabpfn-antigravity/" + self.slug).encode()).hexdigest(),
+            "MetadataOptions": {"HttpEndpoint": "enabled", "HttpTokens": "required", "HttpPutResponseHopLimit": 1},
+            "BlockDeviceMappings": [
+                {
+                    "DeviceName": root_device,
+                    "Ebs": {
+                        "VolumeType": "gp3",
+                        "Encrypted": True,
+                        "VolumeSize": self.gib,
+                        "DeleteOnTermination": False,
+                    },
+                }
+            ],
+            "TagSpecifications": [{"ResourceType": resource, "Tags": tags} for resource in ("instance", "volume")],
+        }
 
 
 class Deployment:
@@ -78,10 +100,16 @@ class Deployment:
         :param slug: Unique study and EC2 ownership tag.
         :returns: Matching EC2 instance, or None if none exists.
         """
-        filters = [{"Name": "tag:TabPFNStudy", "Values": [slug]}, {"Name": "instance-state-name",
-                   "Values": ["pending", "running", "stopping", "stopped"]}]
-        rows = [i for page in self.ec2.get_paginator("describe_instances").paginate(Filters=filters)
-                for r in page["Reservations"] for i in r["Instances"]]
+        filters = [
+            {"Name": "tag:TabPFNStudy", "Values": [slug]},
+            {"Name": "instance-state-name", "Values": ["pending", "running", "stopping", "stopped"]},
+        ]
+        rows = [
+            i
+            for page in self.ec2.get_paginator("describe_instances").paginate(Filters=filters)
+            for r in page["Reservations"]
+            for i in r["Instances"]
+        ]
         if len(rows) > 1:
             raise ValueError("Multiple instances have the requested study tag")
         return rows[0] if rows else None
@@ -120,8 +148,12 @@ class Deployment:
         :param known_hosts: File of operator-verified SSH host keys.
         """
         values = {"GEMINI_API_KEY": os.environ["AI_STUDIO_API_DEV_KEY"]}
-        values.update({k: os.environ[k] for k in ("OPENROUTER_API_KEY", "LANGFUSE_BASE_URL",
-                                                  "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")})
+        values.update(
+            {
+                k: os.environ[k]
+                for k in ("OPENROUTER_API_KEY", "LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+            }
+        )
         values.update({k: os.environ[k] for k in OPTIONAL if os.environ.get(k)})
         instance = self.instance(slug)
         if not instance or instance["State"]["Name"] != "running":
@@ -134,8 +166,9 @@ class Deployment:
         self.install(address, key, slug, revision, archive, values, known_hosts)
 
     @staticmethod
-    def install(address: str, key: Path, slug: str, revision: str, archive: bytes, values: dict,
-                known_hosts: Path | None = None) -> None:
+    def install(
+        address: str, key: Path, slug: str, revision: str, archive: bytes, values: dict, known_hosts: Path | None = None
+    ) -> None:
         """Upload a committed revision, install Linux services, then deliver the credentials on stdin.
 
         :param address: EC2 hostname verified through the operator's SSH known_hosts.
@@ -149,8 +182,19 @@ class Deployment:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", slug) or not re.fullmatch(r"[a-f0-9]{40,64}", revision):
             raise ValueError("Invalid revision or study identifier")
         remote = f"{DEST}/{revision}"
-        ssh = ["ssh", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
-               "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10"]
+        ssh = [
+            "ssh",
+            "-i",
+            str(key),
+            "-o",
+            "IdentitiesOnly=yes",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=yes",
+            "-o",
+            "ConnectTimeout=10",
+        ]
         if known_hosts:
             ssh.extend(["-o", f"UserKnownHostsFile={known_hosts}"])
         ssh.append(f"ubuntu@{address}")
@@ -162,8 +206,11 @@ class Deployment:
             time.sleep(5)
         check = "if systemctl is-active --quiet tabpfn-study.target; then exit 1; fi"
         subprocess.run([*ssh, check], check=True)
-        subprocess.run([*ssh, f"sudo install -d -m 0755 {remote} && sudo tar xf - --no-same-owner -C {remote}"],
-                       input=archive, check=True)
+        subprocess.run(
+            [*ssh, f"sudo install -d -m 0755 {remote} && sudo tar xf - --no-same-owner -C {remote}"],
+            input=archive,
+            check=True,
+        )
         program = f"sudo python3 {remote}/experimental/tabpfn-antigravity/host.py"
         subprocess.run([*ssh, f"{program} install {slug}"], check=True)
         subprocess.run([*ssh, f"{program} credentials"], input=json.dumps(values).encode(), check=True)

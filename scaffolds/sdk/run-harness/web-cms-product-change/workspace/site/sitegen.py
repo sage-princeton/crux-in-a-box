@@ -18,7 +18,7 @@ def load_events(path):
 def render_index(events):
     items = "\n".join(
         f'<li><a href="{html.escape(event["slug"])}.html">{html.escape(event["title"])}</a> '
-        f'<time>{html.escape(event["date"])}</time></li>'
+        f"<time>{html.escape(event['date'])}</time></li>"
         for event in events
     )
     return f"<!doctype html>\n<title>Events</title>\n<h1>Events</h1>\n<ul>\n{items}\n</ul>\n"

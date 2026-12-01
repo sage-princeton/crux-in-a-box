@@ -10,23 +10,35 @@ set -euo pipefail
 # Usage: ./teardown-workspace-aws-resources.sh CONFIG_FILE [--yes]
 
 info() { printf "\033[1;34m▸ %s\033[0m\n" "$*"; }
-ok()   { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
+ok() { printf "\033[1;32m✓ %s\033[0m\n" "$*"; }
 warn() { printf "\033[1;33m! %s\033[0m\n" "$*"; }
-die()  { printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2; exit 1; }
+die() {
+  printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2
+  exit 1
+}
 
-CONFIG_FILE=""; ASSUME_YES=0
+CONFIG_FILE=""
+ASSUME_YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --yes|-y) ASSUME_YES=1; shift ;;
-    -*) die "Unknown flag: $1" ;;
-    *) CONFIG_FILE="$1"; shift ;;
+  --yes | -y)
+    ASSUME_YES=1
+    shift
+    ;;
+  -*) die "Unknown flag: $1" ;;
+  *)
+    CONFIG_FILE="$1"
+    shift
+    ;;
   esac
 done
 [ -n "$CONFIG_FILE" ] || die "Usage: $0 CONFIG_FILE [--yes]"
 [ -f "$CONFIG_FILE" ] || die "Config file not found: $CONFIG_FILE"
 
 cfg() { sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*([^#[:space:]]*).*/\1/p" "$CONFIG_FILE" | head -1; }
-PROFILE="$(cfg AWS_PROFILE)"; REGION="$(cfg AWS_REGION)"; SLUG="$(cfg RUN_SLUG)"
+PROFILE="$(cfg AWS_PROFILE)"
+REGION="$(cfg AWS_REGION)"
+SLUG="$(cfg RUN_SLUG)"
 [[ -n "$REGION" && -n "$SLUG" ]] || die "AWS_REGION and RUN_SLUG must be set in $CONFIG_FILE"
 # Set when ELASTIC_IP_ADDRESS is in CONFIG_FILE: that address is shared
 # across workspaces, so it is disassociated (by terminating the instance)
@@ -38,7 +50,7 @@ aws_() { aws "${PROFILE_ARGS[@]}" --region "$REGION" "$@"; }
 
 INSTANCE_ID="$(aws_ ec2 describe-instances \
   --filters "Name=tag:Name,Values=$SLUG" \
-            "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  "Name=instance-state-name,Values=pending,running,stopping,stopped" \
   --query 'Reservations[].Instances[0].InstanceId' --output text)"
 
 echo

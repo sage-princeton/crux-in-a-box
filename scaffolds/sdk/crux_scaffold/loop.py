@@ -72,8 +72,9 @@ class Loop(Component):
         self.gates = gates
 
     @abstractmethod
-    async def run(self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState,
-                  store: StateFile) -> LoopOutcome: ...
+    async def run(
+        self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
+    ) -> LoopOutcome: ...
 
     @abstractmethod
     def describe(self) -> list[str]: ...
@@ -103,8 +104,9 @@ class PhasedLoop(Loop):
             if missing:
                 raise InvalidDropInError(f"phase '{phase.name}' uses undefined gate(s): {', '.join(missing)}")
 
-    async def run(self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState,
-                  store: StateFile) -> LoopOutcome:
+    async def run(
+        self, runtime: AgentRuntime, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
+    ) -> LoopOutcome:
         phases = self.options.phases
         last_output = ""
         while state.phase_index < len(phases):
@@ -115,8 +117,9 @@ class PhasedLoop(Loop):
             prompt = state.next_prompt or drop_in.prompt(phase.prompt)
             state.iteration += 1
             try:
-                with ctx.telemetry.trace(f"{phase.name} #{state.iteration}", {"phase": phase.name,
-                                                                              "iteration": state.iteration}):
+                with ctx.telemetry.trace(
+                    f"{phase.name} #{state.iteration}", {"phase": phase.name, "iteration": state.iteration}
+                ):
                     turn = await runtime.run(prompt, workflow=phase.name)
                     last_output = turn.final_output
                     gate_ctx = GateContext(ctx, drop_in, runtime, phase.name, state.iteration, last_output)
@@ -125,10 +128,17 @@ class PhasedLoop(Loop):
                 state.iteration -= 1
                 raise
             if not turn.completed:
-                results.insert(0, GateResult(gate="turn", passed=False,
-                                             feedback=turn.final_output or "Your previous turn ran out of turns before it finished."))
-            state.history.append(IterationRecord(phase=phase.name, iteration=state.iteration,
-                                                 completed=turn.completed, gates=results))
+                results.insert(
+                    0,
+                    GateResult(
+                        gate="turn",
+                        passed=False,
+                        feedback=turn.final_output or "Your previous turn ran out of turns before it finished.",
+                    ),
+                )
+            state.history.append(
+                IterationRecord(phase=phase.name, iteration=state.iteration, completed=turn.completed, gates=results)
+            )
             if all(result.passed for result in results):
                 state.phase_index, state.iteration, state.next_prompt = state.phase_index + 1, 0, None
             elif phase.max_iterations != "unlimited" and state.iteration >= phase.max_iterations:
@@ -141,16 +151,20 @@ class PhasedLoop(Loop):
                 await ctx.wait(phase.interval_seconds)
         return LoopOutcome(status="completed", phase=phases[-1].name, final_output=last_output)
 
-    def continuation(self, drop_in: DropInDirectory, phase: PhaseConfig, iteration: int,
-                     results: list[GateResult]) -> str:
+    def continuation(
+        self, drop_in: DropInDirectory, phase: PhaseConfig, iteration: int, results: list[GateResult]
+    ) -> str:
         failed = [result for result in results if not result.passed]
         written = next((result.next_prompt for result in failed if result.next_prompt), None)
         if written:
             return written
         feedback = "\n\n".join(f"## Gate `{result.gate}` failed\n\n{result.feedback}" for result in failed)
-        return Template(drop_in.read(phase.continue_prompt)).safe_substitute(phase=phase.name, iteration=iteration,
-                                                                             feedback=feedback)
+        return Template(drop_in.read(phase.continue_prompt)).safe_substitute(
+            phase=phase.name, iteration=iteration, feedback=feedback
+        )
 
     def describe(self) -> list[str]:
-        return [f"phase {phase.name}: gates [{', '.join(phase.gates)}] max_iterations {phase.max_iterations}"
-                for phase in self.options.phases]
+        return [
+            f"phase {phase.name}: gates [{', '.join(phase.gates)}] max_iterations {phase.max_iterations}"
+            for phase in self.options.phases
+        ]

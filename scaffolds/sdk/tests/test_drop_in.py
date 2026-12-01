@@ -33,7 +33,8 @@ def test_each_agent_gets_its_persona_and_only_its_own_context(drop_in_dir):
     pm = drop_in.instructions("pm")
     assert pm.startswith("You are the product manager.")
     assert "# Standing context: workspace/AGENTS.md\n\nPM standing context." in drop_in.standing_context(
-        drop_in.config.agents["pm"])
+        drop_in.config.agents["pm"]
+    )
     assert drop_in.standing_context(drop_in.config.agents["reviewer"]) == ""
     assert drop_in.instructions("reviewer") == "You are the reviewer."
 
@@ -48,7 +49,8 @@ def test_extensions_register_their_components(drop_in_dir):
     (drop_in_dir / "crux_tools.py").write_text(
         "from crux_scaffold.tools import TOOLS, Tool\n\n\n"
         "@TOOLS.register\nclass Hello(Tool):\n    type_name = 'hello'\n    description = 'Say hello.'\n\n"
-        "    async def invoke(self, ctx, args):\n        return 'hello'\n")
+        "    async def invoke(self, ctx, args):\n        return 'hello'\n"
+    )
     edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', 'orchestrator = "pm"\nextensions = ["crux_tools.py"]')
     DropInDirectory.load(drop_in_dir)
     assert "hello" in TOOLS.names()
@@ -74,15 +76,23 @@ def test_dynamic_context_can_be_created_after_launch_and_is_bounded(drop_in_dir)
 
 @pytest.mark.parametrize("path", ["../PROMPT.md", "/tmp/request.md"])
 def test_dynamic_context_paths_stay_inside_the_workspace(drop_in_dir, path):
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/AGENTS.md"]',
-         f'context = ["workspace/AGENTS.md"]\nworkspace_context = ["{path}"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/AGENTS.md"]',
+        f'context = ["workspace/AGENTS.md"]\nworkspace_context = ["{path}"]',
+    )
     with pytest.raises(InvalidDropInError, match="outside"):
         DropInDirectory.load(drop_in_dir)
 
 
 def test_dynamic_context_rechecks_symlinks_at_injection(drop_in_dir, tmp_path):
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/AGENTS.md"]',
-         'context = ["workspace/AGENTS.md"]\nworkspace_context = ["REQUEST.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/AGENTS.md"]',
+        'context = ["workspace/AGENTS.md"]\nworkspace_context = ["REQUEST.md"]',
+    )
     drop_in = DropInDirectory.load(drop_in_dir)
     outside = tmp_path / "outside.md"
     outside.write_text("outside context")
@@ -92,8 +102,12 @@ def test_dynamic_context_rechecks_symlinks_at_injection(drop_in_dir, tmp_path):
 
 
 def test_existing_dynamic_context_is_checked_for_placeholders(drop_in_dir):
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/AGENTS.md"]',
-         'context = ["workspace/AGENTS.md"]\nworkspace_context = ["REQUEST.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/AGENTS.md"]',
+        'context = ["workspace/AGENTS.md"]\nworkspace_context = ["REQUEST.md"]',
+    )
     (drop_in_dir / "workspace/REQUEST.md").write_text("Target: {{TARGET}}")
     with pytest.raises(InvalidDropInError, match="workspace/REQUEST.md:1"):
         DropInDirectory.load(drop_in_dir)

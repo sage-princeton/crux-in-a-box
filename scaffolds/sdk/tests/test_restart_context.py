@@ -13,9 +13,19 @@ from drop_ins import edit
 from scripted import ScriptedModel, call, say
 
 RESTART = {"restart_context"}
-STEER = {"role": "user", "content": json.dumps({"kind": "operator_steering", "message_id": "2.000000",
-                                                 "source": "U_OP", "channel": "C1", "thread": None,
-                                                 "text": "Keep the GPU budget for the new direction"})}
+STEER = {
+    "role": "user",
+    "content": json.dumps(
+        {
+            "kind": "operator_steering",
+            "message_id": "2.000000",
+            "source": "U_OP",
+            "channel": "C1",
+            "thread": None,
+            "text": "Keep the GPU budget for the new direction",
+        }
+    ),
+}
 
 
 def user(text):
@@ -35,9 +45,19 @@ def tool_result(call_id, text="ok"):
 
 
 def test_restart_is_a_deterministic_handoff_with_steering_and_parallel_results():
-    items = [user("task"), STEER, reasoning("old"), tool_call("a"), tool_result("a"),
-             reasoning("pivot"), tool_call("r", "restart_context"), tool_call("b"), tool_result("r", RESTARTED + " handoff"),
-             tool_result("b"), user("next task")]
+    items = [
+        user("task"),
+        STEER,
+        reasoning("old"),
+        tool_call("a"),
+        tool_result("a"),
+        reasoning("pivot"),
+        tool_call("r", "restart_context"),
+        tool_call("b"),
+        tool_result("r", RESTARTED + " handoff"),
+        tool_result("b"),
+        user("next task"),
+    ]
     original = json.dumps(items)
     selected = since_restart(items, RESTART)
     assert selected[0] == STEER and selected[-1] == user("next task")
@@ -59,15 +79,26 @@ def test_the_latest_restart_wins_and_no_restart_changes_nothing():
     assert since_restart(plain, RESTART) == plain
     assert since_restart(first, set()) == first
     # A call the tool refused (for example an empty handoff) restarted nothing.
-    refused = [user("task"), tool_call("a"), tool_result("a"), tool_call("r", "restart_context"),
-               tool_result("r", "Invalid arguments: handoff is too short")]
+    refused = [
+        user("task"),
+        tool_call("a"),
+        tool_result("a"),
+        tool_call("r", "restart_context"),
+        tool_result("r", "Invalid arguments: handoff is too short"),
+    ]
     assert since_restart(refused, RESTART) == refused
 
 
 def test_a_restart_in_the_first_response_uses_only_its_handoff():
-    items = [user("old task"), tool_call("a"), tool_result("a"),
-             user("Continue after the review"), reasoning("pivot"), tool_call("r", "restart_context"),
-             tool_result("r", RESTARTED + " handoff")]
+    items = [
+        user("old task"),
+        tool_call("a"),
+        tool_result("a"),
+        user("Continue after the review"),
+        reasoning("pivot"),
+        tool_call("r", "restart_context"),
+        tool_result("r", RESTARTED + " handoff"),
+    ]
     selected = since_restart(items, RESTART)
     assert len(selected) == 1 and "handoff" in json.dumps(selected)
     assert "Continue after the review" not in json.dumps(selected)
@@ -91,8 +122,12 @@ def test_reset_waits_for_the_whole_parallel_batch_and_preserves_images(restart_f
 
 
 def restart_drop_in(root):
-    edit(root, "scaffold.toml", 'tools = ["read_file", "write_file", "rest"]',
-         'tools = ["read_file", "write_file", "rest", "restart_context"]')
+    edit(
+        root,
+        "scaffold.toml",
+        'tools = ["read_file", "write_file", "rest"]',
+        'tools = ["read_file", "write_file", "rest", "restart_context"]',
+    )
 
 
 def ids(items):
@@ -102,9 +137,11 @@ def ids(items):
 def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_reload(drop_in_dir, assemble):
     restart_drop_in(drop_in_dir)
     handoff = "Dropping direction A after two rejections; archive at archive/a.zip (tag dir-a). Start B."
-    pm = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "c1"),
-                       call("restart_context", {"handoff": handoff}, "c2"),
-                       say("continuing with B"))
+    pm = ScriptedModel(
+        call("read_file", {"path": "AGENTS.md"}, "c1"),
+        call("restart_context", {"handoff": handoff}, "c2"),
+        say("continuing with B"),
+    )
     asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())
     assert "c1" in ids(pm.inputs[1])
     after = pm.inputs[2]
@@ -128,15 +165,22 @@ def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_rel
 
 def test_an_empty_handoff_is_refused_without_restarting(drop_in_dir, assemble):
     restart_drop_in(drop_in_dir)
-    pm = ScriptedModel(call("read_file", {"path": "AGENTS.md"}, "c1"), call("restart_context", {"handoff": ""}, "c2"),
-                       say("kept going"))
+    pm = ScriptedModel(
+        call("read_file", {"path": "AGENTS.md"}, "c1"),
+        call("restart_context", {"handoff": ""}, "c2"),
+        say("kept going"),
+    )
     asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())
     assert "c1" in ids(pm.inputs[2])
 
 
 def test_only_the_orchestrator_may_restart_its_context(drop_in_dir, assemble):
-    edit(drop_in_dir, "scaffold.toml", 'tools = ["read_file"]\nmax_turns = 4',
-         'tools = ["read_file", "restart_context"]\nmax_turns = 4')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'tools = ["read_file"]\nmax_turns = 4',
+        'tools = ["read_file", "restart_context"]\nmax_turns = 4',
+    )
     with pytest.raises(InvalidDropInError, match="orchestrator"):
         assemble(drop_in_dir)
 
@@ -145,5 +189,6 @@ def test_only_the_orchestrator_may_restart_its_context(drop_in_dir, assemble):
 def test_the_full_run_pis_can_restart_their_context(name):
     import tomllib
     from pathlib import Path
+
     config = tomllib.loads((Path(__file__).resolve().parents[1] / "run-harness" / name / "scaffold.toml").read_text())
     assert "restart_context" in config["agents"][config["orchestrator"]]["tools"]

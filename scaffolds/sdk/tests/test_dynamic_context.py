@@ -16,13 +16,19 @@ START = datetime(2026, 11, 4, 6, 29, 2, tzinfo=UTC)
 @pytest.mark.parametrize("strategy", ['type = "persistent"', 'type = "trim_recent"\nmax_items = 1'])
 @pytest.mark.parametrize("next_task", ["Plan experiment B", "Check experiment A"])
 def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir, assemble, strategy, next_task):
-    edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"',
-         f'orchestrator = "pm"\n[context]\n{strategy}')
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/AGENTS.md"]',
-         'context = ["workspace/AGENTS.md"]\nworkspace_context = ["STATE.md"]')
+    edit(drop_in_dir, "scaffold.toml", 'orchestrator = "pm"', f'orchestrator = "pm"\n[context]\n{strategy}')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/AGENTS.md"]',
+        'context = ["workspace/AGENTS.md"]\nworkspace_context = ["STATE.md"]',
+    )
     (drop_in_dir / "workspace/STATE.md").write_text("Experiment A is running.")
-    pm = ScriptedModel(call("write_file", {"path": "STATE.md", "content": "Experiment A succeeded; see a.csv."}, "w"),
-                       say("finished"), say("next"))
+    pm = ScriptedModel(
+        call("write_file", {"path": "STATE.md", "content": "Experiment A succeeded; see a.csv."}, "w"),
+        say("finished"),
+        say("next"),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
 
     async def run():
@@ -41,11 +47,15 @@ def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir,
     assert pm.inputs[1][-2]["type"] == "function_call_output"
     assert pm.inputs[2][-1]["content"].endswith(next_task)
     assert "# Current task" not in pm.inputs[1][-1]["content"]
-    assert sum(item.get("content") == "Check experiment A" for item in pm.inputs[2]) == (strategy == 'type = "persistent"')
+    assert sum(item.get("content") == "Check experiment A" for item in pm.inputs[2]) == (
+        strategy == 'type = "persistent"'
+    )
     assert all(str(items).count("<research_context>") == 1 for items in pm.inputs)
     assert "<research_context>" not in str(stored)
     assert STANDING_CONTEXT_HEADER not in str(stored)
-    assert sum(item.get("content") == "Check experiment A" for item in stored) == 1 + (next_task == "Check experiment A")
+    assert sum(item.get("content") == "Check experiment A" for item in stored) == 1 + (
+        next_task == "Check experiment A"
+    )
 
 
 def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assemble):
@@ -54,13 +64,20 @@ def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assem
 
     async def run():
         async with scaffold.runtime as runtime:
-            await runtime.session.add_items([
-                {"role": "developer", "content": STANDING_CONTEXT_HEADER + "STALE_STRING"},
-                {"type": "message", "role": "developer", "id": "msg_old", "content": [
-                    {"type": "input_text", "text": STANDING_CONTEXT_HEADER + "STALE_PARTS"}]},
-                {"role": "user", "content": "Historical scientific question"},
-            ])
+            await runtime.session.add_items(
+                [
+                    {"role": "developer", "content": STANDING_CONTEXT_HEADER + "STALE_STRING"},
+                    {
+                        "type": "message",
+                        "role": "developer",
+                        "id": "msg_old",
+                        "content": [{"type": "input_text", "text": STANDING_CONTEXT_HEADER + "STALE_PARTS"}],
+                    },
+                    {"role": "user", "content": "Historical scientific question"},
+                ]
+            )
             await runtime.run("Continue", workflow="main")
+
     asyncio.run(run())
     assert "STALE" not in str(pm.inputs)
     assert "Historical scientific question" in str(pm.inputs)
@@ -102,8 +119,12 @@ def test_every_call_states_the_process_start_and_restarts(drop_in_dir, assemble,
 
 
 def test_coding_context_is_refreshed_in_the_brief_not_developer_instructions(drop_in_dir, assemble):
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/ENGINEERING.md"]',
-         'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["STATE.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/ENGINEERING.md"]',
+        'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["STATE.md"]',
+    )
     scaffold = assemble(drop_in_dir)
     worker = scaffold.coding_agents["engineer"]
     (drop_in_dir / "workspace/STATE.md").write_text("Current experiment result.")
@@ -115,8 +136,12 @@ def test_coding_context_is_refreshed_in_the_brief_not_developer_instructions(dro
 
 
 def test_coding_brief_carries_the_resource_status_at_dispatch(drop_in_dir, assemble):
-    edit(drop_in_dir, "scaffold.toml", 'context = ["workspace/ENGINEERING.md"]',
-         'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["STATE.md"]')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'context = ["workspace/ENGINEERING.md"]',
+        'context = ["workspace/ENGINEERING.md"]\nworkspace_context = ["STATE.md"]',
+    )
     scaffold = assemble(drop_in_dir)
     worker = scaffold.coding_agents["engineer"]
     (drop_in_dir / "workspace/STATE.md").write_text("Current experiment result.")

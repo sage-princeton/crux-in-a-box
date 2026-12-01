@@ -27,16 +27,23 @@ class RunProvisionTests(unittest.TestCase):
         self.binary = b"#!/bin/sh\nexit 0\n"
 
     def tool(self, payload=None, **kwargs):
-        return dict(name="fixture", url="https://example.test/v1/fixture", sha256=hashlib.sha256(
-            self.binary if payload is None else payload).hexdigest(), **kwargs)
+        return dict(
+            name="fixture",
+            url="https://example.test/v1/fixture",
+            sha256=hashlib.sha256(self.binary if payload is None else payload).hexdigest(),
+            **kwargs,
+        )
 
     def manifest(self, **kwargs):
         self.manifest_path.write_text(json.dumps(dict(version=1, **kwargs)))
         return provision.load_manifest(self.manifest_path)
 
     def install(self, tool, payload=None):
-        with patch.object(provision, "download", side_effect=lambda url, path: path.write_bytes(
-                self.binary if payload is None else payload)) as download:
+        with patch.object(
+            provision,
+            "download",
+            side_effect=lambda url, path: path.write_bytes(self.binary if payload is None else payload),
+        ) as download:
             provision.install(self.manifest(tools=[tool]), self.bin)
             return download.call_count
 
@@ -48,14 +55,26 @@ class RunProvisionTests(unittest.TestCase):
         self.assertFalse(self.bin.exists())
 
     def test_rejects_invalid_declarations(self):
-        for values in [{"extra": True}, {"version": True}, {"apt_packages": ["--option"]},
-                       {"apt_packages": "curl"}, {"tools": [self.tool() | {"name": "../x"}]},
-                       {"tools": [self.tool() | {"sha256": "bad"}]},
-                       *[{"tools": [self.tool() | {"url": url}]} for url in
-                         ("http://example.test/x", "https://operator@example.test/x", "https://example.test/x?token=x")],
-                       {"tools": [self.tool(member="../x")]}, {"tools": [self.tool(), self.tool()]},
-                       {"checks": [{"name": "probe", "argv": "echo"}]},
-                       {"checks": [{"name": "probe", "argv": ["echo"], "timeout_seconds": True}]}]:
+        for values in [
+            {"extra": True},
+            {"version": True},
+            {"apt_packages": ["--option"]},
+            {"apt_packages": "curl"},
+            {"tools": [self.tool() | {"name": "../x"}]},
+            {"tools": [self.tool() | {"sha256": "bad"}]},
+            *[
+                {"tools": [self.tool() | {"url": url}]}
+                for url in (
+                    "http://example.test/x",
+                    "https://operator@example.test/x",
+                    "https://example.test/x?token=x",
+                )
+            ],
+            {"tools": [self.tool(member="../x")]},
+            {"tools": [self.tool(), self.tool()]},
+            {"checks": [{"name": "probe", "argv": "echo"}]},
+            {"checks": [{"name": "probe", "argv": ["echo"], "timeout_seconds": True}]},
+        ]:
             with self.subTest(values=values), self.assertRaises(provision.ProvisionError):
                 self.manifest_path.write_text(json.dumps({"version": 1} | values))
                 provision.load_manifest(self.manifest_path)
@@ -101,12 +120,27 @@ class RunProvisionTests(unittest.TestCase):
                 self.install(self.tool(payload, member="release/fixture"), payload)
 
     def test_checks_fail_closed_without_output_or_argument_leaks(self):
-        for script, timeout in [("print('secret-output'); raise SystemExit(1)", 30),
-                                ("import time; time.sleep(30)", 1)]:
-            self.manifest(checks=[{"name": "service", "argv": [sys.executable, "-c", script, "secret-argument"],
-                                       "timeout_seconds": timeout, "hint": "Refresh the service login."}])
-            result = subprocess.run([sys.executable, str(SCRIPT), "check", "--manifest", str(self.manifest_path)],
-                                    capture_output=True, text=True, timeout=5, check=False)
+        for script, timeout in [
+            ("print('secret-output'); raise SystemExit(1)", 30),
+            ("import time; time.sleep(30)", 1),
+        ]:
+            self.manifest(
+                checks=[
+                    {
+                        "name": "service",
+                        "argv": [sys.executable, "-c", script, "secret-argument"],
+                        "timeout_seconds": timeout,
+                        "hint": "Refresh the service login.",
+                    }
+                ]
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "check", "--manifest", str(self.manifest_path)],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
             self.assertIn("Refresh the service login.", result.stderr)
@@ -117,8 +151,22 @@ class RunProvisionTests(unittest.TestCase):
     def test_exec_forwards_argv_and_environment_after_check(self):
         self.manifest()
         with patch.object(provision.os, "execvpe") as execute:
-            self.assertEqual(provision.main(["exec", "--manifest", str(self.manifest_path), "--tools-dir", str(self.bin),
-                                            "--", "agent", "--manifest", "literal value"]), 0)
+            self.assertEqual(
+                provision.main(
+                    [
+                        "exec",
+                        "--manifest",
+                        str(self.manifest_path),
+                        "--tools-dir",
+                        str(self.bin),
+                        "--",
+                        "agent",
+                        "--manifest",
+                        "literal value",
+                    ]
+                ),
+                0,
+            )
         executable, argv, env = execute.call_args.args
         self.assertEqual((executable, argv), ("agent", ["agent", "--manifest", "literal value"]))
         self.assertEqual(env["PATH"].split(":")[0], str(self.bin))

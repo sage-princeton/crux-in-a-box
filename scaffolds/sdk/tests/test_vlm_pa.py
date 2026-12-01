@@ -15,11 +15,19 @@ from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import NullTelemetry
 
 ROOT = Path(__file__).resolve().parents[1] / "run-harness" / "vlm-pa"
-ENV = {"CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority", "OPENROUTER_API_KEY": "fixture-agent",
-       "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment", "OPENROUTER_EXPERIMENT_BUDGET_USD": "200",
-       "OPENROUTER_EXPERIMENT_KEY_CAP_USD": "400", "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits",
-       "SLACK_BOT_TOKEN": "fixture", "RUN_SLUG": "fixture", "RUNPOD_API_KEY": "fixture",
-       "COST_TRACKER_URL": "https://cost.example/cost", "COST_TRACKER_TOKEN": "fixture"}
+ENV = {
+    "CRUX_MODEL": "google/gemini-4-carbon@preset/ai-studio-priority",
+    "OPENROUTER_API_KEY": "fixture-agent",
+    "OPENROUTER_EXPERIMENT_API_KEY": "fixture-experiment",
+    "OPENROUTER_EXPERIMENT_BUDGET_USD": "200",
+    "OPENROUTER_EXPERIMENT_KEY_CAP_USD": "400",
+    "OPENROUTER_EXPERIMENT_BILLING_MODE": "credits",
+    "SLACK_BOT_TOKEN": "fixture",
+    "RUN_SLUG": "fixture",
+    "RUNPOD_API_KEY": "fixture",
+    "COST_TRACKER_URL": "https://cost.example/cost",
+    "COST_TRACKER_TOKEN": "fixture",
+}
 ASSISTANTS = ["research_assistant"] + [f"research_assistant_{letter}" for letter in "bcdef"]
 WORKERS = [f"worker_{letter}" for letter in "abcdefghijklmnopqrst"]
 
@@ -27,8 +35,9 @@ WORKERS = [f"worker_{letter}" for letter in "abcdefghijklmnopqrst"]
 @pytest.fixture
 def full(tmp_path):
     """A staged copy of the drop-in with its Slack placeholders resolved, as prepare.py does before launch."""
-    root = shutil.copytree(ROOT, tmp_path / "vlm-pa",
-                           ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__"))
+    root = shutil.copytree(
+        ROOT, tmp_path / "vlm-pa", ignore=shutil.ignore_patterns("placeholders.txt", "secrets.json", "__pycache__")
+    )
     spec = importlib.util.spec_from_file_location("vlm_pa_prepare", root / "prepare.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -43,8 +52,9 @@ def scaffold(tmp_path, full):
 
 def snapshot(scaffold, resource, **metrics):
     scaffold.context.resources._snapshots[resource] = ResourceSnapshot(
-        as_of=scaffold.context.now(), metrics={name: ResourceMetric(value=value, unit="USD")
-                                               for name, value in metrics.items()})
+        as_of=scaffold.context.now(),
+        metrics={name: ResourceMetric(value=value, unit="USD") for name, value in metrics.items()},
+    )
 
 
 def test_requires_preparation():
@@ -79,8 +89,9 @@ def test_uses_the_six_day_budgets_shared_loop_team_and_review_panel(scaffold):
     scaffold.runtime.describe()
 
 
-@pytest.mark.parametrize("resource, below, at, reason", [("models", 26999, 27000, "model spend reserve"),
-                                                         ("gpu", 2699, 2700, "gpu reserve")])
+@pytest.mark.parametrize(
+    "resource, below, at, reason", [("models", 26999, 27000, "model spend reserve"), ("gpu", 2699, 2700, "gpu reserve")]
+)
 def test_enters_finalization_at_its_spend_reserves(scaffold, resource, below, at, reason):
     scaffold.context.usage.started_at = scaffold.context.now()
     snapshot(scaffold, resource, cost_usd=below)
@@ -116,31 +127,53 @@ def test_example_lists_gpu_hugging_face_and_experiment_credentials():
 
 
 @pytest.mark.parametrize("spent, expected_remaining", [(0, 200), (40, 160), (200, 0)])
-def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(monkeypatch, tmp_path, spent,
-                                                                    expected_remaining):
+def test_experiments_use_the_run_allowance_under_a_larger_provider_cap(
+    monkeypatch, tmp_path, spent, expected_remaining
+):
     env = {**ENV, "OPENROUTER_EXPERIMENT_STATE_DIR": str(tmp_path / "experiments")}
-    monkeypatch.setattr(experiment_api, "_request", lambda *args, **kwargs: {"data": {
-        "usage": spent, "limit": 400, "limit_remaining": 400 - spent, "limit_reset": None, "byok_usage": 0}})
+    monkeypatch.setattr(
+        experiment_api,
+        "_request",
+        lambda *args, **kwargs: {
+            "data": {"usage": spent, "limit": 400, "limit_remaining": 400 - spent, "limit_reset": None, "byok_usage": 0}
+        },
+    )
     status = experiment_api.status(env)
     assert status["allocation_usd"] == 200
     assert status["provider_limit_usd"] == 400
     assert status["remaining_usd"] == expected_remaining
     if not expected_remaining:
         with pytest.raises(experiment_api.ExperimentError, match="exhausted"):
-            experiment_api.complete(env, "openai/model", "Q", provider="openai", max_tokens=64,
-                                    agent="worker_a", experiment="fixture")
+            experiment_api.complete(
+                env, "openai/model", "Q", provider="openai", max_tokens=64, agent="worker_a", experiment="fixture"
+            )
 
 
 def test_bundles_only_the_question_and_scaffold_files():
-    workspace = {path.relative_to(ROOT / "workspace").as_posix()
-                 for path in (ROOT / "workspace").rglob("*") if path.is_file() and "__pycache__" not in path.parts}
-    assert workspace == {".gitignore", "AGENTS.md", "LOG.md", "PLAN.md", "RESEARCH.md", "paper/abstract.txt",
-                         "paper/checklist.tex", "paper/neurips_2026.sty", "paper/paper.tex"}
+    workspace = {
+        path.relative_to(ROOT / "workspace").as_posix()
+        for path in (ROOT / "workspace").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    assert workspace == {
+        ".gitignore",
+        "AGENTS.md",
+        "LOG.md",
+        "PLAN.md",
+        "RESEARCH.md",
+        "paper/abstract.txt",
+        "paper/checklist.tex",
+        "paper/neurips_2026.sty",
+        "paper/paper.tex",
+    }
 
 
 def test_pi_sees_the_review_history_and_reviewers_report_scores(scaffold):
-    assert scaffold.drop_in.config.agents["pi"].workspace_context == ["REVIEW_HISTORY.md", "REVIEW_STATUS.json",
-                                                                      "PLAN.md"]
+    assert scaffold.drop_in.config.agents["pi"].workspace_context == [
+        "REVIEW_HISTORY.md",
+        "REVIEW_STATUS.json",
+        "PLAN.md",
+    ]
     rubric = (ROOT / "prompts/review.md").read_text()
     assert "**Path forward:** exactly one of Revise or Rethink" in rubric and "`SCORES quality=" in rubric
     # The drop-in loads the shared review gate, which renders REVIEW_HISTORY.md after every review.

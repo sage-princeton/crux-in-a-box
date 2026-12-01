@@ -9,32 +9,41 @@ load_agent_config() {
   AGENT_PLATFORM="$(cfg AGENT_PLATFORM)"
   AGENT_PLATFORM="${AGENT_PLATFORM:-codex}"
   case "$AGENT_PLATFORM" in
-    codex)
-      MODEL_KEY=CODEX_MODEL; EFFORT_KEY=CODEX_REASONING_EFFORT
-      API_KEY_NAME=OPENAI_API_KEY; ACP_COMMAND=codex-acp
-      SCAFFOLD_MODULE=acp; SCAFFOLD_NEEDS=agentrq
-      PLATFORM_KEYS="CODEX_VERSION CODEX_ACP_VERSION TRACING_PLUGIN_VERSION TRACING_HOOK_TRUSTED_HASH"
-      ;;
-    claude)
-      MODEL_KEY=CLAUDE_MODEL; EFFORT_KEY=CLAUDE_EFFORT
-      API_KEY_NAME=ANTHROPIC_API_KEY; ACP_COMMAND=claude-agent-acp
-      SCAFFOLD_MODULE=acp; SCAFFOLD_NEEDS=agentrq
-      PLATFORM_KEYS="CLAUDE_VERSION CLAUDE_ACP_VERSION"
-      ;;
-    openai-agents)
-      MODEL_KEY=OPENAI_AGENTS_MODEL; EFFORT_KEY=OPENAI_AGENTS_REASONING_EFFORT
-      API_KEY_NAME=OPENAI_API_KEY; ACP_COMMAND=
-      SCAFFOLD_MODULE=sdk; SCAFFOLD_NEEDS=
-      PLATFORM_KEYS=""
-      ;;
-    *) die "AGENT_PLATFORM must be codex|claude|openai-agents (got '$AGENT_PLATFORM')." ;;
+  codex)
+    MODEL_KEY=CODEX_MODEL
+    EFFORT_KEY=CODEX_REASONING_EFFORT
+    API_KEY_NAME=OPENAI_API_KEY
+    ACP_COMMAND=codex-acp
+    SCAFFOLD_MODULE=acp
+    SCAFFOLD_NEEDS=agentrq
+    PLATFORM_KEYS="CODEX_VERSION CODEX_ACP_VERSION TRACING_PLUGIN_VERSION TRACING_HOOK_TRUSTED_HASH"
+    ;;
+  claude)
+    MODEL_KEY=CLAUDE_MODEL
+    EFFORT_KEY=CLAUDE_EFFORT
+    API_KEY_NAME=ANTHROPIC_API_KEY
+    ACP_COMMAND=claude-agent-acp
+    SCAFFOLD_MODULE=acp
+    SCAFFOLD_NEEDS=agentrq
+    PLATFORM_KEYS="CLAUDE_VERSION CLAUDE_ACP_VERSION"
+    ;;
+  openai-agents)
+    MODEL_KEY=OPENAI_AGENTS_MODEL
+    EFFORT_KEY=OPENAI_AGENTS_REASONING_EFFORT
+    API_KEY_NAME=OPENAI_API_KEY
+    ACP_COMMAND=
+    SCAFFOLD_MODULE=sdk
+    SCAFFOLD_NEEDS=
+    PLATFORM_KEYS=""
+    ;;
+  *) die "AGENT_PLATFORM must be codex|claude|openai-agents (got '$AGENT_PLATFORM')." ;;
   esac
   MODEL_PROVIDER="$(cfg MODEL_PROVIDER)"
   MODEL_PROVIDER="${MODEL_PROVIDER:-direct}"
   case "$MODEL_PROVIDER" in
-    direct) ;;
-    openrouter) API_KEY_NAME=OPENROUTER_API_KEY ;;
-    *) die "MODEL_PROVIDER must be direct|openrouter (got '$MODEL_PROVIDER')." ;;
+  direct) ;;
+  openrouter) API_KEY_NAME=OPENROUTER_API_KEY ;;
+  *) die "MODEL_PROVIDER must be direct|openrouter (got '$MODEL_PROVIDER')." ;;
   esac
   MODEL="$(cfg "$MODEL_KEY")"
   EFFORT="$(cfg "$EFFORT_KEY")"
@@ -46,16 +55,16 @@ load_agent_config() {
     value="$(cfg "$key")"
     [ -n "$value" ] || die "$key is not set; $AGENT_PLATFORM boxes require it."
     case "$value" in
-      *CHANGE*|*REPLACE*|*'<'*) die "$key still looks like a placeholder." ;;
+    *CHANGE* | *REPLACE* | *'<'*) die "$key still looks like a placeholder." ;;
     esac
     # Config values cross an SSH shell and, for Codex, a TOML string. Reject
     # shell syntax/quotes rather than allowing config to become remote code.
-    [[ "$value" =~ ^[a-zA-Z0-9._:/+@-]+(\[[a-zA-Z0-9]+\])?$ ]] \
-      || die "$key contains unsupported characters."
+    [[ "$value" =~ ^[a-zA-Z0-9._:/+@-]+(\[[a-zA-Z0-9]+\])?$ ]] ||
+      die "$key contains unsupported characters."
   done
   case "$EFFORT" in
-    none|low|medium|high|xhigh|max) ;;
-    *) die "$EFFORT_KEY must be none|low|medium|high|xhigh|max (got '$EFFORT')." ;;
+  none | low | medium | high | xhigh | max) ;;
+  *) die "$EFFORT_KEY must be none|low|medium|high|xhigh|max (got '$EFFORT')." ;;
   esac
 
   # Effort levels per supported model, recorded 2026-11-10. Neither harness
@@ -73,21 +82,25 @@ load_agent_config() {
   # get a warning.
   local supported
   case "$AGENT_PLATFORM:${MODEL%%\[*}" in
-    codex:gpt-6-astra|codex:gpt-6.1-sol|\
-    openai-agents:gpt-6-astra|openai-agents:gpt-6.1-sol|\
-    claude:claude-fable-5-1|claude:claude-opus-5-5|claude:claude-sonnet-5-5)
-      supported="low medium high xhigh max" ;;
-    codex:google/gemini-4-carbon|openai-agents:google/gemini-4-carbon)
-      supported="low medium high" ;;
-    codex:gpt-6-luna|openai-agents:gpt-6-luna)
-      supported="none low medium high xhigh max" ;;
-    *)
-      warn "$MODEL is not in agent-config.sh's effort table; $EFFORT_KEY=$EFFORT is unchecked for it."
-      return ;;
+  codex:gpt-6-astra | codex:gpt-6.1-sol | \
+    openai-agents:gpt-6-astra | openai-agents:gpt-6.1-sol | \
+    claude:claude-fable-5-1 | claude:claude-opus-5-5 | claude:claude-sonnet-5-5)
+    supported="low medium high xhigh max"
+    ;;
+  codex:google/gemini-4-carbon | openai-agents:google/gemini-4-carbon)
+    supported="low medium high"
+    ;;
+  codex:gpt-6-luna | openai-agents:gpt-6-luna)
+    supported="none low medium high xhigh max"
+    ;;
+  *)
+    warn "$MODEL is not in agent-config.sh's effort table; $EFFORT_KEY=$EFFORT is unchecked for it."
+    return
+    ;;
   esac
   case " $supported " in
-    *" $EFFORT "*) ;;
-    *) die "$MODEL does not support $EFFORT_KEY=$EFFORT (supported: ${supported// /|})." ;;
+  *" $EFFORT "*) ;;
+  *) die "$MODEL does not support $EFFORT_KEY=$EFFORT (supported: ${supported// /|})." ;;
   esac
 }
 
@@ -150,8 +163,8 @@ scaffold_needs() {
 # that will be staged, before validating or copying its selected credential.
 load_sdk_config() {
   local config_script="${BASH_SOURCE[0]%/*}/sdk_config.py"
-  SDK_CONFIG_JSON="$(python3 "$config_script" --model-provider "$MODEL_PROVIDER" --model "$MODEL")" \
-    || die "Fix the SDK provider configuration before provisioning."
+  SDK_CONFIG_JSON="$(python3 "$config_script" --model-provider "$MODEL_PROVIDER" --model "$MODEL")" ||
+    die "Fix the SDK provider configuration before provisioning."
   API_KEY_NAME="$(printf '%s' "$SDK_CONFIG_JSON" | jq -r '.api_key_env')"
 }
 
@@ -160,19 +173,19 @@ load_sdk_config() {
 load_drop_in_path() {
   DROP_IN_PATH="$(cfg DROP_IN_PATH)"
   DROP_IN_PATH="${DROP_IN_PATH:-scaffolds/$AGENT_PLATFORM/run-harness}"
-  [[ "$DROP_IN_PATH" =~ ^[A-Za-z0-9._/-]+$ && "$DROP_IN_PATH" != /* && "$DROP_IN_PATH" != *..* ]] \
-    || die "DROP_IN_PATH must be a relative path inside the repository (got '$DROP_IN_PATH')."
-  git -C "$1" cat-file -e "HEAD:$DROP_IN_PATH/workspace" 2>/dev/null \
-    || die "$DROP_IN_PATH/workspace is not in the committed HEAD; provisioning stages committed files only."
+  [[ "$DROP_IN_PATH" =~ ^[A-Za-z0-9._/-]+$ && "$DROP_IN_PATH" != /* && "$DROP_IN_PATH" != *..* ]] ||
+    die "DROP_IN_PATH must be a relative path inside the repository (got '$DROP_IN_PATH')."
+  git -C "$1" cat-file -e "HEAD:$DROP_IN_PATH/workspace" 2>/dev/null ||
+    die "$DROP_IN_PATH/workspace is not in the committed HEAD; provisioning stages committed files only."
   if [ "$SCAFFOLD_MODULE" = sdk ]; then
-    git -C "$1" cat-file -e "HEAD:$DROP_IN_PATH/scaffold.toml" 2>/dev/null \
-      || die "$DROP_IN_PATH/scaffold.toml is not in the committed HEAD; openai-agents boxes run a scaffold drop-in."
+    git -C "$1" cat-file -e "HEAD:$DROP_IN_PATH/scaffold.toml" 2>/dev/null ||
+      die "$DROP_IN_PATH/scaffold.toml is not in the committed HEAD; openai-agents boxes run a scaffold drop-in."
     load_sdk_config < <(git -C "$1" show "HEAD:$DROP_IN_PATH/scaffold.toml")
   fi
   if git -C "$1" cat-file -e "HEAD:$DROP_IN_PATH/provision.json" 2>/dev/null; then
-    git -C "$1" show "HEAD:$DROP_IN_PATH/provision.json" \
-      | python3 "$1/devops/ec2-workspaces/run_provision.py" validate --manifest /dev/stdin \
-      || die "Fix $DROP_IN_PATH/provision.json and commit it before provisioning."
+    git -C "$1" show "HEAD:$DROP_IN_PATH/provision.json" |
+      python3 "$1/devops/ec2-workspaces/run_provision.py" validate --manifest /dev/stdin ||
+      die "Fix $DROP_IN_PATH/provision.json and commit it before provisioning."
   fi
 }
 

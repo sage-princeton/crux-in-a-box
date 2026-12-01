@@ -14,12 +14,26 @@ from crux_scaffold.workspace import RunContext, Workspace
 
 from fakes import FakeRuntime, done
 
-TWO_PHASES = {"type": "phased", "phases": [
-    {"name": "clarify", "prompt": "PROMPT.md", "continue_prompt": "prompts/continue.md", "gates": ["spec"],
-     "max_iterations": 2},
-    {"name": "build", "prompt": "prompts/build.md", "gates": ["review"], "max_iterations": 3,
-     "continue_prompt": "prompts/continue.md", "interval_seconds": 7},
-]}
+TWO_PHASES = {
+    "type": "phased",
+    "phases": [
+        {
+            "name": "clarify",
+            "prompt": "PROMPT.md",
+            "continue_prompt": "prompts/continue.md",
+            "gates": ["spec"],
+            "max_iterations": 2,
+        },
+        {
+            "name": "build",
+            "prompt": "prompts/build.md",
+            "gates": ["review"],
+            "max_iterations": 3,
+            "continue_prompt": "prompts/continue.md",
+            "interval_seconds": 7,
+        },
+    ],
+}
 PASS = [{"passed": True}]
 
 
@@ -36,10 +50,13 @@ def loop_env(drop_in_dir, tmp_path):
     def make(review=PASS, budget=None, state_dir=tmp_path / "state"):
         store = StateFile(state_dir)
         state = store.load()
-        ctx = RunContext(Workspace(drop_in.workspace), state_dir, {}, state.usage, budget or Budget(),
-                         NullTelemetry(), sleep)
-        gates = {"spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),
-                 "review": GATES.create("review", {"type": "scripted", "results": review})}
+        ctx = RunContext(
+            Workspace(drop_in.workspace), state_dir, {}, state.usage, budget or Budget(), NullTelemetry(), sleep
+        )
+        gates = {
+            "spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),
+            "review": GATES.create("review", {"type": "scripted", "results": review}),
+        }
         return LOOPS.create("loop", TWO_PHASES, gates=gates), ctx, state, store
 
     return drop_in, make, slept
@@ -69,8 +86,11 @@ def test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run
 def test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval_applies(loop_env):
     drop_in, make, slept = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
-    review = [{"passed": False, "feedback": "no tests", "next_prompt": "Add tests."},
-              {"passed": False, "feedback": "still no tests"}, {"passed": True}]
+    review = [
+        {"passed": False, "feedback": "no tests", "next_prompt": "Add tests."},
+        {"passed": False, "feedback": "still no tests"},
+        {"passed": True},
+    ]
     loop, ctx, state, store = make(review)
     runtime = FakeRuntime([done(), done("v1"), done("v2"), done("v3")])
     assert asyncio.run(loop.run(runtime, drop_in, ctx, state, store)).status == "completed"
@@ -122,16 +142,38 @@ def test_the_budget_is_a_hard_stop_between_iterations(loop_env):
 
 def test_undefined_gates_and_duplicate_phases_are_config_errors():
     with pytest.raises(InvalidDropInError, match="phase 'a' uses undefined gate\\(s\\): tests"):
-        LOOPS.create("loop", {"type": "phased", "phases": [{"name": "a", "prompt": "P.md", "continue_prompt": "C.md",
-                                                            "gates": ["tests"]}]}, gates={})
+        LOOPS.create(
+            "loop",
+            {
+                "type": "phased",
+                "phases": [{"name": "a", "prompt": "P.md", "continue_prompt": "C.md", "gates": ["tests"]}],
+            },
+            gates={},
+        )
     with pytest.raises(InvalidDropInError, match="unique names"):
-        LOOPS.create("loop", {"type": "phased", "phases": [{"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
-                                                         {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"}]},
-                     gates={})
+        LOOPS.create(
+            "loop",
+            {
+                "type": "phased",
+                "phases": [
+                    {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
+                    {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
+                ],
+            },
+            gates={},
+        )
     with pytest.raises(InvalidDropInError, match="unique names"):
-        LOOPS.create("loop", {"type": "phased", "phases": [{"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
-                                                         {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"}]},
-                     gates={})
+        LOOPS.create(
+            "loop",
+            {
+                "type": "phased",
+                "phases": [
+                    {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
+                    {"name": "a", "prompt": "P.md", "continue_prompt": "C.md"},
+                ],
+            },
+            gates={},
+        )
 
 
 def test_every_phase_names_its_continue_prompt():
@@ -140,8 +182,17 @@ def test_every_phase_names_its_continue_prompt():
 
 
 def test_a_state_file_from_before_restart_tracking_loads(tmp_path):
-    (tmp_path / "state.json").write_text(json.dumps({"phase_index": 1, "iteration": 2, "next_prompt": None,
-                                                     "history": [], "usage": {"started_at": "2026-11-04T06:29:05Z"}}))
+    (tmp_path / "state.json").write_text(
+        json.dumps(
+            {
+                "phase_index": 1,
+                "iteration": 2,
+                "next_prompt": None,
+                "history": [],
+                "usage": {"started_at": "2026-11-04T06:29:05Z"},
+            }
+        )
+    )
     state = StateFile(tmp_path).load()
     assert (state.phase_index, state.process_started_at, state.restarts) == (1, None, 0)
     assert state.usage.started_at is not None
@@ -164,14 +215,21 @@ def test_an_llm_judge_writes_the_next_prompt(loop_env, tmp_path):
     async def sleep(seconds):
         slept.append(seconds)
 
-    ctx = RunContext(Workspace(drop_in.workspace), tmp_path / "judged", {}, state.usage, Budget(), NullTelemetry(),
-                     sleep)
-    gates = {"spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),
-             "review": GATES.create("review", {"type": "llm_judge", "rubric": "rubric.md"})}
+    ctx = RunContext(
+        Workspace(drop_in.workspace), tmp_path / "judged", {}, state.usage, Budget(), NullTelemetry(), sleep
+    )
+    gates = {
+        "spec": GATES.create("spec", {"type": "command", "command": "test -s REQUEST.md"}),
+        "review": GATES.create("review", {"type": "llm_judge", "rubric": "rubric.md"}),
+    }
     loop = LOOPS.create("loop", TWO_PHASES, gates=gates)
-    runtime = FakeRuntime([done(), done("v1"), done("v2")],
-                          [Verdict(passed=False, feedback="no tests", next_prompt="Add tests."),
-                           Verdict(passed=True, feedback="ok", next_prompt=None)])
+    runtime = FakeRuntime(
+        [done(), done("v1"), done("v2")],
+        [
+            Verdict(passed=False, feedback="no tests", next_prompt="Add tests."),
+            Verdict(passed=True, feedback="ok", next_prompt=None),
+        ],
+    )
     assert asyncio.run(loop.run(runtime, drop_in, ctx, state, store)).status == "completed"
     assert runtime.prompts[2] == "Add tests."
     assert runtime.judged[0][0] == "Judge it."

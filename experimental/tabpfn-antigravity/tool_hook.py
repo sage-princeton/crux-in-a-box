@@ -1,4 +1,5 @@
 """Record a native pre-tool event without changing Antigravity's permission decision."""
+
 import fcntl
 import json
 import os

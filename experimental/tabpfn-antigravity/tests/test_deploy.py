@@ -1,4 +1,5 @@
 """Verify immutable instance identity and the EC2 request's secret boundary."""
+
 import sys
 import unittest
 from unittest.mock import patch
@@ -22,11 +23,29 @@ class LaunchTests(unittest.TestCase):
 
     def test_cli_launch_sizing(self):
         """Check default and explicit instance and root volume sizes at the deployment entry point."""
-        argv = ["deploy.py", "--profile", "fixture", "--slug", "study", "launch",
-                "--subnet", "subnet-1", "--security-group", "sg-1", "--key-name", "key"]
-        for extra, expected in (([], ("m7i.8xlarge", 512)),
-                                (["--instance-type", "m7i.large", "--gib", "64"], ("m7i.large", 64))):
-            with self.subTest(extra=extra), patch.object(sys, "argv", argv + extra), patch("deploy.Deployment") as deploy:
+        argv = [
+            "deploy.py",
+            "--profile",
+            "fixture",
+            "--slug",
+            "study",
+            "launch",
+            "--subnet",
+            "subnet-1",
+            "--security-group",
+            "sg-1",
+            "--key-name",
+            "key",
+        ]
+        for extra, expected in (
+            ([], ("m7i.8xlarge", 512)),
+            (["--instance-type", "m7i.large", "--gib", "64"], ("m7i.large", 64)),
+        ):
+            with (
+                self.subTest(extra=extra),
+                patch.object(sys, "argv", argv + extra),
+                patch("deploy.Deployment") as deploy,
+            ):
                 main()
                 (options,) = deploy.return_value.launch.call_args.args
                 self.assertEqual((options.instance_type, options.gib), expected)

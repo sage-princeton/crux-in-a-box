@@ -63,8 +63,9 @@ class DropInDirectory:
 
     def research_context(self, spec: StandingContextOptions) -> str:
         """Read the agent's declared current-state summaries on each applicable call."""
-        return self._context_files(spec.workspace_context, self.workspace,
-                                   spec.workspace_context_max_chars, dynamic=True)
+        return self._context_files(
+            spec.workspace_context, self.workspace, spec.workspace_context_max_chars, dynamic=True
+        )
 
     def _context_files(self, files: list[str], root: Path, limit: int, *, dynamic: bool) -> str:
         parts, remaining = [], limit
@@ -97,7 +98,7 @@ class DropInDirectory:
         text = "\n\n---\n\n".join(parts)
         if len(text) > limit:
             notice = "\n[Context truncated; consult declared source files.]"
-            text = text[:limit - len(notice)] + notice
+            text = text[: limit - len(notice)] + notice
         return text
 
     def instructions(self, agent: str) -> str:
@@ -107,9 +108,14 @@ class DropInDirectory:
     def scanned_files(self) -> list[str]:
         """Operator-configured files outside the workspace, plus every standing-context file."""
         config = self.config
-        files = {str(path.relative_to(self.root)) for suffix in ("*.md", "*.toml") for path in self.root.rglob(suffix)
-                 if path.name not in _UNSCANNED and not _SKIP_DIRS & set(path.relative_to(self.root).parts)
-                 and self.workspace not in path.parents}
+        files = {
+            str(path.relative_to(self.root))
+            for suffix in ("*.md", "*.toml")
+            for path in self.root.rglob(suffix)
+            if path.name not in _UNSCANNED
+            and not _SKIP_DIRS & set(path.relative_to(self.root).parts)
+            and self.workspace not in path.parents
+        }
         files |= {rel for agent in config.agents.values() for rel in agent.context}
         files |= {rel for table in config.coding_agents.values() for rel in table.get("context", [])}
         declarations = [agent.workspace_context for agent in config.agents.values()]
@@ -122,9 +128,12 @@ class DropInDirectory:
         return sorted(files)
 
     def check_placeholders(self) -> None:
-        unresolved = [f"{rel}:{number}: {match.group(0)}" for rel in self.scanned_files()
-                      for number, line in enumerate(self.read(rel).splitlines(), 1)
-                      for match in _PLACEHOLDER.finditer(line)]
+        unresolved = [
+            f"{rel}:{number}: {match.group(0)}"
+            for rel in self.scanned_files()
+            for number, line in enumerate(self.read(rel).splitlines(), 1)
+            for match in _PLACEHOLDER.finditer(line)
+        ]
         if unresolved:
             raise InvalidDropInError("unresolved placeholders (see OPERATOR_GUIDE.md):\n  " + "\n  ".join(unresolved))
 

@@ -116,7 +116,8 @@ class ReadPdf(Tool):
                         # Studio: 20 MB, about 26 RGB pages). A 256-colour palette keeps text sharp and figure
                         # colours, at about a quarter of an RGB PNG's size.
                         image.convert("RGB").quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(
-                            buffer, format="PNG", optimize=True)
+                            buffer, format="PNG", optimize=True
+                        )
                     return [f"Page {args.page} of {len(document)}\n{text}", ToolImage(buffer.getvalue())]
         except (pdfium.PdfiumError, ValueError, OSError) as exc:
             if isinstance(exc, ToolError):
@@ -131,9 +132,13 @@ def validate_review_tools(tools: list[Tool]) -> None:
 
 class ShellArguments(Arguments):
     command: str = Field(description="A bash command line, run from the workspace root.")
-    background: bool = Field(False, description=(
-        "Start the command as a detached job and return at once with its PID and log file instead of waiting. "
-        "Use it for anything that may outlast the timeout, such as training or a benchmark."))
+    background: bool = Field(
+        False,
+        description=(
+            "Start the command as a detached job and return at once with its PID and log file instead of waiting. "
+            "Use it for anything that may outlast the timeout, such as training or a benchmark."
+        ),
+    )
 
 
 class ShellOptions(Options):
@@ -148,9 +153,11 @@ class RunShell(Tool):
 
     @property
     def description(self) -> str:  # type: ignore[override]
-        return ("Run a bash command in the workspace root. Returns the exit code and combined output. A command "
-                f"still running after {self.options.timeout_seconds:g}s is killed and returns its output so far; "
-                f"set background=true to run longer jobs detached, logging to a file under {JOBS_DIR}/.")
+        return (
+            "Run a bash command in the workspace root. Returns the exit code and combined output. A command "
+            f"still running after {self.options.timeout_seconds:g}s is killed and returns its output so far; "
+            f"set background=true to run longer jobs detached, logging to a file under {JOBS_DIR}/."
+        )
 
     async def invoke(self, ctx: RunContext, args: ShellArguments) -> str:
         if args.background:
@@ -195,8 +202,10 @@ class Rest(Tool):
     """Waiting is a scaffold decision: the drop-in bounds each rest and the total, the agent only asks."""
 
     type_name = "rest"
-    description = ("Pause before checking for something external again, such as a reply to a question you asked. "
-                   "The scaffold bounds each rest and the total time you may rest.")
+    description = (
+        "Pause before checking for something external again, such as a reply to a question you asked. "
+        "The scaffold bounds each rest and the total time you may rest."
+    )
     Arguments = RestArguments
     Options = RestOptions
 
@@ -208,14 +217,18 @@ class Rest(Tool):
         policy = self.options
         remaining = policy.total_seconds - self.used_seconds
         if remaining <= 0:
-            return (f"Rest budget exhausted ({self.used_seconds:g}s used of {policy.total_seconds:g}s). "
-                    "Do not wait any longer: continue with what you have and record any assumption you make.")
+            return (
+                f"Rest budget exhausted ({self.used_seconds:g}s used of {policy.total_seconds:g}s). "
+                "Do not wait any longer: continue with what you have and record any assumption you make."
+            )
         granted = min(max(args.seconds, policy.min_seconds), policy.max_seconds, remaining)
         waited = await ctx.wait(granted)
         self.used_seconds += waited
         wake = " Woke early for operator steering." if waited < granted else ""
-        return (f"Rested {waited:g}s ({args.reason}).{wake} "
-                f"Rest budget left: {policy.total_seconds - self.used_seconds:g}s.")
+        return (
+            f"Rested {waited:g}s ({args.reason}).{wake} "
+            f"Rest budget left: {policy.total_seconds - self.used_seconds:g}s."
+        )
 
 
 # Starts every successful restart_context result; the runtime cuts the orchestrator's history only at such a result.
@@ -223,9 +236,14 @@ RESTARTED = "Context restarted."
 
 
 class RestartArguments(Arguments):
-    handoff: str = Field(min_length=1, max_length=20_000, description=(
-        "Notes for your next self: the direction you are taking and why, what carries over (data, code, findings, "
-        "reviewer points that still apply), what not to repeat, and where the archive of the old direction is."))
+    handoff: str = Field(
+        min_length=1,
+        max_length=20_000,
+        description=(
+            "Notes for your next self: the direction you are taking and why, what carries over (data, code, findings, "
+            "reviewer points that still apply), what not to repeat, and where the archive of the old direction is."
+        ),
+    )
 
 
 @TOOLS.register
@@ -233,15 +251,19 @@ class RestartContext(Tool):
     """The orchestrator's deliberate context reset: its runtime drops the conversation before this call."""
 
     type_name = "restart_context"
-    description = ("Clear your conversation history and continue from a handoff you write. Use it after archiving a "
-                   "direction you are abandoning, so its conversation stops shaping your decisions. Your "
-                   "instructions, the workspace (PLAN.md, LOG.md, archives) and your delegates' work are unaffected; "
-                   "only your earlier conversation leaves your context.")
+    description = (
+        "Clear your conversation history and continue from a handoff you write. Use it after archiving a "
+        "direction you are abandoning, so its conversation stops shaping your decisions. Your "
+        "instructions, the workspace (PLAN.md, LOG.md, archives) and your delegates' work are unaffected; "
+        "only your earlier conversation leaves your context."
+    )
     Arguments = RestartArguments
 
     async def invoke(self, ctx: RunContext, args: RestartArguments) -> str:
-        return (f"{RESTARTED} Your earlier conversation has left your context; the run's state keeps it. "
-                f"Continue from your handoff:\n\n{args.handoff}")
+        return (
+            f"{RESTARTED} Your earlier conversation has left your context; the run's state keeps it. "
+            f"Continue from your handoff:\n\n{args.handoff}"
+        )
 
 
 @TOOLS.register
@@ -256,9 +278,11 @@ class BudgetStatus(Tool):
 @TOOLS.register
 class Escalate(Tool):
     type_name = "escalate"
-    description = ("Ask the operator to fix a broken resource or take another action. Include the failure, "
-                   "diagnosis, requested action and independent work you will continue. Reuse request_id "
-                   "for retries of the same request. Replies arrive through operator steering.")
+    description = (
+        "Ask the operator to fix a broken resource or take another action. Include the failure, "
+        "diagnosis, requested action and independent work you will continue. Reuse request_id "
+        "for retries of the same request. Replies arrive through operator steering."
+    )
     Arguments = Escalation
 
     async def invoke(self, ctx: RunContext, args: Escalation) -> str:

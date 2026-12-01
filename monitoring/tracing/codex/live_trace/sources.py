@@ -1,4 +1,5 @@
 """Where an agent's transcripts live and how to read one: the TranscriptSource ABC."""
+
 from __future__ import annotations
 
 import fnmatch

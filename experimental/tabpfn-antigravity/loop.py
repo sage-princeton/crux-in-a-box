@@ -1,4 +1,5 @@
 """Drive fresh, key-authenticated Antigravity CLI iterations over one persistent TabPFN workspace."""
+
 import argparse
 import contextlib
 import fcntl
@@ -27,9 +28,22 @@ def cli_command(prompt: str, seconds: int) -> list[str]:
     :param seconds: Wall-clock allocation in seconds.
     :returns: Headless CLI argument vector.
     """
-    return ["agy", "--settings", '{"modelProvider":"gemini"}', "--model", "gemini-4-neon-xhigh",
-            "--effort", "xhigh", "--dangerously-skip-permissions", "--output-format", "stream-json",
-            "--print-timeout", f"{seconds}s", "--print", prompt]
+    return [
+        "agy",
+        "--settings",
+        '{"modelProvider":"gemini"}',
+        "--model",
+        "gemini-4-neon-xhigh",
+        "--effort",
+        "xhigh",
+        "--dangerously-skip-permissions",
+        "--output-format",
+        "stream-json",
+        "--print-timeout",
+        f"{seconds}s",
+        "--print",
+        prompt,
+    ]
 
 
 class Journal:
@@ -65,8 +79,9 @@ class Journal:
         :returns: New iteration number.
         """
         with self.db:
-            return self.db.execute("INSERT INTO iterations(phase,status,started,streamed) VALUES(?,'running',?,1)",
-                                   (phase, time.time())).lastrowid
+            return self.db.execute(
+                "INSERT INTO iterations(phase,status,started,streamed) VALUES(?,'running',?,1)", (phase, time.time())
+            ).lastrowid
 
     def finish(self, number: int, status: str) -> None:
         """Close an iteration with its observed CLI status.
@@ -197,17 +212,30 @@ class ResearchProcess:
         :param inference: Whether the child needs the research model credential.
         :returns: Child exit status or 124 on timeout.
         """
-        env = {"HOME": self.account.pw_dir, "USER": self.account.pw_name,
-               "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"}
+        env = {
+            "HOME": self.account.pw_dir,
+            "USER": self.account.pw_name,
+            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "LANG": "C.UTF-8",
+        }
         env.update(research_resources())
         if inference:
             env["GEMINI_API_KEY"] = os.environ["GEMINI_API_KEY"]
         with (
             (self.state / log).open("wb") as out,
             (self.state / (log + ".err")).open("wb") as err,
-            subprocess.Popen(argv, stdout=out, stderr=err, stdin=subprocess.DEVNULL, cwd=self.files.root, env=env,
-                             user=self.account.pw_uid, group=self.account.pw_gid, extra_groups=[],
-                             start_new_session=True) as proc,
+            subprocess.Popen(
+                argv,
+                stdout=out,
+                stderr=err,
+                stdin=subprocess.DEVNULL,
+                cwd=self.files.root,
+                env=env,
+                user=self.account.pw_uid,
+                group=self.account.pw_gid,
+                extra_groups=[],
+                start_new_session=True,
+            ) as proc,
         ):
             try:
                 return proc.wait(timeout=seconds + 2)
@@ -254,8 +282,15 @@ class ResearchLoop:
             self.files.check_package(verdict)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             return render("package.md", error=exc)
-        publish(self.public / "RUN_OUTCOME.json", {"accepted": verdict["passed"], "paper_sha256": verdict["paper_sha256"],
-                "review_path": verdict["review_path"], "reproduction_exit_code": 0})
+        publish(
+            self.public / "RUN_OUTCOME.json",
+            {
+                "accepted": verdict["passed"],
+                "paper_sha256": verdict["paper_sha256"],
+                "review_path": verdict["review_path"],
+                "reproduction_exit_code": 0,
+            },
+        )
         return ""
 
     def run(self) -> None:
@@ -263,7 +298,10 @@ class ResearchLoop:
 
         :returns: None when the study is packaged.
         """
-        if not os.environ.get("GEMINI_API_KEY") or subprocess.check_output(["agy", "--version"], text=True).strip() != VERSION:
+        if (
+            not os.environ.get("GEMINI_API_KEY")
+            or subprocess.check_output(["agy", "--version"], text=True).strip() != VERSION
+        ):
             raise RuntimeError("The pinned CLI and dedicated GEMINI_API_KEY are required")
         if self.turn_seconds <= 0:
             raise ValueError("Iteration timeout must be positive")
@@ -301,9 +339,19 @@ class ResearchLoop:
                             return
                 number = self.journal.begin(phase)
                 continuation = continuation_prompt(phase, number, feedback, self.journal.returned())
-                prompt = render("iteration.md", brief=brief, continuation=continuation, phase=phase, iteration=number,
-                                **{"remaining-seconds": remaining, "spent-usd": f"{b['metered_usd']:.4f}",
-                                   "limit-usd": f"{b['limit_usd']:.2f}", "runpod-budget": runpod_note(b)})
+                prompt = render(
+                    "iteration.md",
+                    brief=brief,
+                    continuation=continuation,
+                    phase=phase,
+                    iteration=number,
+                    **{
+                        "remaining-seconds": remaining,
+                        "spent-usd": f"{b['metered_usd']:.4f}",
+                        "limit-usd": f"{b['limit_usd']:.2f}",
+                        "runpod-budget": runpod_note(b),
+                    },
+                )
                 publish_text(self.state / f"iteration-{number:06d}.prompt", prompt, 0o600)
                 log = f"iteration-{number:06d}.jsonl"
                 seconds = min(self.turn_seconds, remaining)

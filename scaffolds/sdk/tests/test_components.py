@@ -56,7 +56,10 @@ def test_a_different_class_cannot_take_a_registered_name():
 
 def test_re_registering_the_same_class_replaces_it():
     registry, greeter = make_registry()
-    reloaded = type("Greeter", (Component,), {"type_name": "greeter", "__module__": greeter.__module__,
-                                              "__qualname__": greeter.__qualname__})
+    reloaded = type(
+        "Greeter",
+        (Component,),
+        {"type_name": "greeter", "__module__": greeter.__module__, "__qualname__": greeter.__qualname__},
+    )
     registry.register(reloaded)
     assert registry.get("greeter") is reloaded

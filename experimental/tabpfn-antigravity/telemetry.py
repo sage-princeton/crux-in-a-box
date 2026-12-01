@@ -1,4 +1,5 @@
 """Export completed CLI steps to Langfuse while research is running, with a durable usage ledger."""
+
 import argparse
 import base64
 import json
@@ -48,10 +49,12 @@ class Ledger:
         """
         span = json.dumps(item.span, sort_keys=True)
         with self.db:
-            self.db.execute("""INSERT INTO spans(id,span,cost,generation,recorded) VALUES(?,?,?,?,?)
+            self.db.execute(
+                """INSERT INTO spans(id,span,cost,generation,recorded) VALUES(?,?,?,?,?)
               ON CONFLICT(id) DO UPDATE SET span=excluded.span,cost=excluded.cost,recorded=excluded.recorded,
               generation=excluded.generation,sent=0,checked=0 WHERE spans.span != excluded.span""",
-                            (item.span["spanId"], span, item.cost, item.generation, time.time()))
+                (item.span["spanId"], span, item.cost, item.generation, time.time()),
+            )
 
     def total(self) -> float:
         """Return the sum of the available generation cost records in USD.
@@ -73,8 +76,9 @@ class Ledger:
         :returns: Acknowledged observations awaiting a server-calculated cost, keyed by ID.
         """
         with self.db:
-            rows = self.db.execute("SELECT id,span FROM spans WHERE sent=1 AND generation AND cost IS NULL "
-                                   "ORDER BY checked,rowid LIMIT 50").fetchall()
+            rows = self.db.execute(
+                "SELECT id,span FROM spans WHERE sent=1 AND generation AND cost IS NULL ORDER BY checked,rowid LIMIT 50"
+            ).fetchall()
             self.db.executemany("UPDATE spans SET checked=? WHERE id=?", [(time.time(), key) for key, _ in rows])
         return {key: json.loads(span) for key, span in rows}
 
@@ -85,8 +89,10 @@ class Ledger:
         :param cost: Total model cost in USD from the Langfuse project.
         """
         with self.db:
-            self.db.execute("UPDATE spans SET cost=? WHERE id=? AND sent=1 AND span=?",
-                            (cost, span["spanId"], json.dumps(span, sort_keys=True)))
+            self.db.execute(
+                "UPDATE spans SET cost=? WHERE id=? AND sent=1 AND span=?",
+                (cost, span["spanId"], json.dumps(span, sort_keys=True)),
+            )
 
     def overdue(self, now: float) -> int:
         """Count prices still outstanding after a minute of normal ingestion delay.
@@ -94,15 +100,19 @@ class Ledger:
         :param now: UTC time in seconds used by the budget monitor.
         :returns: Count of unpriced generations older than the grace period.
         """
-        return self.db.execute("SELECT count(*) FROM spans WHERE generation AND cost IS NULL AND recorded <= ?",
-                               (now - 60,)).fetchone()[0]
+        return self.db.execute(
+            "SELECT count(*) FROM spans WHERE generation AND cost IS NULL AND recorded <= ?", (now - 60,)
+        ).fetchone()[0]
 
     def pending(self) -> list[dict]:
         """Read a bounded batch of outstanding spans.
 
         :returns: Unacknowledged OTLP spans.
         """
-        return [json.loads(row[0]) for row in self.db.execute("SELECT span FROM spans WHERE sent=0 ORDER BY rowid LIMIT 100")]
+        return [
+            json.loads(row[0])
+            for row in self.db.execute("SELECT span FROM spans WHERE sent=0 ORDER BY rowid LIMIT 100")
+        ]
 
     def ack(self, batch: list[dict]) -> None:
         """Mark the exact accepted versions delivered, preserving concurrent corrections.
@@ -110,8 +120,10 @@ class Ledger:
         :param batch: Exact versions acknowledged by Langfuse.
         """
         with self.db:
-            self.db.executemany("UPDATE spans SET sent=1 WHERE id=? AND span=?",
-                                [(s["spanId"], json.dumps(s, sort_keys=True)) for s in batch])
+            self.db.executemany(
+                "UPDATE spans SET sent=1 WHERE id=? AND span=?",
+                [(s["spanId"], json.dumps(s, sort_keys=True)) for s in batch],
+            )
 
 
 class LangfuseCosts:

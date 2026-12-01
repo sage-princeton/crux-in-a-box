@@ -19,8 +19,9 @@ def context(tmp_path: Path, slept: list, budget: Budget | None = None) -> RunCon
         slept.append(seconds)
 
     (tmp_path / "ws").mkdir(exist_ok=True)
-    return RunContext(Workspace(tmp_path / "ws"), tmp_path / "state", {}, UsageLedger(), budget or Budget(),
-                      NullTelemetry(), sleep)
+    return RunContext(
+        Workspace(tmp_path / "ws"), tmp_path / "state", {}, UsageLedger(), budget or Budget(), NullTelemetry(), sleep
+    )
 
 
 def rest_args(seconds):

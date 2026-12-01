@@ -1,4 +1,5 @@
 """Provision a pinned Linux CLI and seed the anonymous TabPFN paper workspace."""
+
 import argparse
 import hashlib
 import os
@@ -13,10 +14,14 @@ HERE = Path(__file__).resolve().parent
 VERSION = "1.5.13"
 RELEASE = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.13-5999302598852608"
 ARCHIVES = {
-    "aarch64": ("linux-arm/cli_linux_arm64.tar.gz",
-                "dccea2eb455099f5175f0c87cc47b38fcefe4cb0cb44dea3927469bb4bbf68ac3c0b30fc04affb24c17e90959386a93c3785e8e4b8b1a3338ca4e4d57b80057b"),
-    "x86_64": ("linux-x64/cli_linux_x64.tar.gz",
-               "014b37387703acab1f47cd532c8bb60167a6a3537b0f9891de03f1b1ffa9614307bc83c4b2f7551273b0877d722716b0cd9e26782f6b2a50705db4f05e18c68f"),
+    "aarch64": (
+        "linux-arm/cli_linux_arm64.tar.gz",
+        "dccea2eb455099f5175f0c87cc47b38fcefe4cb0cb44dea3927469bb4bbf68ac3c0b30fc04affb24c17e90959386a93c3785e8e4b8b1a3338ca4e4d57b80057b",
+    ),
+    "x86_64": (
+        "linux-x64/cli_linux_x64.tar.gz",
+        "014b37387703acab1f47cd532c8bb60167a6a3537b0f9891de03f1b1ffa9614307bc83c4b2f7551273b0877d722716b0cd9e26782f6b2a50705db4f05e18c68f",
+    ),
 }
 
 
@@ -77,8 +82,11 @@ class ResearchInputs:
             }
             for name, hashes in previous.items():
                 current = workspace / name
-                if (not current.is_symlink() and current.is_file()
-                        and hashlib.sha256(current.read_bytes()).hexdigest() in hashes):
+                if (
+                    not current.is_symlink()
+                    and current.is_file()
+                    and hashlib.sha256(current.read_bytes()).hexdigest() in hashes
+                ):
                     shutil.copyfile(HERE / "workspace" / name, current)
             inbox = workspace / "OPERATOR_INBOX.md"
             if not inbox.is_symlink() and not inbox.exists():
@@ -91,8 +99,14 @@ class ResearchInputs:
         with tempfile.TemporaryDirectory(dir=workspace.parent) as tmp:
             staged = Path(tmp) / "project"
             (staged / "paper").mkdir(parents=True)
-            for name in ("LOG.md", ".gitignore", "paper/paper.tex", "paper/abstract.txt",
-                         "paper/checklist.tex", "paper/neurips_2026.sty"):
+            for name in (
+                "LOG.md",
+                ".gitignore",
+                "paper/paper.tex",
+                "paper/abstract.txt",
+                "paper/checklist.tex",
+                "paper/neurips_2026.sty",
+            ):
                 shutil.copyfile(self.original / name, staged / name)
             for name in ("AGENTS.md", "RESEARCH.md", "PLAN.md", "BRIEF.md", "OPERATOR_INBOX.md"):
                 shutil.copyfile(HERE / "workspace" / name, staged / name)

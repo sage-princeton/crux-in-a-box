@@ -33,7 +33,13 @@ Design notes:
   - Credentials are stripped from every rendered string and the script
     hard-asserts no known key shape survives into the output.
 """
-import re, json, html, datetime, pathlib, sys
+
+import datetime
+import html
+import json
+import pathlib
+import re
+import sys
 
 if len(sys.argv) != 2:
     sys.exit("usage: python3 build_timeline.py <clean-room-dir>")
@@ -51,18 +57,25 @@ SECRET = re.compile(
     r"sk-or-v1-[A-Za-z0-9]+|sk-ant-[A-Za-z0-9-]+|sk-[A-Za-z0-9]{20,}"
     r"|rp[-_][A-Za-z0-9]+|gh[pousr]_[A-Za-z0-9]+|AKIA[0-9A-Z]{16}"
 )
-def scrub(s): return SECRET.sub("«redacted-credential»", s)
-def esc(s): return html.escape(scrub(s))
+
+
+def scrub(s):
+    return SECRET.sub("«redacted-credential»", s)
+
+
+def esc(s):
+    return html.escape(scrub(s))
+
 
 # ---- narrative (your analysis) ----
 if NAR.exists():
     nar = json.loads(NAR.read_text(encoding="utf-8"))
 else:
     nar = {}
-meta   = nar.get("meta", {})
-lead   = nar.get("lead", "")
-beats  = nar.get("beats", [])          # [{time,title,desc,cls}]
-whys   = nar.get("whys", [])           # [{problem,chain:[[q,a]...],root,fixes:[...]}]
+meta = nar.get("meta", {})
+lead = nar.get("lead", "")
+beats = nar.get("beats", [])  # [{time,title,desc,cls}]
+whys = nar.get("whys", [])  # [{problem,chain:[[q,a]...],root,fixes:[...]}]
 title_h1 = meta.get("title", "Research agent run — what happened")
 subtitle = meta.get("subtitle", "")
 
@@ -72,32 +85,67 @@ entries, cur = [], None
 for ln in LOG.read_text(encoding="utf-8").split("\n"):
     m = hdr.match(ln)
     if m:
-        if cur: entries.append(cur)
+        if cur:
+            entries.append(cur)
         cur = {"date": m.group(1), "time": m.group(2), "title": m.group(3).strip(), "body": []}
     elif cur is not None:
         cur["body"].append(ln)
-if cur: entries.append(cur)
+if cur:
+    entries.append(cur)
 entries = [e for e in entries if re.match(r"\d{4}-\d{2}-\d{2}", e["date"])]
+
 
 def classify(title):
     t = title.lower()
-    if "tier-3" in t or "credential failure" in t or ("credential" in t and any(k in t for k in ["restore","absent","lost","missing"])):
+    if (
+        "tier-3" in t
+        or "credential failure" in t
+        or ("credential" in t and any(k in t for k in ["restore", "absent", "lost", "missing"]))
+    ):
         return "credential"
-    if any(k in t for k in ["permanently killed","exhaust","terminal","block-kill"]) or t.endswith("kill") or "`kill`" in t or "kill " in t:
+    if (
+        any(k in t for k in ["permanently killed", "exhaust", "terminal", "block-kill"])
+        or t.endswith("kill")
+        or "`kill`" in t
+        or "kill " in t
+    ):
         return "kill"
-    if any(k in t for k in ["block","reject","malformed","fail","refus","vacuity","underpowered","stuck","pivot"]):
+    if any(
+        k in t for k in ["block", "reject", "malformed", "fail", "refus", "vacuity", "underpowered", "stuck", "pivot"]
+    ):
         return "block"
-    if title.startswith("MEMO") or " MEMO " in title: return "memo"
-    if any(k in t for k in ["milestone","gate pass","gate `pass`","pass;","`go`","go;","author-pass","review-pass","adequate","freeze-pass","settled"]):
+    if title.startswith("MEMO") or " MEMO " in title:
+        return "memo"
+    if any(
+        k in t
+        for k in [
+            "milestone",
+            "gate pass",
+            "gate `pass`",
+            "pass;",
+            "`go`",
+            "go;",
+            "author-pass",
+            "review-pass",
+            "adequate",
+            "freeze-pass",
+            "settled",
+        ]
+    ):
         return "progress"
-    if any(k in t for k in ["launch","dispatch","scout","delegate","author"]): return "launch"
-    if "heartbeat" in t: return "heartbeat"
+    if any(k in t for k in ["launch", "dispatch", "scout", "delegate", "author"]):
+        return "launch"
+    if "heartbeat" in t:
+        return "heartbeat"
     return "other"
+
 
 for e in entries:
     e["cls"] = classify(e["title"])
-    cm = re.search(r"[Cc]andidate[- ](\d+)", e["title"]); e["cand"] = f"C{cm.group(1)}" if cm else ""
-    mm = re.search(r"\bM-(\d+)\b", e["title"]);          e["memo"] = f"M-{mm.group(1)}" if mm else ""
+    cm = re.search(r"[Cc]andidate[- ](\d+)", e["title"])
+    e["cand"] = f"C{cm.group(1)}" if cm else ""
+    mm = re.search(r"\bM-(\d+)\b", e["title"])
+    e["memo"] = f"M-{mm.group(1)}" if mm else ""
 
 # ---- parse telemetry (optional; strictly ground-truthed) ----------------------
 # We only report facts we can count directly from the stream. No field is
@@ -105,22 +153,28 @@ for e in entries:
 from collections import Counter as _Counter
 
 tel = {
-    "present": False, "lines": 0, "bad": 0, "types": _Counter(),
-    "tools": _Counter(),          # toolName -> count (from tool.start)
-    "tool_fail": _Counter(),      # toolName -> failed tool.end count
-    "tool_err": [],               # (toolName, scrubbed error) samples
-    "sessions": set(),            # distinct sessionKey
-    "agents": _Counter(),         # agentId -> agent.start count
-    "spawns": [],                 # scrubbed subagent task_name values, in order
-    "op_msgs": [],                # {dir,dt,len} for message.in/out (dir=in/out)
-    "starts": 0, "ends": 0,
+    "present": False,
+    "lines": 0,
+    "bad": 0,
+    "types": _Counter(),
+    "tools": _Counter(),  # toolName -> count (from tool.start)
+    "tool_fail": _Counter(),  # toolName -> failed tool.end count
+    "tool_err": [],  # (toolName, scrubbed error) samples
+    "sessions": set(),  # distinct sessionKey
+    "agents": _Counter(),  # agentId -> agent.start count
+    "spawns": [],  # scrubbed subagent task_name values, in order
+    "op_msgs": [],  # {dir,dt,len} for message.in/out (dir=in/out)
+    "starts": 0,
+    "ends": 0,
 }
+
 
 def _epoch_ms_to_utc(ms):
     try:
-        return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc)
+        return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.UTC)
     except Exception:
         return None
+
 
 if TEL.exists():
     tel["present"] = True
@@ -167,32 +221,38 @@ if TEL.exists():
                 clen = o.get("contentLength")
                 if clen is None and isinstance(o.get("content"), str):
                     clen = len(o["content"])
-                tel["op_msgs"].append({
-                    "dir": "in" if t == "message.in" else "out",
-                    "dt": dt, "len": clen,
-                })
+                tel["op_msgs"].append(
+                    {
+                        "dir": "in" if t == "message.in" else "out",
+                        "dt": dt,
+                        "len": clen,
+                    }
+                )
 
 tel_present = tel["present"] and tel["lines"] > 0
 
 CLS_META = {
     "credential": ("#e11d48", "Key / credential"),
-    "kill":       ("#b91c1c", "Stopped for good"),
-    "block":      ("#d97706", "Blocked or failed"),
-    "memo":       ("#7c3aed", "Decision"),
-    "progress":   ("#059669", "Progress"),
-    "launch":     ("#2563eb", "Started work"),
-    "heartbeat":  ("#64748b", "Routine check"),
-    "other":      ("#475569", "Other"),
-    "start":      ("#0f766e", "Start"),
+    "kill": ("#b91c1c", "Stopped for good"),
+    "block": ("#d97706", "Blocked or failed"),
+    "memo": ("#7c3aed", "Decision"),
+    "progress": ("#059669", "Progress"),
+    "launch": ("#2563eb", "Started work"),
+    "heartbeat": ("#64748b", "Routine check"),
+    "other": ("#475569", "Other"),
+    "start": ("#0f766e", "Start"),
 }
+
 
 def body_html(body):
     txt = "\n".join(body).strip()
-    if not txt: return ""
+    if not txt:
+        return ""
     txt = esc(txt)
     txt = re.sub(r"`([^`]+)`", r"<code>\1</code>", txt)
     txt = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", txt)
     return txt
+
 
 # ---- event stream ----
 rows, day_seen = [], set()
@@ -203,42 +263,45 @@ for e in entries:
         dt = datetime.datetime.strptime(e["date"], "%Y-%m-%d")
         rows.append(f'<div class="daymark">{dt.strftime("%A %d %B %Y")}</div>')
     tags = ""
-    if e["cand"]: tags += f'<span class="tag cand">{e["cand"]}</span>'
-    if e["memo"]: tags += f'<span class="tag memo">{e["memo"]}</span>'
+    if e["cand"]:
+        tags += f'<span class="tag cand">{e["cand"]}</span>'
+    if e["memo"]:
+        tags += f'<span class="tag memo">{e["memo"]}</span>'
     b = body_html(e["body"])
     detail = f'<details><summary>details</summary><div class="body">{b}</div></details>' if b else ""
-    rows.append(f'''<div class="row {e['cls']}" data-cls="{e['cls']}">
-  <div class="ts">{e['date'][5:]}<br><span class="tm">{e['time']}</span></div>
+    rows.append(f'''<div class="row {e["cls"]}" data-cls="{e["cls"]}">
+  <div class="ts">{e["date"][5:]}<br><span class="tm">{e["time"]}</span></div>
   <div class="dot" style="background:{color}"></div>
-  <div class="card"><div class="ttl">{esc(e['title'])} {tags}</div>{detail}</div>
+  <div class="card"><div class="ttl">{esc(e["title"])} {tags}</div>{detail}</div>
 </div>''')
 
 # ---- beats ----
 beat_html = []
 for b in beats:
-    color, _ = CLS_META.get(b.get("cls","other"), CLS_META["other"])
-    t = b.get("time","")
-    beat_html.append(f'''<div class="beat" style="--c:{color}">
+    color, _ = CLS_META.get(b.get("cls", "other"), CLS_META["other"])
+    t = b.get("time", "")
+    beat_html.append(f"""<div class="beat" style="--c:{color}">
   <div class="beat-ts">{esc(t)}</div>
-  <div class="beat-ttl">{esc(b.get("title",""))}</div>
-  <div class="beat-desc">{esc(b.get("desc",""))}</div>
-</div>''')
+  <div class="beat-ttl">{esc(b.get("title", ""))}</div>
+  <div class="beat-desc">{esc(b.get("desc", ""))}</div>
+</div>""")
 
 # ---- 5 whys ----
 whys_html = []
 for w in whys:
     steps = ""
     for n, qa in enumerate(w.get("chain", []), 1):
-        q, a = (qa + ["",""])[:2]
-        steps += f'''<div class="why-step"><div class="why-n">{n}</div>
-      <div class="why-qa"><div class="why-q">{esc(q)}</div><div class="why-a">{esc(a)}</div></div></div>'''
+        q, a = (qa + ["", ""])[:2]
+        steps += f"""<div class="why-step"><div class="why-n">{n}</div>
+      <div class="why-qa"><div class="why-q">{esc(q)}</div><div class="why-a">{esc(a)}</div></div></div>"""
     fixes = "".join(f"<li>{esc(fx)}</li>" for fx in w.get("fixes", []))
-    whys_html.append(f'''<div class="why-card">
-    <div class="why-problem"><span class="why-label">Problem</span>{esc(w.get("problem",""))}</div>
+    whys_html.append(f"""<div class="why-card">
+    <div class="why-problem"><span class="why-label">Problem</span>{esc(w.get("problem", ""))}</div>
     <div class="why-chain">{steps}</div>
-    <div class="why-root"><span class="why-label root">Root cause</span>{esc(w.get("root",""))}</div>
+    <div class="why-root"><span class="why-label root">Root cause</span>{esc(w.get("root", ""))}</div>
     <div class="why-fixes"><span class="why-label fix">What would prevent it</span><ul>{fixes}</ul></div>
-  </div>''')
+  </div>""")
+
 
 # ---- telemetry activity panel (only if telemetry present) --------------------
 def _bar_rows(counter, top=15):
@@ -253,6 +316,7 @@ def _bar_rows(counter, top=15):
             f'<div class="tbar-n">{c:,}</div></div>'
         )
     return "".join(out)
+
 
 tel_html = ""
 if tel_present:
@@ -272,8 +336,7 @@ if tel_present:
         (f"{n_fail:,}", "failed tool calls"),
     ]
     cards_html = "".join(
-        f'<div class="tstat"><div class="tstat-n">{v}</div><div class="tstat-l">{esc(l)}</div></div>'
-        for v, l in cards
+        f'<div class="tstat"><div class="tstat-n">{v}</div><div class="tstat-l">{esc(l)}</div></div>' for v, l in cards
     )
 
     # tool histogram
@@ -293,9 +356,7 @@ if tel_present:
     # tool errors (proven failures only)
     err_html = ""
     if tel["tool_err"]:
-        lis = "".join(
-            f'<li><code>{esc(n)}</code> — {esc(msg)}</li>' for n, msg in tel["tool_err"][:20]
-        )
+        lis = "".join(f"<li><code>{esc(n)}</code> — {esc(msg)}</li>" for n, msg in tel["tool_err"][:20])
         err_html = f'<h3 class="tsub">Tool failures ({len(tel["tool_err"])})</h3><ul class="terr">{lis}</ul>'
 
     # operator messages with real timestamps (only message.in carries one)
@@ -305,7 +366,7 @@ if tel_present:
         for m in tel["op_msgs"]:
             when = m["dt"].strftime("%Y-%m-%d %H:%M UTC") if m["dt"] else "time not recorded"
             arrow = "operator → agent" if m["dir"] == "in" else "agent → operator"
-            ln = f' · {m["len"]} chars' if m["len"] is not None else ""
+            ln = f" · {m['len']} chars" if m["len"] is not None else ""
             rows_op.append(f'<li><span class="topd">{esc(when)}</span> {esc(arrow)}{esc(ln)}</li>')
         op_html = (
             f'<h3 class="tsub">Operator messages ({op_in} in / {op_out} out)</h3>'
@@ -314,33 +375,37 @@ if tel_present:
         )
 
     src = (
-        f'{tel["lines"]:,} telemetry records'
-        + (f' ({tel["bad"]:,} unparseable)' if tel["bad"] else "")
-        + '. Every figure here is counted directly from <code>.telemetry.jsonl</code>.'
+        f"{tel['lines']:,} telemetry records"
+        + (f" ({tel['bad']:,} unparseable)" if tel["bad"] else "")
+        + ". Every figure here is counted directly from <code>.telemetry.jsonl</code>."
     )
     tel_html = (
-        '<h2>What the agent actually did (from telemetry)</h2>'
+        "<h2>What the agent actually did (from telemetry)</h2>"
         f'<p class="note" style="margin:0 0 14px">{src}</p>'
         f'<div class="tstats">{cards_html}</div>'
         f'<h3 class="tsub">Tools used (top 15 of {len(tel["tools"])})</h3>'
         f'<div class="tbars">{tool_bars}</div>'
-        f'{spawn_html}{err_html}{op_html}'
+        f"{spawn_html}{err_html}{op_html}"
     )
 
 from collections import Counter
+
 counts = Counter(e["cls"] for e in entries)
 legend = "".join(
-    f'<button class="lg" data-f="{k}" style="--c:{CLS_META[k][0]}"><span class="sw"></span>{CLS_META[k][1]} <b>{counts.get(k,0)}</b></button>'
-    for k in ["credential","kill","block","memo","progress","launch","heartbeat","other"]
+    f'<button class="lg" data-f="{k}" style="--c:{CLS_META[k][0]}"><span class="sw"></span>{CLS_META[k][1]} <b>{counts.get(k, 0)}</b></button>'
+    for k in ["credential", "kill", "block", "memo", "progress", "launch", "heartbeat", "other"]
 )
 
-def section(cond, htmlstr): return htmlstr if cond else ""
+
+def section(cond, htmlstr):
+    return htmlstr if cond else ""
+
 
 span = f"{entries[0]['date']} to {entries[-1]['date']}" if entries else ""
 if not subtitle:
     subtitle = f"{span} · {len(entries)} log entries · Built from the run's own log. Credentials removed."
 
-HTML = f'''<!doctype html>
+HTML = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title_h1)}</title>
@@ -471,16 +536,16 @@ function apply(){{const term=q.value.trim().toLowerCase();document.querySelector
 document.getElementById('expand').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=true);
 document.getElementById('collapse').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=false);
 </script>
-</body></html>'''
+</body></html>"""
 
 # hard safety gate: no known credential shape may survive
 leaks = SECRET.findall(HTML)
 assert not leaks, f"SECRET LEAK in output: {leaks[:1]}"
 OUT.write_text(HTML, encoding="utf-8")
 tel_note = (
-    f", {tel['lines']} telemetry records ({sum(tel['tools'].values())} tool calls, "
-    f"{len(tel['spawns'])} spawns)"
-    if tel_present else " (no telemetry)"
+    f", {tel['lines']} telemetry records ({sum(tel['tools'].values())} tool calls, {len(tel['spawns'])} spawns)"
+    if tel_present
+    else " (no telemetry)"
 )
 print(
     f"wrote {OUT} ({len(HTML)} bytes) — {len(entries)} entries, "

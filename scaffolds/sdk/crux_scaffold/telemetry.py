@@ -30,16 +30,25 @@ class RunIdentity:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> RunIdentity:
-        return cls(run_slug=env.get("RUN_SLUG") or "local", workspace_id=env.get("CRUX_WORKSPACE_ID", ""),
-                   model=env.get("CRUX_MODEL", ""), effort=env.get("CRUX_REASONING_EFFORT", ""))
+        return cls(
+            run_slug=env.get("RUN_SLUG") or "local",
+            workspace_id=env.get("CRUX_WORKSPACE_ID", ""),
+            model=env.get("CRUX_MODEL", ""),
+            effort=env.get("CRUX_REASONING_EFFORT", ""),
+        )
 
     @property
     def environment(self) -> str:
         return self.run_slug.lower()
 
     def metadata(self) -> dict[str, str]:
-        return {"workspaceId": self.workspace_id, "runSlug": self.run_slug, "agentPlatform": PLATFORM,
-                "configuredModel": self.model, "configuredEffort": self.effort}
+        return {
+            "workspaceId": self.workspace_id,
+            "runSlug": self.run_slug,
+            "agentPlatform": PLATFORM,
+            "configuredModel": self.model,
+            "configuredEffort": self.effort,
+        }
 
     def tags(self) -> list[str]:
         tags = [f"run:{self.run_slug}", f"platform:{PLATFORM}"]
@@ -117,8 +126,13 @@ class LangfuseTelemetry(Telemetry):
     def trace(self, name: str, metadata: Mapping[str, Any] | None = None) -> Iterator[None]:
         with (
             self.observe(as_type="span", name=name, metadata=metadata),
-            propagate_attributes(session_id=self.identity.run_slug, user_id=self.identity.run_slug,
-                                 tags=self.identity.tags(), metadata=self.identity.metadata(), trace_name=name),
+            propagate_attributes(
+                session_id=self.identity.run_slug,
+                user_id=self.identity.run_slug,
+                tags=self.identity.tags(),
+                metadata=self.identity.metadata(),
+                trace_name=name,
+            ),
         ):
             yield
 
@@ -141,20 +155,27 @@ class LangfuseTelemetry(Telemetry):
 
 def usage_details(usage: TokenUsage) -> dict[str, int]:
     """Langfuse's exclusive usage buckets: each token counted once, so each is priced once and at its own rate."""
-    details = {"input": usage.input_tokens - usage.cached_input_tokens - usage.cache_write_input_tokens,
-               "input_cached_tokens": usage.cached_input_tokens,
-               "input_cache_creation": usage.cache_write_input_tokens,
-               "output": usage.output_tokens - usage.reasoning_output_tokens,
-               "output_reasoning_tokens": usage.reasoning_output_tokens}
+    details = {
+        "input": usage.input_tokens - usage.cached_input_tokens - usage.cache_write_input_tokens,
+        "input_cached_tokens": usage.cached_input_tokens,
+        "input_cache_creation": usage.cache_write_input_tokens,
+        "output": usage.output_tokens - usage.reasoning_output_tokens,
+        "output_reasoning_tokens": usage.reasoning_output_tokens,
+    }
     return {key: count for key, count in details.items() if count or key in ("input", "output")}
 
 
-def telemetry_from_env(env: Mapping[str, str], identity: RunIdentity,
-                       span_exporter: SpanExporter | None = None) -> Telemetry:
+def telemetry_from_env(
+    env: Mapping[str, str], identity: RunIdentity, span_exporter: SpanExporter | None = None
+) -> Telemetry:
     public_key, secret_key = env.get("LANGFUSE_PUBLIC_KEY"), env.get("LANGFUSE_SECRET_KEY")
     if not (public_key and secret_key):
         return NullTelemetry()
-    client = Langfuse(public_key=public_key, secret_key=secret_key,
-                      base_url=env.get("LANGFUSE_BASE_URL") or DEFAULT_LANGFUSE_URL,
-                      environment=identity.environment, span_exporter=span_exporter)
+    client = Langfuse(
+        public_key=public_key,
+        secret_key=secret_key,
+        base_url=env.get("LANGFUSE_BASE_URL") or DEFAULT_LANGFUSE_URL,
+        environment=identity.environment,
+        span_exporter=span_exporter,
+    )
     return LangfuseTelemetry(client, identity)

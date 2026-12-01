@@ -14,8 +14,11 @@ from scripted import ScriptedModel, StoppedModel, say
 
 
 def run_cli(drop_in_dir, tmp_path, models, command="run"):
-    return main([command, "--drop-in", str(drop_in_dir), "--state-dir", str(tmp_path / "state")],
-                env={"CRUX_MODEL": "unscripted"}, runtime_overrides={"models": models})
+    return main(
+        [command, "--drop-in", str(drop_in_dir), "--state-dir", str(tmp_path / "state")],
+        env={"CRUX_MODEL": "unscripted"},
+        runtime_overrides={"models": models},
+    )
 
 
 def test_check_prints_the_assembly_without_calling_a_model(drop_in_dir, tmp_path, capsys):
@@ -54,8 +57,12 @@ def test_run_prints_the_outcome_and_warns_when_tracing_is_off(drop_in_dir, tmp_p
 
 
 def test_a_loop_that_does_not_complete_exits_3(drop_in_dir, tmp_path, capsys):
-    edit(drop_in_dir, "scaffold.toml", 'continue_prompt = "prompts/continue.md"\n',
-         'continue_prompt = "prompts/continue.md"\ngates = ["never"]\n')
+    edit(
+        drop_in_dir,
+        "scaffold.toml",
+        'continue_prompt = "prompts/continue.md"\n',
+        'continue_prompt = "prompts/continue.md"\ngates = ["never"]\n',
+    )
     with (drop_in_dir / "scaffold.toml").open("a") as toml:
         toml.write('\n[gates.never]\ntype = "command"\ncommand = "false"\n')
     assert run_cli(drop_in_dir, tmp_path, {"pm": ScriptedModel(say("tried"))}) == 3
@@ -64,16 +71,16 @@ def test_a_loop_that_does_not_complete_exits_3(drop_in_dir, tmp_path, capsys):
 
 def test_irreducible_context_exits_without_systemd_retry(drop_in_dir, tmp_path, capsys):
     """Preserve pending state and use an exit code already excluded from systemd restarts."""
-    with (drop_in_dir / 'scaffold.toml').open('a') as config:
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
         config.write('\n[context]\ntype = "compaction"\ntrigger_tokens = 1500\n')
-    (drop_in_dir / 'PROMPT.md').write_text('oversized task ' * 2000)
+    (drop_in_dir / "PROMPT.md").write_text("oversized task " * 2000)
     model = ScriptedModel()
-    assert run_cli(drop_in_dir, tmp_path, {'pm': model}) == 2
-    assert 'context limit:' in capsys.readouterr().err
+    assert run_cli(drop_in_dir, tmp_path, {"pm": model}) == 2
+    assert "context limit:" in capsys.readouterr().err
     assert not model.inputs
-    state = json.loads((tmp_path / 'state/state.json').read_text())
-    assert state['iteration'] == 0
-    assert list((tmp_path / 'state').glob('pending-turn-*.json'))
+    state = json.loads((tmp_path / "state/state.json").read_text())
+    assert state["iteration"] == 0
+    assert list((tmp_path / "state").glob("pending-turn-*.json"))
 
 
 def test_sigterm_stops_the_run_cleanly_so_a_restart_resumes_it(drop_in_dir, tmp_path, capsys):
@@ -138,7 +145,7 @@ def test_probe_uses_the_drop_ins_runtime_options(drop_in_dir, monkeypatch, probe
 
 def test_provisioning_probe_reads_provider_before_operator_preparation(drop_in_dir, monkeypatch, probe_telemetry):
     with (drop_in_dir / "scaffold.toml").open("a") as config:
-        config.write('''
+        config.write("""
 [runtime]
 type = "openai-agents"
 [runtime.model_provider]
@@ -150,7 +157,7 @@ api_key_env = "OPENROUTER_API_KEY"
 server = "slack"
 channel_id = "{{SLACK_CHANNEL_ID}}"
 after_ts = "{{SLACK_AFTER_TS}}"
-''')
+""")
     edit(drop_in_dir, "PROMPT.md", "channel C123", "channel {{SLACK_CHANNEL_ID}}")
     seen = []
 
@@ -207,8 +214,10 @@ def test_coding_probe_retries_temporary_directory_cleanup(monkeypatch):
     monkeypatch.setattr(CodexCodingAgent, "run", answer)
     monkeypatch.setattr(cli.tempfile.TemporaryDirectory, "cleanup", racing_cleanup)
     monkeypatch.setattr(cli.asyncio, "sleep", sleep)
-    assert asyncio.run(cli.probe_coding_agent("codex", {"CRUX_MODEL": "test"}, NullTelemetry(),
-                                            cli.PROBE_MARKER)) == cli.PROBE_MARKER
+    assert (
+        asyncio.run(cli.probe_coding_agent("codex", {"CRUX_MODEL": "test"}, NullTelemetry(), cli.PROBE_MARKER))
+        == cli.PROBE_MARKER
+    )
     assert len(attempts) == 2
     assert delays == [0.1]
     assert prompts == [cli.PROBE_INSTRUCTIONS]
@@ -260,7 +269,9 @@ def test_probe_also_checks_every_judge_panel_model(drop_in_dir, monkeypatch, pro
         return cli.PROBE_MARKER
 
     monkeypatch.setattr(RUNTIMES.get("openai-agents"), "probe", answer)
-    assert main(["probe", "--drop-in", str(drop_in_dir)], env={"CRUX_MODEL": "run/model"},
-                telemetry=probe_telemetry) == cli.EXIT_PROBE_FAILED
+    assert (
+        main(["probe", "--drop-in", str(drop_in_dir)], env={"CRUX_MODEL": "run/model"}, telemetry=probe_telemetry)
+        == cli.EXIT_PROBE_FAILED
+    )
     assert asked == ["run/model", "vendor/a", "vendor/b"]
     assert "judge vendor/b did not answer SCAFFOLD-PROBE" in capsys.readouterr().err

@@ -1,4 +1,5 @@
 """Install and operate the one-off TabPFN study on an isolated Ubuntu 24.04 host."""
+
 import argparse
 import json
 import os
@@ -62,9 +63,14 @@ TimeoutStopSec=20
 WorkingDirectory={HERE}
 """
     units = {}
-    units["tabpfn-budget.service"] = common + f"""ExecStart=/usr/bin/python3 {HERE}/budget.py watch {STUDY} {PUBLIC}/BUDGET.json tabpfn-research.service tabpfn-review.service
+    units["tabpfn-budget.service"] = (
+        common
+        + f"""ExecStart=/usr/bin/python3 {HERE}/budget.py watch {STUDY} {PUBLIC}/BUDGET.json tabpfn-research.service tabpfn-review.service
 """
-    units["tabpfn-runpod.service"] = common + f"""User={CONTROL}
+    )
+    units["tabpfn-runpod.service"] = (
+        common
+        + f"""User={CONTROL}
 EnvironmentFile={CONF}/runpod.env
 Environment=RUN_SLUG={slug}
 Environment=PYTHONPATH={SDK}:{SDK}/run-harness/tabpfn-full
@@ -75,7 +81,10 @@ ProtectHome=true
 InaccessiblePaths={CONF}
 ReadWritePaths={STUDY}
 """
-    units["tabpfn-traces.service"] = common + f"""EnvironmentFile={CONF}/langfuse.env
+    )
+    units["tabpfn-traces.service"] = (
+        common
+        + f"""EnvironmentFile={CONF}/langfuse.env
 ExecStart=/usr/bin/python3 {HERE}/host.py trace {slug}
 ProtectSystem=strict
 ProtectHome=tmpfs
@@ -83,7 +92,10 @@ BindReadOnlyPaths={BRAIN}
 InaccessiblePaths={CONF}
 ReadWritePaths={STUDY}
 """
-    units["tabpfn-review.service"] = common + f"""User={CONTROL}
+    )
+    units["tabpfn-review.service"] = (
+        common
+        + f"""User={CONTROL}
 EnvironmentFile={CONF}/review.env
 Environment=PYTHONPATH={SDK}:{SDK}/run-harness/tabpfn-full
 ExecStart={VENV}/bin/python {HERE}/review.py --workspace {WORK} --state {STUDY} --run {slug}
@@ -97,10 +109,16 @@ InaccessiblePaths={CONF}
 ReadWritePaths={STUDY}
 UMask=0022
 """
-    units["tabpfn-research.service"] = common.replace("[Service]", f"""After=tabpfn-budget.service tabpfn-traces.service
+    )
+    units["tabpfn-research.service"] = (
+        common.replace(
+            "[Service]",
+            f"""After=tabpfn-budget.service tabpfn-traces.service
 ConditionPathExists=!{PUBLIC}/RUN_OUTCOME.json
 ConditionPathExists=!{STUDY}/stop.json
-[Service]""") + f"""EnvironmentFile={CONF}/research.env
+[Service]""",
+        )
+        + f"""EnvironmentFile={CONF}/research.env
 Environment=RUN_SLUG={slug}
 ExecStart=/usr/bin/python3 {HERE}/loop.py --state {STUDY} --workspace {WORK} --user {ACCOUNT}
 ProtectSystem=full
@@ -108,6 +126,7 @@ NoNewPrivileges=true
 InaccessiblePaths={CONF} {HERE}/review.py {SDK}/run-harness/tabpfn-full/prompts/review.md {SDK}/run-harness/tabpfn-full/scaffold.toml
 PrivateTmp=true
 """
+    )
     units["tabpfn-study.target"] = """[Unit]
 Description=TabPFN Antigravity research experiment
 Wants=network-online.target tabpfn-runpod.service tabpfn-budget.service tabpfn-traces.service tabpfn-review.service tabpfn-research.service
@@ -125,15 +144,39 @@ def install(slug: str) -> None:
     units = service_files(slug)
     os.environ["DEBIAN_FRONTEND"] = "noninteractive"
     run("apt-get", "update", "-qq")
-    run("apt-get", "install", "-y", "--no-install-recommends", "python3-venv", "python3-pip", "git", "build-essential",
-        "latexmk", "texlive-latex-extra", "texlive-fonts-recommended", "texlive-science", "poppler-utils",
-        "fonts-dejavu-core", "curl", "ca-certificates")
+    run(
+        "apt-get",
+        "install",
+        "-y",
+        "--no-install-recommends",
+        "python3-venv",
+        "python3-pip",
+        "git",
+        "build-essential",
+        "latexmk",
+        "texlive-latex-extra",
+        "texlive-fonts-recommended",
+        "texlive-science",
+        "poppler-utils",
+        "fonts-dejavu-core",
+        "curl",
+        "ca-certificates",
+    )
     for user, home in ((ACCOUNT, HOME_DIR), (CONTROL, STUDY)):
         try:
             pwd.getpwnam(user)
         except KeyError:
-            run("useradd", "--system", "--user-group", "--home-dir", home, "--no-create-home",
-                "--shell", "/usr/sbin/nologin", user)
+            run(
+                "useradd",
+                "--system",
+                "--user-group",
+                "--home-dir",
+                home,
+                "--no-create-home",
+                "--shell",
+                "/usr/sbin/nologin",
+                user,
+            )
     directory(HOME_DIR, ACCOUNT, 0o750)
     directory(STUDY, CONTROL, 0o711)
     directory(PUBLIC, CONTROL, 0o755)
@@ -150,18 +193,38 @@ def install(slug: str) -> None:
     run("runuser", "-u", ACCOUNT, "--", "git", "-C", WORK, "init", "-q")
     for key, value in (("user.name", "Anonymous Researcher"), ("user.email", "research@localhost")):
         run("runuser", "-u", ACCOUNT, "--", "git", "-C", WORK, "config", key, value)
-    for name in ("REVIEW_STATUS.json", "REVIEW_HISTORY.md", "REPRODUCTION_STATUS.json", "RUN_OUTCOME.json", "reviews", "BUDGET.json"):
+    for name in (
+        "REVIEW_STATUS.json",
+        "REVIEW_HISTORY.md",
+        "REPRODUCTION_STATUS.json",
+        "RUN_OUTCOME.json",
+        "reviews",
+        "BUDGET.json",
+    ):
         path = WORK / name
         if not path.is_symlink() and not path.exists():
             run("runuser", "-u", ACCOUNT, "--", "ln", "-s", PUBLIC / name, path)
     config = HOME_DIR / ".gemini/config/hooks.json"
-    hook = {"tabpfn-budget": {"PreInvocation": [{"type": "command", "command":
-            f"/usr/bin/python3 {HERE}/budget.py hook {PUBLIC}/BUDGET.json"}]}}
-    hook["tabpfn-tools"] = {"PreToolUse": [{"matcher": "", "hooks": [
-        {"type": "command", "command": f"/usr/bin/python3 {HERE}/tool_hook.py"}]}]}
+    hook = {
+        "tabpfn-budget": {
+            "PreInvocation": [
+                {"type": "command", "command": f"/usr/bin/python3 {HERE}/budget.py hook {PUBLIC}/BUDGET.json"}
+            ]
+        }
+    }
+    hook["tabpfn-tools"] = {
+        "PreToolUse": [
+            {"matcher": "", "hooks": [{"type": "command", "command": f"/usr/bin/python3 {HERE}/tool_hook.py"}]}
+        ]
+    }
     # Write workspace-owned paths as the research user, including when provisioning is retried.
-    subprocess.run(["runuser", "-u", ACCOUNT, "--", "tee", str(config)], input=json.dumps(hook),
-                   text=True, stdout=subprocess.DEVNULL, check=True)
+    subprocess.run(
+        ["runuser", "-u", ACCOUNT, "--", "tee", str(config)],
+        input=json.dumps(hook),
+        text=True,
+        stdout=subprocess.DEVNULL,
+        check=True,
+    )
     for name, content in units.items():
         (Path("/etc/systemd/system") / name).write_text(content)
     run("systemctl", "daemon-reload")
@@ -173,8 +236,11 @@ def credentials(values: dict) -> None:
     :param values: Credential fields received over SSH stdin.
     """
     directory(CONF, "root", 0o700)
-    groups = {"research": ["GEMINI_API_KEY"], "review": ["OPENROUTER_API_KEY"],
-              "langfuse": ["LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"]}
+    groups = {
+        "research": ["GEMINI_API_KEY"],
+        "review": ["OPENROUTER_API_KEY"],
+        "langfuse": ["LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"],
+    }
     required = {key for keys in groups.values() for key in keys}
     if not required.issubset(values) or set(values) - required - set(OPTIONAL):
         raise ValueError("Missing required or unexpected study credential fields")
@@ -216,8 +282,21 @@ def main() -> None:
         run("systemctl", "enable", "--now", "tabpfn-study.target")
     else:
         epoch = json.loads((STUDY / "budget.json").read_text())["started_at"]
-        os.execv(sys.executable, [sys.executable, str(HERE / "telemetry.py"), "--brain", str(BRAIN),
-                                  "--db", str(STUDY / "traces.db"), "--since", str(int(epoch)), "--run", args.slug])
+        os.execv(
+            sys.executable,
+            [
+                sys.executable,
+                str(HERE / "telemetry.py"),
+                "--brain",
+                str(BRAIN),
+                "--db",
+                str(STUDY / "traces.db"),
+                "--since",
+                str(int(epoch)),
+                "--run",
+                args.slug,
+            ],
+        )
 
 
 if __name__ == "__main__":

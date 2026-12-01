@@ -60,9 +60,15 @@ class CodingAgent(Component):
 
     Options = CodingAgentOptions
 
-    def __init__(self, name: str, options: CodingAgentOptions, *,
-                 developer_instructions: str | Callable[[], str] = "",
-                 research_context: Callable[[], str] = lambda: "", system_prompt: str = "") -> None:
+    def __init__(
+        self,
+        name: str,
+        options: CodingAgentOptions,
+        *,
+        developer_instructions: str | Callable[[], str] = "",
+        research_context: Callable[[], str] = lambda: "",
+        system_prompt: str = "",
+    ) -> None:
         super().__init__(name, options)
         self._developer_instructions = developer_instructions
         self._research_context = research_context
@@ -86,14 +92,21 @@ class CodingAgent(Component):
     async def run(self, brief: str, ctx: RunContext, *, mailbox: DelegateMailbox | None = None) -> CodingResult:
         # A coding agent has no per-call resource status or budget_status tool, so its brief carries the status
         # as of dispatch.
-        blocks = [f"<{tag}>\n{text}\n</{tag}>" for tag, text in
-                  (("research_context", self._research_context()), ("resource_status", await ctx.budget_status()))
-                  if text]
+        blocks = [
+            f"<{tag}>\n{text}\n</{tag}>"
+            for tag, text in (
+                ("research_context", self._research_context()),
+                ("resource_status", await ctx.budget_status()),
+            )
+            if text
+        ]
         if blocks:
             brief = "\n\n".join([*blocks, f"# Current task\n\n{brief}"])
         request = {"instructions": self.developer_instructions, "messages": [{"role": "user", "content": brief}]}
         self.mailbox = mailbox
-        self._reported_usage = TokenUsage.model_validate(mailbox.store.get(mailbox.task_id)['usage']) if mailbox else TokenUsage()
+        self._reported_usage = (
+            TokenUsage.model_validate(mailbox.store.get(mailbox.task_id)["usage"]) if mailbox else TokenUsage()
+        )
         self.last_activity, self.usage_so_far, result = ctx.now(), self._reported_usage.model_copy(), None
         with ctx.telemetry.generation(self.name, ctx.model, request) as outcome:
             # The brief is a summary container. Its completed usage increments are priced as children.
@@ -115,20 +128,27 @@ class CodingAgent(Component):
         Repeated or stale snapshots add nothing. Counts are inclusive, as in TokenUsage; telemetry splits the
         increment into exclusive buckets. Request counts track accepted usage increments, not whole briefs.
         """
-        delta = TokenUsage(requests=1, **{
-            key: count - getattr(self._reported_usage, key)
-            for key, count in total.model_dump(exclude={"requests"}).items()
-        })
+        delta = TokenUsage(
+            requests=1,
+            **{
+                key: count - getattr(self._reported_usage, key)
+                for key, count in total.model_dump(exclude={"requests"}).items()
+            },
+        )
         if any(count < 0 for count in delta.model_dump().values()) or not delta.total_tokens:
             return
         self._reported_usage = total.model_copy(update={"requests": self._reported_usage.requests + 1})
         self.usage_so_far = self._reported_usage.model_copy()
         if self.mailbox:
             self.mailbox.store.update(self.mailbox.task_id, usage=self.usage_so_far.model_dump())
-        ctx.usage.add(self.name, delta.input_tokens, delta.output_tokens,
-                      cached_input_tokens=delta.cached_input_tokens,
-                      cache_write_input_tokens=delta.cache_write_input_tokens,
-                      reasoning_output_tokens=delta.reasoning_output_tokens)
+        ctx.usage.add(
+            self.name,
+            delta.input_tokens,
+            delta.output_tokens,
+            cached_input_tokens=delta.cached_input_tokens,
+            cache_write_input_tokens=delta.cache_write_input_tokens,
+            reasoning_output_tokens=delta.reasoning_output_tokens,
+        )
         with ctx.telemetry.generation(f"{self.name}:usage", ctx.model, request) as outcome:
             outcome.usage = delta
             outcome.output = {"cumulative_usage": self.usage_so_far.model_dump()}
@@ -156,18 +176,20 @@ class CodexOptions(CodingAgentOptions):
 ClientFactory = Callable[[RunContext], AsyncCodex]
 CONTEXT_WINDOW_TOKENS = 1_000_000
 INTERRUPT_SECONDS = 5
-CONTINUE_AFTER_PROVIDER_ERROR = ("The previous turn stopped on a provider error ({}). "
-                                 "Continue the task from where it stopped.")
+CONTINUE_AFTER_PROVIDER_ERROR = (
+    "The previous turn stopped on a provider error ({}). Continue the task from where it stopped."
+)
 
 
 def codex_home(ctx: RunContext, mailbox: DelegateMailbox | None) -> Path:
     """Isolate native SQLite state between interactive tasks while preserving each task's resumable home."""
-    root = ctx.state_dir / 'codex'
+    root = ctx.state_dir / "codex"
     return root / mailbox.task_id if mailbox else root
 
 
-def codex_client(ctx: RunContext, options: CodexOptions | None = None, *,
-                 mailbox: DelegateMailbox | None = None) -> AsyncCodex:
+def codex_client(
+    ctx: RunContext, options: CodexOptions | None = None, *, mailbox: DelegateMailbox | None = None
+) -> AsyncCodex:
     # TODO(AE-303): simplify provider selection and settings when OpenRouter is the only supported route.
     base_url = ctx.env.get("CRUX_CODEX_BASE_URL")
     # Built-in provider IDs cannot be overridden, so direct OpenAI also needs our own provider entry.
@@ -184,29 +206,38 @@ def codex_client(ctx: RunContext, options: CodexOptions | None = None, *,
         key = ctx.env.get("CRUX_CODEX_API_KEY_ENV", "OPENAI_API_KEY")
         if not ctx.env.get(key):
             raise InvalidDropInError(f"Codex provider requires {key} in the run environment")
-        settings.update({
-            "model_providers.crux-compatible.base_url": base_url,
-            "model_providers.crux-compatible.supports_websockets": False,
-            "model_providers.crux-compatible.auth.command": "printenv",
-            "model_providers.crux-compatible.auth.args": [key],
-        })
+        settings.update(
+            {
+                "model_providers.crux-compatible.base_url": base_url,
+                "model_providers.crux-compatible.supports_websockets": False,
+                "model_providers.crux-compatible.auth.command": "printenv",
+                "model_providers.crux-compatible.auth.args": [key],
+            }
+        )
         if options is not None and options.stream_idle_timeout_ms is not None:
             settings["model_providers.crux-compatible.stream_idle_timeout_ms"] = options.stream_idle_timeout_ms
     else:
         settings["model_providers.crux-openai.requires_openai_auth"] = True
     if mailbox:
-        settings['mcp_servers.crux_delegate.command'] = sys.executable
-        settings['mcp_servers.crux_delegate.env.PYTHONPATH'] = str(Path(__file__).resolve().parent.parent)
+        settings["mcp_servers.crux_delegate.command"] = sys.executable
+        settings["mcp_servers.crux_delegate.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
         # These two local, task-bound writes are part of delegation, including under deny_all.
-        for tool in ('ask_pi', 'report_progress'):
-            settings[f'mcp_servers.crux_delegate.tools.{tool}.approval_mode'] = 'approve'
-        settings['mcp_servers.crux_delegate.args'] = [
-            '-m', 'crux_scaffold.delegate_mcp', str(mailbox.store.path), mailbox.task_id]
+        for tool in ("ask_pi", "report_progress"):
+            settings[f"mcp_servers.crux_delegate.tools.{tool}.approval_mode"] = "approve"
+        settings["mcp_servers.crux_delegate.args"] = [
+            "-m",
+            "crux_scaffold.delegate_mcp",
+            str(mailbox.store.path),
+            mailbox.task_id,
+        ]
     overrides = tuple(f"{name}={json.dumps(value)}" for name, value in settings.items())
-    return AsyncCodex(CodexConfig(
-        cwd=str(ctx.workspace.root), config_overrides=overrides,
-        env={**ctx.env, "CODEX_HOME": str(codex_home(ctx, mailbox))},
-    ))
+    return AsyncCodex(
+        CodexConfig(
+            cwd=str(ctx.workspace.root),
+            config_overrides=overrides,
+            env={**ctx.env, "CODEX_HOME": str(codex_home(ctx, mailbox))},
+        )
+    )
 
 
 @CODING_AGENTS.register
@@ -216,11 +247,23 @@ class CodexCodingAgent(CodingAgent):
     type_name = "codex"
     Options = CodexOptions
 
-    def __init__(self, name: str, options: CodexOptions, *, developer_instructions: str | Callable[[], str] = "",
-                 research_context: Callable[[], str] = lambda: "", system_prompt: str = "",
-                 client_factory: ClientFactory | None = None) -> None:
-        super().__init__(name, options, developer_instructions=developer_instructions, research_context=research_context,
-                         system_prompt=system_prompt)
+    def __init__(
+        self,
+        name: str,
+        options: CodexOptions,
+        *,
+        developer_instructions: str | Callable[[], str] = "",
+        research_context: Callable[[], str] = lambda: "",
+        system_prompt: str = "",
+        client_factory: ClientFactory | None = None,
+    ) -> None:
+        super().__init__(
+            name,
+            options,
+            developer_instructions=developer_instructions,
+            research_context=research_context,
+            system_prompt=system_prompt,
+        )
         self.client_factory = client_factory or (lambda ctx: codex_client(ctx, options, mailbox=self.mailbox))
 
     async def execute(self, brief: str, ctx: RunContext) -> CodingResult:
@@ -232,16 +275,22 @@ class CodexCodingAgent(CodingAgent):
             await codex.__aenter__()  # Inside the try: closing after a failed start is safe.
             if ctx.env.get("OPENAI_API_KEY") and not ctx.env.get("CRUX_CODEX_BASE_URL"):
                 await codex.login_api_key(ctx.env["OPENAI_API_KEY"])
-            conversation_id = mailbox.store.get(mailbox.task_id)['conversation_id'] if mailbox else None
+            conversation_id = mailbox.store.get(mailbox.task_id)["conversation_id"] if mailbox else None
             start = partial(codex.thread_resume, conversation_id) if conversation_id else codex.thread_start
             thread = await start(
-                cwd=str(ctx.workspace.root), model=ctx.model, sandbox=Sandbox(self.options.sandbox),
+                cwd=str(ctx.workspace.root),
+                model=ctx.model,
+                sandbox=Sandbox(self.options.sandbox),
                 approval_mode=ApprovalMode(self.options.approval_mode),
                 base_instructions=self.system_prompt or None,
                 developer_instructions=instructions or None,
                 # Standing context arrives through `context`, so Codex doesn't also load the workspace's AGENTS.md.
-                config={"model_context_window": CONTEXT_WINDOW_TOKENS, "model_reasoning_summary": "auto",
-                        "project_doc_max_bytes": 0})
+                config={
+                    "model_context_window": CONTEXT_WINDOW_TOKENS,
+                    "model_reasoning_summary": "auto",
+                    "project_doc_max_bytes": 0,
+                },
+            )
             if mailbox:
                 await check_mailbox_tools(codex, thread.id)
             final_response, usage, message, attempts = "", self.usage_so_far.model_copy(), brief, 0
@@ -249,14 +298,15 @@ class CodexCodingAgent(CodingAgent):
             while True:
                 pending = mailbox.pending() if mailbox else []
                 if pending:
-                    message += '\n\n<pi_messages>\n' + json.dumps(pending) + '\n</pi_messages>'
+                    message += "\n\n<pi_messages>\n" + json.dumps(pending) + "\n</pi_messages>"
                 turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None
                 if mailbox:
                     # Only retain a native thread once it has accepted the brief.
                     mailbox.store.update(mailbox.task_id, conversation_id=thread.id)
                 if pending:
-                    mailbox.store.delivered([m['id'] for m in pending])
+                    mailbox.store.delivered([m["id"] for m in pending])
                 self.last_activity, attempts = ctx.now(), attempts + 1
+
                 async def read_turn(active_turn=turn):
                     nonlocal final_response, usage, retrying, ended
                     async with aclosing(active_turn.stream()) as events:
@@ -270,19 +320,28 @@ class CodexCodingAgent(CodingAgent):
                             elif isinstance(payload, ThreadTokenUsageUpdatedNotification):
                                 # The thread's total spans all its turns, so the latest one covers the whole brief.
                                 total = payload.token_usage.total
-                                usage = TokenUsage(requests=1, input_tokens=total.input_tokens,
-                                                   output_tokens=total.output_tokens,
-                                                   cached_input_tokens=total.cached_input_tokens,
-                                                   cache_write_input_tokens=total.cache_write_input_tokens or 0,
-                                                   reasoning_output_tokens=total.reasoning_output_tokens)
-                                self.report_usage(usage, ctx, request={"thread_id": payload.thread_id,
-                                                                      "turn_id": payload.turn_id})
+                                usage = TokenUsage(
+                                    requests=1,
+                                    input_tokens=total.input_tokens,
+                                    output_tokens=total.output_tokens,
+                                    cached_input_tokens=total.cached_input_tokens,
+                                    cache_write_input_tokens=total.cache_write_input_tokens or 0,
+                                    reasoning_output_tokens=total.reasoning_output_tokens,
+                                )
+                                self.report_usage(
+                                    usage, ctx, request={"thread_id": payload.thread_id, "turn_id": payload.turn_id}
+                                )
                                 usage = self.usage_so_far
                                 # Keep raw snapshots for inspection; only new increments carry priced usage.
                                 ctx.telemetry.record(
-                                    "codex:usage", "span", {"thread_id": payload.thread_id, "turn_id": payload.turn_id},
-                                    {"last": payload.token_usage.last.model_dump(mode="json", by_alias=True),
-                                     "total": total.model_dump(mode="json", by_alias=True)})
+                                    "codex:usage",
+                                    "span",
+                                    {"thread_id": payload.thread_id, "turn_id": payload.turn_id},
+                                    {
+                                        "last": payload.token_usage.last.model_dump(mode="json", by_alias=True),
+                                        "total": total.model_dump(mode="json", by_alias=True),
+                                    },
+                                )
                             elif isinstance(payload, TurnCompletedNotification):
                                 ended = payload.turn
 
@@ -301,9 +360,12 @@ class CodexCodingAgent(CodingAgent):
                     break
                 backoff = self.options.turn_retry_backoff_seconds
                 delay = backoff[min(attempts, len(backoff)) - 1]
-                ctx.telemetry.record("codex:turn_retry", "span",
-                                     {"turn_id": ended.id, "error": label, "message": error},
-                                     {"attempt": attempts + 1, "backoff_seconds": delay})
+                ctx.telemetry.record(
+                    "codex:turn_retry",
+                    "span",
+                    {"turn_id": ended.id, "error": label, "message": error},
+                    {"attempt": attempts + 1, "backoff_seconds": delay},
+                )
                 turn = None  # The failed turn has ended: a cancel during the wait only closes the client.
                 await ctx.sleep(delay)
                 message = CONTINUE_AFTER_PROVIDER_ERROR.format(label)
@@ -311,6 +373,7 @@ class CodexCodingAgent(CodingAgent):
             # Ask the app-server to stop the turn before closing it.
             if turn is not None:
                 with suppress(Exception):
+
                     async def stop_turn():
                         await turn.interrupt()
                         # The acknowledgement precedes process cleanup. Keep consuming until the turn stops.
@@ -333,20 +396,31 @@ class CodexCodingAgent(CodingAgent):
         if failed:
             # Name the error, so a provider outage is not mistaken for a problem with the code or the task.
             kind = "a transient provider error" if transient else "a non-transient error"
-            report = (f"Codex stopped on {kind} ({label}) after {attempts} turn attempt{'s' * (attempts > 1)}. "
-                      f"Last error: {error}")
+            report = (
+                f"Codex stopped on {kind} ({label}) after {attempts} turn attempt{'s' * (attempts > 1)}. "
+                f"Last error: {error}"
+            )
             final_response = f"{report}\n\nLast Codex message:\n{final_response}" if final_response else report
         return CodingResult(completed=completed, final_response=final_response, usage=usage)
 
 
 async def check_mailbox_tools(codex: AsyncCodex, thread_id: str) -> None:
     """Fail before inference if the native thread cannot connect to its required upward-mail transport."""
-    status = await asyncio.wait_for(codex._client.request(
-        'mcpServerStatus/list', {'threadId': thread_id, 'serverName': 'crux_delegate'},
-        response_model=ListMcpServerStatusResponse), timeout=30)
-    if not any(server.name == 'crux_delegate' and not server.tools_error and
-               {'ask_pi', 'report_progress'} <= server.tools.keys() for server in status.data):
-        raise RuntimeError('Codex delegate mailbox tools unavailable; check the scaffold Python path and MCP startup.')
+    status = await asyncio.wait_for(
+        codex._client.request(
+            "mcpServerStatus/list",
+            {"threadId": thread_id, "serverName": "crux_delegate"},
+            response_model=ListMcpServerStatusResponse,
+        ),
+        timeout=30,
+    )
+    if not any(
+        server.name == "crux_delegate"
+        and not server.tools_error
+        and {"ask_pi", "report_progress"} <= server.tools.keys()
+        for server in status.data
+    ):
+        raise RuntimeError("Codex delegate mailbox tools unavailable; check the scaffold Python path and MCP startup.")
 
 
 async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ctx: RunContext) -> None:
@@ -354,19 +428,30 @@ async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ct
     while not streaming.done():
         for message in mailbox.pending():
             try:
-                await turn.steer('<pi_message>\n' + json.dumps(message) + '\n</pi_message>')
+                await turn.steer("<pi_message>\n" + json.dumps(message) + "\n</pi_message>")
             except Exception:  # noqa: BLE001 - The turn may have ended between the check and native RPC.
-                ctx.telemetry.record('codex:steer_deferred', 'span', {'task_id': mailbox.task_id,
-                                     'message_id': message['id']}, {'status': 'queued for next turn'})
+                ctx.telemetry.record(
+                    "codex:steer_deferred",
+                    "span",
+                    {"task_id": mailbox.task_id, "message_id": message["id"]},
+                    {"status": "queued for next turn"},
+                )
                 return  # The task runner starts a follow-up turn for undelivered mail.
-            mailbox.store.delivered([message['id']])
-        await asyncio.sleep(.1)
+            mailbox.store.delivered([message["id"]])
+        await asyncio.sleep(0.1)
 
 
 # Codex error kinds a later turn may get past; an HTTP status they carry must also be 408, 409, 429 or 5xx. Auth,
 # context-window, usage-limit, policy, sandbox and bad-request errors are not retried.
-TRANSIENT_ERRORS = {"rateLimitExceeded", "serverOverloaded", "internalServerError", "httpConnectionFailed",
-                    "responseStreamConnectionFailed", "responseStreamDisconnected", "responseTooManyFailedAttempts"}
+TRANSIENT_ERRORS = {
+    "rateLimitExceeded",
+    "serverOverloaded",
+    "internalServerError",
+    "httpConnectionFailed",
+    "responseStreamConnectionFailed",
+    "responseStreamDisconnected",
+    "responseTooManyFailedAttempts",
+}
 
 
 def classify(error: TurnError | None, retrying: TurnError | None) -> tuple[str, bool]:
@@ -381,7 +466,9 @@ def classify(error: TurnError | None, retrying: TurnError | None) -> tuple[str, 
 
 
 def error_kind(error: TurnError | None) -> tuple[str, int | None]:
-    info = error.codex_error_info.model_dump(mode="json", by_alias=True) if error and error.codex_error_info else "other"
+    info = (
+        error.codex_error_info.model_dump(mode="json", by_alias=True) if error and error.codex_error_info else "other"
+    )
     if isinstance(info, dict):
         [(kind, details)] = info.items()
         return kind, details.get("httpStatusCode")
@@ -402,8 +489,14 @@ async def uninterrupted(awaitable: Awaitable[Any]) -> None:
     task.result()
 
 
-CODEX_TOOL_ITEMS = {"commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall", "collabAgentToolCall",
-                    "webSearch"}
+CODEX_TOOL_ITEMS = {
+    "commandExecution",
+    "fileChange",
+    "mcpToolCall",
+    "dynamicToolCall",
+    "collabAgentToolCall",
+    "webSearch",
+}
 
 
 def record_item(ctx: RunContext, item: Any) -> str | None:
@@ -411,9 +504,17 @@ def record_item(ctx: RunContext, item: Any) -> str | None:
     if item.type == "userMessage":
         return None
     if item.type == "reasoning":
-        ctx.telemetry.record("codex:reasoning", "span", None,
-                             {"id": item.id, "summary": item.summary or [], "content": item.content or []})
+        ctx.telemetry.record(
+            "codex:reasoning",
+            "span",
+            None,
+            {"id": item.id, "summary": item.summary or [], "content": item.content or []},
+        )
         return None
-    ctx.telemetry.record(f"codex:{item.type}", "tool" if item.type in CODEX_TOOL_ITEMS else "span", None,
-                         item.model_dump(mode="json", by_alias=True, exclude_none=True, warnings=False))
+    ctx.telemetry.record(
+        f"codex:{item.type}",
+        "tool" if item.type in CODEX_TOOL_ITEMS else "span",
+        None,
+        item.model_dump(mode="json", by_alias=True, exclude_none=True, warnings=False),
+    )
     return item.text if item.type == "agentMessage" else None

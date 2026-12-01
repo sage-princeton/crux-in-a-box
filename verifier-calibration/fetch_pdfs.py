@@ -17,7 +17,12 @@ every PDF is already on disk and this is a no-op.
 Usage:
     python3 fetch_pdfs.py --dataset dataset.jsonl
 """
-import argparse, json, os, subprocess, sys
+
+import argparse
+import json
+import os
+import subprocess
+import sys
 
 MAX_PDF_BYTES = 28 * 1024 * 1024
 
@@ -34,7 +39,7 @@ def main():
 
     rows = [json.loads(l) for l in open(args.dataset)]
     todo = [r for r in rows if not os.path.exists(r["pdf_path"])]
-    print(f"{len(rows)} papers; {len(rows)-len(todo)} PDFs already present, {len(todo)} to fetch")
+    print(f"{len(rows)} papers; {len(rows) - len(todo)} PDFs already present, {len(todo)} to fetch")
 
     fetched = failed = 0
     for i, r in enumerate(todo, 1):
@@ -46,8 +51,10 @@ def main():
             anchor = os.path.dirname(anchor)
         top = git(anchor, "rev-parse", "--show-toplevel")
         if top.returncode != 0:
-            sys.exit(f"{path} is missing and not inside a git checkout — "
-                     f"point --peerread at a full PeerRead clone and rebuild.")
+            sys.exit(
+                f"{path} is missing and not inside a git checkout — "
+                f"point --peerread at a full PeerRead clone and rebuild."
+            )
         repo = top.stdout.decode().strip()
         rel = os.path.relpath(os.path.realpath(path), os.path.realpath(repo))
         blob = git(repo, "cat-file", "blob", f"{args.rev}:{rel}")
@@ -60,10 +67,9 @@ def main():
         with open(path, "wb") as f:
             f.write(blob.stdout)
         fetched += 1
-        print(f"  [{i}/{len(todo)}] {r['id']} -> {len(blob.stdout)//1024} KB")
+        print(f"  [{i}/{len(todo)}] {r['id']} -> {len(blob.stdout) // 1024} KB")
 
-    oversize = [r for r in rows if os.path.exists(r["pdf_path"])
-                and os.path.getsize(r["pdf_path"]) > MAX_PDF_BYTES]
+    oversize = [r for r in rows if os.path.exists(r["pdf_path"]) and os.path.getsize(r["pdf_path"]) > MAX_PDF_BYTES]
     missing = [r for r in rows if not os.path.exists(r["pdf_path"])]
     print(f"\nfetched {fetched}, failed {failed}")
     if oversize:

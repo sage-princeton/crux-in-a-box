@@ -34,8 +34,18 @@ def status_error(cls, code):
 
 def ended_early(reason):
     """The SDK's own error for a response the provider ended before finishing."""
-    response = Response(id="resp_1", created_at=0, model="m", object="response", output=[], parallel_tool_calls=True,
-                        tool_choice="auto", tools=[], status="incomplete", incomplete_details={"reason": reason})
+    response = Response(
+        id="resp_1",
+        created_at=0,
+        model="m",
+        object="response",
+        output=[],
+        parallel_tool_calls=True,
+        tool_choice="auto",
+        tools=[],
+        status="incomplete",
+        incomplete_details={"reason": reason},
+    )
     return response_terminal_failure_error("response.incomplete", response)
 
 
@@ -58,8 +68,11 @@ def test_transient_provider_errors_are_retried_within_the_turn(drop_in_dir, asse
     assert len(delays) == 2 and all(delay > 0 for delay in delays)
 
 
-@pytest.mark.parametrize("error", [status_error(openai.BadRequestError, 400), ended_early("max_output_tokens")],
-                         ids=["bad-request", "out-of-output-tokens"])
+@pytest.mark.parametrize(
+    "error",
+    [status_error(openai.BadRequestError, 400), ended_early("max_output_tokens")],
+    ids=["bad-request", "out-of-output-tokens"],
+)
 def test_errors_a_retry_cannot_fix_still_end_the_turn(drop_in_dir, assemble, delays, error):
     pm = FlakyModel([error], say("done"))
     with pytest.raises((ModelRequestError, ModelBehaviorError)):

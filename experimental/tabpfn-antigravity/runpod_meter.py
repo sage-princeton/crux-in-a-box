@@ -1,4 +1,5 @@
 """Poll the SDK's run-scoped RunPod billing reader independently of the two-second budget hook."""
+
 import argparse
 import json
 import os
@@ -41,11 +42,16 @@ class RunpodMeter:
             try:
                 reading, identifiers = self.provider.collect(self.state, self.env, self.started, now)
                 metrics = reading.metrics
-                snapshot.update(status="pending", tracked_pod_ids=identifiers, hourly_usd=metrics["current_hourly_usd"].value,
-                                running_pods=int(metrics["running_pods"].value))
+                snapshot.update(
+                    status="pending",
+                    tracked_pod_ids=identifiers,
+                    hourly_usd=metrics["current_hourly_usd"].value,
+                    running_pods=int(metrics["running_pods"].value),
+                )
                 if "cost_usd" in metrics:
-                    snapshot.update(status="available", billed_usd=metrics["cost_usd"].value,
-                                    billed_at=reading.as_of.timestamp())
+                    snapshot.update(
+                        status="available", billed_usd=metrics["cost_usd"].value, billed_at=reading.as_of.timestamp()
+                    )
             except (OSError, ValueError, KeyError, TypeError, ResourceReadError):
                 snapshot["status"] = "stale" if "billed_usd" in snapshot else "unavailable"
         publish(self.path, snapshot, 0o600)

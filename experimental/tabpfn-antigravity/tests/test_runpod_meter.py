@@ -1,4 +1,5 @@
 """Check how RunPod evidence reaches fresh iterations and active native workers."""
+
 import json
 import tempfile
 import unittest
@@ -28,11 +29,14 @@ class MeterTests(unittest.TestCase):
     def test_injection_and_recovery(self):
         """Preserve known charges through a failed refresh and through a newly observed unbilled pod."""
         meter = RunpodMeter(self.state, self.env)
-        readings = {"cost_usd": ResourceMetric(value=9, unit="USD"),
-                    "current_hourly_usd": ResourceMetric(value=1.5, unit="USD/hour"),
-                    "running_pods": ResourceMetric(value=1, unit="pods")}
-        with patch.object(meter.provider, "collect", return_value=(ResourceSnapshot(as_of=self.now, metrics=readings),
-                                                                  ["owned"])) as collect:
+        readings = {
+            "cost_usd": ResourceMetric(value=9, unit="USD"),
+            "current_hourly_usd": ResourceMetric(value=1.5, unit="USD/hour"),
+            "running_pods": ResourceMetric(value=1, unit="pods"),
+        }
+        with patch.object(
+            meter.provider, "collect", return_value=(ResourceSnapshot(as_of=self.now, metrics=readings), ["owned"])
+        ) as collect:
             meter.refresh(self.now)
             collect.assert_called_once_with(self.state, self.env, self.now, self.now)
         status = self.budget.status(now=self.now.timestamp())
@@ -53,8 +57,11 @@ class MeterTests(unittest.TestCase):
         self.assertEqual(status["runpod"]["billed_usd"], 9)
         self.assertNotIn("unsafe", json.dumps(status))
         del readings["cost_usd"]
-        with patch.object(meter.provider, "collect", return_value=(ResourceSnapshot(as_of=self.now, metrics=readings),
-                                                                  ["owned", "just-started"])):
+        with patch.object(
+            meter.provider,
+            "collect",
+            return_value=(ResourceSnapshot(as_of=self.now, metrics=readings), ["owned", "just-started"]),
+        ):
             meter.refresh(self.now)
         self.assertEqual(self.budget.status(now=self.now.timestamp())["runpod"]["status"], "pending")
         self.assertEqual(self.budget.phase(1, 0, 0, 10), "stopped")

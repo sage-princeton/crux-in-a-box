@@ -2,10 +2,16 @@
 # Opt-in URL filtering for an inactive SDK run. Never changes the host firewall outside this box.
 set -euo pipefail
 
-die() { echo "$*" >&2; exit 1; }
+die() {
+  echo "$*" >&2
+  exit 1
+}
 [ "$(id -u)" = 0 ] || die "Run as root on the run box."
 DIRECT_TCP=0
-if [ "${1:-}" = --allow-direct-tcp ]; then DIRECT_TCP=1; shift; fi
+if [ "${1:-}" = --allow-direct-tcp ]; then
+  DIRECT_TCP=1
+  shift
+fi
 [ "$#" = 1 ] || die "Usage: install-network-proxy.sh [--allow-direct-tcp] /operator/path/network-policy.toml"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POLICY="$(realpath "$1")"
@@ -20,8 +26,8 @@ apt-get install -y -qq python3-venv nftables ca-certificates >/dev/null
 python3 -m venv /opt/crux-network-proxy
 /opt/crux-network-proxy/bin/pip install --quiet -r "$SCRIPT_DIR/requirements-network-proxy.txt"
 for account in crux-agent crux-proxy; do
-    id "$account" >/dev/null 2>&1 || useradd --system --user-group --create-home \
-        --home-dir "/var/lib/$account" --shell /usr/sbin/nologin "$account"
+  id "$account" >/dev/null 2>&1 || useradd --system --user-group --create-home \
+    --home-dir "/var/lib/$account" --shell /usr/sbin/nologin "$account"
 done
 RUN_UID="$(id -u crux-agent)"
 install -d -m 700 -o crux-proxy -g crux-proxy /var/lib/crux-proxy
@@ -40,13 +46,13 @@ update-ca-certificates >/dev/null
 # and DNS resolves through the box's resolver. HTTP(S) on ports 80 and 443 must still use the policy proxy.
 DIRECT_RULES=""
 if [ "$DIRECT_TCP" = 1 ]; then
-    DIRECT_RULES="meta skuid $RUN_UID tcp dport { 80, 443 } counter reject
+  DIRECT_RULES="meta skuid $RUN_UID tcp dport { 80, 443 } counter reject
         meta skuid $RUN_UID udp dport 53 accept
         meta skuid $RUN_UID meta l4proto tcp accept"
 fi
 
 # The entire replacement is one nft transaction; existing unrelated tables are preserved.
-cat > /etc/crux-network.nft <<RULES
+cat >/etc/crux-network.nft <<RULES
 add table inet crux_network
 delete table inet crux_network
 table inet crux_network {
@@ -59,7 +65,7 @@ table inet crux_network {
 }
 RULES
 nft --check --file /etc/crux-network.nft
-cat > /etc/systemd/system/crux-network-firewall.service <<'UNIT'
+cat >/etc/systemd/system/crux-network-firewall.service <<'UNIT'
 [Unit]
 Description=CRUX agent egress through the policy proxy
 Before=crux-sdk-run.service
@@ -68,7 +74,7 @@ Type=oneshot
 ExecStart=/usr/sbin/nft --file /etc/crux-network.nft
 RemainAfterExit=yes
 UNIT
-cat > /etc/systemd/system/crux-network-proxy.service <<'UNIT'
+cat >/etc/systemd/system/crux-network-proxy.service <<'UNIT'
 [Unit]
 Description=CRUX URL blacklist proxy
 After=network-online.target
@@ -86,7 +92,7 @@ ReadWritePaths=/var/lib/crux-proxy
 [Install]
 WantedBy=multi-user.target
 UNIT
-cat > /etc/crux-network-run.env <<'ENV'
+cat >/etc/crux-network-run.env <<'ENV'
 HOME=/var/lib/crux-agent
 XDG_CACHE_HOME=/var/lib/crux-agent/cache
 HTTP_PROXY=http://127.0.0.1:18080
@@ -105,7 +111,7 @@ CODEX_CA_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt
 ENV
 chmod 600 /etc/crux-network-run.env
 install -d /etc/systemd/system/crux-sdk-run.service.d
-cat > /etc/systemd/system/crux-sdk-run.service.d/zz-network.conf <<'UNIT'
+cat >/etc/systemd/system/crux-sdk-run.service.d/zz-network.conf <<'UNIT'
 [Unit]
 Requires=crux-network-firewall.service
 Wants=crux-network-proxy.service
@@ -126,7 +132,7 @@ systemctl restart crux-network-firewall.service crux-network-proxy.service
 systemctl enable crux-network-proxy.service >/dev/null
 systemctl is-active --quiet crux-network-firewall.service crux-network-proxy.service
 curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
-    --retry-max-time 15 --max-time 2 --proxy http://127.0.0.1:18080 http://crux-proxy.invalid/healthz
+  --retry-max-time 15 --max-time 2 --proxy http://127.0.0.1:18080 http://crux-proxy.invalid/healthz
 DIRECT_STATE=blocked
 if [ "$DIRECT_TCP" = 1 ]; then DIRECT_STATE=allowed; fi
 echo "Network policy installed; direct non-web TCP is $DIRECT_STATE. SDK run remains stopped; launch it normally."

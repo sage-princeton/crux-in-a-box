@@ -1,4 +1,5 @@
 """One export pass: transcripts -> complete observations -> sink, each observation sent once."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -25,9 +26,12 @@ class TraceSettings:
 
     @classmethod
     def from_config(cls, config: dict) -> TraceSettings:
-        return cls(environment=config.get("environment") or "default", user_id=config.get("user_id"),
-                   tags=tuple(config.get("tags") or ()),
-                   metadata=tuple((k, str(v)) for k, v in (config.get("metadata") or {}).items()))
+        return cls(
+            environment=config.get("environment") or "default",
+            user_id=config.get("user_id"),
+            tags=tuple(config.get("tags") or ()),
+            metadata=tuple((k, str(v)) for k, v in (config.get("metadata") or {}).items()),
+        )
 
 
 class ParseCache:
@@ -107,23 +111,31 @@ class Exporter:
 
     def _pending(self, thread: Thread, placements: Placements, finalize_last: bool) -> list[tuple[dict, str | None]]:
         sent = self.ledger.sent(thread.transcript)
-        trace = TraceContext(self.settings.environment, placements.session_id(thread), f"{self.source.agent} Turn",
-                             self.settings.user_id, self.settings.tags, self.settings.metadata)
+        trace = TraceContext(
+            self.settings.environment,
+            placements.session_id(thread),
+            f"{self.source.agent} Turn",
+            self.settings.user_id,
+            self.settings.tags,
+            self.settings.metadata,
+        )
         spans = []
         for n, turn in enumerate(thread.turns):
             placement = placements.place(thread, turn)
             if placement is None:
                 continue
             finalize = finalize_last and n == len(thread.turns) - 1
-            spans += [(o.to_otlp(placement.trace_id, trace), o.unrecognized_kind)
-                      for o in observations_for(self.source.agent, thread, turn, placement, finalize)
-                      if o.span_id not in sent]
+            spans += [
+                (o.to_otlp(placement.trace_id, trace), o.unrecognized_kind)
+                for o in observations_for(self.source.agent, thread, turn, placement, finalize)
+                if o.span_id not in sent
+            ]
         return spans
 
     def _send(self, thread: Thread, pending: list[tuple[dict, str | None]], result: PassResult) -> None:
         sent = self.ledger.sent(thread.transcript)
         for i in range(0, len(pending), BATCH):
-            batch = pending[i:i + BATCH]
+            batch = pending[i : i + BATCH]
             try:
                 self.sink.send([span for span, _ in batch])
             except OSError as err:

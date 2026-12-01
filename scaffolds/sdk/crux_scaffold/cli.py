@@ -34,18 +34,30 @@ class Stopped(Exception):
         self.signum = signum
 
 
-def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None, *,
-         telemetry: Telemetry | None = None, sleep: Sleep = asyncio.sleep,
-         runtime_overrides: Mapping[str, Any] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m crux_scaffold",
-                                     description="Run a CRUX drop-in directory on an agent SDK.")
+def main(
+    argv: Sequence[str] | None = None,
+    env: Mapping[str, str] | None = None,
+    *,
+    telemetry: Telemetry | None = None,
+    sleep: Sleep = asyncio.sleep,
+    runtime_overrides: Mapping[str, Any] | None = None,
+) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m crux_scaffold", description="Run a CRUX drop-in directory on an agent SDK."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, help_text in (("check", "validate a drop-in directory and print its assembly; no model calls"),
-                            ("run", "run the drop-in's loop, resuming from its state directory")):
+    for name, help_text in (
+        ("check", "validate a drop-in directory and print its assembly; no model calls"),
+        ("run", "run the drop-in's loop, resuming from its state directory"),
+    ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--drop-in", type=Path, required=True)
-        command.add_argument("--state-dir", type=Path, required=True,
-                             help="where the run's state is kept; a rerun with the same directory resumes the run")
+        command.add_argument(
+            "--state-dir",
+            type=Path,
+            required=True,
+            help="where the run's state is kept; a rerun with the same directory resumes the run",
+        )
     probe = commands.add_parser("probe", help="one traced model call, and optionally one coding-agent turn")
     probe.add_argument("--drop-in", type=Path, help="use this drop-in's runtime and model-provider settings")
     probe.add_argument("--coding-agent", help="coding agent type to probe too, e.g. codex")
@@ -67,8 +79,14 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
                 judges = sorted({model for gate in drop_in.config.gates.values() for model in gate.get("models", [])})
             return asyncio.run(run_probe(runtime, args.coding_agent, env, telemetry, options=options, judges=judges))
         drop_in = DropInDirectory.load(args.drop_in)
-        scaffold = Scaffold(drop_in, env, state_dir=args.state_dir, telemetry=telemetry,
-                            sleep=sleep, runtime_overrides=runtime_overrides)
+        scaffold = Scaffold(
+            drop_in,
+            env,
+            state_dir=args.state_dir,
+            telemetry=telemetry,
+            sleep=sleep,
+            runtime_overrides=runtime_overrides,
+        )
         if args.command == "check":
             print("\n".join(scaffold.describe()))
             return EXIT_OK
@@ -80,8 +98,10 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         return EXIT_CONFIG
     except ModelRequestError:
         # Provider bodies may echo credentials or prompts; report only the failure class.
-        print("model request rejected (HTTP 400); state preserved; repair input/configuration before restarting",
-              file=sys.stderr)
+        print(
+            "model request rejected (HTTP 400); state preserved; repair input/configuration before restarting",
+            file=sys.stderr,
+        )
         return EXIT_CONFIG
     except InvalidDropInError as exc:
         print(f"config error: {exc}", file=sys.stderr)
@@ -116,8 +136,15 @@ async def until_stopped[T](coro: Coroutine[Any, Any, T]) -> T:
             loop.remove_signal_handler(signum)
 
 
-async def run_probe(runtime: str, coding_agent: str | None, env: Mapping[str, str], telemetry: Telemetry, *,
-                    options: Options | None = None, judges: Sequence[str] = ()) -> int:
+async def run_probe(
+    runtime: str,
+    coding_agent: str | None,
+    env: Mapping[str, str],
+    telemetry: Telemetry,
+    *,
+    options: Options | None = None,
+    judges: Sequence[str] = (),
+) -> int:
     """The first two of the team's testing protocols: the agent can do anything at all, and tracing works."""
     if not isinstance(telemetry, LangfuseTelemetry):
         print("probe failed: LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY must be set", file=sys.stderr)
@@ -137,7 +164,9 @@ async def run_probe(runtime: str, coding_agent: str | None, env: Mapping[str, st
             replies = {runtime: await RUNTIMES.get(runtime).probe(env, request, telemetry, **kwargs)}
             for model in judges:
                 try:
-                    reply = await RUNTIMES.get(runtime).probe({**env, "CRUX_MODEL": model}, request, telemetry, **kwargs)
+                    reply = await RUNTIMES.get(runtime).probe(
+                        {**env, "CRUX_MODEL": model}, request, telemetry, **kwargs
+                    )
                 except Exception as exc:  # noqa: BLE001 - A judge model's failure is a failed probe, without details.
                     reply = f"error: {type(exc).__name__}"
                 replies[f"judge {model}"] = reply
@@ -155,8 +184,9 @@ async def run_probe(runtime: str, coding_agent: str | None, env: Mapping[str, st
 
 async def probe_coding_agent(type_name: str, env: Mapping[str, str], telemetry: Telemetry, request: str) -> str:
     # The probe has no drop-in to read a prompt file from: it names one for the options and passes the text itself.
-    cls, options = CODING_AGENTS.resolve("probe", {"type": type_name, "description": "provisioning probe",
-                                                   "system_prompt": "probe"})
+    cls, options = CODING_AGENTS.resolve(
+        "probe", {"type": type_name, "description": "provisioning probe", "system_prompt": "probe"}
+    )
     agent = cls("probe", options, system_prompt=PROBE_INSTRUCTIONS)
     directory = tempfile.TemporaryDirectory()
     try:
@@ -171,4 +201,4 @@ async def probe_coding_agent(type_name: str, env: Mapping[str, str], telemetry: 
             except OSError as exc:
                 if exc.errno != errno.ENOTEMPTY or attempt == 5:
                     raise
-                await asyncio.sleep(0.1 * 2 ** attempt)
+                await asyncio.sleep(0.1 * 2**attempt)

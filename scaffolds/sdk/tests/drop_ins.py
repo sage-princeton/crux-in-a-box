@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 FAKE_SLACK = Path(__file__).with_name("fake_slack_mcp.py")
-SCAFFOLD_TOML = '''
+SCAFFOLD_TOML = """
 orchestrator = "pm"
 
 [loop]
@@ -39,7 +39,7 @@ response = "wrote site/NOTE.md"
 min_seconds = 5
 max_seconds = 60
 total_seconds = 90
-'''
+"""
 
 BASE_FILES = {
     "scaffold.toml": SCAFFOLD_TOML,
@@ -69,8 +69,12 @@ def edit(root: Path, rel: str, old: str, new: str) -> None:
 
 
 def add_fake_slack(root: Path) -> None:
-    edit(root, "scaffold.toml", 'delegates = ["engineer", "reviewer"]',
-         'delegates = ["engineer", "reviewer"]\nmcp_servers = ["slack"]')
+    edit(
+        root,
+        "scaffold.toml",
+        'delegates = ["engineer", "reviewer"]',
+        'delegates = ["engineer", "reviewer"]\nmcp_servers = ["slack"]',
+    )
     with (root / "scaffold.toml").open("a") as toml:
         toml.write(f'''
 [mcp_servers.slack]

@@ -8,6 +8,7 @@ just because a source does not model it. Each object knows when it is complete;
 observations.py turns complete objects into Langfuse observations, and nothing
 here knows about Langfuse.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

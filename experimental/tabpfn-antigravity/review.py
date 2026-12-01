@@ -1,4 +1,5 @@
 """Run the historical PDF-only TabPFN panel through OpenRouter, independently of research inference."""
+
 import argparse
 import asyncio
 import fcntl
@@ -71,16 +72,29 @@ class Meter:
         usage = data.get("usage") or {}
         cost = usage.get("cost")
         known = isinstance(cost, (int, float)) and math.isfinite(cost) and cost >= 0
-        counts = {k: usage[src] for k, src in (("input", "input_tokens"), ("output", "output_tokens"))
-                  if type(usage.get(src)) is int}
+        counts = {
+            k: usage[src]
+            for k, src in (("input", "input_tokens"), ("output", "output_tokens"))
+            if type(usage.get(src)) is int
+        }
         cached = (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
         if type(cached) is int and 0 < cached <= counts.get("input", 0):
             counts["input"] -= cached
             counts["input_cached_tokens"] = cached
         request = json.loads(response.request.content)
-        self.budget.ledger.put(Observation.record(
-            self.run, "review-" + self.key, data["id"], "Blind paper review", time.time(), request["model"],
-            counts, {"provider": cost} if known else None, True))
+        self.budget.ledger.put(
+            Observation.record(
+                self.run,
+                "review-" + self.key,
+                data["id"],
+                "Blind paper review",
+                time.time(),
+                request["model"],
+                counts,
+                {"provider": cost} if known else None,
+                True,
+            )
+        )
 
 
 class CachedJudges:
@@ -177,24 +191,48 @@ class BlindPanel:
                 return
             meta = ReviewWorkspace.snapshot(self.workspace, {p: p for p in ["paper/abstract.txt", "paper/paper.aux"]})
             if problem := paper_problem(meta, paper):
-                publish(self.public / "REVIEW_STATUS.json", {"complete": False, "paper_sha256": digest, "feedback": problem})
+                publish(
+                    self.public / "REVIEW_STATUS.json", {"complete": False, "paper_sha256": digest, "feedback": problem}
+                )
                 return
-            publish(self.public / "REVIEW_STATUS.json", {"complete": False, "paper_sha256": digest, "passed": False,
-                    "pending": True, "feedback": "Blind review pending. An interrupted panel can be resumed by the operator."})
+            publish(
+                self.public / "REVIEW_STATUS.json",
+                {
+                    "complete": False,
+                    "paper_sha256": digest,
+                    "passed": False,
+                    "pending": True,
+                    "feedback": "Blind review pending. An interrupted panel can be resumed by the operator.",
+                },
+            )
             started.touch()
             try:
                 verdict, members = await self.vote(paper, directory, key, budget)
             except Exception as exc:
-                failure = {"complete": False, "passed": False, "paper_sha256": digest,
-                           "feedback": f"Panel interrupted ({type(exc).__name__}). Completed reviewers are cached."}
+                failure = {
+                    "complete": False,
+                    "passed": False,
+                    "paper_sha256": digest,
+                    "feedback": f"Panel interrupted ({type(exc).__name__}). Completed reviewers are cached.",
+                }
                 publish(partial, failure, 0o600)
                 publish(self.public / "REVIEW_STATUS.json", failure)
                 raise
-            record = {"paper_sha256": digest, "complete": all(member["completed"] for member in members),
-                      "passed": verdict["passed"], "feedback": verdict["feedback"], "review_path": archive}
+            record = {
+                "paper_sha256": digest,
+                "complete": all(member["completed"] for member in members),
+                "passed": verdict["passed"],
+                "feedback": verdict["feedback"],
+                "review_path": archive,
+            }
             direction = request.get("direction") if requested == digest else None
-            record.update(reviewed_at=time.time(), phase="final" if final else "research",
-                          direction=" ".join(direction.split())[:80] if isinstance(direction, str) and direction.strip() else "unlabeled")
+            record.update(
+                reviewed_at=time.time(),
+                phase="final" if final else "research",
+                direction=" ".join(direction.split())[:80]
+                if isinstance(direction, str) and direction.strip()
+                else "unlabeled",
+            )
             publish(directory / "members.json", {"members": members}, 0o600)
             publish(report if record["complete"] else partial, record, 0o600)
         else:
@@ -215,10 +253,19 @@ class BlindPanel:
         for path in (self.public / "reviews").glob("*.json"):
             record = json.loads(path.read_text())
             stamp = record.get("reviewed_at", path.stat().st_mtime)
-            entries.append((stamp, path.name, {**record, "phase": record.get("phase", "unknown"),
-                            "time": datetime.fromtimestamp(stamp, UTC).strftime("%m-%d %H:%M"),
-                            "direction": record.get("direction", "unlabeled"),
-                            "reviewers": reviewer_scores(record["feedback"])}))
+            entries.append(
+                (
+                    stamp,
+                    path.name,
+                    {
+                        **record,
+                        "phase": record.get("phase", "unknown"),
+                        "time": datetime.fromtimestamp(stamp, UTC).strftime("%m-%d %H:%M"),
+                        "direction": record.get("direction", "unlabeled"),
+                        "reviewers": reviewer_scores(record["feedback"]),
+                    },
+                )
+            )
         table = history_table([row for _, _, row in sorted(entries)])
         path = self.public / "REVIEW_HISTORY.md"
         if not path.is_file() or path.read_text() != table:
@@ -239,21 +286,40 @@ class BlindPanel:
         env = {"CRUX_REASONING_EFFORT": "high", "CRUX_MODEL": self.models[0]}
         ctx = RunContext(paper, self.state, env, UsageLedger(), self.drop.config.budget, NullTelemetry())
         tools = {name: TOOLS.create(name, {}) for name in self.gate["tools"]}
-        assembly = Assembly(self.drop, ctx, tools, {}, CONTEXT_STRATEGIES.create("context", {"type": "persistent"}),
-                            lambda _: self.rubric)
+        assembly = Assembly(
+            self.drop,
+            ctx,
+            tools,
+            {},
+            CONTEXT_STRATEGIES.create("context", {"type": "persistent"}),
+            lambda _: self.rubric,
+        )
         meter = Meter(budget, self.run, key)
         set_tracing_disabled(True)
         async with (
             httpx.AsyncClient(timeout=180, event_hooks={"request": [meter.before], "response": [meter.after]}) as http,
-            AsyncOpenAI(api_key=os.environ["OPENROUTER_API_KEY"], base_url=provider["base_url"],
-                        http_client=http, max_retries=0) as client,
+            AsyncOpenAI(
+                api_key=os.environ["OPENROUTER_API_KEY"], base_url=provider["base_url"], http_client=http, max_retries=0
+            ) as client,
         ):
             upstream = OpenAIProvider(openai_client=client, use_responses=True)
-            runtime = OpenAIAgentsRuntime("blind-panel", OpenAIAgentsOptions(model_provider=provider),
-                      assembly=assembly, models={name: upstream.get_model(name) for name in self.models})
+            runtime = OpenAIAgentsRuntime(
+                "blind-panel",
+                OpenAIAgentsOptions(model_provider=provider),
+                assembly=assembly,
+                models={name: upstream.get_model(name) for name in self.models},
+            )
             judges = CachedJudges(runtime, self.models, cache)
-            return await judge_panel(judges, "paper", self.rubric, render("submission.md"),
-                                     self.models, tools=self.gate["tools"], max_turns=None, review_workspace=paper)
+            return await judge_panel(
+                judges,
+                "paper",
+                self.rubric,
+                render("submission.md"),
+                self.models,
+                tools=self.gate["tools"],
+                max_turns=None,
+                review_workspace=paper,
+            )
 
     async def serve(self, once: bool, retry: bool) -> None:
         """Watch for review requests under a single trusted worker lock.
