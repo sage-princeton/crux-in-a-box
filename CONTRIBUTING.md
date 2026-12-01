@@ -14,34 +14,15 @@ On Linux ARM64, install the [actionlint 1.7.12 Linux ARM64 release](https://gith
 
 Run `python -m pytest -q -rs`. The [Quality workflow](.github/workflows/quality.yml) has named steps for each check. It selects tracked first-party Python and Bash files and repository workflows. Monitoring service code and workflows, vendored research, generated output and fixtures have separate ownership.
 
-From a changed branch, the following runs the **same step bodies locally** with the Git merge base of your branch and main. Use Bash and the installed development requirements. PyYAML is installed with docstr-coverage.
+Run the repository quality checks from your branch:
 
 ```sh
-set -o pipefail
-export QUALITY_INPUTS="$(mktemp -d)/quality-inputs"
-export GITHUB_OUTPUT="$(mktemp)" BASE_SHA=origin/main GITHUB_EVENT_NAME=pull_request
-export BASE="$(git merge-base "$BASE_SHA" HEAD)"
-quality_step() {
-  python -c 'import sys, yaml; steps = yaml.safe_load(open(".github/workflows/quality.yml"))["jobs"]["repository-quality"]["steps"]; print(next(step["run"] for step in steps if step.get("name") == sys.argv[1]))' "$1" | bash -eo pipefail
-}
-quality_step 'Select maintained files'
-if test -d "$QUALITY_INPUTS"; then
-  (set -e
-  for check in 'Python formatting' 'Python lint' 'Python types' 'Python docstrings' 'Bash format and syntax' 'ShellCheck' 'Bash docblocks' 'Workflow lint' 'Complexity changes'; do
-    quality_step "$check"
-  done)
-fi
+utilities/dev/run_code_quality.sh
 ```
 
-For a single edit, run tools directly, for example `ruff format --check path.py`, `ruff check path.py`, `shellcheck -x path.sh`, or `actionlint .github/workflows/quality.yml`. The typing step runs mypy separately for independent import roots so harnesses can use the same module names. Increasing a function’s complexity above ten emits a warning.
+The wrapper runs the same check scripts in the same order as CI and reports failures after running them all. It compares your working tree with the merge base of `origin/main` and `HEAD`. For a stacked change, pass its parent branch as the argument. Mypy checks each independent import root separately. An increase in function complexity above ten produces a warning.
 
-With the workflow file lists above, reproduce the mechanical changes:
-
-```sh
-xargs -0 ruff check --config pyproject.toml --fix --no-unsafe-fixes --exit-zero -- < "$QUALITY_INPUTS/python"
-xargs -0 ruff format --config pyproject.toml -- < "$QUALITY_INPUTS/python"
-xargs -0 shfmt -ln bash -i 2 -w < "$QUALITY_INPUTS/bash"
-```
+To reproduce the mechanical fixes, run `utilities/dev/run_code_quality.sh --fix` with the same base. This applies safe Ruff fixes, then Ruff formatting, then shfmt. Run the wrapper again to see the remaining findings.
 
 Give each Python module, class and function a docstring. Use reStructuredText fields such as `:param name:`, `:returns:`, and `:raises ValueError:` where applicable. Document side effects in the summary. Give each Bash script and function a comment block:
 

@@ -14,72 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  python-lint:
-    name: Repository Python lint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -r requirements-dev.txt
-      - run: >-
-          python -m ruff check --isolated --target-version py312 --line-length 120
-          --config 'include=["pyproject.toml","devops/**/*.py","monitoring/tracing/codex/**/*.py","scaffolds/**/*.py"]'
-          --config 'src=["scaffolds/sdk","devops/ec2-workspaces","devops/ec2-workspaces/tests"]'
-          --config 'lint.isort.known-first-party=["crux_scaffold"]'
-          --config 'lint.isort.known-local-folder=["drop_ins","scripted","fakes"]'
-          --exclude '**/workspace/crtr' .
-  provisioning:
-    name: Lint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify runner tools
-        # ubuntu-24.04 already includes both tools; avoid apt mirror delays.
-        run: |
-          python3 --version
-          shellcheck --version
-      - name: Bash syntax
-        run: |
-          for script in devops/ec2-workspaces/*.sh devops/ec2-workspaces/scaffolds/*.sh; do
-            bash -n "$script"
-          done
-      - name: ShellCheck
-        # SSH commands intentionally expand locally; quoted tildes are remote paths.
-        run: shellcheck -x -e SC2029,SC2088 devops/ec2-workspaces/*.sh devops/ec2-workspaces/scaffolds/*.sh
-      - name: Changed-file whitespace
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          python3 - <<'PY'
-          import os
-          import subprocess
-
-          base = os.environ.get("BASE_SHA", "")
-          if not base or set(base) == {"0"}:
-              # Manual runs check the latest commit.
-              base = "HEAD^"
-          subprocess.run(["git", "diff", "--check", base, "HEAD"], check=True)
-          PY
-
   repository-quality:
     name: Repository code quality
-    needs: [python-lint, provisioning]
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Verify existing lint checks
-        if: needs.python-lint.result != 'success' || needs.provisioning.result != 'success'
-        run: exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -91,42 +30,9 @@ jobs:
         id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          base="${BASE_SHA:-HEAD^}"
-          if [[ "$base" =~ ^0+$ ]]; then base=HEAD^; fi
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then base=$(git merge-base "$base" HEAD); fi
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          scope=('*.py' '*.pyi' '*.sh' '*.bash' '.github/workflows/*.yml' '.github/workflows/*.yaml'
-                 ':(exclude)monitoring/service/**' ':(exclude).github/workflows/monitor-*'
-                 ':(exclude).github/workflows/monitoring-*' ':(exclude).github/scripts/monitor-service-changed.sh'
-                 ':(exclude,glob)**/workspace/crtr/**')
-          for dir in fixtures testdata generated vendor vendored node_modules; do
-            scope+=(":(exclude,glob)**/$dir/**")
-          done
-          if git diff --quiet --no-renames "$base" -- "${scope[@]}" pyproject.toml requirements-dev.txt \
-              scaffolds/sdk/requirements.txt scaffolds/sdk/pyproject.toml devops/ec2-workspaces/requirements-network-proxy.txt; then
-            echo 'Repository quality inputs are unchanged.'
-            exit 0
-          fi
-          echo 'changed=true' >> "$GITHUB_OUTPUT"
-          mkdir -p "$QUALITY_INPUTS/mypy"
-          find "$QUALITY_INPUTS/mypy" -type f -name files -delete
-          for group in python bash workflows; do : > "$QUALITY_INPUTS/$group"; done
-          git ls-files -z -- "${scope[@]}" > "$QUALITY_INPUTS/tracked"
-          while IFS= read -r -d '' file; do
-            [[ -f "$file" && ! -L "$file" ]] || continue
-            case "$file" in
-              *.py|*.pyi)
-                group=python
-                root=$(dirname "$file")
-                while [[ "$root" != . && -f "$root/__init__.py" ]]; do root=$(dirname "$root"); done
-                mkdir -p "$QUALITY_INPUTS/mypy/$root"
-                printf '%s\0' "$file" >> "$QUALITY_INPUTS/mypy/$root/files" ;;
-              *.sh|*.bash) group=bash ;;
-              *) group=workflows ;;
-            esac
-            printf '%s\0' "$file" >> "$QUALITY_INPUTS/$group"
-          done < "$QUALITY_INPUTS/tracked"
+        run: .github/scripts/quality_scope.sh
+      - name: Changed-file whitespace
+        run: .github/scripts/quality_whitespace.sh
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         if: steps.scope.outputs.changed == 'true'
         with:
@@ -136,119 +42,41 @@ jobs:
         run: >-
           python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt
           -r devops/ec2-workspaces/requirements-network-proxy.txt
+      - name: Provisioning lint
+        if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
+        run: .github/scripts/quality_provisioning.sh
       - name: Python formatting
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          xargs -0 -r ruff format --config pyproject.toml --check -- < "$QUALITY_INPUTS/python"
+        run: .github/scripts/quality_python_format.sh
       - name: Python lint
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          xargs -0 -r ruff check --config pyproject.toml -- < "$QUALITY_INPUTS/python"
+        run: .github/scripts/quality_python_lint.sh
       - name: Python types
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          status=0
-          while IFS= read -r -d '' group; do
-            xargs -0 mypy --config-file pyproject.toml --cache-dir "${group%/files}/cache" -- < "$group" || status=1
-          done < <(find "$QUALITY_INPUTS/mypy" -name files -type f -print0)
-          exit "$status"
+        run: .github/scripts/quality_python_types.sh
       - name: Python docstrings
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          # Check module presence uniformly, including private and empty modules.
-          status=0
-          while IFS= read -r -d '' file; do
-            if ! ruff check --isolated --select D100 --stdin-filename module.py --quiet - < "$file"; then
-              echo "Module docstring check failed in $file"; status=1
-            fi
-          done < "$QUALITY_INPUTS/python"
-          xargs -0 -r docstr-coverage --skip-file-doc --fail-under 100 --verbose 2 -- < "$QUALITY_INPUTS/python" || status=1
-          xargs -0 -r pydoclint --config pyproject.toml --show-filenames-in-every-violation-message true -- < "$QUALITY_INPUTS/python" || status=1
-          exit "$status"
+        run: .github/scripts/quality_python_docs.sh
       - name: Bash format and syntax
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          xargs -0 -r -n1 bash -n < "$QUALITY_INPUTS/bash"
-          xargs -0 -r shfmt -ln bash -i 2 -d < "$QUALITY_INPUTS/bash"
+        run: .github/scripts/quality_bash_format.sh
       - name: ShellCheck
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          xargs -0 -r shellcheck -x -- < "$QUALITY_INPUTS/bash"
+        run: .github/scripts/quality_shellcheck.sh
       - name: Bash docblocks
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          [[ -s "$QUALITY_INPUTS/bash" ]] || exit 0
-          while IFS= read -r -d '' file; do
-            if ! grep -q '[^[:space:]]' "$file"; then echo "$file needs a Bash file docblock"; exit 1; fi
-          done < "$QUALITY_INPUTS/bash"
-          rules=$(cat <<'RULE'
-          id: bash-file-doc
-          language: Bash
-          severity: error
-          message: Document this script's purpose, inputs, outputs and side effects in its opening comment block.
-          utils:
-            header:
-              any:
-                - inside: {kind: program}
-                  not: {follows: {not: {kind: comment}, stopBy: end}}
-                  kind: >-
-                    command, function_definition, variable_assignment, variable_assignments, declaration_command,
-                    if_statement, for_statement, c_style_for_statement, while_statement, case_statement,
-                    compound_statement, list, negated_command, pipeline, redirected_statement, subshell,
-                    test_command, unset_command
-                - kind: comment
-                  inside: {kind: program}
-                  not: {precedes: {regex: '.', stopBy: end}}
-                  all:
-                    - not: {follows: {not: {kind: comment}, stopBy: end}}
-          rule:
-            matches: header
-            not:
-              inside:
-                kind: program
-                all:
-                  - regex: '\A(?:[ \t]*#[^\n]*\n)*[ \t]*#[ \t]*Purpose:[ \t]*\S'
-                  - regex: '\A(?:[ \t]*#[^\n]*\n)*[ \t]*#[ \t]*Inputs:[ \t]*\S'
-                  - regex: '\A(?:[ \t]*#[^\n]*\n)*[ \t]*#[ \t]*Outputs:[ \t]*\S'
-                  - regex: '\A(?:[ \t]*#[^\n]*\n)*[ \t]*#[ \t]*Side effects:[ \t]*\S'
-          ---
-          id: bash-docblock
-          language: Bash
-          severity: error
-          message: Document the purpose, inputs, outputs and side effects of this function.
-          rule:
-            kind: function_definition
-            not:
-              all:
-                - follows: {kind: comment, regex: "^#\\s*Purpose:\\s*\\S", stopBy: {not: {kind: comment}}}
-                - follows: {kind: comment, regex: "^#\\s*Inputs:\\s*\\S", stopBy: {not: {kind: comment}}}
-                - follows: {kind: comment, regex: "^#\\s*Outputs:\\s*\\S", stopBy: {not: {kind: comment}}}
-                - follows: {kind: comment, regex: "^#\\s*Side effects:\\s*\\S", stopBy: {not: {kind: comment}}}
-                - any:
-                    - follows: {not: {kind: comment}, stopBy: end}
-                    - not: {inside: {kind: program}}
-                    - inside:
-                        kind: program
-                        regex: '\A(?:[ \t]*(?:#[^\n]*)?\n)*?\n(?:[ \t]*#[^\n]*\n)+[ \t]*(?:function[ \t]+|[a-zA-Z_][a-zA-Z_0-9]*[ \t]*\()'
-          RULE
-          )
-          xargs -0 ast-grep scan --inline-rules "$rules" --report-style short -- < "$QUALITY_INPUTS/bash"
+        run: .github/scripts/quality_bash_docs.sh
       - name: Workflow lint
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
         continue-on-error: true
-        run: |
-          xargs -0 -r actionlint < "$QUALITY_INPUTS/workflows"
+        run: .github/scripts/quality_workflows.sh
       - name: Complexity changes
         if: ${{ !cancelled() && steps.scope.outputs.changed == 'true' }}
-        env:
-          BASE: ${{ steps.scope.outputs.base }}
-        run: |
-          python .github/scripts/quality_complexity.py "$BASE" "$QUALITY_INPUTS/python" "$QUALITY_INPUTS/bash"
-          python -m pytest -q .github/scripts/test_quality_complexity.py
+        run: .github/scripts/quality_complexity.sh
