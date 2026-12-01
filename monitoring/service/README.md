@@ -14,7 +14,7 @@ Deploy and verify the service using the [release runbook](ci/README.md#usage).
 From the repository root:
 
 ```sh
-python -m pip install -r requirements-dev.txt
+python -m pip install -r monitoring/service/requirements-dev.txt
 ruff check monitoring/service
 ruff format --check monitoring/service
 ```
