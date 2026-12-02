@@ -1,5 +1,5 @@
 ---
-status: ready
+status: complete
 priority: p1
 issue_id: "001"
 tags: [analysis, aws, langfuse]
@@ -37,8 +37,8 @@ and raw run data in the gitignored clean room. Review and test before deployment
 - [x] dlt bronze and DuckDB silver implemented with meaningful tests.
 - [x] Terraform resources and immutable container deployed.
 - [x] Thin slice passes source/bronze equality and silver verification on AWS.
-- [ ] Full vftts-v2 dataset processed and verified; counts and locations reported.
-- [ ] Documentation, discovery status, and operational findings updated.
+- [x] Full vftts-v2 dataset processed and verified; counts and locations reported.
+- [x] Documentation, discovery status, and operational findings updated.
 - [x] Requested silver v2 observations/traces/tools/payloads built on AWS from the existing 500-row bronze and downloaded to the clean room.
 
 ## Work Log
@@ -173,3 +173,20 @@ and can continue independently. Do not relaunch it before checking current statu
 Independent full revision/reference readback is prepared in the ignored clean
 room; it reads selected Parquet columns directly from S3 without downloading the
 large portable database. Mini v3 and the naming change are complete and verified.
+
+### 2026-12-02 — Full dataset verified and downloaded
+
+Refreshed AWS access confirmed the silver-only retry completed at 05:15:22 UTC,
+about 20m35s after starting. Full source/bronze/silver all contain 187,413
+observations; no duplicate IDs. All 35 dbt steps passed. Final dimensions:
+530 traces, 1 session, 4 models, 31 tool definitions, 203,889 payloads,
+33,635 tags, and 2,557,799 assignments.
+
+Independent S3 range reads checked all 187,413 exact winning revisions and bronze
+references, source hash multiset, dimension/payload/tag references, eleven artifact
+sizes, and the unchanged bronze Parquet version. Downloaded the complete silver
+folder to `analysis/clean-room/full-20261202-a/silver/`, approximately 19.1 GB.
+All eleven local SHA-256 checks match. The portable database contains one raw
+`stg_langfuse` and eight `int_` physical tables; counts and the bronze hash multiset
+match the verified manifests. DuckDB 1.1.3 successfully opens the downloaded full
+database. Discovery and execution report are current.
