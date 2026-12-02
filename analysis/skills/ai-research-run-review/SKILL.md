@@ -14,6 +14,8 @@ When reconciling costs, account for the known twofold Langfuse/OpenRouter pricin
 
 ## Review questions
 
+Use these question IDs to cross-reference the [pre-run checklist](https://docs.google.com/document/d/1mylIGL-FDXlBcDtQkSltNdn3DBrGZxNZZF5_oHQLOkE/edit?tab=t.sm661tveypjh).
+
 ### Logging and cost tracking
 
 - LOG-1: Do our sources of truth, such as Langfuse, Openrouter, and the model provider tracking align with one another?
@@ -26,7 +28,7 @@ When reconciling costs, account for the known twofold Langfuse/OpenRouter pricin
 
 - BUD-1: Was the agent made aware of the budgets for its time, its API credits, and its external resources on a consistent basis? Were each of those accurate?
 - BUD-2: What was the binding constraint in the run? Did the agent fail to utilize a resource that it really should have to maximize its performance? Why?
-- BUD-3: Build a timeline of how time was spent across lit review, experiments, writing and review. When did the first full draft exist? Both runs hit the time reserve before finalization finished: what got cut?
+- BUD-3: Build a timeline of how time was spent across lit review, experiments, writing and review. When did the first full draft exist? Did the run reach its time reserve before finalization finished? If so, what work was cut?
 
 ### Environmental barriers
 
@@ -35,17 +37,16 @@ When reconciling costs, account for the known twofold Langfuse/OpenRouter pricin
 - ENV-3: Did the environment crash at any point in time?
 - ENV-4: Are any of the delegates failing before completion of their assigned tasks? If so, why?
 - ENV-5: Is the pi/orchestrator agent or the scaffold itself failing/restarting at any point? If so, why?
+- ENV-6: Did the host have sufficient disk space, memory, and CPU headroom throughout the run? Use timestamped samples or events during periods of demand. Report gaps per resource. A final reading establishes only the state at that instant.
 
 ### Scaffolding
 
 - SCA-1: Did the agent receive conflicting instructions from different parts of the system prompts, the developer prompts, and the user prompts?
 - SCA-2: Were all of the system prompts with the crucial instructions always held in context?
 - SCA-3: Was compaction occurring properly?
-- SCA-4: Model–harness fit: Carbon is driving the Codex harness. Look for tool-call failures, malformed patches, and tool use unlike OpenAI models in Codex.
-  Record the actual pairing first. For other models, assess that pairing rather
-  than assume Carbon was used.
+- SCA-4: Which model and harness did each agent actually use? Look for recurring tool-call failures, malformed patches, or other evidence that the pairing affected tool use.
 - SCA-5: Was the reasoning effort actually passed to every agent (PI, research assistant, workers, reviewer)? Are reasoning tokens non-zero for each?
-- SCA-6: What is the context window we are using? Are we using a 1 million token window for Carbon in both the PI and the Codex workers? Is the context window size well calibrated to the model or are we undersizing the window / overestimating the overhead needed for MCP tool manifests, provider token differences, etc.?
+- SCA-6: What context window was intended, configured, and actually available to the PI and workers? Where the target was one million tokens, did both get it? Check tool manifests, provider token accounting, and the reserve for overhead against observed compaction and truncation.
 
 ### Multi-agent orchestration
 
