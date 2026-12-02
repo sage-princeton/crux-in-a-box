@@ -66,6 +66,10 @@ monitoring/service/node_modules/
 .envrc.*
 !/experimental/tabpfn-antigravity/.envrc.example
 .direnv/
+
+# Generated analysis backend configuration and immutable release image selection.
+/analysis/terraform/backend.tf
+/analysis/terraform/release.tfvars.json
 docs/superpowers/
 
 # Generated research reports and plans stay local.

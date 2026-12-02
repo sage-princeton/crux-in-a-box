@@ -34,7 +34,7 @@ and raw run data in the gitignored clean room. Review and test before deployment
 ## Acceptance Criteria
 
 - [x] AWS access, source run mapping, and dataset coverage established.
-- [ ] dlt bronze and DuckDB silver implemented with meaningful tests.
+- [x] dlt bronze and DuckDB silver implemented with meaningful tests.
 - [ ] Terraform resources and immutable container deployed.
 - [ ] Thin slice passes source/bronze equality and silver verification on AWS.
 - [ ] Full vftts-v2 dataset processed and verified; counts and locations reported.
@@ -52,3 +52,16 @@ observations in the environment. Include environment-matching records even when
 session is empty, plus session-matching records outside that environment. Existing
 public CRUX subnets are available; SSM uses alias/aws/ssm. Docker runs on OrbStack.
 User requested incremental commits.
+
+### 2026-12-01 — Implementation and deployment preparation
+
+Implemented the lossless observation exporter, exact HTTP page archive,
+independent source/Parquet verification, and DuckDB silver revision selection.
+Eleven tests, Ruff, mypy, and pydoclint pass. Terraform validates; the reviewed
+bootstrap plan creates 19 resources without modifying existing infrastructure.
+Sequential review evidence is recorded in the ce-review run directory.
+
+Commit `270cb4d` records the pipeline implementation. AWS apply failed during
+credential validation: both the supplied temporary session and the configured
+`crux` SSO token expired. No resources were created. Requested an SSO refresh;
+continue local storage integration and container preparation while waiting.

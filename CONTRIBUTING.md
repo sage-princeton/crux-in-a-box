@@ -36,3 +36,6 @@ Give each Python module, class and function a docstring. Use reStructuredText fi
 ```
 
 Open draft PRs with an issue link and test evidence. Stack dependent revisions so reviewers can test each change separately.
+
+For changes to the Langfuse analysis pipeline, use its separate pinned environment
+and focused tests described in [the pipeline guide](analysis/pipeline/README.md).
