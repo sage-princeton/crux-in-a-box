@@ -146,6 +146,66 @@ class Store:
             raise ArchiveError("Downloaded archive checksum differs from the receipt.")
 
 
+def archive_prefix(uri: str) -> tuple[str, str]:
+    """Validate one exact archive directory, excluding wildcard grants.
+
+    :param uri: S3 URI ending in ``runs/slug/archive-id/``.
+    :returns: Bucket and key prefix.
+    :raises ArchiveError: The URI does not select a single archive directory.
+    """
+    match = re.fullmatch(r"s3://([a-z0-9.-]+)/runs/([A-Za-z0-9-]+)/([A-Za-z0-9-]+)/?", uri)
+    if not match:
+        raise ArchiveError("ARCHIVE_READ_URIS must contain exact s3://bucket/runs/slug/archive-id/ directories.")
+    return match[1], f"runs/{match[2]}/{match[3]}/"
+
+
+def grant_read(config: Mapping[str, str]) -> None:
+    """Grant the selected archive prefixes or revoke prior access for an explicit empty selection.
+
+    :param config: Workspace settings with optional comma-separated ARCHIVE_READ_URIS.
+    :raises ArchiveError: A selector, account or dedicated role is invalid, or an AWS request fails.
+    """
+    selectors = config.get("ARCHIVE_READ_URIS", "").strip()
+    if "ARCHIVE_READ_URIS" not in config:
+        return
+    prefixes = [archive_prefix(uri.strip()) for uri in selectors.split(",")] if selectors else []
+    store = Store(config)
+    if any(bucket != store.bucket for bucket, _ in prefixes):
+        raise ArchiveError("Selected archives must be in this main account and region's archive bucket.")
+    role = f"crux-run-{store.slug}"
+    profile = store.aws("iam", "get-instance-profile", "--instance-profile-name", role)["InstanceProfile"]
+    if [item["RoleName"] for item in profile["Roles"]] != [role]:
+        raise ArchiveError(f"Instance profile {role} must contain only its dedicated role of the same name.")
+    if not prefixes:
+        existing = store.aws("iam", "list-role-policies", "--role-name", role)
+        if "read-run-archives" in existing["PolicyNames"]:
+            store.aws("iam", "delete-role-policy", "--role-name", role, "--policy-name", "read-run-archives")
+        return
+    statements = [
+        {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+            "Resource": [f"arn:aws:s3:::{bucket}/{prefix}*" for bucket, prefix in prefixes],
+        },
+        {
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": f"arn:aws:s3:::{store.bucket}",
+            "Condition": {"StringLike": {"s3:prefix": [prefix + "*" for _, prefix in prefixes]}},
+        },
+    ]
+    store.aws(
+        "iam",
+        "put-role-policy",
+        "--role-name",
+        role,
+        "--policy-name",
+        "read-run-archives",
+        "--policy-document",
+        json.dumps({"Version": "2012-10-17", "Statement": statements}),
+    )
+
+
 def read_receipt(store: Store, uri: str, directory: Path) -> ArchiveReceipt:
     """Download an S3 receipt into temporary storage, never a persistent local copy.
 
@@ -280,14 +340,15 @@ def archive_workspace(store: Store, directory: Path) -> str:
     return uri
 
 
-def verify_receipt(store: Store, uri: str, directory: Path) -> None:
-    """Verify Run ownership and extract the exact object version into temporary storage.
+def restore_receipt(store: Store, uri: str, directory: Path, destination: Path) -> None:
+    """Verify the receipt belongs to this Run and restore the exact object version.
 
     I/O and tar errors propagate, as do decoding errors and missing fields in the receipt or manifest.
 
     :param store: Archive bucket for the configured Run.
     :param uri: Remote receipt printed by upload.
     :param directory: Temporary space for downloads.
+    :param destination: New directory receiving the verified tree.
     :raises ArchiveError: The receipt belongs to another Run, or the download or verified restore fails.
     """
     receipt = read_receipt(store, uri, directory)
@@ -301,4 +362,4 @@ def verify_receipt(store: Store, uri: str, directory: Path) -> None:
         raise ArchiveError("Receipt does not identify a verified archive for this workspace.")
     bundle = directory / "bundle.tar.gz"
     store.download(receipt, bundle)
-    restore(bundle, directory / "verified")
+    restore(bundle, destination)

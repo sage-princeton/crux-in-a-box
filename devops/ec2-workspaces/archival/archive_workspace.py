@@ -8,8 +8,9 @@ Usage from this directory::
     python archive_workspace.py redact CONFIG STAGE  # if upload requests redaction
     python archive_workspace.py upload CONFIG STAGE
     python archive_workspace.py verify CONFIG RECEIPT_URI
+    python archive_workspace.py restore CONFIG RECEIPT_URI NEW_DIRECTORY
 
-See ``README.md`` for redaction and retry instructions.
+See ``README.md`` for redaction, retry and provisioning instructions.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from archive_stage import ArchiveStage
-from archive_store import Store, verify_receipt
+from archive_store import Store, grant_read, restore_receipt
 from local_archive_utils import ArchiveError
 
 
@@ -53,7 +54,7 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    for name in ("copy", "redact", "upload", "verify"):
+    for name in ("copy", "redact", "upload", "verify", "restore", "grant-read"):
         action = actions.add_parser(name)
         action.add_argument("config", type=Path)
         if name in ("redact", "upload"):
@@ -62,8 +63,10 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
             action.add_argument("stage", type=Path, nargs="?")
             action.add_argument("--dry-run", action="store_true", help="list paths and sizes without staging files")
             action.add_argument("--plan", type=Path, required=True)
-        if name == "verify":
+        if name in ("verify", "restore"):
             action.add_argument("receipt")
+        if name == "restore":
+            action.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
     if args.action == "copy" and not args.dry_run and args.stage is None:
         parser.error("copy requires a staging directory unless --dry-run is set")
@@ -85,6 +88,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.action == "redact":
             ArchiveStage(args.stage, config, args.config.parent).redact()
             return 0
+        if args.action == "grant-read":
+            grant_read(config)
+            return 0
         with tempfile.TemporaryDirectory(prefix="crux-archive-") as temp:
             directory = Path(temp)
             if args.action == "copy":
@@ -93,7 +99,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.action == "upload":
                 print(ArchiveStage(args.stage, config, args.config.parent).upload(directory))
             else:
-                verify_receipt(Store(config), args.receipt, directory)
+                restore_receipt(
+                    Store(config), args.receipt, directory, getattr(args, "destination", directory / "verified")
+                )
     except (ArchiveError, OSError, KeyError, ValueError, TypeError, tarfile.TarError) as exc:
         print(
             str(exc) if isinstance(exc, ArchiveError) else "Invalid archive, destination or configuration.",
