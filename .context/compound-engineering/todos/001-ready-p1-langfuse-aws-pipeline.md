@@ -99,3 +99,12 @@ bronze, and silver records; no duplicate observation IDs. Independent S3 readbac
 verified exact raw-page hashes, bronze payload equality, and silver winner rules.
 At 03:10 UTC the full job's measured pace was roughly 50 observations/second;
 provisional completion estimate 04:25–04:50 UTC including later verification.
+
+### 2026-12-01 — Large-payload silver memory regression
+
+While the full export continued, reproduced a silver writer failure using 10,000
+synthetic roughly 50-KB observations with a 384-MB DuckDB budget. Default writer
+settings failed; disabling insertion-order preservation alone also failed.
+Targeting 64-MB Parquet row groups in addition passed all 10,000 payload checks.
+Added a regression; 12 focused tests, typing, lint, and documentation checks pass.
+Preparing an updated release without changing the running export or its bronze.

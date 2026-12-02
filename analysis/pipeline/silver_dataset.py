@@ -22,6 +22,7 @@ def deduplicate(paths: list[str], target: Path) -> Record:
     :raises ValueError: Output verification differs from the selected winners.
     """
     with duckdb.connect() as connection:
+        connection.execute("SET preserve_insertion_order = false")
         connection.execute("SET temp_directory = ?", [str(target.parent / "duckdb-scratch")])
         connection.read_parquet(paths).create_view("bronze")
         input_count = connection.sql("SELECT count(*) FROM bronze").fetchall()[0][0]
@@ -37,7 +38,7 @@ def deduplicate(paths: list[str], target: Path) -> Record:
         connection.execute(
             """
             COPY (SELECT b.* FROM bronze b JOIN winners w USING (source_row))
-            TO ? (FORMAT PARQUET, COMPRESSION ZSTD)
+            TO ? (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE_BYTES '64MB')
         """,
             [str(target)],
         )

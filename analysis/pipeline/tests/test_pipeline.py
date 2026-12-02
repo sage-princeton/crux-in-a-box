@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, BinaryIO, cast
 
+import duckdb
 import pyarrow as arrow
 import pytest
 from analysis.pipeline import bronze_export
@@ -328,3 +329,35 @@ def test_bronze_rejects_partial_snapshot(store: S3Store, tmp_path: Path) -> None
     store.put("bronze/source_pages/000000.json.gz", b"partial", "application/gzip")
     with pytest.raises(ValueError, match="Incomplete snapshot"):
         BronzeExport(source([observation()]), store, tmp_path / "export").run()
+
+
+def test_silver_writes_large_payloads_with_limited_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write a dataset larger than DuckDB's memory budget without losing rows.
+
+    :param tmp_path: Temporary input, output, and spill directory.
+    :param monkeypatch: Restored connection override for the memory boundary.
+    """
+    source_path = tmp_path / "large.parquet"
+    with parquet.ParquetWriter(source_path, SCHEMA, compression="zstd") as writer:
+        for offset in range(0, 10_000, 250):
+            rows = [
+                bronze_row(observation(str(number), input="synthetic memory probe " * 2300), number)
+                for number in range(offset, offset + 250)
+            ]
+            writer.write_table(arrow.Table.from_pylist(rows, schema=SCHEMA))
+    original_connect = duckdb.connect
+
+    def limited_memory_connection() -> duckdb.DuckDBPyConnection:
+        """Create a connection with a budget smaller than the source payloads.
+
+        :returns: DuckDB connection restricted to 384 MB and one execution thread.
+        """
+        connection = original_connect()
+        connection.execute("SET memory_limit = '384MB'")
+        connection.execute("SET threads = 1")
+        return connection
+
+    monkeypatch.setattr("analysis.pipeline.silver_dataset.duckdb.connect", limited_memory_connection)
+    result = deduplicate([str(source_path)], tmp_path / "silver.parquet")
+    assert result["records"] == result["input_records"] == 10_000
+    assert result["duplicates_removed"] == 0

@@ -14,6 +14,7 @@ explicit thin-slice/full-vftts-v2 AWS execution request.
 | P2 | Performance | Sorting all source payloads after winner selection needlessly sorts potentially very large JSON strings. | Remove output ordering; selection remains deterministic and verification uses order-independent multisets. |
 | P2 | Reliability | Partial exports could otherwise be mistaken for complete source snapshots on retry. | Refuse an occupied incomplete bronze namespace; test verifies rejection. Only a completion manifest authorizes silver. |
 | P2 | Standards | New tests initially lacked typed parameters and full reStructuredText contracts. | Add annotations and contracts; mypy and pydoclint pass. |
+| P2 | Performance | Default Parquet row groups buffered large JSON payloads beyond a restricted DuckDB memory budget. | Reproduced with 10,000 synthetic 50-KB payloads and a 384-MB DuckDB budget; allow row reordering and target 64-MB groups. Regression now passes and verifies every output payload. |
 
 ## Coverage
 

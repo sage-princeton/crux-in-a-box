@@ -24,6 +24,8 @@ each `(projectId, observation.id)`. Hash and occurrence ordinal break ties.
 Distinct observation IDs remain distinct, including retries. Payloads and bronze
 files stay unchanged. This deduplicates a complete snapshot; merging incremental
 snapshots and semantic deduplication of conversation content are deferred.
+Silver targets 64 MB Parquet row groups and allows row reordering so large source
+payloads do not require buffering an entire default row group in memory.
 
 ## Develop
 
