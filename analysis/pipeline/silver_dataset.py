@@ -8,9 +8,11 @@ import duckdb
 
 from .records import Record
 from .s3_store import S3Store
+from .silver_tables import SilverTables
 from .verification import inspect_parquet
 
 logger = logging.getLogger(__name__)
+SCHEMA_VERSION = 2
 
 
 def deduplicate(paths: list[str], target: Path) -> Record:
@@ -24,7 +26,7 @@ def deduplicate(paths: list[str], target: Path) -> Record:
     with duckdb.connect() as connection:
         connection.execute("SET preserve_insertion_order = false")
         connection.execute("SET temp_directory = ?", [str(target.parent / "duckdb-scratch")])
-        connection.read_parquet(paths).create_view("bronze")
+        connection.read_parquet(paths, filename=True).create_view("bronze")
         input_count = connection.sql("SELECT count(*) FROM bronze").fetchall()[0][0]
         connection.execute("""
             CREATE TEMP TABLE winners AS
@@ -78,19 +80,41 @@ class SilverDataset:
         verified = inspect_parquet(paths)
         if verified["count"] != bronze["records"] or verified["source_digest"] != bronze["source_digest"]:
             raise ValueError("Bronze no longer matches its verified manifest")
+        if self.store.keys("silver/manifest.json"):
+            completed = self.store.get_json("silver/manifest.json")
+            if (
+                completed.get("schema_version") == SCHEMA_VERSION
+                and completed.get("status") == "complete"
+                and completed.get("bronze_source_digest") == bronze["source_digest"]
+            ):
+                return completed
         self.scratch.mkdir(parents=True, exist_ok=True)
-        target = self.scratch / "observations.parquet"
+        target = self.scratch / "winners.parquet"
+        deduplicated = deduplicate(paths, target)
+        tables = SilverTables(self.scratch / "tables", dict(zip(paths, bronze["parquet_keys"]))).build(target)
         report = {
             "status": "complete",
             "run_slug": bronze["run_slug"],
-            **deduplicate(paths, target),
+            **deduplicated,
+            "schema_version": SCHEMA_VERSION,
+            "bronze_source_digest": bronze["source_digest"],
             "bronze_manifest": f"{self.store.prefix}/bronze/manifest.json",
-            "parquet_key": f"{self.store.prefix}/silver/observations.parquet",
+            "parquet_key": f"{self.store.prefix}/silver/v{SCHEMA_VERSION}/observations.parquet",
             "dedupe_key": ["project_id", "observation_id"],
             "revision_order": ["updated_at DESC", "source_sha256 DESC", "source_row DESC"],
             "payloads_unchanged": True,
+            "references_valid": True,
+            "tables": {},
         }
-        self.store.client.upload_file(str(target), self.store.bucket, report["parquet_key"])
+        for name, artifact in tables.items():
+            key = f"{self.store.prefix}/silver/v{SCHEMA_VERSION}/{Path(artifact['path']).name}"
+            self.store.client.upload_file(artifact["path"], self.store.bucket, key)
+            entry = {key: value for key, value in artifact.items() if key != "path"}
+            entry["key"] = key
+            if name == "analysis":
+                report["database"] = entry
+            else:
+                report["tables"][name] = entry
         self.store.put_json("silver/manifest.json", report)
         logger.info("Silver complete: %s", json.dumps(report))
         return report

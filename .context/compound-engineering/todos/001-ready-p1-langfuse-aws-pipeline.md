@@ -39,6 +39,7 @@ and raw run data in the gitignored clean room. Review and test before deployment
 - [x] Thin slice passes source/bronze equality and silver verification on AWS.
 - [ ] Full vftts-v2 dataset processed and verified; counts and locations reported.
 - [ ] Documentation, discovery status, and operational findings updated.
+- [ ] Requested silver v2 observations/traces/tools/payloads built on AWS from the existing 500-row bronze and downloaded to the clean room.
 
 ## Work Log
 
@@ -108,3 +109,13 @@ settings failed; disabling insertion-order preservation alone also failed.
 Targeting 64-MB Parquet row groups in addition passed all 10,000 payload checks.
 Added a regression; 12 focused tests, typing, lint, and documentation checks pass.
 Preparing an updated release without changing the running export or its bronze.
+
+### 2026-12-01 — Requested four-table silver projection
+
+User requested observations, traces, tools, and payloads as tables for the existing
+500-observation snapshot, executed on AWS and downloaded afterward. The actual
+bronze has 500 observations, two traces, and 89 tool calls. Implemented streaming
+lossless payload separation, content-addressed payload deduplication, source
+pointers, selected-observation trace context, Parquet tables, and a compatible
+four-table DuckDB database. Local real-data preview gives 554 distinct payloads.
+Bronze stays unchanged; the new generation is published under `silver/v2/`.

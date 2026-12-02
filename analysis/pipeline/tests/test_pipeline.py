@@ -13,9 +13,10 @@ import pytest
 from analysis.pipeline import bronze_export
 from analysis.pipeline.bronze_export import SCHEMA, BronzeExport
 from analysis.pipeline.langfuse_source import LangfuseSource
-from analysis.pipeline.records import PROJECT_ID, Record, bronze_row, encoded
+from analysis.pipeline.records import PROJECT_ID, Record, bronze_row, encoded, fingerprint
 from analysis.pipeline.s3_store import S3Store
 from analysis.pipeline.silver_dataset import SilverDataset, deduplicate
+from analysis.pipeline.silver_rows import payload_row, payload_value
 from analysis.pipeline.verification import inspect_parquet
 from dlt.destinations import filesystem
 from dlt.sources.helpers.rest_client import RESTClient
@@ -215,11 +216,85 @@ def test_silver_keeps_latest_revision_and_distinct_attempts(store: S3Store, tmp_
     records = [observation(), observation(updatedAt="2026-11-25T02:00:00Z", output="new"), observation("retry")]
     BronzeExport(source(records), store, tmp_path / "export").run()
     result = SilverDataset(store, tmp_path / "silver").run()
-    paths = store.download([result["parquet_key"]], tmp_path / "read")
-    actual = [json.loads(row["source_json"]) for row in parquet.read_table(paths[0]).to_pylist()]
+    paths = store.download([result["parquet_key"], result["tables"]["payloads"]["key"]], tmp_path / "read")
+    payloads = {row["payload_id"]: row for row in parquet.read_table(paths[1]).to_pylist()}
+    actual = [reconstruct(row, payloads) for row in parquet.read_table(paths[0]).to_pylist()]
     assert sorted(actual, key=lambda row: row["id"]) == sorted(records[1:], key=lambda row: row["id"])
     assert result["duplicates_removed"] == 1
     assert result["payloads_unchanged"] is True
+
+
+def reconstruct(row: Record, payloads: dict[str, Record]) -> Record:
+    """Recover an entire original observation from the normalized silver tables.
+
+    :param row: Queryable silver observation.
+    :param payloads: Content-addressed source values.
+    :returns: Original observation including absent versus null payload fields.
+    """
+    record = json.loads(row["source_fields_json"])
+    for role in ("input", "output"):
+        if row["has_" + role]:
+            record[role] = payload_value(payloads[row[role + "_payload_id"]])
+    return record
+
+
+@pytest.mark.parametrize("value", [None, "null", "", False, 0, 1.0, 10**30, {"λ": [1e-7, None, 10**30]}])
+def test_payload_roundtrip_preserves_source_type(value: Any) -> None:
+    """Keep opaque strings, nulls, large integers, and structured values distinct.
+
+    :param value: Original JSON value to archive in the payload table.
+    """
+    payload = payload_row(value)
+    actual = payload_value(payload)
+    assert type(actual) is type(value)
+    assert fingerprint(actual) == payload["payload_id"] == fingerprint(value)
+
+
+def test_silver_tables_preserve_values_and_references(store: S3Store, tmp_path: Path) -> None:
+    """Publish four linked tables that reconstruct every original source value.
+
+    :param store: Isolated artifact bucket.
+    :param tmp_path: Temporary scratch directory.
+    """
+    records = [
+        observation("root", type="CHAIN", isRootObservation=True, input={"big": 10**30, "float": 1e-7}),
+        observation("tool", type="TOOL", parentObservationId="root", metadata={"attributes.tool.name": "search"}),
+        observation(
+            "other-tool", type="SPAN", traceId="other", metadata={"attributes.openinference.span.kind": "TOOL"}
+        ),
+        observation("missing", type="SPAN"),
+    ]
+    del records[-1]["input"]
+    BronzeExport(source(records), store, tmp_path / "export").run()
+    before = {key: (store.client.directory / key).read_bytes() for key in store.keys("bronze/")}
+    result = SilverDataset(store, tmp_path / "silver").run()
+    assert result["schema_version"] == 2 and result["references_valid"]
+    assert {name: table["records"] for name, table in result["tables"].items()} == {
+        "observations": 4,
+        "traces": 2,
+        "tools": 2,
+        "payloads": len(
+            {fingerprint(record[role]) for record in records for role in ("input", "output") if role in record}
+        ),
+    }
+    database = store.download([result["database"]["key"]], tmp_path / "catalog")[0]
+    with duckdb.connect(database, read_only=True) as connection:
+        assert {row[0] for row in connection.execute("SHOW TABLES").fetchall()} == {
+            "observations",
+            "traces",
+            "tools",
+            "payloads",
+        }
+        observations = connection.sql("FROM observations").arrow().read_all().to_pylist()
+        payloads = {row["payload_id"]: row for row in connection.sql("FROM payloads").arrow().read_all().to_pylist()}
+        assert sorted((reconstruct(row, payloads) for row in observations), key=lambda row: row["id"]) == sorted(
+            records, key=lambda row: row["id"]
+        )
+        assert all(row["bronze_object_key"] in before for row in observations)
+    assert before == {key: (store.client.directory / key).read_bytes() for key in store.keys("bronze/")}
+    published = store.keys("silver/")
+    assert SilverDataset(store, tmp_path / "repeated").run() == result
+    assert store.keys("silver/") == published
 
 
 @pytest.mark.parametrize("violation", [{"environment": "other", "sessionId": "other"}, {"projectId": "other"}])

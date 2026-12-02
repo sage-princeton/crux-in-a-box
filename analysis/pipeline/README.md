@@ -27,6 +27,22 @@ snapshots and semantic deduplication of conversation content are deferred.
 Silver targets 64 MB Parquet row groups and allows row reordering so large source
 payloads do not require buffering an entire default row group in memory.
 
+Silver schema v2 contains four tables, supplied as Parquet and as physical tables
+in `analysis.duckdb` for TablePlus:
+
+| Table | Grain and contents |
+| --- | --- |
+| `observations` | One winning observation; queryable facts, metadata, input/output payload IDs, exact bronze object/row/checksum pointers. `source_fields_json` retains every original field except input/output. |
+| `traces` | One project/trace in the selected observations; latest context, selected time bounds, and observation/tool counts. Coverage is limited to the snapshot selection. |
+| `tools` | One tool-call observation, including source `TOOL` types and OpenInference tool spans; tool name/schema/description, payload references, and source pointers. |
+| `payloads` | One distinct original input/output value by SHA-256. `body` retains opaque strings directly; other JSON values use reversible JSON. `value_type` distinguishes strings, nulls, and structured values. |
+
+Observation timestamps retain their source ISO strings. Payload IDs and presence
+flags distinguish missing fields from explicit nulls. All original observations
+can be reconstructed from `source_fields_json` and their payload references.
+Publication verifies payload values, row coverage, references, and checksums.
+The database uses the DuckDB v1.1 storage format for older client compatibility.
+
 ## Develop
 
 Use Python 3.12 from the repository root:
@@ -101,8 +117,15 @@ Artifacts live at `s3://BUCKET/runs/RUN/SNAPSHOT/`:
 | `bronze/source_pages/` | Exact original HTTP page responses, gzip compressed |
 | `bronze/source/observations/` | Source observations in Parquet |
 | `bronze/manifest.json` | Coverage, checksums, source selection, and file inventory |
-| `silver/observations.parquet` | Latest observation revisions with source pointers |
-| `silver/manifest.json` | Counts, deduplication rule, fidelity, and bronze lineage |
+| `silver/v2/{observations,traces,tools,payloads}.parquet` | Linked silver tables |
+| `silver/v2/analysis.duckdb` | Portable database containing all four physical tables |
+| `silver/manifest.json` | Authoritative schema version, table counts/keys/checksums, database, and bronze lineage |
+
+Run `dedupe` against an existing completed bronze snapshot to build these tables
+without contacting Langfuse. Schema v2 writes a separate generation and publishes
+the completion manifest after every file is ready. Repeating the completed v2
+transformation reuses its artifacts after verifying bronze. Earlier v1 artifacts
+may remain in the snapshot; follow the current manifest's table keys.
 
 Repeating an identical launch is idempotent through the ECS client token. A
 completed export can be read again; a failed partial export requires a new
