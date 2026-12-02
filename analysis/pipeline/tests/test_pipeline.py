@@ -259,7 +259,7 @@ def test_payload_roundtrip_preserves_source_type(value: Any) -> None:
 
 
 def test_silver_tables_preserve_values_and_references(store: S3Store, tmp_path: Path) -> None:
-    """Publish four linked tables that reconstruct every original source value.
+    """Publish linked dbt tables that reconstruct every original source value.
 
     :param store: Isolated artifact bucket.
     :param tmp_path: Temporary scratch directory.

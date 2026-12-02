@@ -142,3 +142,24 @@ Local real-data build passes all 35 dbt model/seed/test steps.
 Full extraction completed and verified 187,413 observations at 04:41 UTC Dec 2.
 Its legacy silver writer subsequently exited 137 (out of memory); bronze remains
 complete and reusable. Validate v3 on the 500-row snapshot before the silver retry.
+
+### 2026-12-01 — dbt v3 AWS sample verified and downloaded
+
+Committed `510a342`; repository validation passes 914 tests, 129 subtests, and
+the complete quality wrapper. Local ciab-devenv storage integration passed in
+7.52 seconds at that revision; its containers stopped afterward.
+
+Image digest `sha256:f2bc2f08eb65c66fd3fa782ea01184b7d0247d3890c4499b7af97c9cb59887df`
+is deployed as task definition revision 4. The only Terraform change was the task
+definition replacement. Mini task `837fda95125f4aca84721eeac378d0cf` exited zero:
+500 observations, 2 traces, 1 session, 2 models, 7 tool definitions, 646 typed
+payloads, 240 tags, and 7,049 assignments. All 35 dbt steps passed.
+
+Downloaded only `silver/v3/` and its current manifest, preserving the open v2 file.
+Independent checks verified all eleven SHA-256 hashes, exact IO for all 500
+observations, exact raw bronze rows in `stg_langfuse`, and all nine bronze S3
+object versions unchanged. Rclone byte comparison reports eleven matching files.
+The downloaded database opens with DuckDB 1.1.3.
+
+Full silver-only retry `d5a113bf60364459a88453b978cc1788` started at 04:54:47 UTC;
+uses completed 187,413-row bronze and the verified dbt image. Completion pending.

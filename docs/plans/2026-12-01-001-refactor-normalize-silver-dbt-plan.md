@@ -1,7 +1,7 @@
 ---
 title: "refactor: Normalize silver with dbt"
 type: refactor
-status: active
+status: completed
 date: 2026-12-01
 ---
 
@@ -111,7 +111,7 @@ provenance field also starts with `_`. Original unprojected fields remain in bro
   and totals containing additional categories. Never substitute current prices
   for the captured historical pricing context.
 
-- [ ] **4. Publish and verify silver v3 — R1–R6; depends on 1–3.**
+- [x] **4. Publish and verify silver v3 — R1–R6; depends on 1–3.**
   Update `analysis/pipeline/silver_dataset.py` to invoke dbt and gate publication
   on successful dbt tests. Materialize final tables; export Parquet and a clean
   portable database containing the single bronze and eight silver physical tables. External-source
@@ -133,9 +133,14 @@ Full-fidelity recovery follows the underscored bronze references. A failed dbt
 build must leave the previous completion manifest usable. Repeated successful
 builds must not duplicate entities or assignments. Retain bounded Parquet writing.
 
-Implementation units 1–3 pass local tests; AWS validation is pending. No new extraction, inference,
+All units passed: AWS task `837fda95125f4aca84721eeac378d0cf` exited zero;
+35 dbt steps passed. The downloaded database has one `stg_` and eight `int_`
+physical tables. Exact IO, all eleven artifact checksums, and nine unchanged
+bronze object versions were independently verified. DuckDB 1.1.3 opens the result.
+No new extraction, inference,
 phase methodology, orchestration framework, or production cleanup is included.
-The separately running full export continues on its current image.
+The separately completed full bronze is being reused for a silver-only retry
+after its original writer exhausted memory.
 
 ## Sources
 

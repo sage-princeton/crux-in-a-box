@@ -5,9 +5,9 @@
 **Input:** CRUX run ID/slug. **Output:** versioned intermediate artifacts for analysis.
 **Shape:** bronze source archive → silver deduplicated records → gold enriched events.
 
-**Selected:** dlt → S3; DuckDB processing Parquet for deduplication.
+**Selected:** dlt → S3; dbt Core/dbt-duckdb processing Parquet for silver.
 **Optional:** Jev via OpenRouter for tagging.
-**Proposed:** dbt Core for SQL model management; a generative model for prose.
+**Proposed:** a generative model for prose.
 Windowing, prompts, and phase-inference methodology remain deferred.
 
 ## AWS execution
@@ -27,8 +27,8 @@ the task definition. Launch tasks from Terraform outputs.
 | Milestone | Status | Tools and output | Critical gaps |
 | --- | --- | --- | --- |
 | **1.1. MVP AWS infrastructure** | Deployed | Terraform: ECR, ECS Fargate, private S3 storage/state, IAM, SSM references, and CloudWatch. `us-east-1`; image pinned by digest; tasks run on demand. | — |
-| **1.2. Dump Langfuse into S3** | AWS thin slice passed; full run in progress | **dlt:** 1:1 original API observation JSON in Parquet, exact HTTP pages, and verified extraction manifest. Preserve raw payloads, metadata, IDs, hierarchy, timestamps, and duplicate occurrences. Deduplication begins in silver. | Retries (backlog). |
-| **2. De-dupe logs** | AWS 500-row four-table output passed; full run in progress | **DuckDB over Parquet:** latest revisions → `observations`, `traces`, `tools` (calls), `payloads`; Parquet plus a DuckDB database. Preserve source pointers and distinct retry IDs. Bronze is unchanged. | Retries (backlog). Plain dlt filesystem/Parquet output does not provide cross-load merge deduplication. |
+| **1.2. Dump Langfuse into S3** | Complete: 187,413 observations | **dlt:** 1:1 original API observation JSON in Parquet, exact HTTP pages, and verified extraction manifest. Single dbt bronze table: `stg_langfuse`, preserving every occurrence. Deduplication begins in silver. | Retries (backlog). |
+| **2. De-dupe logs** | AWS 500-row dbt v3 passed; full silver retry running | **dbt + DuckDB over Parquet:** eight `int_` tables: observations, traces, sessions, models, tool definitions, payloads, tags, tag assignments. Portable database also contains `stg_langfuse`. Source pointers use `_`; latency uses seconds; costs use USD. | Retries (backlog). Plain dlt filesystem/Parquet output does not provide cross-load merge deduplication. |
 | **3. Liberal event metadata tagging, including phases** | Not started | Python/SQL for source facts; optional Jev for semantic labels, flags, and event-level phase tags. Version annotations separately from source metadata. | Event granularity, tag vocabulary, unknown states, Jev account access, context limits, accuracy, and cost. |
 | **4. High-level summarization and phases** | Not started | **Approach TBD.** Generative model candidate; readable summary and run/agent phase map linked to events. Jev supplies judgments rather than prose. | Model choice, summary scope, overlapping/revisited phases, uncertainty, and evidence support. Confirm distinction from M3 phase tags. |
 | **5. Structured events with descriptions, pointers, flags, metadata** | Not started | **Approach TBD.** Python/Pydantic candidate; gold Parquet/JSONL events and evidence table, incorporating M3–M4 outputs. | Stable event IDs/schema; precise trace/observation/payload pointers; reference validation; completion checks. |
@@ -36,7 +36,7 @@ the task definition. Launch tasks from Terraform outputs.
 ## Verified findings
 
 - Read access confirmed for [CRUX](https://us.cloud.langfuse.com/project/cmtt04tkw03sgad0d26k5qm9d/sessions).
-- AWS slices passed: 11 and 500 source/bronze/silver observations; raw-page and Parquet hashes match; no duplicate IDs. Full-run results: [execution report](vftts-v2-pipeline-report.md).
+- AWS slices passed: 11 and 500 source/bronze/silver observations. Full bronze: 187,413; coverage and hashes match. dbt v3 sample: 35 steps passed, exact IO preserved, nine bronze object versions unchanged. [Execution report](vftts-v2-pipeline-report.md).
 - [Jev on OpenRouter](https://openrouter.ai/typesafe/jev-1.14): `typesafe/jev-1.14`, through the [Decisions API](https://openrouter.ai/docs/guides/features/decisions). Availability verified; account-specific inference and CRUX quality untested. Jev is hosted; its SDK is open source.
 - Langfuse native-export entitlement remains unknown and does not block dlt.
 
