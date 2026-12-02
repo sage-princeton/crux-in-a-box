@@ -37,7 +37,7 @@ Group checks by purpose in Quality, Tests, and Security. Monitoring service chan
 
 ### Documentation
 
-- Update affected documentation in the same PR as the code. Write `README.md` and `CONTRIBUTING.md` for humans, using direct language and explaining unfamiliar terms.
+- Update affected documentation in the same PR as the code. `README.md` and `CONTRIBUTING.md` are for human audiences, so when updating them, use direct language with limited technical jargon and explain unfamiliar terms.
 - Use the root README to explain the project's purpose and point readers to usage and setup. Link to the relevant guide or external resource for the full instructions. A subdirectory README covers details specific to that directory. Put material shared by several directories in their parent README and link to it.
 - Keep a single root `CONTRIBUTING.md` for someone starting from a fresh clone. Cover development setup, how to test changes, and pull request etiquette. Distinguish one-time setup from commands contributors repeat for each change.
 - Give every source file, class, and function a concise docblock describing its purpose, behavior, inputs, outputs, and side effects, including changes to files or other state. Use reStructuredText in Python docstrings and a consistent comment-block format across Bash scripts.
