@@ -163,3 +163,13 @@ The downloaded database opens with DuckDB 1.1.3.
 
 Full silver-only retry `d5a113bf60364459a88453b978cc1788` started at 04:54:47 UTC;
 uses completed 187,413-row bronze and the verified dbt image. Completion pending.
+
+### 2026-12-01 — Full-run monitoring awaits renewed credentials
+
+The full silver task was last observed RUNNING after the sample delivery completed.
+The supplied temporary session then expired, and the `crux` SSO token is also
+expired. Asked for refreshed AWS access. The Fargate task uses its own IAM role
+and can continue independently. Do not relaunch it before checking current status.
+Independent full revision/reference readback is prepared in the ignored clean
+room; it reads selected Parquet columns directly from S3 without downloading the
+large portable database. Mini v3 and the naming change are complete and verified.

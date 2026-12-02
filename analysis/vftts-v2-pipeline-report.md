@@ -2,6 +2,10 @@
 
 **Status:** full bronze verified; dbt silver verified on the 500-row sample and downloaded. Full silver retry running.
 
+Full retry was last observed RUNNING. Operator credentials subsequently expired;
+final status and independent readback await refreshed AWS access. The task uses
+its own IAM role and can continue independently.
+
 | Snapshot | Bronze | Silver | Result |
 | --- | ---: | ---: | --- |
 | `poc-20261202-a` | 11 | 11 | Passed |
