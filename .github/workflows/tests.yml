@@ -29,5 +29,18 @@ jobs:
       - run: >-
           python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt
           -r devops/ec2-workspaces/requirements-network-proxy.txt
+          -r devops/ec2-workspaces/archival/requirements.txt
           -r analysis/pipeline/requirements-dev.txt
+      - name: Install TruffleHog for archive scanner tests
+        env:
+          VERSION: 3.99.7
+          SHA256: bdbea0508e439b144f49de14e775908de5f902f3d14ea7ae8354bae72b0b72ef
+        run: |
+          cd "$RUNNER_TEMP"
+          bundle="trufflehog_${VERSION}_linux_amd64.tar.gz"
+          curl --fail --location --retry 3 --output "$bundle" "https://github.com/trufflesecurity/trufflehog/releases/download/v$VERSION/$bundle"
+          printf '%s  %s\n' "$SHA256" "$bundle" | sha256sum --check --status
+          mkdir -p archive-tools
+          tar -xzf "$bundle" -C archive-tools trufflehog
+          echo "$RUNNER_TEMP/archive-tools" >> "$GITHUB_PATH"
       - run: python -m pytest -q -rs
