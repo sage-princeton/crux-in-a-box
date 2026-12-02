@@ -45,16 +45,18 @@ remain a separate analysis-methodology question.
 
 | dbt model | Grain and owned data |
 | --- | --- |
-| `observations` | One winning project/observation. Event identity, parent, name/type/status, timestamps, usage, metrics, costs, dimension/payload references, and bronze provenance. Tool invocations remain observations with a `tool_id`. |
-| `traces` | One project/trace. `trace_name`, release, and selected-observation bounds/counts. Trace attributes are joined through `trace_id`. |
-| `sessions` | One project/nonempty session ID. Session-owned attributes and selected bounds/counts. Empty or missing session IDs produce nullable references. |
-| `models` | One stable matched model identity/version. Model name and immutable descriptors; per-request parameters remain observation configuration. |
-| `tools` | One distinct definition/version: name, description, parameter schema. Different schemas remain distinct even when names match. |
-| `payloads` | One content-addressed typed value. Original IO and deduplicated request configuration; preserve opaque strings, nulls, and structured values. |
-| `tags` | One distinct namespaced tag key/typed value. Promote first-class fields before retaining residual metadata as tags. |
-| `tag_assignments` | Narrow association between an entity and a tag, including origin. Source trace tags attach once per trace; observation metadata attaches to observations. |
+| `stg_langfuse` | Single bronze table, one row per original occurrence, including duplicate observation IDs. No deduplication. |
+| `int_observations` | One winning project/observation. Event identity, parent, name/type/status, timestamps, usage, metrics, costs, dimension/payload references, and bronze provenance. Tool invocations remain observations with a `tool_id`. |
+| `int_traces` | One project/trace. `trace_name`, release, and selected-observation bounds/counts. Trace attributes are joined through `trace_id`. |
+| `int_sessions` | One project/nonempty session ID. Session-owned attributes and selected bounds/counts. Empty or missing session IDs produce nullable references. |
+| `int_models` | One stable matched model identity/version. Model name and immutable descriptors; per-request parameters remain observation configuration. |
+| `int_tools` | One distinct definition/version: name, description, parameter schema. Different schemas remain distinct even when names match. |
+| `int_payloads` | One content-addressed typed value. Original IO and deduplicated request configuration; preserve opaque strings, nulls, and structured values. |
+| `int_tags` | One distinct namespaced tag key/typed value. Promote first-class fields before retaining residual metadata as tags. |
+| `int_tag_assignments` | Narrow association between an entity and a tag, including origin. Source trace tags attach once per trace; observation metadata attaches to observations. |
 
-Eight physical tables: seven entities plus the tag association. Join keys are
+One `stg_` bronze table and eight `int_` silver tables in the portable database.
+Deduplication starts in `int_observation_revisions`. Join keys are
 intentional references. Keep observation-scoped environment/user/session facts at
 their source scope; constancy in this sample alone does not justify hoisting them.
 Preserve differing request/invocation configurations rather than assuming aliases.
@@ -82,7 +84,7 @@ provenance field also starts with `_`. Original unprojected fields remain in bro
 
 ## Implementation units
 
-- [ ] **1. Introduce dbt execution and bronze sources — R1, R5, R6.**
+- [x] **1. Introduce dbt execution and bronze sources — R1, R5, R6.**
   Create `analysis/pipeline/dbt/dbt_project.yml`, local profiles, source declarations,
   staging models, and schema tests. Pin compatible dbt/adapter/DuckDB versions in
   `analysis/pipeline/requirements.in` and regenerate its lock. Update Docker
@@ -91,7 +93,7 @@ provenance field also starts with `_`. Original unprojected fields remain in bro
   Tests: `analysis/pipeline/tests/test_pipeline.py`; dbt staging tests for latest
   revisions, distinct retry IDs, project-scoped keys, and missing source files.
 
-- [ ] **2. Normalize ownership and relationships — R2, R3, R6; depends on 1.**
+- [x] **2. Normalize ownership and relationships — R2, R3, R6; depends on 1.**
   Add the eight models under `analysis/pipeline/dbt/models/` and their contracts
   in `schema.yml`. Replace custom table-building logic in
   `analysis/pipeline/silver_rows.py` and `silver_tables.py`; retain lossless payload
@@ -102,7 +104,7 @@ provenance field also starts with `_`. Original unprojected fields remain in bro
   tags deduplicated at the proper scope, absent/null IO, Unicode/large integers,
   conflicting dimension attributes, empty tables, and `_` provenance naming.
 
-- [ ] **3. Standardize metrics and currency — R4; depends on 2.**
+- [x] **3. Standardize metrics and currency — R4; depends on 2.**
   Implement metrics in dbt models/macros and declare units in model documentation.
   Add dbt fixtures/tests for seconds conversion, missing/zero durations, tiny
   decimal costs, true zero versus missing costs, cache pricing, incomplete rates,
@@ -112,7 +114,7 @@ provenance field also starts with `_`. Original unprojected fields remain in bro
 - [ ] **4. Publish and verify silver v3 — R1–R6; depends on 1–3.**
   Update `analysis/pipeline/silver_dataset.py` to invoke dbt and gate publication
   on successful dbt tests. Materialize final tables; export Parquet and a clean
-  portable database containing the eight final physical tables. External-source
+  portable database containing the single bronze and eight silver physical tables. External-source
   views must not leave task-local dependencies in the delivered database.
   Publish under `silver/v3/`, then atomically switch the completion manifest.
   Preserve v2 for rollback and TablePlus sessions holding the old file open.
@@ -131,7 +133,7 @@ Full-fidelity recovery follows the underscored bronze references. A failed dbt
 build must leave the previous completion manifest usable. Repeated successful
 builds must not duplicate entities or assignments. Retain bounded Parquet writing.
 
-This is a plan, not an implemented dbt migration. No new extraction, inference,
+Implementation units 1–3 pass local tests; AWS validation is pending. No new extraction, inference,
 phase methodology, orchestration framework, or production cleanup is included.
 The separately running full export continues on its current image.
 

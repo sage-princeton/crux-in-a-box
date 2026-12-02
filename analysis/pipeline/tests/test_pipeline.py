@@ -3,6 +3,7 @@
 import json
 import shutil
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, BinaryIO, cast
@@ -12,11 +13,13 @@ import pyarrow as arrow
 import pytest
 from analysis.pipeline import bronze_export
 from analysis.pipeline.bronze_export import SCHEMA, BronzeExport
+from analysis.pipeline.dbt_runner import TABLES, DbtRunner, export_tables
 from analysis.pipeline.langfuse_source import LangfuseSource
 from analysis.pipeline.records import PROJECT_ID, Record, bronze_row, encoded, fingerprint
 from analysis.pipeline.s3_store import S3Store
-from analysis.pipeline.silver_dataset import SilverDataset, deduplicate
+from analysis.pipeline.silver_dataset import SilverDataset
 from analysis.pipeline.silver_rows import payload_row, payload_value
+from analysis.pipeline.source_values import source_values
 from analysis.pipeline.verification import inspect_parquet
 from dlt.destinations import filesystem
 from dlt.sources.helpers.rest_client import RESTClient
@@ -216,22 +219,27 @@ def test_silver_keeps_latest_revision_and_distinct_attempts(store: S3Store, tmp_
     records = [observation(), observation(updatedAt="2026-11-25T02:00:00Z", output="new"), observation("retry")]
     BronzeExport(source(records), store, tmp_path / "export").run()
     result = SilverDataset(store, tmp_path / "silver").run()
-    paths = store.download([result["parquet_key"], result["tables"]["payloads"]["key"]], tmp_path / "read")
+    paths = store.download([result["parquet_key"], result["tables"]["int_payloads"]["key"]], tmp_path / "read")
     payloads = {row["payload_id"]: row for row in parquet.read_table(paths[1]).to_pylist()}
-    actual = [reconstruct(row, payloads) for row in parquet.read_table(paths[0]).to_pylist()]
-    assert sorted(actual, key=lambda row: row["id"]) == sorted(records[1:], key=lambda row: row["id"])
+    actual = parquet.read_table(paths[0]).to_pylist()
+    assert {row["observation_id"]: row["_source_sha256"] for row in actual} == {
+        r["id"]: fingerprint(r) for r in records[1:]
+    }
+    assert {row["observation_id"]: reconstruct(row, payloads) for row in actual} == {
+        r["id"]: {role: r[role] for role in ("input", "output") if role in r} for r in records[1:]
+    }
     assert result["duplicates_removed"] == 1
     assert result["payloads_unchanged"] is True
 
 
 def reconstruct(row: Record, payloads: dict[str, Record]) -> Record:
-    """Recover an entire original observation from the normalized silver tables.
+    """Recover original IO values from the normalized silver tables.
 
     :param row: Queryable silver observation.
     :param payloads: Content-addressed source values.
-    :returns: Original observation including absent versus null payload fields.
+    :returns: Original IO including absent versus null payload fields.
     """
-    record = json.loads(row["source_fields_json"])
+    record: Record = {}
     for role in ("input", "output"):
         if row["has_" + role]:
             record[role] = payload_value(payloads[row[role + "_payload_id"]])
@@ -268,33 +276,154 @@ def test_silver_tables_preserve_values_and_references(store: S3Store, tmp_path: 
     BronzeExport(source(records), store, tmp_path / "export").run()
     before = {key: (store.client.directory / key).read_bytes() for key in store.keys("bronze/")}
     result = SilverDataset(store, tmp_path / "silver").run()
-    assert result["schema_version"] == 2 and result["references_valid"]
+    assert result["schema_version"] == 3 and result["references_valid"]
+    assert result["transform"] == "dbt-core/dbt-duckdb"
     assert {name: table["records"] for name, table in result["tables"].items()} == {
-        "observations": 4,
-        "traces": 2,
-        "tools": 2,
-        "payloads": len(
+        "int_observations": 4,
+        "int_traces": 2,
+        "int_sessions": 1,
+        "int_models": 0,
+        "int_tools": 2,
+        "int_payloads": len(
             {fingerprint(record[role]) for record in records for role in ("input", "output") if role in record}
         ),
+        "int_tags": result["tables"]["int_tags"]["records"],
+        "int_tag_assignments": result["tables"]["int_tag_assignments"]["records"],
     }
     database = store.download([result["database"]["key"]], tmp_path / "catalog")[0]
     with duckdb.connect(database, read_only=True) as connection:
         assert {row[0] for row in connection.execute("SHOW TABLES").fetchall()} == {
-            "observations",
-            "traces",
-            "tools",
-            "payloads",
+            "stg_langfuse",
+            "int_observations",
+            "int_traces",
+            "int_tools",
+            "int_payloads",
+            "int_sessions",
+            "int_models",
+            "int_tags",
+            "int_tag_assignments",
         }
-        observations = connection.sql("FROM observations").arrow().read_all().to_pylist()
-        payloads = {row["payload_id"]: row for row in connection.sql("FROM payloads").arrow().read_all().to_pylist()}
-        assert sorted((reconstruct(row, payloads) for row in observations), key=lambda row: row["id"]) == sorted(
-            records, key=lambda row: row["id"]
+        observations = connection.sql("FROM int_observations").arrow().read_all().to_pylist()
+        payloads = {
+            row["payload_id"]: row for row in connection.sql("FROM int_payloads").arrow().read_all().to_pylist()
+        }
+        assert {row["observation_id"]: reconstruct(row, payloads) for row in observations} == {
+            r["id"]: {role: r[role] for role in ("input", "output") if role in r} for r in records
+        }
+        source_records = [
+            json.loads(row[0]) for row in connection.sql("SELECT source_json FROM stg_langfuse").fetchall()
+        ]
+        assert sorted(source_records, key=lambda r: r["id"]) == sorted(records, key=lambda r: r["id"])
+        assert all(row["_bronze_object_key"] in before for row in observations)
+        assert all(
+            name not in observations[0]
+            for name in ("source_fields_json", "trace_name", "model", "metadata_json", "tags_json")
         )
-        assert all(row["bronze_object_key"] in before for row in observations)
     assert before == {key: (store.client.directory / key).read_bytes() for key in store.keys("bronze/")}
     published = store.keys("silver/")
     assert SilverDataset(store, tmp_path / "repeated").run() == result
     assert store.keys("silver/") == published
+
+
+def test_dbt_metrics_preserve_units_and_price_evidence(store: S3Store, tmp_path: Path) -> None:
+    """Keep reported zero, compute complete prices, and reject unsafe cache estimates.
+
+    :param store: Isolated completed-snapshot storage.
+    :param tmp_path: Task-local working directories.
+    """
+    records = [
+        observation("reported", latency=0, inputCost=0, outputCost=0, totalCost=0, endTime="2026-11-25T00:00:02Z"),
+        observation(
+            "computed",
+            inputUsage=3,
+            outputUsage=2,
+            inputPrice="0.000000000000000001",
+            outputPrice="0.000000000000000002",
+            endTime="2026-11-25T00:00:02Z",
+            completionStartTime="2026-11-25T00:00:01Z",
+        ),
+        observation(
+            "cache-unknown",
+            inputUsage=100,
+            inputPrice="0.1",
+            outputUsage=0,
+            outputPrice="0.2",
+            usageDetails={"input": 100, "input_cached": 90},
+        ),
+        observation("cache-known", costDetails={"input": 0.1, "input_cached": 0.01, "output": 0.02}),
+        observation("extra", inputCost=0.001, outputCost=0.002, totalPrice="0.004", costDetails={"flat": 0.004}),
+        observation("flat", totalPrice="0.003"),
+        observation("unknown"),
+    ]
+    BronzeExport(source(records), store, tmp_path / "export").run()
+    report = SilverDataset(store, tmp_path / "silver").run()
+    path = store.download([report["parquet_key"]], tmp_path / "read")[0]
+    actual = {row["observation_id"]: row for row in parquet.read_table(path).to_pylist()}
+    assert actual["reported"]["latency_seconds"] == 0 and actual["reported"]["total_cost_usd"] == 0
+    assert actual["computed"]["latency_seconds"] == 2 and actual["computed"]["time_to_first_token_seconds"] == 1
+    assert actual["computed"]["total_cost_usd"] == Decimal("0.000000000000000007")
+    assert actual["cache-unknown"]["input_cost_usd"] is None and actual["cache-unknown"]["total_cost_usd"] is None
+    assert actual["cache-known"]["total_cost_usd"] == Decimal("0.13")
+    assert actual["extra"]["total_cost_usd"] == Decimal("0.007")
+    assert actual["flat"]["total_cost_usd"] == Decimal("0.003")
+    assert actual["unknown"]["total_cost_usd"] is None
+
+
+def test_value_catalogs_share_definitions_and_scope_tags() -> None:
+    """Normalize tool schemas and assign native tags once at trace scope."""
+    definition = {
+        "type": "function",
+        "function": {"name": "search", "description": "Find", "parameters": {"type": "object"}},
+    }
+    record = observation(
+        type="TOOL",
+        modelParameters={"tools": [definition], "temperature": 0},
+        tags=["research"],
+        metadata={
+            "attributes.tool.name": "search",
+            "attributes.tool.description": "Find",
+            "attributes.tool.parameters": {"type": "object"},
+            "phase": "analysis",
+        },
+    )
+    first, second = (
+        source_values(record),
+        source_values(observation("other", **{k: v for k, v in record.items() if k not in {"id", "projectId"}})),
+    )
+    assert first["configuration_payload_id"] == second["configuration_payload_id"]
+    configuration = next(p for p in first["payloads"] if p["payload_id"] == first["configuration_payload_id"])
+    assert "tools" not in json.loads(configuration["body"]) and json.loads(configuration["body"])["tool_ids"]
+    assert any(t["entity_type"] == "trace" and t["entity_id"] == record["traceId"] for t in first["tags"])
+    assert any(t["name"] == "phase" and t["entity_type"] == "observation" for t in first["tags"])
+
+
+def test_failed_dbt_build_preserves_published_generation(
+    store: S3Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Leave the previous completion manifest usable when a dbt test fails.
+
+    :param store: Isolated snapshot storage.
+    :param tmp_path: Task-local working directories.
+    :param monkeypatch: Restored failing dbt dependency.
+    """
+    BronzeExport(source([observation()]), store, tmp_path / "export").run()
+    previous = {"schema_version": 2, "status": "complete", "sentinel": "previous-generation"}
+    store.put_json("silver/manifest.json", previous)
+
+    def fail_build(self: DbtRunner) -> Record:
+        """Simulate a dbt test failure before artifact publication.
+
+        :param self: Runner whose build is forced to fail.
+        :returns: No result because the stub always raises.
+        :raises RuntimeError: Always, representing a rejected build.
+        """
+        raise RuntimeError("dbt data test failed")
+
+    monkeypatch.setattr(DbtRunner, "build", fail_build)
+    with pytest.raises(RuntimeError, match="dbt data test failed"):
+        SilverDataset(store, tmp_path / "silver").run()
+    assert store.get_json("silver/manifest.json") == previous
+    assert store.keys("silver/v3/") == []
 
 
 @pytest.mark.parametrize("violation", [{"environment": "other", "sessionId": "other"}, {"projectId": "other"}])
@@ -377,9 +506,8 @@ def test_deduplication_scopes_identity_to_project(tmp_path: Path) -> None:
     records = [observation(), observation(projectId="other")]
     path = tmp_path / "bronze.parquet"
     parquet.write_table(arrow.Table.from_pylist([bronze_row(r, i) for i, r in enumerate(records)], schema=SCHEMA), path)
-    result = deduplicate([str(path)], tmp_path / "silver.parquet")
+    result = DbtRunner(tmp_path / "dbt", {str(path): "runs/test/bronze.parquet"}).build()
     assert result["records"] == 2
-    assert result["duplicates_removed"] == 0
 
 
 def test_verifier_rejects_changed_revision_index(tmp_path: Path) -> None:
@@ -406,11 +534,10 @@ def test_bronze_rejects_partial_snapshot(store: S3Store, tmp_path: Path) -> None
         BronzeExport(source([observation()]), store, tmp_path / "export").run()
 
 
-def test_silver_writes_large_payloads_with_limited_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_silver_writes_large_payloads_with_limited_memory(tmp_path: Path) -> None:
     """Write a dataset larger than DuckDB's memory budget without losing rows.
 
     :param tmp_path: Temporary input, output, and spill directory.
-    :param monkeypatch: Restored connection override for the memory boundary.
     """
     source_path = tmp_path / "large.parquet"
     with parquet.ParquetWriter(source_path, SCHEMA, compression="zstd") as writer:
@@ -420,19 +547,14 @@ def test_silver_writes_large_payloads_with_limited_memory(tmp_path: Path, monkey
                 for number in range(offset, offset + 250)
             ]
             writer.write_table(arrow.Table.from_pylist(rows, schema=SCHEMA))
-    original_connect = duckdb.connect
-
-    def limited_memory_connection() -> duckdb.DuckDBPyConnection:
-        """Create a connection with a budget smaller than the source payloads.
-
-        :returns: DuckDB connection restricted to 384 MB and one execution thread.
-        """
-        connection = original_connect()
+    output = tmp_path / "output"
+    output.mkdir()
+    with duckdb.connect() as connection:
         connection.execute("SET memory_limit = '384MB'")
         connection.execute("SET threads = 1")
-        return connection
-
-    monkeypatch.setattr("analysis.pipeline.silver_dataset.duckdb.connect", limited_memory_connection)
-    result = deduplicate([str(source_path)], tmp_path / "silver.parquet")
-    assert result["records"] == result["input_records"] == 10_000
-    assert result["duplicates_removed"] == 0
+        connection.read_parquet(str(source_path)).create_view("int_observations")
+        for name in TABLES:
+            if name != "int_observations":
+                connection.execute(f"CREATE TABLE {name} AS SELECT 1 AS id LIMIT 0")
+        export_tables(connection, output)
+    assert inspect_parquet([str(output / "int_observations.parquet")])["count"] == 10_000

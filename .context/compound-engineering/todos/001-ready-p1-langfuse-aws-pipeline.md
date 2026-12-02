@@ -130,3 +130,15 @@ source observation reconstructs exactly and all artifact SHA checks pass. All
 nine bronze object versions are unchanged. Confirmed the database also opens
 with DuckDB 1.1.3. Repository checks pass: 911 tests, 129 subtests, full quality
 wrapper. Local MinIO integration passed in 4.78 seconds and services stopped.
+
+### 2026-12-01 — dbt normalization and table prefixes
+
+Implemented dbt Core/dbt-duckdb v3 with one raw, occurrence-preserving
+`stg_langfuse` table and eight final `int_` tables. Deduplication begins in
+`int_observation_revisions`. Twenty-four focused tests cover normalized ownership,
+source preservation, publication failures, seconds, and decimal USD evidence.
+Local real-data build passes all 35 dbt model/seed/test steps.
+
+Full extraction completed and verified 187,413 observations at 04:41 UTC Dec 2.
+Its legacy silver writer subsequently exited 137 (out of memory); bronze remains
+complete and reusable. Validate v3 on the 500-row snapshot before the silver retry.

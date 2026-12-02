@@ -27,20 +27,32 @@ snapshots and semantic deduplication of conversation content are deferred.
 Silver targets 64 MB Parquet row groups and allows row reordering so large source
 payloads do not require buffering an entire default row group in memory.
 
-Silver schema v2 contains four tables, supplied as Parquet and as physical tables
-in `analysis.duckdb` for TablePlus:
+dbt Core and dbt-duckdb own the silver v3 transformation graph and data tests.
+One bounded Python model preserves typed JSON values and identities; SQL models
+own revision selection, facts, dimensions, units, costs, and relationships.
+`stg_langfuse` is the single 1:1 bronze model. Silver models use `int_` prefixes.
+The portable database includes `stg_langfuse` and these eight physical tables:
 
 | Table | Grain and contents |
 | --- | --- |
-| `observations` | One winning observation; queryable facts, metadata, input/output payload IDs, exact bronze object/row/checksum pointers. `source_fields_json` retains every original field except input/output. |
-| `traces` | One project/trace in the selected observations; latest context, selected time bounds, and observation/tool counts. Coverage is limited to the snapshot selection. |
-| `tools` | One tool-call observation, including source `TOOL` types and OpenInference tool spans; tool name/schema/description, payload references, and source pointers. |
-| `payloads` | One distinct original input/output value by SHA-256. `body` retains opaque strings directly; other JSON values use reversible JSON. `value_type` distinguishes strings, nulls, and structured values. |
+| `int_observations` | One winning observation; facts, usage, metrics, USD costs, dimension/value references, and `_bronze_object_key`, `_source_row`, `_source_sha256`. |
+| `int_traces` | Trace name/release and selected-observation bounds/counts. |
+| `int_sessions` | Nonempty session identity and selected bounds/counts. |
+| `int_models` | Matched model identity and name, excluding request-specific parameters. |
+| `int_tools` | Unique tool definitions, schemas, descriptions, and options; tool calls remain observations. |
+| `int_payloads` | Content-addressed original IO, normalized request configuration, and captured pricing snapshots. |
+| `int_tags` | Distinct namespaced typed tag values. |
+| `int_tag_assignments` | Source-scoped entity/tag relationships; native Langfuse tags attach to traces. |
 
-Observation timestamps retain their source ISO strings. Payload IDs and presence
-flags distinguish missing fields from explicit nulls. All original observations
-can be reconstructed from `source_fields_json` and their payload references.
-Publication verifies payload values, row coverage, references, and checksums.
+Observation timestamps use timezone-aware columns. `latency_seconds` and
+`time_to_first_token_seconds` use seconds; monetary amounts use `*_cost_usd`.
+Reported costs, including zero, take precedence. Calculations use captured
+category costs or sufficient historical prices; unknown costs remain null.
+Payload IDs and presence flags distinguish missing fields from explicit nulls.
+Original unprojected fields are recoverable through bronze provenance.
+Publication requires a successful dbt build and data tests; dbt manifest and run
+results accompany the artifacts. Request parameters remain separate from model
+identity. Native source IO strings remain opaque.
 The database uses the DuckDB v1.1 storage format for older client compatibility.
 
 ## Develop
@@ -117,14 +129,15 @@ Artifacts live at `s3://BUCKET/runs/RUN/SNAPSHOT/`:
 | `bronze/source_pages/` | Exact original HTTP page responses, gzip compressed |
 | `bronze/source/observations/` | Source observations in Parquet |
 | `bronze/manifest.json` | Coverage, checksums, source selection, and file inventory |
-| `silver/v2/{observations,traces,tools,payloads}.parquet` | Linked silver tables |
-| `silver/v2/analysis.duckdb` | Portable database containing all four physical tables |
+| `silver/v3/int_*.parquet` | Eight normalized silver tables |
+| `silver/v3/analysis.duckdb` | One bronze and eight silver physical tables |
+| `silver/v3/dbt_{manifest,run_results}.json` | Compiled dbt graph and model/test outcomes |
 | `silver/manifest.json` | Authoritative schema version, table counts/keys/checksums, database, and bronze lineage |
 
 Run `dedupe` against an existing completed bronze snapshot to build these tables
-without contacting Langfuse. Schema v2 writes a separate generation and publishes
-the completion manifest after every file is ready. Repeating the completed v2
-transformation reuses its artifacts after verifying bronze. Earlier v1 artifacts
+without contacting Langfuse. Schema v3 writes a separate generation and publishes
+the completion manifest after every file is ready. Repeating the completed v3
+transformation reuses its artifacts after verifying bronze. Earlier artifacts
 may remain in the snapshot; follow the current manifest's table keys.
 
 Repeating an identical launch is idempotent through the ECS client token. A
