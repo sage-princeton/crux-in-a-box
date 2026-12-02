@@ -39,7 +39,7 @@ and raw run data in the gitignored clean room. Review and test before deployment
 - [x] Thin slice passes source/bronze equality and silver verification on AWS.
 - [ ] Full vftts-v2 dataset processed and verified; counts and locations reported.
 - [ ] Documentation, discovery status, and operational findings updated.
-- [ ] Requested silver v2 observations/traces/tools/payloads built on AWS from the existing 500-row bronze and downloaded to the clean room.
+- [x] Requested silver v2 observations/traces/tools/payloads built on AWS from the existing 500-row bronze and downloaded to the clean room.
 
 ## Work Log
 
@@ -119,3 +119,14 @@ lossless payload separation, content-addressed payload deduplication, source
 pointers, selected-observation trace context, Parquet tables, and a compatible
 four-table DuckDB database. Local real-data preview gives 554 distinct payloads.
 Bronze stays unchanged; the new generation is published under `silver/v2/`.
+
+### 2026-12-01 — Four-table silver complete and downloaded
+
+Committed `bcd5d01`, deployed task revision 3, and ran `dedupe` against the existing
+`mini-500-20261202-a` bronze. Task exited zero in 30.01 seconds. Output: 500
+observations, two traces, 89 tool calls, 554 payloads, plus a four-table DuckDB
+database. Downloaded the snapshot's 16 files with exact S3 comparison; every
+source observation reconstructs exactly and all artifact SHA checks pass. All
+nine bronze object versions are unchanged. Confirmed the database also opens
+with DuckDB 1.1.3. Repository checks pass: 911 tests, 129 subtests, full quality
+wrapper. Local MinIO integration passed in 4.78 seconds and services stopped.

@@ -32,9 +32,13 @@ Passed: 21 focused tests, Ruff, mypy, pydoclint. Actual existing 500-row bronze
 preview produces 500 observations, two traces, 89 tool calls, and 554 payloads.
 No source fields or bronze files are changed by the transformation.
 
-Pending: updated local storage integration, AWS silver-only execution against
-the original 500-row bronze, independent output reconstruction/checksums, and
-download to the clean room. Full-run export continues on its original task.
+Passed: local MinIO integration, all repository quality checks, 911 tests and
+129 subtests. AWS silver-only task exited zero: 500 observations, two traces,
+89 tools, 554 payloads. Downloaded all 16 snapshot files with zero S3 differences;
+independently reconstructed every source record and checked every artifact SHA.
+All nine original bronze object versions remain identical. DuckDB 1.1.3 opened
+the downloaded database and queried all four physical tables successfully.
+Full-run export continues on its original task.
 
 Residual limits: one writer per snapshot; traces cover selected observations;
 tools represent calls, not a distinct tool-definition catalog. Analysis tagging,
