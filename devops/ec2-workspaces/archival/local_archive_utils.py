@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import IO, NotRequired, TypedDict
 
@@ -25,7 +25,14 @@ EXCLUDED = (
 )
 
 
-class ArchivePlan(TypedDict):
+class CopyOptions(TypedDict, total=False):
+    """Describe optional selection and symlink handling during Run archival."""
+
+    excluded_paths: list[str]
+    portable_symlinks: bool
+
+
+class ArchivePlan(CopyOptions):
     """Describe the workspace paths selected by the operator."""
 
     required_paths: list[str]
@@ -111,6 +118,37 @@ def is_excluded(path: str) -> bool:
     )
 
 
+def copy_options(plan: Mapping[str, object], required: list[str]) -> CopyOptions:
+    """Validate optional transfer settings and check exclusions against required paths.
+
+    :param plan: Operator's archive plan or the handoff in a restored manifest.
+    :param required: Validated paths that must remain in the archive.
+    :returns: Non-default settings to persist in the stage and verified manifest.
+    :raises ArchiveError: An option is malformed or a pattern is unsafe or omits required evidence.
+    """
+    paths = plan.get("excluded_paths", [])
+    if not isinstance(paths, list):
+        raise ArchiveError("excluded_paths must be a list of strings.")
+    required_paths = [Path("/") / relative(item) for item in required]
+    for name in paths:
+        if not isinstance(name, str) or not name.isprintable() or "**" in name or any(c in name for c in "?[]\\"):
+            raise ArchiveError("excluded_paths supports relative path components with a single-level '*' wildcard.")
+        path = relative(name)
+        if path.as_posix() != name or ".git" in path.parts:
+            raise ArchiveError("Use normalized relative exclusions outside Git metadata.")
+        if any(part.match("/" + name) for target in required_paths for part in (target, *target.parents)):
+            raise ArchiveError(f"Required archive path overlaps an exclusion: {name}")
+    portable = plan.get("portable_symlinks", False)
+    if not isinstance(portable, bool):
+        raise ArchiveError("portable_symlinks must be a boolean.")
+    options: CopyOptions = {}
+    if portable:
+        options["portable_symlinks"] = True
+    if paths:
+        options["excluded_paths"] = paths
+    return options
+
+
 def read_archive_plan(plan: object) -> ArchivePlan:
     """Read the operator's selection from a plan, stage, or manifest.
 
@@ -123,7 +161,7 @@ def read_archive_plan(plan: object) -> ArchivePlan:
     paths = plan.get("required_paths")
     if not isinstance(paths, list) or not paths or not all(isinstance(path, str) and path for path in paths):
         raise ArchiveError("required_paths must be a nonempty list of nonempty path strings.")
-    return ArchivePlan(required_paths=paths)
+    return ArchivePlan(required_paths=paths, **copy_options(plan, paths))
 
 
 def validate_plan(root: Path, plan: object) -> ArchivePlan:
@@ -134,9 +172,12 @@ def validate_plan(root: Path, plan: object) -> ArchivePlan:
     :param root: Root directory of the workspace or snapshot.
     :param plan: Archive plan supplied by the operator.
     :returns: The validated workspace selection.
-    :raises ArchiveError: The plan is malformed or a required path is unsafe, excluded, absent or empty.
+    :raises ArchiveError: The plan is malformed, an excluded path is present or required evidence is unsafe or missing.
     """
     selection = read_archive_plan(plan)
+    for omitted in selection.get("excluded_paths", []):
+        if next(root.glob(omitted), None) is not None:
+            raise ArchiveError(f"Excluded path is present in the archive: {omitted}")
     for value in selection["required_paths"]:
         path = relative(value)
         source = root / path
@@ -147,13 +188,16 @@ def validate_plan(root: Path, plan: object) -> ArchivePlan:
     return selection
 
 
-def inventory(root: Path, skip_operational: bool = False) -> dict[str, dict[str, str | int]]:
+def inventory(
+    root: Path, skip_operational: bool = False, *, allow_dangling: bool = False
+) -> dict[str, dict[str, str | int]]:
     """Describe files, directories and internal links for integrity verification.
 
     File and directory access errors propagate as ``OSError``.
 
     :param root: Root directory of the workspace or snapshot.
     :param skip_operational: Whether to omit excluded operational stores.
+    :param allow_dangling: Whether to record internal links whose targets are absent.
     :returns: Relative names mapped to entry types, file sizes and hashes, or symlink targets.
     :raises ArchiveError: An entry is unsupported or a symlink is broken or escapes the root.
     """
@@ -166,7 +210,7 @@ def inventory(root: Path, skip_operational: bool = False) -> dict[str, dict[str,
             target = os.readlink(path)
             if Path(target).is_absolute() or not path.resolve().is_relative_to(root.resolve()):
                 raise ArchiveError(f"Symlink escapes archive boundary: {name}.")
-            if not path.exists():
+            if not allow_dangling and not path.exists():
                 raise ArchiveError(f"Broken symlink: {name}")
             result[name] = {"type": "link", "target": target}
         elif path.is_file():
@@ -208,8 +252,9 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
 
     shutil.copytree(root, payload / "run", symlinks=True, ignore=ignore)
     # Compare both sides after copying: another writer must not change the run during archival.
-    before = inventory(root, skip_operational=True)
-    after = inventory(payload / "run")
+    portable = plan.get("portable_symlinks", False)
+    before = inventory(root, skip_operational=True, allow_dangling=portable)
+    after = inventory(payload / "run", allow_dangling=portable)
     if before != after:
         raise ArchiveError("Run changed while copying. Stop all writers and retry.")
     metadata: Manifest = {
@@ -217,7 +262,7 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
         "excluded_operational_paths": [*EXCLUDED_NAMES, *EXCLUDED],
         "handoff": plan,
         "provenance": provenance or {},
-        "files": inventory(payload),
+        "files": inventory(payload, allow_dangling=portable),
     }
     (payload / "manifest.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return metadata
@@ -233,11 +278,11 @@ def verify_tree(root: Path) -> int:
     :raises ArchiveError: The inventory or required paths fail verification.
     """
     manifest = json.loads((root / "manifest.json").read_text())
-    actual = inventory(root)
+    selection = validate_plan(root / "run", manifest["handoff"])
+    actual = inventory(root, allow_dangling=selection.get("portable_symlinks", False))
     actual.pop("manifest.json", None)
     if actual != manifest["files"]:
         raise ArchiveError("Restored content does not match the file manifest.")
-    validate_plan(root / "run", manifest["handoff"])
     return len(actual)
 
 

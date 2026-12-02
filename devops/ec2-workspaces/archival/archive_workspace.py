@@ -3,6 +3,7 @@
 
 Usage from this directory::
 
+    python archive_workspace.py copy CONFIG --plan PLAN.json --dry-run
     python archive_workspace.py copy CONFIG NEW_STAGE --plan PLAN.json
     python archive_workspace.py redact CONFIG STAGE  # if upload requests redaction
     python archive_workspace.py upload CONFIG STAGE
@@ -55,13 +56,18 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     for name in ("copy", "redact", "upload", "verify"):
         action = actions.add_parser(name)
         action.add_argument("config", type=Path)
-        if name in ("copy", "redact", "upload"):
+        if name in ("redact", "upload"):
             action.add_argument("stage", type=Path)
         if name == "copy":
+            action.add_argument("stage", type=Path, nargs="?")
+            action.add_argument("--dry-run", action="store_true", help="list paths and sizes without staging files")
             action.add_argument("--plan", type=Path, required=True)
         if name == "verify":
             action.add_argument("receipt")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.action == "copy" and not args.dry_run and args.stage is None:
+        parser.error("copy requires a staging directory unless --dry-run is set")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -76,15 +82,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_arguments(argv)
     try:
         config = load_config(args.config)
-        if args.action == "copy":
-            ArchiveStage(args.stage, config, args.config.parent).copy(args.plan)
-            return 0
         if args.action == "redact":
             ArchiveStage(args.stage, config, args.config.parent).redact()
             return 0
         with tempfile.TemporaryDirectory(prefix="crux-archive-") as temp:
             directory = Path(temp)
-            if args.action == "upload":
+            if args.action == "copy":
+                stage = directory if args.dry_run else args.stage
+                ArchiveStage(stage, config, args.config.parent).copy(args.plan, dry_run=args.dry_run)
+            elif args.action == "upload":
                 print(ArchiveStage(args.stage, config, args.config.parent).upload(directory))
             else:
                 verify_receipt(Store(config), args.receipt, directory)

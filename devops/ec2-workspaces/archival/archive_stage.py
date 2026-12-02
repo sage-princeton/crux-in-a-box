@@ -48,6 +48,36 @@ def check_shared_detectors(plan: Mapping[str, object], *, staged: bool = False) 
         )
 
 
+def print_preview(listing: bytes) -> None:
+    """Print the selected paths and regular-file counts and bytes by top-level directory.
+
+    Malformed rsync records propagate a ``ValueError``.
+
+    :param listing: Itemized rsync dry-run output for an empty receiver.
+    """
+    totals: dict[str, tuple[int, int]] = {}
+    print("Selected paths under /srv/crux-run/")
+    for line in listing.split(b"\n"):
+        if not line.startswith(b"ENTRY|"):
+            continue
+        _, kind, length, raw_name = line.split(b"|", 3)
+        name = os.fsdecode(raw_name)
+        if name == "./":
+            continue
+        print(json.dumps(name))
+        folder, slash, _ = name.partition("/")
+        group = folder if slash else "."
+        files, size = totals.get(group, (0, 0))
+        if kind[1:2] == b"f":
+            files += 1
+            size += int(length)
+        totals[group] = files, size
+    print("\nRegular files\tUncompressed bytes\tTop-level directory")
+    for group, (files, size) in sorted(totals.items()):
+        print(files, size, json.dumps(group), sep="\t")
+    print(sum(files for files, _ in totals.values()), sum(size for _, size in totals.values()), "TOTAL", sep="\t")
+
+
 class ArchiveStage:
     """Keep the local copy, scan plan and retry state together in a private directory."""
 
@@ -131,12 +161,13 @@ class ArchiveStage:
             stream.write("\n")
         os.replace(stream.name, self.state_file)
 
-    def copy(self, plan_path: Path) -> None:
+    def copy(self, plan_path: Path, *, dry_run: bool = False) -> None:
         """Copy the stopped Run, or resume an interrupted copy before redaction.
 
         Reading the plan or resume state can raise ``OSError``, ``json.JSONDecodeError``, or ``KeyError``.
 
-        :param plan_path: Operator-authored JSON with required workspace paths.
+        :param plan_path: Operator-authored JSON with required paths and optional copy settings.
+        :param dry_run: List selected source paths and sizes using an empty temporary receiver.
         :raises ArchiveError: The stage, plan or lock is invalid, or the transfer fails.
         """
         stage = self.directory
@@ -146,6 +177,13 @@ class ArchiveStage:
         selection = read_archive_plan(supplied)
         check_shared_detectors(supplied)
         plan = StagePlan(**selection, run_slug=self.slug)
+        box_root = Path("/srv/crux-run")
+        filters = [f"--exclude={name}" for name in EXCLUDED_NAMES]
+        filters.extend(f"--exclude=/{name}" for name in (*EXCLUDED, *selection.get("excluded_paths", [])))
+        transfer = ["bash", str(Path(__file__).with_name("copy_workspace.sh")), self.slug, str(stage), str(box_root)]
+        if dry_run:
+            print_preview(command([*transfer, "--dry-run", *filters]).stdout)
+            return
         stage.mkdir(mode=0o700, exist_ok=True)
         with self.lock():
             if any(stage.iterdir()):
@@ -161,9 +199,9 @@ class ArchiveStage:
                     if path.is_symlink():
                         raise ArchiveError("Unsafe staging directory.")
                     path.mkdir(exist_ok=True)
-                filters = [f"--exclude={name}" for name in EXCLUDED_NAMES]
-                filters.extend(f"--exclude=/{name}" for name in EXCLUDED)
-                command(["bash", str(Path(__file__).with_name("copy_workspace.sh")), self.slug, str(stage), *filters])
+                command([*transfer, *filters])
+                if selection.get("portable_symlinks"):
+                    make_links_relative(stage / "run", box_root)
             except (OSError, ArchiveError):
                 self.set_status(plan, "copy_failed")
                 raise ArchiveError(
@@ -283,3 +321,20 @@ class ArchiveStage:
                 raise
             self.set_status(plan, "verified", uri)
             return uri
+
+
+def make_links_relative(root: Path, box_root: Path) -> None:
+    """Relocate absolute in-Run symlinks in the private stage after transfer verification.
+
+    Link access and replacement errors propagate as ``OSError``.
+
+    :param root: Local Run directory containing the copied links.
+    :param box_root: Absolute source directory used by rsync on the Box.
+    """
+    for link in root.rglob("*"):
+        if link.is_symlink():
+            target = link.readlink()
+            if target.is_relative_to(box_root) and ".." not in target.parts:
+                relative_target = os.path.relpath(root / target.relative_to(box_root), link.parent)
+                link.unlink()
+                link.symlink_to(relative_target)
