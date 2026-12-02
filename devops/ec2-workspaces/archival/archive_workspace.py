@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Copy a stopped workspace to the laptop and store a verified S3 version.
+"""Copy a stopped workspace to the laptop, scan locally and store a verified S3 version.
 
 Usage from this directory::
 
     python archive_workspace.py copy CONFIG NEW_STAGE --plan PLAN.json
+    python archive_workspace.py redact CONFIG STAGE  # if upload requests redaction
     python archive_workspace.py upload CONFIG STAGE
     python archive_workspace.py verify CONFIG RECEIPT_URI
 
-See ``README.md`` for operator review and retry instructions.
+See ``README.md`` for redaction and retry instructions.
 """
 
 from __future__ import annotations
@@ -51,10 +52,10 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    for name in ("copy", "upload", "verify"):
+    for name in ("copy", "redact", "upload", "verify"):
         action = actions.add_parser(name)
         action.add_argument("config", type=Path)
-        if name in ("copy", "upload"):
+        if name in ("copy", "redact", "upload"):
             action.add_argument("stage", type=Path)
         if name == "copy":
             action.add_argument("--plan", type=Path, required=True)
@@ -76,12 +77,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         config = load_config(args.config)
         if args.action == "copy":
-            ArchiveStage(args.stage, config).copy(args.plan)
+            ArchiveStage(args.stage, config, args.config.parent).copy(args.plan)
+            return 0
+        if args.action == "redact":
+            ArchiveStage(args.stage, config, args.config.parent).redact()
             return 0
         with tempfile.TemporaryDirectory(prefix="crux-archive-") as temp:
             directory = Path(temp)
             if args.action == "upload":
-                print(ArchiveStage(args.stage, config).upload(directory))
+                print(ArchiveStage(args.stage, config, args.config.parent).upload(directory))
             else:
                 verify_receipt(Store(config), args.receipt, directory)
     except (ArchiveError, OSError, KeyError, ValueError, TypeError, tarfile.TarError) as exc:

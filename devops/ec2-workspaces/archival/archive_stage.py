@@ -18,9 +18,12 @@ from local_archive_utils import (
     EXCLUDED_NAMES,
     ArchiveError,
     ArchivePlan,
+    SecretsFound,
     command,
     create_bundle,
     read_archive_plan,
+    redact_files,
+    scanner_config,
 )
 
 
@@ -32,16 +35,31 @@ class StagePlan(ArchivePlan):
     receipt_uri: NotRequired[str]
 
 
-class ArchiveStage:
-    """Keep the local copy, archive plan and retry state together in a private directory."""
+def check_shared_detectors(plan: Mapping[str, object], *, staged: bool = False) -> None:
+    """Require migration of legacy per-archive rules before copying or uploading.
 
-    def __init__(self, directory: Path, config: Mapping[str, str]) -> None:
+    :param plan: Supplied archive plan or existing stage metadata.
+    :param staged: Accept an empty detector list written by an older stage.
+    :raises ArchiveError: A new plan declares per-archive rules or a legacy stage still selects them.
+    """
+    if "custom_detectors" in plan and not (staged and plan["custom_detectors"] == []):
+        raise ArchiveError(
+            "Move per-archive rules into archival/detectors.yml and remove custom_detectors from the plan and stage."
+        )
+
+
+class ArchiveStage:
+    """Keep the local copy, scan plan and retry state together in a private directory."""
+
+    def __init__(self, directory: Path, config: Mapping[str, str], config_dir: Path) -> None:
         """Bind a staging directory to the configured Run and its storage settings.
 
         :param directory: Private directory on the laptop.
         :param config: Parsed operator workspace configuration.
+        :param config_dir: Directory containing the generated workspace config and its companion secrets.
         :raises ArchiveError: RUN_SLUG is missing or invalid.
         """
+        self.config_dir = config_dir
         self.directory = directory.absolute()
         self.config = config
         self.slug = config.get("RUN_SLUG", "")
@@ -90,6 +108,7 @@ class ArchiveStage:
             raise ArchiveError("Expected an archive staging directory with a local ARCHIVE.json.")
         plan: StagePlan = json.loads(self.state_file.read_text())
         read_archive_plan(plan)
+        check_shared_detectors(plan, staged=True)
         if plan.get("run_slug") != self.slug:
             raise ArchiveError("Staged workspace belongs to a different RUN_SLUG.")
         return plan
@@ -113,7 +132,7 @@ class ArchiveStage:
         os.replace(stream.name, self.state_file)
 
     def copy(self, plan_path: Path) -> None:
-        """Copy the stopped Run, or resume an interrupted transfer.
+        """Copy the stopped Run, or resume an interrupted copy before redaction.
 
         Reading the plan or resume state can raise ``OSError``, ``json.JSONDecodeError``, or ``KeyError``.
 
@@ -125,6 +144,7 @@ class ArchiveStage:
             raise ArchiveError("Choose a private staging directory outside Git checkouts.")
         supplied = json.loads(plan_path.read_text())
         selection = read_archive_plan(supplied)
+        check_shared_detectors(supplied)
         plan = StagePlan(**selection, run_slug=self.slug)
         stage.mkdir(mode=0o700, exist_ok=True)
         with self.lock():
@@ -151,21 +171,89 @@ class ArchiveStage:
                 ) from None
             self.set_status(plan, "copied")
 
+    def detectors(self) -> bytes:
+        """Load the run and system credentials for exact matching during this scan.
+
+        :returns: An in-memory native detector configuration.
+        :raises ArchiveError: Either credential source, AWS configuration or shared rules are unavailable.
+        """
+        profile, region = (self.config.get(key) for key in ("AWS_PROFILE", "AWS_REGION"))
+        if not profile or not region:
+            raise ArchiveError("Secret scanning requires AWS_PROFILE and AWS_REGION.")
+        try:
+            # AE-417 tracks cloud backups and managed run secrets: https://linear.app/agent-evals/issue/AE-417
+            run = json.loads((self.config_dir / f"run-secrets-{self.slug}.json").read_text())
+            response = command(
+                [
+                    "aws",
+                    "--profile",
+                    profile,
+                    "--region",
+                    region,
+                    "--no-cli-pager",
+                    "--output",
+                    "json",
+                    "ssm",
+                    "get-parameter",
+                    "--name",
+                    "/crux/system/env",
+                    "--with-decryption",
+                ]
+            ).stdout
+            system = json.loads(json.loads(response)["Parameter"]["Value"])
+        except (ArchiveError, KeyError, OSError, ValueError, TypeError):
+            raise ArchiveError(
+                "Cannot read run-secrets-<slug>.json or decrypt /crux/system/env. Check both sources."
+            ) from None
+
+        values = []
+        for source in (run, system):
+            if not isinstance(source, dict) or not source:
+                raise ArchiveError("Expected a nonempty credential object.")
+            for key, value in source.items():
+                if not isinstance(value, str):
+                    raise ArchiveError("Expected string credential values.")
+                if value and key not in {"AGENTRQ_WORKSPACE_ID", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_BASE_URL"}:
+                    values.append(value)
+        return scanner_config(values)
+
+    def redact(self) -> None:
+        """Review working-file findings in trufflehog-redactor and retain the mandatory rescan.
+
+        Reading the staged plan can raise ``OSError`` or ``json.JSONDecodeError``.
+
+        :raises ArchiveError: The stage cannot be locked, is not awaiting redaction, or the redactor fails.
+        """
+        with self.lock():
+            plan = self.read_plan()
+            if plan.get("status") != "redaction_required":
+                raise ArchiveError("Run upload first to scan the staged archive.")
+            redact_files(self.directory / "run", self.detectors())
+
     def upload(self, scratch: Path) -> str:
-        """Package the staged bytes, publish them, verify restoration and record the receipt.
+        """Rescan the staged bytes, publish them, verify restoration and record the receipt.
 
         Local I/O, tar, and invalid metadata errors propagate after the failed operation is recorded.
 
         :param scratch: Private temporary directory for the bundle and verification.
         :returns: Verified remote receipt URI.
-        :raises ArchiveError: The stage is incomplete or locking, storage or verification fails.
-        :raises Exception: A publication error propagates after the stage records its retry status.
+        :raises SecretsFound: A staged file or Git object needs redaction before upload.
+        :raises ArchiveError: The stage is incomplete or locking, scanning, storage or verification fails.
+        :raises Exception: A scan or publication error propagates after the stage records its retry status.
         """
         with self.lock():
             plan = self.read_plan()
-            if plan.get("status") not in {"copied", "uploading", "upload_failed", "verified"}:
+            if plan.get("status") not in {
+                "copied",
+                "scanning",
+                "scan_failed",
+                "redaction_required",
+                "uploading",
+                "upload_failed",
+                "verified",
+            }:
                 raise ArchiveError("A completed workspace copy is required before upload.")
-            self.set_status(plan, "uploading")
+            self.set_status(plan, "scanning")
             try:
                 handoff = read_archive_plan(plan)
                 provenance = {}
@@ -173,12 +261,22 @@ class ArchiveStage:
                     path = self.directory / "provenance" / name
                     if path.is_file() and not path.is_symlink():
                         provenance[key] = json.loads(path.read_text())
+                provenance["scanner"] = command(["trufflehog", "--version"]).stdout.decode().strip()
                 create_bundle(
                     self.directory / "run",
                     scratch / "bundle.tar.gz",
                     handoff,
                     provenance,
+                    self.detectors(),
                 )
+            except SecretsFound:
+                self.set_status(plan, "redaction_required")
+                raise
+            except Exception:
+                self.set_status(plan, "scan_failed")
+                raise
+            self.set_status(plan, "uploading")
+            try:
                 uri = archive_workspace(Store(self.config), scratch)
             except Exception:
                 self.set_status(plan, "upload_failed")
