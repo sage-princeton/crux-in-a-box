@@ -35,8 +35,8 @@ and raw run data in the gitignored clean room. Review and test before deployment
 
 - [x] AWS access, source run mapping, and dataset coverage established.
 - [x] dlt bronze and DuckDB silver implemented with meaningful tests.
-- [ ] Terraform resources and immutable container deployed.
-- [ ] Thin slice passes source/bronze equality and silver verification on AWS.
+- [x] Terraform resources and immutable container deployed.
+- [x] Thin slice passes source/bronze equality and silver verification on AWS.
 - [ ] Full vftts-v2 dataset processed and verified; counts and locations reported.
 - [ ] Documentation, discovery status, and operational findings updated.
 
@@ -65,3 +65,27 @@ Commit `270cb4d` records the pipeline implementation. AWS apply failed during
 credential validation: both the supplied temporary session and the configured
 `crux` SSO token expired. No resources were created. Requested an SSO refresh;
 continue local storage integration and container preparation while waiting.
+
+### 2026-12-01 — Infrastructure deployed; proof of concept started
+
+Refreshed operator credentials restored access. Applied 19 new infrastructure
+resources and one digest-pinned Fargate task definition; migrated state to the
+encrypted/versioned S3 backend with locking. Image built from commit `d3345fb`.
+
+Local HTTP-to-MinIO integration passed against ciab-devenv's real SSE-S3 storage:
+three bronze records, two silver records, one duplicate revision removed, all
+fidelity checks true. The selected validation worktree was `8480267`. The generic
+devenv doctor could not run because no Ubuntu agent machine was provisioned; this
+pipeline-only check used the local storage service directly, without a model or
+live fallback. All named containers were torn down afterward.
+
+Launched AWS thin slice `poc-20261202-a`, covering the final two minutes of the
+run. Full dataset execution remains gated on its verified completion.
+
+### 2026-12-01 — Thin slice verified; full export launched
+
+AWS proof task exited zero: 11 source, bronze, and silver observations; no duplicate
+IDs. Separate S3 readback verified original HTTP response hashes and exact payload
+multiset equality with Parquet. Launched `full-20261202-a` only after those checks.
+Repository validation passed: 901 tests, 129 subtests, and all quality-wrapper
+checks. Untracked ciab-devenv tests were excluded from repository test collection.

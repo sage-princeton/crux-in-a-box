@@ -41,11 +41,16 @@ explicit thin-slice/full-vftts-v2 AWS execution request.
 
 - Implemented: dlt lossless observation bronze, DuckDB/Parquet silver, Terraform
   infrastructure, immutable image configuration, launch and operating guide.
-- Passed: 11 focused tests using real dlt/Arrow/DuckDB with isolated HTTP/storage;
-  Ruff; mypy; pydoclint; Terraform validation and reviewed create-only plan.
-- Pending: local ciab-devenv storage integration, AWS deployment, thin slice,
-  full export, and final artifact report. AWS temporary session and SSO expired
-  before apply; no AWS resource has been created by this implementation yet.
+- Passed: 11 focused tests; repository suite (901 tests, 129 subtests); complete
+  repository quality wrapper; Terraform validation and reviewed create-only
+  plans. SDK type stubs and pipeline dependencies are included in CI.
+- Passed: local HTTP-to-ciab-MinIO integration with encryption, exact source
+  values, and one duplicate revision removed. The generic doctor was unavailable
+  without an Ubuntu agent machine; the changed storage behavior was tested
+  directly. Named services were stopped after validation.
+- Passed: AWS deployment and independent thin-slice verification (11 source,
+  bronze, and silver records; zero exit code; original response hashes and
+  payload multisets equal). Full export and its final report remain pending.
 
 ## Residual limits
 
@@ -56,4 +61,5 @@ workflow retries/resume, scheduling, and concurrent snapshot writers are deferre
 The task reads the existing shared SSM bundle because that is where CRUX's keys
 are currently managed; a dedicated Langfuse-only parameter can narrow this later.
 
-Verdict: local implementation checks pass; deployment evidence remains required.
+Verdict: implementation, local storage integration, and AWS thin slice pass;
+full-dataset evidence remains required.
