@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Mapping
+from types import MappingProxyType
 
 from agents import Agent, FunctionTool, RunConfig, RunContextWrapper
 
 from crux_scaffold.coding_agents import CodingAgent
-from crux_scaffold.config import AgentConfig, delegation_order
+from crux_scaffold.config import delegation_order
+from crux_scaffold.configured_agent import SdkAgentConfig, configured_agents
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
 from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
@@ -32,6 +34,7 @@ class AgentInventory:
         self.connections = connections
         self._tool_adapter = tool_adapter
         self._instructions_for = instructions
+        self.configurations = configured_agents(connections.drop_in.config.agents, tool_adapter.coding_agents)
         self.agents: dict[str, Agent] = {}
         self.hooks = UsageHooks(connections.context.usage)
 
@@ -50,6 +53,14 @@ class AgentInventory:
         :returns: Scaffold tools indexed by name.
         """
         return self._tool_adapter.tools
+
+    def permitted_tools(self, name: str) -> Mapping[str, Tool]:
+        """Select a participant's shared tool instances in declaration order.
+
+        :param name: Configured participant.
+        :returns: Its read-only scaffold tool bindings.
+        """
+        return MappingProxyType({key: self.tools[key] for key in self.configurations[name].tools})
 
     def build(
         self,
@@ -151,7 +162,9 @@ class AgentInventory:
         :returns: SDK tools available to the agent.
         """
         spec = self._spec(name)
-        tools = [self.function_tool(tool, self.connections.context) for tool in spec.tools]
+        tools = [
+            self._tool_adapter.function(tool, self.connections.context) for tool in self.permitted_tools(name).values()
+        ]
         tools.extend(self._delegate(delegate) for delegate in spec.delegates)
         if self._communication_tools:
             return tools + self._communication_tools(name)
@@ -165,7 +178,7 @@ class AgentInventory:
         """
         if self._interactive_tool:
             return self._interactive_tool(name)
-        if name not in self.connections.drop_in.config.agents:
+        if self.configurations[name].kind == "native":
             return self._tool_adapter.coding(name)
         return self._tool_adapter.limit(self._agent_delegate(name))
 
@@ -193,13 +206,15 @@ class AgentInventory:
         """
         return self._instructions_for(agent.name)
 
-    def _spec(self, name: str) -> AgentConfig:
+    def _spec(self, name: str) -> SdkAgentConfig:
         """Look up the configuration for a declared agent.
 
         :param name: Configured agent, worker or server name.
         :returns: Configuration for the named agent.
         """
-        return self.connections.drop_in.config.agents[name]
+        spec = self.configurations[name]
+        assert isinstance(spec, SdkAgentConfig)
+        return spec
 
     def _describe_agent(self, name: str) -> str:
         """List the agent’s effective tool names and configured MCP servers.
