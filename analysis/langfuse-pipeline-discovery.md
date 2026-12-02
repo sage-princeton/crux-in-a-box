@@ -16,11 +16,17 @@ Windowing, prompts, and phase-inference methodology remain deferred.
 demand with run/snapshot IDs; write artifacts to S3. DuckDB runs inside the AWS
 task. Step Functions orchestration and retries are backlog work.
 
+**IaC proposal:** a standalone Terraform root in `analysis/terraform/`, following
+the existing monitoring pattern with separate encrypted, locked S3 state. Reuse
+existing VPC/subnets; reference SSM parameters without putting secret values in
+Terraform state. Build/push the container separately and pin its image digest in
+the task definition. Launch tasks from Terraform outputs.
+
 ## Milestones, tools, and gaps
 
 | Milestone | Status | Tools and output | Critical gaps |
 | --- | --- | --- | --- |
-| **1.1. MVP AWS infrastructure** | Not started | ECR repository/image, ECS Fargate task, S3 storage, scoped IAM roles, SSM API credentials, and CloudWatch logs. Run tasks on demand. | — |
+| **1.1. MVP AWS infrastructure** | Not started | Terraform proposed: ECR repository, ECS cluster/Fargate task definition, S3 storage, IAM roles, SSM references, and CloudWatch logs. Build/push the image separately; run tasks on demand. | — |
 | **1.2. Dump Langfuse into S3** | Not started | **dlt selected**; Parquet or similar plus extraction manifest. **Bronze must be 1:1 with Langfuse records:** preserve all fields and values, including raw payloads, metadata, IDs, hierarchy, and timestamps. Deduplication and normalization begin in silver. | Retries (backlog). |
 | **2. De-dupe logs** | Not started | **DuckDB over Parquet selected:** read bronze Parquet, deduplicate, and write silver Parquet to S3, retaining source references. Bronze remains 1:1 and unchanged. | Retries (backlog). Plain dlt filesystem/Parquet output does not provide cross-load merge deduplication. |
 | **3. Liberal event metadata tagging, including phases** | Not started | Python/SQL for source facts; optional Jev for semantic labels, flags, and event-level phase tags. Version annotations separately from source metadata. | Event granularity, tag vocabulary, unknown states, Jev account access, context limits, accuracy, and cost. |
