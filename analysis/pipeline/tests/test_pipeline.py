@@ -1,0 +1,330 @@
+"""Public-contract tests for lossless source export and deterministic deduplication."""
+
+import json
+import shutil
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, BinaryIO, cast
+
+import pyarrow as arrow
+import pytest
+from analysis.pipeline import bronze_export
+from analysis.pipeline.bronze_export import SCHEMA, BronzeExport
+from analysis.pipeline.langfuse_source import LangfuseSource
+from analysis.pipeline.records import PROJECT_ID, Record, bronze_row, encoded
+from analysis.pipeline.s3_store import S3Store
+from analysis.pipeline.silver_dataset import SilverDataset, deduplicate
+from analysis.pipeline.verification import inspect_parquet
+from dlt.destinations import filesystem
+from dlt.sources.helpers.rest_client import RESTClient
+from pyarrow import parquet
+
+
+def observation(identifier: str = "one", **values: Any) -> Record:
+    """Construct an observation with nested and opaque source values.
+
+    :param identifier: Observation identity.
+    :param **values: Field overrides.
+    :returns: Original JSON-compatible source record.
+    """
+    return {
+        "projectId": PROJECT_ID,
+        "id": identifier,
+        "traceId": "trace",
+        "environment": "vftts-v2",
+        "sessionId": "vftts-v2",
+        "startTime": "2026-11-25T00:00:00Z",
+        "updatedAt": "2026-11-25T00:00:00Z",
+        "metadata": {"long": "x" * 1000},
+        "input": '{"message": "unchanged"}',
+        "output": None,
+        "unknownField": {"Unicode": "λ", "nested": [None, True, 10**30]},
+        **values,
+    }
+
+
+class SourceClient:
+    """Replay source pages while simulating the API's metadata expansion behavior."""
+
+    def __init__(self, records: list[Record], pages: dict[str | None, Record] | None = None) -> None:
+        """Retain source values and optional custom cursor pages.
+
+        :param records: Source observation occurrences.
+        :param pages: Optional responses indexed by cursor.
+        """
+        self.records, self.custom_pages = records, pages
+        self.calls: list[tuple[str, Record]] = []
+
+    def get(self, path: str, params: Record | None = None, **kwargs: Any) -> SimpleNamespace:
+        """Return a requests-like response without external network traffic.
+
+        :param path: Requested API path.
+        :param params: Query parameters.
+        :param **kwargs: Ignored HTTP options.
+        :returns: Response with source JSON and original serialized bytes.
+        """
+        params = dict(params or {})
+        self.calls.append((path, params))
+        data = self.records if "environment" in params else []
+        body: Record
+        if path == "projects":
+            body = {"data": [{"id": PROJECT_ID}]}
+        elif path == "v2/metrics":
+            filters = json.loads(params["query"])["filters"]
+            count = len(self.records) if filters[-1]["column"] == "environment" else 0
+            body = {"data": [{"count_count": count}]}
+        elif self.custom_pages is not None and "environment" in params:
+            body = self.custom_pages.get(params.get("cursor"), {"data": [], "meta": {}})
+        else:
+            data = json.loads(encoded(data))
+            if "expandMetadata" not in params:
+                for item in data:
+                    item["metadata"] = {k: v[:200] if isinstance(v, str) else v for k, v in item["metadata"].items()}
+            body = {"data": data, "meta": {}}
+        return SimpleNamespace(json=lambda: body, content=encoded(body).encode(), raise_for_status=lambda: None)
+
+
+class LocalS3:
+    """Implement object I/O against a temporary directory for public pipeline tests."""
+
+    def __init__(self, directory: Path) -> None:
+        """Retain the isolated test bucket directory.
+
+        :param directory: Temporary filesystem bucket.
+        """
+        self.directory = directory
+
+    def get_paginator(self, name: str) -> "LocalS3":
+        """Return the test object-listing interface.
+
+        :param name: Requested paginator name.
+        :returns: This test paginator.
+        """
+        return self
+
+    def paginate(self, Bucket: str, Prefix: str) -> list[Record]:
+        """List matching files as one complete object-store page.
+
+        :param Bucket: Test bucket name.
+        :param Prefix: Selected key prefix.
+        :returns: One complete listing page.
+        """
+        return [
+            {
+                "Contents": [
+                    {"Key": str(p.relative_to(self.directory))}
+                    for p in self.directory.rglob("*")
+                    if p.is_file() and str(p.relative_to(self.directory)).startswith(Prefix)
+                ]
+            }
+        ]
+
+    def put_object(self, Bucket: str, Key: str, Body: bytes, **kwargs: Any) -> None:
+        """Save an object at its exact key.
+
+        :param Bucket: Test bucket name.
+        :param Key: Object key.
+        :param Body: Original bytes.
+        :param **kwargs: Ignored S3 options.
+        """
+        path = self.directory / Key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(Body)
+
+    def get_object(self, Bucket: str, Key: str) -> dict[str, BinaryIO]:
+        """Open a previously saved object.
+
+        :param Bucket: Test bucket name.
+        :param Key: Object key.
+        :returns: Readable object body.
+        """
+        return {"Body": (self.directory / Key).open("rb")}
+
+    def download_file(self, bucket: str, key: str, target: str) -> None:
+        """Copy an object onto the test scratch disk.
+
+        :param bucket: Test bucket name.
+        :param key: Original object key.
+        :param target: Local destination path.
+        """
+        shutil.copyfile(self.directory / key, target)
+
+    def upload_file(self, source: str, bucket: str, key: str) -> None:
+        """Publish a task-local file into the test bucket.
+
+        :param source: Local file path.
+        :param bucket: Test bucket name.
+        :param key: Destination key.
+        """
+        self.put_object(bucket, key, Path(source).read_bytes())
+
+
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> S3Store:
+    """Use real dlt/Parquet with isolated filesystem object storage.
+
+    :param tmp_path: Temporary test directory.
+    :param monkeypatch: Restored destination override.
+    :returns: Local test bucket adapter.
+    """
+    directory = tmp_path / "bucket"
+    directory.mkdir()
+    store = S3Store(LocalS3(directory), "test", "runs/vftts-v2/test")
+    monkeypatch.setattr(
+        bronze_export, "filesystem", lambda **kwargs: filesystem(bucket_url=str(directory / store.prefix / "bronze"))
+    )
+    return store
+
+
+def source(records: list[Record], pages: dict[str | None, Record] | None = None) -> LangfuseSource:
+    """Build a fixture source using the production run contract.
+
+    :param records: Source observation occurrences.
+    :param pages: Optional responses indexed by cursor.
+    :returns: Source using the isolated HTTP fixture.
+    """
+    client = cast(RESTClient, SourceClient(records, pages))
+    return LangfuseSource(client, "vftts-v2", ("2026-11-25T00:00:00Z", "2026-11-26T00:00:00Z"))
+
+
+def test_bronze_preserves_every_source_value_and_duplicate_occurrence(store: S3Store, tmp_path: Path) -> None:
+    """Export original values and duplicates without truncation.
+
+    :param store: Isolated artifact bucket.
+    :param tmp_path: Temporary scratch directory.
+    """
+    records = [observation(input="λ" * 250_000), observation(), observation("retry")]
+    exporter = BronzeExport(source(records), store, tmp_path / "export")
+    manifest = exporter.run()
+    paths = store.download(manifest["parquet_keys"], tmp_path / "read")
+    actual = [json.loads(row["source_json"]) for path in paths for row in parquet.read_table(path).to_pylist()]
+    assert actual == records
+    assert manifest["records"] == manifest["metrics_records"] == 3
+    assert all(manifest["fidelity"].values())
+    assert exporter.run() == manifest
+
+
+def test_silver_keeps_latest_revision_and_distinct_attempts(store: S3Store, tmp_path: Path) -> None:
+    """Remove duplicate identities and retain distinct retry IDs.
+
+    :param store: Isolated artifact bucket.
+    :param tmp_path: Temporary scratch directory.
+    """
+    records = [observation(), observation(updatedAt="2026-11-25T02:00:00Z", output="new"), observation("retry")]
+    BronzeExport(source(records), store, tmp_path / "export").run()
+    result = SilverDataset(store, tmp_path / "silver").run()
+    paths = store.download([result["parquet_key"]], tmp_path / "read")
+    actual = [json.loads(row["source_json"]) for row in parquet.read_table(paths[0]).to_pylist()]
+    assert sorted(actual, key=lambda row: row["id"]) == sorted(records[1:], key=lambda row: row["id"])
+    assert result["duplicates_removed"] == 1
+    assert result["payloads_unchanged"] is True
+
+
+@pytest.mark.parametrize("violation", [{"environment": "other", "sessionId": "other"}, {"projectId": "other"}])
+def test_source_rejects_scope_violations(violation: Record) -> None:
+    """Reject observations outside the requested run or project.
+
+    :param violation: Source fields that violate the selected scope.
+    """
+    with pytest.raises(ValueError, match="outside"):
+        list(source([observation(**violation)]).pages("core", set(), 10))
+
+
+def test_source_continues_after_empty_cursor_page() -> None:
+    """A short or empty page is not completion while a cursor exists."""
+    records = [observation(sessionId="")]
+    pages: dict[str | None, Record] = {
+        None: {"data": [], "meta": {"cursor": "next"}},
+        "next": {"data": records, "meta": {}},
+    }
+    inventory, keys = source(records, pages).inventory()
+    assert sum(inventory.values()) == 1
+    assert keys == {"long"}
+
+
+def test_source_rejects_repeated_cursor() -> None:
+    """Stop a broken source paginator instead of creating an infinite export."""
+    page = {"data": [], "meta": {"cursor": "same"}}
+    with pytest.raises(ValueError, match="did not advance"):
+        list(source([], {None: page, "same": page}).pages("core", set(), 10))
+
+
+def test_bronze_withholds_completion_when_source_changes(
+    store: S3Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Withhold completion when the source changes during export.
+
+    :param store: Isolated artifact bucket.
+    :param tmp_path: Temporary scratch directory.
+    :param monkeypatch: Restored source inventory override.
+    """
+    selected = source([observation()])
+    original = selected.inventory
+    calls: list[bool] = []
+
+    def inventory() -> tuple[Counter[str], set[str]]:
+        """Simulate a revision disappearing after extraction.
+
+        :returns: Initial inventory followed by an empty inventory.
+        """
+        values, keys = original()
+        if calls:
+            values.clear()
+        calls.append(True)
+        return values, keys
+
+    monkeypatch.setattr(selected, "inventory", inventory)
+    with pytest.raises(ValueError, match="completion manifest withheld"):
+        BronzeExport(selected, store, tmp_path / "export").run()
+    assert store.keys("bronze/manifest.json") == []
+
+
+def test_verifier_rejects_changed_payload(tmp_path: Path) -> None:
+    """Detect altered fields in otherwise valid Parquet.
+
+    :param tmp_path: Temporary scratch directory.
+    """
+    row = bronze_row(observation(), 0)
+    row["source_json"] = encoded(observation(output="tampered"))
+    path = tmp_path / "corrupt.parquet"
+    parquet.write_table(arrow.Table.from_pylist([row], schema=SCHEMA), path)
+    with pytest.raises(ValueError, match="differs"):
+        inspect_parquet([str(path)])
+
+
+def test_deduplication_scopes_identity_to_project(tmp_path: Path) -> None:
+    """Keep an observation ID reused by a different project.
+
+    :param tmp_path: Temporary scratch directory.
+    """
+    records = [observation(), observation(projectId="other")]
+    path = tmp_path / "bronze.parquet"
+    parquet.write_table(arrow.Table.from_pylist([bronze_row(r, i) for i, r in enumerate(records)], schema=SCHEMA), path)
+    result = deduplicate([str(path)], tmp_path / "silver.parquet")
+    assert result["records"] == 2
+    assert result["duplicates_removed"] == 0
+
+
+def test_verifier_rejects_changed_revision_index(tmp_path: Path) -> None:
+    """Reject an altered revision index before selecting a winner.
+
+    :param tmp_path: Temporary scratch directory.
+    """
+    row = bronze_row(observation(), 0)
+    row["updated_at"] = "2099-01-01T00:00:00Z"
+    path = tmp_path / "corrupt-index.parquet"
+    parquet.write_table(arrow.Table.from_pylist([row], schema=SCHEMA), path)
+    with pytest.raises(ValueError, match="differs"):
+        inspect_parquet([str(path)])
+
+
+def test_bronze_rejects_partial_snapshot(store: S3Store, tmp_path: Path) -> None:
+    """Reject appending another source copy to a partial snapshot.
+
+    :param store: Isolated artifact bucket.
+    :param tmp_path: Temporary scratch directory.
+    """
+    store.put("bronze/source_pages/000000.json.gz", b"partial", "application/gzip")
+    with pytest.raises(ValueError, match="Incomplete snapshot"):
+        BronzeExport(source([observation()]), store, tmp_path / "export").run()
