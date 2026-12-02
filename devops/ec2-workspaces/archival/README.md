@@ -26,9 +26,9 @@ The repository Tests job installs these dependencies and runs the archive tests 
 
 **Preparation**
 
-Make sure the Run service and live trace services have been stopped. Keep writers stopped through verification.
+Use the harness's `archive.json` if available. To create or revise one, follow the [archive-plan skill](../../../analysis/skills/generate-run-archive-plan/SKILL.md) and preview the selection from your laptop. The [example plan](ARCHIVE.json.example) shows the format.
 
-Adapt the [example plan](ARCHIVE.json.example) to your Run. You can use a coding agent to investigate the Run and generate the plan.
+Stop the Run service and live trace services before the actual copy. Keep writers stopped through verification.
 
 Choose a private staging location outside Git with space for the copy, bundle and verification. Staged files may contain secrets.
 
