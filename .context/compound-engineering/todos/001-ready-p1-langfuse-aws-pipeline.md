@@ -89,3 +89,13 @@ IDs. Separate S3 readback verified original HTTP response hashes and exact paylo
 multiset equality with Parquet. Launched `full-20261202-a` only after those checks.
 Repository validation passed: 901 tests, 129 subtests, and all quality-wrapper
 checks. Untracked ciab-devenv tests were excluded from repository test collection.
+
+### 2026-12-01 — Requested 500-observation run verified
+
+Selected a source time interval containing exactly 500 observations and ran the
+same AWS image through both stages with a 1-vCPU/4-GiB override. The full task
+continued unchanged. Mini task exited zero after 49.88 seconds: 500 source,
+bronze, and silver records; no duplicate observation IDs. Independent S3 readback
+verified exact raw-page hashes, bronze payload equality, and silver winner rules.
+At 03:10 UTC the full job's measured pace was roughly 50 observations/second;
+provisional completion estimate 04:25–04:50 UTC including later verification.

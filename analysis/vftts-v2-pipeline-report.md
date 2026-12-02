@@ -1,12 +1,13 @@
 # vftts-v2 pipeline execution
 
-**Status:** AWS proof of concept passed; full dataset task running.
+**Status:** AWS 11- and 500-observation runs passed; full dataset task running.
 **Scope:** milestones 1.1, 1.2, and 2. Source: CRUX project
 `cmtt04tkw03sgad0d26k5qm9d`; environment or session `vftts-v2`.
 
 | Run | Source interval (UTC, end exclusive) | Bronze | Silver | Result |
 | --- | --- | --- | --- | --- |
 | `poc-20261202-a` | Nov 25, 23:44–23:46 | 11 | 11 | Passed; zero duplicate IDs |
+| `mini-500-20261202-a` | Nov 25, 23:13:11.830 → Dec 2, 02:30 | 500 | 500 | Passed; zero duplicate IDs |
 | `full-20261202-a` | 2020-01-01 → 2026-12-02 02:30 | Pending | Pending | Running |
 
 Artifacts: `s3://crux-analysis-881004720495-us-east-1/runs/vftts-v2/`, with
@@ -18,6 +19,18 @@ Thin-slice verification passed independent source inventories and Metrics count,
 source/Parquet payload hash multisets, and a separate readback comparing exact
 HTTP page hashes and observations against S3 Parquet. The task exited zero.
 Full-run completion requires the same built-in coverage and fidelity checks.
+
+The 500-observation task completed in **49.88 seconds** on a 1-vCPU/4-GiB runtime
+override, using the same deployed image and stages while the full task continued.
+Its interval was independently counted before launch; bronze contains every
+observation in that interval. Separate S3 readback verified all raw-page hashes,
+bronze payload equality, and silver's exact winning revisions. No duplicate
+observation IDs were present, so all 500 remained in silver.
+
+At 03:10 UTC, the full export had archived 14,250 records at approximately 50
+observations/second. Provisional completion ETA: **04:25–04:50 UTC** (10:25–10:50
+p.m. Central on Dec 1), including an unmeasured allowance for loading and full
+verification. Payload sizes vary; this is an estimate, not a completion claim.
 
 ## Deployed resources
 
@@ -31,6 +44,7 @@ Full-run completion requires the same built-in coverage and fidelity checks.
 - Image revision `d3345fb`; pinned digest
   `sha256:da4df0ae7f1ea985933c09d6c970c68bbe36569f916c202a5e8df76fe8c252ee`.
 - Proof task: `df2234ea1b2f4cdea83b4e82b4eaa288`.
+  500-observation task: `f54a438373474a219b3bfcb2947c1334`.
   Full task: `03e31b896d2849b5952b3c60b4b12edc`.
 
 ## Validation and limits

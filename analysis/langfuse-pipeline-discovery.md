@@ -36,7 +36,7 @@ the task definition. Launch tasks from Terraform outputs.
 ## Verified findings
 
 - Read access confirmed for [CRUX](https://us.cloud.langfuse.com/project/cmtt04tkw03sgad0d26k5qm9d/sessions).
-- AWS proof of concept: 11 source/bronze/silver observations; raw-page and Parquet hashes match. Full-run results: [execution report](vftts-v2-pipeline-report.md).
+- AWS slices passed: 11 and 500 source/bronze/silver observations; raw-page and Parquet hashes match; no duplicate IDs. Full-run results: [execution report](vftts-v2-pipeline-report.md).
 - [Jev on OpenRouter](https://openrouter.ai/typesafe/jev-1.14): `typesafe/jev-1.14`, through the [Decisions API](https://openrouter.ai/docs/guides/features/decisions). Availability verified; account-specific inference and CRUX quality untested. Jev is hosted; its SDK is open source.
 - Langfuse native-export entitlement remains unknown and does not block dlt.
 
