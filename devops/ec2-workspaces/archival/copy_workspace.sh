@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Purpose: Copy a stopped workspace into the operator’s private stage.
-# Inputs: Run SSH alias, stage directory, and rsync exclusions.
-# Outputs: a nonzero exit status on failure.
-# Side effects: Reads the source over SSH and writes run files and provenance to the stage.
+# Inputs: Run SSH alias, stage directory, Run root, and rsync exclusions.
+# Outputs: Selected rsync records in dry-run mode, or a nonzero exit status on failure.
+# Side effects: Reads the source over SSH and writes run files and provenance to the stage. Dry runs only read metadata.
 
 set -euo pipefail
 umask 077
 slug=$1
 stage=$2
-shift 2
+box_root=$3
+shift 3
 
 # Purpose: Check that the source workspace’s known systemd writers are stopped.
 # Inputs: Run SSH alias in slug.
@@ -21,11 +22,14 @@ check_stopped() {
   done'
 }
 
-check_stopped
 transfer=(-rlpt -e 'ssh -o BatchMode=yes' "$@")
-rsync "${transfer[@]}" --delete -- "$slug:/srv/crux-run/" "$stage/run/"
+if [[ ${1:-} == --dry-run ]]; then
+  exec rsync "${transfer[@]}" --out-format='ENTRY|%i|%l|%n' -- "$slug:$box_root/" "$stage/"
+fi
+check_stopped
+rsync "${transfer[@]}" --delete -- "$slug:$box_root/" "$stage/run/"
 # Compare the source and destination after the transfer, including deletions.
-changes=$(rsync "${transfer[@]}" --dry-run --checksum --itemize-changes --devices --specials --delete -- "$slug:/srv/crux-run/" "$stage/run/")
+changes=$(rsync "${transfer[@]}" --dry-run --checksum --itemize-changes --devices --specials --delete -- "$slug:$box_root/" "$stage/run/")
 [[ -z "$changes" ]] || {
   echo "The workspace changed during copy." >&2
   exit 1
