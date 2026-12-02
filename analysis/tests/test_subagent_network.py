@@ -4,6 +4,7 @@ import json
 import re
 
 import duckdb
+import pytest
 from analysis.build_subagent_network import SubagentNetwork, render_html, text_excerpt
 
 
@@ -62,10 +63,14 @@ def test_graph_uses_explicit_dispatch_and_deduplicates_messages() -> None:
     assert "observation=sent" in message["url"]
 
 
-def test_embedded_source_text_cannot_close_the_data_script() -> None:
-    """Keep dangerous source text intact as data without creating executable HTML."""
+@pytest.mark.parametrize("view", ["network", "timeline"])
+def test_embedded_source_text_cannot_close_the_data_script(view: str) -> None:
+    """Keep dangerous source text intact as data without creating executable HTML.
+
+    :param view: Supported graph layout receiving the same source data.
+    """
     data = {"title": '</script><script>alert("source")</script>'}
-    markup = render_html(data, "/* trusted test bundle */")
+    markup = render_html(data, "/* trusted test bundle */", view)
     script = re.search(r'<script id="network-data" type="application/json">(.*?)</script>', markup, re.DOTALL)
     assert script is not None and "<" not in script.group(1)
     assert json.loads(script.group(1)) == data

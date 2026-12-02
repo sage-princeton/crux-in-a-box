@@ -29,6 +29,20 @@ analysis/pipeline/.venv/bin/python -m analysis.build_subagent_network \
 The HTML includes its data and library. Generated HTML/JSON remains in the
 gitignored clean room; raw prompts and full tool payloads are excluded.
 
+For a chronological lane view with a UTC ruler, call arrows, task spans, pan,
+zoom, and optional messages, use `--view timeline`. This view needs no library
+download:
+
+```sh
+analysis/pipeline/.venv/bin/python -m analysis.build_subagent_network \
+  analysis/clean-room/full-20261202-a/silver/v3/analysis.duckdb \
+  --view timeline \
+  --output analysis/clean-room/full-20261202-a/subagent-timeline.html
+```
+
+Timeline spans run from dispatch to the last recorded lifecycle state; they can
+include pauses and resumed work. Agent lanes use recorded role names.
+
 ## clean-room
 
 This is a git ignored directory that can be used to save and analyze data.

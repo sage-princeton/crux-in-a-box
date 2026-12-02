@@ -14,6 +14,7 @@ ROLE_PATTERN = r"^(worker_[a-h]|research_assistant(_[bc])?)$"
 SECRET = re.compile(r"(?:AKIA|ASIA)[A-Z0-9]{16}|sk-(?:or-v1-|ant-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]+")
 OPAQUE_TOKEN = re.compile(r"[A-Za-z0-9_+/=-]{80,}")
 Record = dict[str, Any]
+TEMPLATES = {"network": "subagent_network.html", "timeline": "subagent_timeline.html"}
 
 
 def text_excerpt(value: str, length: int = 260) -> str:
@@ -210,14 +211,18 @@ class SubagentNetwork:
         }
 
 
-def render_html(data: Record, library: str) -> str:
+def render_html(data: Record, library: str = "", view: str = "network") -> str:
     """Embed escaped graph data and a trusted library in the offline template.
 
     :param data: Extracted graph, without unfiltered source IO.
     :param library: Pinned vis-network standalone JavaScript bundle.
+    :param view: Network or chronological lane layout.
     :returns: Complete HTML with JSON that cannot terminate its script element.
+    :raises ValueError: The requested layout is not supported.
     """
-    template = Path(__file__).with_name("templates") / "subagent_network.html"
+    if view not in TEMPLATES:
+        raise ValueError(f"Unsupported chart layout: {view}")
+    template = Path(__file__).with_name("templates") / TEMPLATES[view]
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     return template.read_text().replace("/*__VIS_NETWORK__*/", library).replace("__NETWORK_DATA__", payload)
 
@@ -227,12 +232,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--vis-js", type=Path, required=True, help="Pinned vis-network standalone UMD bundle")
+    parser.add_argument("--view", choices=TEMPLATES, default="network")
+    parser.add_argument("--vis-js", type=Path, help="Pinned vis-network standalone UMD bundle (network view)")
     args = parser.parse_args()
+    if args.view == "network" and args.vis_js is None:
+        parser.error("--vis-js is required for the network view")
     with duckdb.connect(str(args.database.resolve()), read_only=True) as connection:
         data = SubagentNetwork(connection).build()
     data["meta"]["database"] = str(args.database.resolve())
-    markup = render_html(data, args.vis_js.read_text())
+    markup = render_html(data, args.vis_js.read_text() if args.vis_js else "", args.view)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(markup)
     args.output.with_suffix(".json").write_text(json.dumps(data, indent=2))
