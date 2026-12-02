@@ -27,9 +27,7 @@ Pass a JSON object to `copy --plan`. Paths are relative to the Run root (`/srv/c
 
 | Field | Required | Value |
 | --- | --- | --- |
-| `plan_version` | Yes | Integer. Use `1`. |
 | `required_paths` | Yes | Nonempty array of path strings. Each file or directory must exist and be nonempty. Other eligible files are copied too. |
-| `restore_checks` | Yes | Nonempty array of shell command strings. Saved in the manifest for the operator to review and run from the restored `run/` directory. |
 
 ## Steps to Archive the Run
 

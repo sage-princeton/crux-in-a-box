@@ -6,9 +6,12 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
+import subprocess
 import tarfile
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
@@ -22,11 +25,9 @@ EXCLUDED = (
 
 
 class ArchivePlan(TypedDict):
-    """Describe the workspace paths and restore checks declared by the operator."""
+    """Describe the workspace paths selected by the operator."""
 
-    plan_version: int
     required_paths: list[str]
-    restore_checks: list[str]
 
 
 class Manifest(TypedDict):
@@ -41,6 +42,24 @@ class Manifest(TypedDict):
 
 class ArchiveError(Exception):
     """Report an archive contract violation without including file contents."""
+
+
+def command(args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
+    """Execute an argument vector and replace upstream failures with safe diagnostics.
+
+    :param args: Nonempty command and its arguments, including ``--output json`` for AWS CLI calls.
+    :returns: Completed process with captured output.
+    :raises ArchiveError: The command cannot start, times out or exits unsuccessfully.
+    """
+    try:
+        return subprocess.run(args, check=True, capture_output=True, timeout=7500)
+    except (OSError, subprocess.SubprocessError) as exc:
+        # AWS errors may include request contents. Report the operation and error code only.
+        diagnostic = getattr(exc, "stderr", b"") or b""
+        code = re.search(rb"An error occurred \(([a-zA-Z0-9.]+)\)", diagnostic)
+        detail = f" ({code[1].decode()})" if code else ""
+        operation = " ".join(args[args.index("json") + 1 :][:2]) if args[0] == "aws" else args[0]
+        raise ArchiveError(f"{operation} failed{detail}. Check credentials, service state and prerequisites.") from None
 
 
 def digest(path: Path) -> str:
@@ -79,46 +98,40 @@ def is_excluded(path: str) -> bool:
     )
 
 
-def read_plan_version(plan: object) -> int:
-    """Require the supported integer plan_version.
+def read_archive_plan(plan: object) -> ArchivePlan:
+    """Read the operator's selection from a plan, stage, or manifest.
 
-    :param plan: Decoded plan, including a staged plan or a manifest's handoff.
-    :returns: The supported plan version.
-    :raises ArchiveError: The plan is malformed, uses an obsolete field or has an unsupported version.
+    :param plan: Decoded JSON containing the required workspace paths.
+    :returns: The validated archive selection.
+    :raises ArchiveError: The plan is malformed or its required paths are not nonempty strings.
     """
-    if isinstance(plan, dict) and "version" not in plan:
-        value = plan.get("plan_version")
-        if type(value) is int and value == 1:
-            return value
-    raise ArchiveError("Expected plan_version=1 as the archive plan's only version field.")
+    if not isinstance(plan, dict):
+        raise ArchiveError("Expected an archive plan object with required_paths.")
+    paths = plan.get("required_paths")
+    if not isinstance(paths, list) or not paths or not all(isinstance(path, str) and path for path in paths):
+        raise ArchiveError("required_paths must be a nonempty list of nonempty path strings.")
+    return ArchivePlan(required_paths=paths)
 
 
-def validate_plan(root: Path, plan: object) -> None:
-    """Check the restore contract against a copied or restored workspace.
+def validate_plan(root: Path, plan: object) -> ArchivePlan:
+    """Validate the archive selection against the workspace contents.
 
     Filesystem errors encountered while checking required paths propagate as ``OSError``.
 
     :param root: Root directory of the workspace or snapshot.
     :param plan: Archive plan supplied by the operator.
+    :returns: The validated workspace selection.
     :raises ArchiveError: The plan is malformed or a required path is unsafe, excluded, absent or empty.
     """
-    if (
-        not isinstance(plan, dict)
-        or not isinstance(plan.get("required_paths"), list)
-        or not plan["required_paths"]
-        or not isinstance(plan.get("restore_checks"), list)
-        or not plan["restore_checks"]
-        or not all(isinstance(value, str) and value for value in plan["required_paths"] + plan["restore_checks"])
-    ):
-        raise ArchiveError("ARCHIVE.json needs nonempty required_paths and restore_checks.")
-    read_plan_version(plan)
-    for value in plan["required_paths"]:
+    selection = read_archive_plan(plan)
+    for value in selection["required_paths"]:
         path = relative(value)
         source = root / path
         if is_excluded(str(path)) or not source.exists() or (source.is_file() and not source.stat().st_size):
             raise ArchiveError(f"Required archive path is missing, empty or excluded: {path}")
         if source.is_dir() and not any(source.iterdir()):
             raise ArchiveError(f"Required archive directory is empty: {path}")
+    return selection
 
 
 def inventory(root: Path, skip_operational: bool = False) -> dict[str, dict[str, str | int]]:
@@ -159,14 +172,14 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
 
     :param root: Root directory of the workspace or snapshot.
     :param payload: New private snapshot directory.
-    :param plan: Required paths and restore checks.
+    :param plan: Workspace paths required in the snapshot.
     :param provenance: Provisioning and software metadata.
     :returns: The manifest written to the snapshot directory.
     :raises ArchiveError: The workspace or plan is invalid, the destination exists, or the copy differs.
     """
     if root.is_symlink() or not root.is_dir():
         raise ArchiveError("Expected a staged workspace directory.")
-    validate_plan(root, plan)
+    plan = validate_plan(root, plan)
     if payload.exists():
         raise ArchiveError("Snapshot destination already exists.")
     payload.mkdir(mode=0o700)
@@ -258,7 +271,7 @@ def create_bundle(root: Path, output: Path, plan: ArchivePlan, provenance: dict[
 
     :param root: Operator-reviewed staged workspace.
     :param output: New bundle file in private scratch storage.
-    :param plan: Required paths and restore checks.
+    :param plan: Workspace paths required in the snapshot.
     :param provenance: Metadata collected during the copy.
     """
     with tempfile.TemporaryDirectory(prefix="crux-archive-") as temp:
