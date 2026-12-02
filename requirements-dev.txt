@@ -7,3 +7,4 @@ shellcheck-py==0.11.0.1 ; sys_platform != "linux" or platform_machine != "aarch6
 shfmt-py==4.2.0
 ast-grep-cli==0.51.3
 docstr-coverage==2.3.2
+types-PyYAML==6.0.12.20261122

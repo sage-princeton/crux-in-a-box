@@ -240,7 +240,7 @@ def publish_once(store: Store, key: str, path: Path) -> None:
 
 
 def archive_workspace(store: Store, directory: Path) -> str:
-    """Publish a local bundle and verify its exact stored version.
+    """Publish a freshly scanned bundle and verify its exact stored version.
 
     File and tar errors propagate. Invalid metadata may raise ``ValueError`` or ``KeyError``.
 
