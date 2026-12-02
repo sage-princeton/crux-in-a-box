@@ -20,7 +20,13 @@ platform = "linux"
 disallow_untyped_defs = true
 check_untyped_defs = true
 follow_imports = "silent"
-mypy_path = ["scaffolds/sdk", "scaffolds/sdk/tests", "devops/ec2-workspaces", "scaffolds/sdk/run-harness/tabpfn-full"]
+mypy_path = [
+    "scaffolds/sdk",
+    "scaffolds/sdk/tests",
+    "devops/ec2-workspaces",
+    "devops/ec2-workspaces/archival",
+    "scaffolds/sdk/run-harness/tabpfn-full",
+]
 
 [tool.pydoclint]
 style = "sphinx"
