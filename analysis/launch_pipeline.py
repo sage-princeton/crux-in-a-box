@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import boto3
+
 from analysis.pipeline.__main__ import identifier
 
 

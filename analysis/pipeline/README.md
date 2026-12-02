@@ -31,9 +31,10 @@ Use Python 3.12 from the repository root:
 
 ```sh
 python3.12 -m venv analysis/pipeline/.venv
-analysis/pipeline/.venv/bin/pip install -r analysis/pipeline/requirements.txt pytest ruff
+analysis/pipeline/.venv/bin/pip install -r analysis/pipeline/requirements-dev.txt
 RUNTIME__DLTHUB_TELEMETRY=false analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests -q
 analysis/pipeline/.venv/bin/ruff check analysis/pipeline analysis/launch_pipeline.py
+analysis/pipeline/.venv/bin/mypy analysis/pipeline analysis/launch_pipeline.py
 ```
 
 The tests use real dlt, Arrow, Parquet, and DuckDB with isolated HTTP/storage

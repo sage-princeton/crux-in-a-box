@@ -17,17 +17,16 @@ from .records import FIELDS, PROJECT_ID, Record, bronze_row, identity, multiset_
 from .s3_store import S3Store
 from .verification import inspect_parquet
 
-SCHEMA = arrow.schema(
-    [
-        ("source_row", arrow.int64()),
-        ("project_id", arrow.string()),
-        ("observation_id", arrow.string()),
-        ("trace_id", arrow.string()),
-        ("updated_at", arrow.string()),
-        ("source_sha256", arrow.string()),
-        ("source_json", arrow.large_string()),
-    ]
-)
+COLUMNS: list[tuple[str, arrow.DataType]] = [
+    ("source_row", arrow.int64()),
+    ("project_id", arrow.string()),
+    ("observation_id", arrow.string()),
+    ("trace_id", arrow.string()),
+    ("updated_at", arrow.string()),
+    ("source_sha256", arrow.string()),
+    ("source_json", arrow.large_string()),
+]
+SCHEMA = arrow.schema(COLUMNS)
 logger = logging.getLogger(__name__)
 
 

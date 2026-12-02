@@ -29,4 +29,5 @@ jobs:
       - run: >-
           python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt
           -r devops/ec2-workspaces/requirements-network-proxy.txt
+          -r analysis/pipeline/requirements-dev.txt
       - run: python -m pytest -q -rs
