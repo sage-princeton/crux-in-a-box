@@ -179,3 +179,7 @@ To resume the run:
 sudo systemctl start crux-sdk-run
 journalctl -u crux-sdk-run -f # follow the logs; Ctrl+C if no errors within ~3 minutes
 ```
+
+## Archive a stopped run
+
+Use this harness’s [archive.json](archive.json) and follow the [workspace archival guide](../../../../devops/ec2-workspaces/archival/README.md).
