@@ -287,7 +287,7 @@ in-flight work if it disables turn limits; `phased` only checks between iteratio
 | `AgentContext` | Select conversation history for inference and render the current task, tool permissions, pinned mail and fresh run state. Compaction sizes the same rendered request. |
 | `ConversationHistory` | Read original typed SDK session items. Admit mailbox envelopes to that session before acknowledging delivery, including recovery after a failed receipt. |
 | `Delegates` | Own interactive delegate mailboxes, scheduling, restart recovery and shutdown for the run. Bind the caller’s dispatch and reporting tools with `tools_for(name)`. |
-| `AgentInventory` | Retain assembled SDK agents and bind their tools and delegates in dependency order. Its read-only `configurations` index distinguishes `CustomAgentConfig` and `CodingAgentConfig`. `permitted_tools(name)` returns that participant's ordered grants using the run's shared tool instances. Its static `create_agent` factory constructs an agent without registering it. |
+| `AgentInventory` | Retain assembled SDK agents and bind their tools and delegates in dependency order. Its read-only `agent_configs` index distinguishes `CustomAgentConfig` and `CodingAgentConfig`. `permitted_tools(name)` returns that participant's ordered grants using the run's shared tool instances. Its static `create_agent` factory constructs an agent without registering it. |
 | `DelegationLimiter` | Share capacity, suspend nested callers and reacquire slots before continuing. |
 | `CodingTasks` | Run, inspect, collect, drain and cancel background coding work. |
 | `OpenAIAgentsRuntime` | Run orchestrator turns and isolated judge panels, refresh model input and manage interactive delegate conversations. |
