@@ -1,4 +1,8 @@
-"""Bind interactive task and mailbox tools to the configured caller."""
+"""Bind task and mailbox tools necessary for agent coordination.
+
+Omitted from the tools/ directory because these tools are automatically generated and bound based on the
+scaffold-configured delegates; they are not registered as tools available for scaffold configuration.
+"""
 
 import json
 from collections.abc import Awaitable, Callable
