@@ -77,7 +77,7 @@ class AgentInventory:
         """
         if self.agents:
             return
-        self._run_config = run_config
+        self.run_config = run_config
         self._interactive_tool = interactive_tool
         self._communication_tools = communication_tools
         self.connections.prepare()
@@ -194,7 +194,7 @@ class AgentInventory:
             tool_description=spec.description,
             max_turns=sys.maxsize if spec.max_turns == "unlimited" else spec.max_turns,
             hooks=self.hooks,
-            run_config=self._run_config,
+            run_config=self.run_config,
         )
 
     def _instructions(self, _context: RunContextWrapper, agent: Agent) -> str:
