@@ -66,19 +66,16 @@ class AgentInventory:
         self,
         run_config: RunConfig,
         *,
-        interactive_tool: Callable[[str], FunctionTool] | None = None,
         communication_tools: Callable[[str], list[FunctionTool]] | None = None,
     ) -> None:
         """Construct the declared agents once in delegate dependency order.
 
         :param run_config: SDK configuration shared by agent runs.
-        :param interactive_tool: Optional interactive delegation tool factory.
         :param communication_tools: Optional factory for the interactive mailbox tools.
         """
         if self.agents:
             return
         self.run_config = run_config
-        self._interactive_tool = interactive_tool
         self._communication_tools = communication_tools
         self.connections.prepare()
         self._build_agents()
@@ -98,7 +95,7 @@ class AgentInventory:
         :param names: Names to check against generated tool names.
         :raises InvalidDropInError: If the run configuration cannot satisfy this operation.
         """
-        if self._interactive_tool:
+        if self._communication_tools:
             generated = {
                 "send_message",
                 "interrupt_delegate",
@@ -125,7 +122,7 @@ class AgentInventory:
     def _build_agents(self) -> None:
         """Validate generated tool names and build agents after their delegates."""
         config = self.connections.drop_in.config
-        if self._interactive_tool or self._tool_adapter.starts_in_background:
+        if self._communication_tools or self._tool_adapter.starts_in_background:
             self.check_result_names(set(self.tools) | set(config.agents) | set(config.coding_agents))
         for name in delegation_order(config.agents):
             self.agents[name] = self.create_agent(name, self.connections, self._agent_tools(name), self._instructions)
@@ -165,9 +162,9 @@ class AgentInventory:
         tools = [
             self._tool_adapter.function(tool, self.connections.context) for tool in self.permitted_tools(name).values()
         ]
-        tools.extend(self._delegate(delegate) for delegate in spec.delegates)
         if self._communication_tools:
             return tools + self._communication_tools(name)
+        tools.extend(self._delegate(delegate) for delegate in spec.delegates)
         return tools + self._tool_adapter.results(spec.delegates)
 
     def _delegate(self, name: str) -> FunctionTool:
@@ -176,8 +173,6 @@ class AgentInventory:
         :param name: Configured agent, worker or server name.
         :returns: Configured SDK tool.
         """
-        if self._interactive_tool:
-            return self._interactive_tool(name)
         if self.configurations[name].kind == "coding":
             return self._tool_adapter.coding(name)
         return self._tool_adapter.limit(self._agent_delegate(name))

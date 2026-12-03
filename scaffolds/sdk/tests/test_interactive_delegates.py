@@ -2,12 +2,15 @@
 
 import asyncio
 import json
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.scaffold import Scaffold
 
 from drop_ins import edit
 from scripted import ScriptedModel, call, say
@@ -366,5 +369,49 @@ def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expe
 
             monkeypatch.setattr(DelegateTasks, "inbox", inbox)
             assert (await invoke(runtime, "delegate_inbox", wait_seconds=3600))["results"] == []
+
+    asyncio.run(run())
+
+
+def test_delegate_report_needs_an_active_assignment(drop_in_dir: Path, assemble: Callable[..., Scaffold]) -> None:
+    """An unassigned SDK participant cannot send mail into another conversation.
+
+    :param drop_in_dir: Temporary run configuration.
+    :param assemble: Scaffold constructor using scripted models.
+    """
+    interactive(drop_in_dir)
+    runtime = assemble(drop_in_dir).runtime
+    runtime.build()
+    question = tool(runtime, "reviewer", "ask_pi")
+    result = asyncio.run(question.on_invoke_tool(None, '{"message":"Whose task?"}'))
+    assert json.loads(result) == {"error": "No active delegate conversation"}
+
+
+def test_concurrent_questions_reach_only_their_own_assignment(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """Run two custom agents concurrently and correlate their questions by task ID.
+
+    :param drop_in_dir: Temporary configuration.
+    :param assemble: Scaffold constructor with scripted models.
+    """
+    interactive(drop_in_dir)
+    edit(drop_in_dir, "scaffold.toml", 'delegates = ["reviewer"]', 'delegates = ["reviewer", "editor"]')
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
+        config.write('\n[agents.editor]\npersona="personas/reviewer.md"\n')
+    names = ("reviewer", "editor")
+    models = {name: ScriptedModel(call("ask_pi", {"message": name}, name), say("finished")) for name in names}
+    scaffold = assemble(drop_in_dir, models)
+
+    async def run() -> None:
+        """Dispatch both tasks before yielding to either model."""
+        async with scaffold.runtime as runtime:
+            first, second = await asyncio.gather(*(invoke(runtime, name, brief=name) for name in names))
+            await asyncio.gather(*(wait_finished(runtime, task["id"]) for task in (first, second)))
+            result = await invoke(runtime, "delegate_inbox", wait_seconds=0)
+            assert {m["task_id"]: m["text"] for m in result["messages"]} == {
+                first["id"]: "reviewer",
+                second["id"]: "editor",
+            }
 
     asyncio.run(run())
