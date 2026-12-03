@@ -11,6 +11,7 @@ from agents.run_config import CallModelData, ModelInputData
 
 from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
 from crux_scaffold.conversation_inbox import ConversationInbox
+from crux_scaffold.delegate_mailboxes import DelegateMailbox
 from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
 from crux_scaffold.steering import is_envelope
 from crux_scaffold.workspace import RunContext
@@ -20,6 +21,8 @@ from crux_scaffold.workspace import RunContext
 class AgentContext:
     """Select history and render fresh model input for one conversation."""
 
+    name: str
+    mailbox: DelegateMailbox | None
     inbox: ConversationInbox | None
     session_id: str | None
     history: ConversationHistory | None

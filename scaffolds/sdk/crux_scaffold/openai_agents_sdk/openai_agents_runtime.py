@@ -30,11 +30,13 @@ from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_context import AgentContext
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
+from crux_scaffold.openai_agents_sdk.custom_agent import active_context, sdk_workflow
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
@@ -98,6 +100,8 @@ class OpenAIAgentsRuntime:
         }
         self.inventory.build(
             self.run_config,
+            self.context_for,
+            count_limit(self.config.max_turns),
             communication_tools=self.delegates.tools_for if self.delegates else None,
         )
 
@@ -131,22 +135,11 @@ class OpenAIAgentsRuntime:
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
         self._steering_items = []
-        orchestrator = self.inventory.agents[self.drop_in.config.orchestrator]
+        name = self.drop_in.config.orchestrator
         try:
-            try:
-                result = await Runner.run(
-                    orchestrator,
-                    await self._turn_input(prompt, workflow),
-                    context=self.context,
-                    max_turns=count_limit(self.config.max_turns),
-                    hooks=self.inventory.hooks,
-                    session=self.session,
-                    run_config=replace(self.run_config, workflow_name=workflow),
-                )
-            except MaxTurnsExceeded:
-                outcome = AgentOutcome(final_output="", completed=False)
-            else:
-                outcome = AgentOutcome(final_output=str(result.final_output), completed=True)
+            prompt_input = await self._turn_input(prompt, workflow)
+            with sdk_workflow(workflow):
+                outcome = await self.inventory[name].run(Conversation(name, prompt_input))
             remaining = await self._coding_tasks.drain()
             if remaining:
                 report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(
@@ -180,7 +173,7 @@ class OpenAIAgentsRuntime:
         name = self.drop_in.config.orchestrator
         return self.context.state_dir / f"pending-turn-{hashlib.sha256(name.encode()).hexdigest()}.json"
 
-    async def _turn_input(self, prompt: str, workflow: str) -> str | list:
+    async def _turn_input(self, prompt: str, workflow: str) -> str | None:
         """Resume an interrupted turn without saving its task twice.
 
         :param prompt: Loop-supplied task, retained unchanged in the SDK session.
@@ -196,7 +189,7 @@ class OpenAIAgentsRuntime:
             if all(pending.get(key) == value for key, value in identity.items()) and 0 <= index < len(history):
                 item = history[index]
                 if item.get("role") == "user" and item.get("content") == prompt:
-                    return []
+                    return None
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps({**identity, "history_items": len(history)}))
@@ -264,24 +257,25 @@ class OpenAIAgentsRuntime:
         self.build()
         return self.inventory.describe()
 
-    # docstr-coverage:excused `TODO(AE-392): document _select_input.`
-    async def _select_input(self, data: CallModelData[Any]) -> ModelInputData:
-        is_orchestrator = data.agent.name == self.drop_in.config.orchestrator
-        steering = self.context.steering
-        annotations = []
-        delegate_context = self.delegates.assignment(data.agent.name) if self.delegates else None
-        session_id = data.agent.name if is_orchestrator else None
-        pinned_mail = []  # type: ignore[var-annotated]  # TODO(AE-394)
-        session = getattr(self, "session", None) if is_orchestrator else None
+    def context_for(self, name: str, conversation: Conversation) -> AgentContext:
+        """Bind a participant to the correct session and input grants.
+
+        :param name: Configured participant.
+        :param conversation: Durable identity or an isolated invocation.
+        :returns: Per-execution SDK context.
+        """
+        is_orchestrator = name == self.drop_in.config.orchestrator
+        session = getattr(self, "session", None) if is_orchestrator and conversation.id == name else None
+        if session is None and conversation.id is not None:
+            session = self.context_strategy.session(conversation.id, self.context)
         inbox = self.delegates.pi_inbox if self.delegates and is_orchestrator else None
-        if delegate_context:
-            mailbox, pinned_mail = delegate_context
-            session_id = mailbox.task_id
-            session = self.context_strategy.session(session_id, self.context)
-            inbox = mailbox.inbox
-        agent_context = AgentContext(
-            session_id=session_id,
+        if conversation.mailbox is not None:
+            inbox = conversation.mailbox.inbox
+        return AgentContext(
             inbox=inbox,
+            name=name,
+            mailbox=conversation.mailbox,
+            session_id=conversation.id,
             history=ConversationHistory(session) if session is not None else None,
             strategy=self.context_strategy,
             run_context=self.context,
@@ -289,8 +283,23 @@ class OpenAIAgentsRuntime:
             model_provider=self.run_config.model_provider,
             cache_input=self._cache_input,
             restart_tools=self._restart_tools if is_orchestrator else set(),
-            pinned=self._steering_items if is_orchestrator else pinned_mail,
+            pinned=self._steering_items if is_orchestrator else [],
         )
+
+    async def _select_input(self, data: CallModelData[Any]) -> ModelInputData:
+        """Hand off pending messages and prepare input for this SDK call.
+
+        :param data: Active SDK model request.
+        :returns: Prepared model input.
+        :raises InvalidDropInError: When steering delivery cannot be made durable.
+        """
+        name = data.agent.name
+        is_orchestrator = name == self.drop_in.config.orchestrator
+        steering = self.context.steering
+        annotations = []
+        agent_context = active_context()
+        if agent_context is None or agent_context.name != name:
+            agent_context = self.context_for(name, Conversation(name if is_orchestrator else None, None))
         if self.delegates:
             if is_orchestrator:
                 annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
@@ -303,12 +312,13 @@ class OpenAIAgentsRuntime:
                 for message in pending:
                     envelope = steering.envelope(message)
                     try:
-                        history = await self.session.get_items()
+                        assert agent_context.history is not None
+                        history = await agent_context.history.items()
                         if envelope not in history:
-                            await self.session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
+                            await agent_context.history.session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
                             history.append(envelope)  # type: ignore[arg-type]  # TODO(AE-394)
                         if envelope not in data.model_data.input:
-                            self._steering_items.append(envelope)
+                            agent_context.pinned.append(envelope)
                         steering.delivered(message["ts"])
                     except Exception:  # noqa: BLE001 - Session backends must fail closed without exposing raw errors.
                         status = (
