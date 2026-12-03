@@ -226,6 +226,7 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
                 result = await original(*args, **kwargs)
                 if len(researcher.inputs) == 1:
                     task = mailboxes(runtime).latest("reviewer")
+                    assert task is not None
                     await invoke(
                         runtime,
                         "send_message",
@@ -299,6 +300,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                     raise RuntimeError("analysis failed")
                 if event == "progress":
                     task = mailboxes(runtime).latest("reviewer")
+                    assert task is not None
                     mailboxes(runtime).delegate(task["id"]).report_progress("Important update")
                     await asyncio.Future()
                 return await original_review(*args, **kwargs)
@@ -315,10 +317,12 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                         else "analysis " + ("finished" if event == "completed" else "failed")
                     ) in json.dumps(inputs)
                     slow_task = mailboxes(runtime).latest("engineer")
+                    assert slow_task is not None
                     assert slow_task["status"] == "running"
                     stops = [call("interrupt_delegate", {"task_id": slow_task["id"]}, "stop-slow")]
                     if event == "progress":
                         fast = mailboxes(runtime).latest("reviewer")
+                        assert fast is not None
                         stops.append(call("interrupt_delegate", {"task_id": fast["id"]}, "stop-fast"))
                     pm.turns.extend([stops, call("delegate_inbox", {"wait_seconds": 0}, "collect"), say("handled")])
                 return await original_pi(*args, **kwargs)

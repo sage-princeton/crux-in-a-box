@@ -7,6 +7,7 @@ from agents.tool_context import ToolContext
 from test_background_coding import background
 
 from crux_scaffold.coding_agents import CodingResult
+from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.usage import TokenUsage
 
 from drop_ins import edit
@@ -121,9 +122,8 @@ def test_concurrency_is_shared_across_sibling_callers(drop_in_dir, assemble, mon
 
 @pytest.mark.parametrize("concurrent", [1, 2, 3])
 # docstr-coverage:excused `TODO(AE-397): document test_parents_reacquire_capacity_before_resuming.`
-def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concurrent):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    limits(drop_in_dir, concurrent)
-    runtime = assemble(drop_in_dir).runtime
+def test_parents_reacquire_capacity_before_resuming(concurrent):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    limiter = DelegationLimiter(concurrent)
 
     # docstr-coverage:excused `TODO(AE-397): document exercise.`
     async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -139,7 +139,7 @@ def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concu
 
         # docstr-coverage:excused `TODO(AE-397): document branch.`
         async def branch(depth):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            async with runtime._delegation.slot():
+            async with limiter.slot():
                 await step()
                 if depth:
                     await asyncio.gather(*(branch(depth - 1) for _ in range(3)))
@@ -153,9 +153,8 @@ def test_parents_reacquire_capacity_before_resuming(drop_in_dir, assemble, concu
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_cancelling_a_queued_delegate_does_not_steal_capacity.`
-def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    limits(drop_in_dir, 1)
-    runtime = assemble(drop_in_dir).runtime
+def test_cancelling_a_queued_delegate_does_not_steal_capacity():  # type: ignore[no-untyped-def]  # TODO(AE-398)
+    limiter = DelegationLimiter(1)
 
     # docstr-coverage:excused `TODO(AE-397): document exercise.`
     async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -163,10 +162,10 @@ def test_cancelling_a_queued_delegate_does_not_steal_capacity(drop_in_dir, assem
 
         # docstr-coverage:excused `TODO(AE-397): document queued.`
         async def queued(name):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            async with runtime._delegation.slot():
+            async with limiter.slot():
                 entered.append(name)
 
-        async with runtime._delegation.slot():
+        async with limiter.slot():
             cancelled = asyncio.create_task(queued("cancelled"), context=Context())
             remaining = asyncio.create_task(queued("remaining"), context=Context())
             await asyncio.sleep(0)
@@ -346,7 +345,7 @@ def test_background_workers_share_capacity_with_their_waiting_parent(  # type: i
         assert (await scaffold.run()).status == "completed"
         assert sorted(finished) == ["engineer", "other_engineer"]
         assert peak == concurrent
-        assert active == scaffold.runtime._delegation._active == 0
+        assert active == scaffold.runtime._coding_tasks._delegation._active == 0
 
     asyncio.run(asyncio.wait_for(exercise(), 2))
 
@@ -404,8 +403,8 @@ def test_background_cleanup_releases_running_and_queued_slots(drop_in_dir, assem
                 await scaffold.run()
         assert len(calls) == 1
         assert not scaffold.runtime._coding_tasks._tasks
-        assert scaffold.runtime._delegation._active == 0
-        async with scaffold.runtime._delegation.slot():
-            assert scaffold.runtime._delegation._active == 1
+        assert scaffold.runtime._coding_tasks._delegation._active == 0
+        async with scaffold.runtime._coding_tasks._delegation.slot():
+            assert scaffold.runtime._coding_tasks._delegation._active == 1
 
     asyncio.run(asyncio.wait_for(exercise(), 2))
