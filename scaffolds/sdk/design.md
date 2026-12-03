@@ -55,6 +55,8 @@ telemetry. Multimodal sampling preserves the credential and accounting boundary.
 
 `scaffold.py` is the composition root: it is the only place components are built and wired together. `config.py`, `drop_in.py`, `loop.py`, `gates.py` and `tools/` never import an agent SDK. The OpenAI Agents SDK is confined to `openai_agents_sdk/` and `context_strategies.py`, and Codex to `coding_agents.py`.
 
+Each SDK conversation uses `AgentContext` to select history and prepare the next model request. `ConversationHistory` reads the original session and admits durable inbox messages. Native workers keep their own model context.
+
 Within that integration, `AgentInventory` retains the assembled agents and exposes
 a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into
 SDK definitions and invocation results. `ScaffoldConnectionManager` owns the model
