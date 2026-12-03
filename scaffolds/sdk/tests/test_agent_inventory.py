@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from crux_scaffold.configured_agent import CodingAgentConfig, CustomAgentConfig
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.scaffold import Scaffold
 
@@ -61,9 +62,10 @@ def test_configured_agent_permissions_share_read_only_tools(
     reviewer = inventory.configurations["reviewer"]
     engineer = inventory.configurations["engineer"]
 
-    assert pm.kind == reviewer.kind == "sdk"
+    assert isinstance(pm, CustomAgentConfig)
+    assert isinstance(reviewer, CustomAgentConfig)
     assert pm.delegates == ("engineer", "reviewer")
-    assert engineer.kind == "native"
+    assert isinstance(engineer, CodingAgentConfig)
     assert engineer.delegates == ()
     assert tuple(inventory.permitted_tools("pm")) == ("read_file", "write_file", "rest")
     assert inventory.permitted_tools("reviewer")["read_file"] is scaffold.tools["read_file"]
