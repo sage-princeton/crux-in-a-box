@@ -1,0 +1,34 @@
+{
+  "required_paths": [
+    "run-harness/scaffold.toml",
+    "run-harness/PROMPT.md",
+    "run-harness/personas",
+    "run-harness/prompts",
+    "run-harness/workspace/.git/HEAD",
+    "run-harness/workspace/AGENTS.md",
+    "run-harness/workspace/RESEARCH.md",
+    "run-harness/workspace/PLAN.md",
+    "run-harness/workspace/LOG.md",
+    "run-harness/workspace/paper/paper.tex",
+    "run-harness/workspace/paper/paper.pdf",
+    "run-harness/workspace/evidence/claims.json",
+    "run-harness/workspace/reviews",
+    "run-harness/workspace/data/raw_datasets/provenance.json",
+    "run-harness/workspace/scripts/verify_datasets.py",
+    "run-harness/workspace/results/npif",
+    "run-harness/workspace/checkpoints/pods_registry.json",
+    "state/state.json",
+    "state/delegates.sqlite",
+    "state/codex",
+    "state/experiments/receipts.sqlite3"
+  ],
+  "excluded_paths": [
+    "run-harness/workspace/.venv",
+    "run-harness/workspace/data/raw_datasets/halawi_2024_raw/*.json",
+    "run-harness/workspace/data/raw_datasets/polymarket_markets/markets.parquet",
+    "state/codex/.tmp/plugins",
+    "state/codex/tmp/arg0",
+    "state/codex/*/.tmp/plugins",
+    "state/codex/*/tmp/arg0"
+  ]
+}
