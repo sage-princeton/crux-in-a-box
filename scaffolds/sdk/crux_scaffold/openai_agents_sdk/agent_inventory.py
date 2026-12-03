@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
 from agents import Agent, FunctionTool, RunConfig, RunContextWrapper
 
+from crux_scaffold.agent import Agent as Participant
 from crux_scaffold.coding_agents import CodingAgent
+from crux_scaffold.components import count_limit
 from crux_scaffold.config import delegation_order
 from crux_scaffold.configured_agent import CustomAgentConfig, configured_agents
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.errors import InvalidDropInError
+from crux_scaffold.openai_agents_sdk.agent_context import AgentContext
+from crux_scaffold.openai_agents_sdk.custom_agent import CustomAgent
 from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
 from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
@@ -35,8 +39,17 @@ class AgentInventory:
         self._tool_adapter = tool_adapter
         self._instructions_for = instructions
         self.agent_configs = configured_agents(connections.drop_in.config.agents, tool_adapter.coding_agents)
+        self._participants: dict[str, Participant] = {}
         self.agents: dict[str, Agent] = {}
         self.hooks = UsageHooks(connections.context.usage)
+
+    def __getitem__(self, name: str) -> Participant:
+        """Look up an executable participant.
+
+        :param name: Configured participant identity.
+        :returns: Its scaffold-facing agent.
+        """
+        return self._participants[name]
 
     @property
     def coding_agents(self) -> Mapping[str, CodingAgent]:
@@ -65,20 +78,24 @@ class AgentInventory:
     def build(
         self,
         run_config: RunConfig,
+        context_for: Callable[[str, Conversation], AgentContext],
+        orchestrator_turns: int | None,
         *,
         communication_tools: Callable[[str], list[FunctionTool]] | None = None,
     ) -> None:
         """Construct the declared agents once in delegate dependency order.
 
         :param run_config: SDK configuration shared by agent runs.
+        :param context_for: Bind a fresh or resumed SDK conversation.
+        :param orchestrator_turns: Workflow execution limit.
         :param communication_tools: Optional factory for the interactive mailbox tools.
         """
         if self.agents:
             return
-        self.run_config = run_config
+        self._run_config = run_config
         self._communication_tools = communication_tools
         self.connections.prepare()
-        self._build_agents()
+        self._build_agents(context_for, orchestrator_turns)
 
     def function_tool(self, name: str, context: RunContext) -> FunctionTool:
         """Bind a named scaffold tool to a specific run or review context.
@@ -119,13 +136,25 @@ class AgentInventory:
         provider = self.connections.model_provider
         return [f"model provider {provider.type} ({provider.api})", *map(self._describe_agent, self.agents)]
 
-    def _build_agents(self) -> None:
-        """Validate generated tool names and build agents after their delegates."""
+    def _build_agents(
+        self, context_for: Callable[[str, Conversation], AgentContext], orchestrator_turns: int | None
+    ) -> None:
+        """Build participants after their delegates.
+
+        :param context_for: Bind per-execution history and input preparation.
+        :param orchestrator_turns: Workflow execution limit.
+        """
         config = self.connections.drop_in.config
         if self._communication_tools or self._tool_adapter.starts_in_background:
             self.check_result_names(set(self.tools) | set(config.agents) | set(config.coding_agents))
         for name in delegation_order(config.agents):
-            self.agents[name] = self.create_agent(name, self.connections, self._agent_tools(name), self._instructions)
+            sdk_agent = self.create_agent(name, self.connections, self._agent_tools(name), self._instructions)
+            self.agents[name] = sdk_agent
+            spec = self._spec(name)
+            max_turns = orchestrator_turns if name == config.orchestrator else count_limit(spec.max_turns)
+            self._participants[name] = CustomAgent(
+                sdk_agent, spec.delegates, max_turns, context_for, self.hooks, self._run_config
+            )
 
     @staticmethod
     def create_agent(
@@ -183,14 +212,9 @@ class AgentInventory:
         :param name: Configured agent, worker or server name.
         :returns: Configured SDK tool.
         """
-        spec = self._spec(name)
-        return self.agents[name].as_tool(
-            tool_name=name,
-            tool_description=spec.description,
-            max_turns=sys.maxsize if spec.max_turns == "unlimited" else spec.max_turns,
-            hooks=self.hooks,
-            run_config=self.run_config,
-        )
+        participant = self[name]
+        assert isinstance(participant, CustomAgent)
+        return participant.as_tool(self.agent_configs[name].description)
 
     def _instructions(self, _context: RunContextWrapper, agent: Agent) -> str:
         """Load the assembled instructions for the active agent.

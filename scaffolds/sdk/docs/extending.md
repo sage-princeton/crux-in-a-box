@@ -283,6 +283,7 @@ in-flight work if it disables turn limits; `phased` only checks between iteratio
 | `ModelConnection` | Provider clients, per-model overrides, request-size limits, reasoning settings and transient retries. |
 | `ScaffoldConnectionManager` | Model client and MCP connection lifecycle, filtered Slack reads, steering startup and cleanup. |
 | `SdkToolAdapter` | Convert scaffold tools and coding delegates into SDK tool definitions, validate calls and translate results. |
+| `CustomAgent` | Implements `Agent.run(conversation) -> AgentOutcome` for the configured orchestrator and research participants. Look up an executable participant with `runtime.inventory[name]`. The existing `inventory.agents` mapping exposes SDK bindings for inspection. |
 | `AgentContext` | Select conversation history for inference and render the current task, tool permissions, pinned mail and fresh run state. Compaction sizes the same rendered request. |
 | `ConversationHistory` | Read original typed SDK session items. Admit mailbox envelopes to that session before acknowledging delivery, including recovery after a failed receipt. |
 | `Delegates` | Own interactive delegate mailboxes, scheduling, restart recovery and shutdown for the run. Bind the caller’s dispatch and reporting tools with `tools_for(name)`. |
