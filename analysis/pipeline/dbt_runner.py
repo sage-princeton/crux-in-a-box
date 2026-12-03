@@ -15,6 +15,8 @@ from pyarrow import parquet
 
 from .records import Record, multiset_digest
 
+DUCKDB_MEMORY_LIMIT = "8GB"
+
 TABLES = tuple(
     "int_" + name
     for name in ("observations", "traces", "sessions", "models", "tools", "payloads", "tags", "tag_assignments")
@@ -66,6 +68,7 @@ class DbtRunner:
         environment = dict(os.environ)
         environment.update(
             CRUX_DBT_DATABASE=str(self.database),
+            CRUX_DUCKDB_MEMORY_LIMIT=DUCKDB_MEMORY_LIMIT,
             CRUX_BRONZE_FILES_SQL=files,
             DBT_SEND_ANONYMOUS_USAGE_STATS="false",
             DO_NOT_TRACK="true",
@@ -105,7 +108,9 @@ class DbtRunner:
         """
         output = self.directory / "output"
         output.mkdir()
-        with duckdb.connect(str(self.database), read_only=True) as connection:
+        with duckdb.connect(
+            str(self.database), read_only=True, config={"memory_limit": DUCKDB_MEMORY_LIMIT}
+        ) as connection:
             connection.execute("SET preserve_insertion_order = false")
             source_hashes = Counter(
                 row[0] for row in connection.sql("SELECT source_sha256 FROM int_observation_revisions").fetchall()
@@ -113,7 +118,7 @@ class DbtRunner:
             export_tables(connection, output)
         database = output / "analysis.duckdb"
         with duckdb.connect(str(database), config={"storage_compatibility_version": "v1.1.0"}) as connection:
-            connection.execute("SET memory_limit = '2GB'")
+            connection.execute("SET memory_limit = ?", [DUCKDB_MEMORY_LIMIT])
             connection.execute("SET threads = 2")
             connection.execute("SET preserve_insertion_order = false")
             escaped = str(self.database).replace("'", "''")
