@@ -58,9 +58,9 @@ def test_configured_agent_permissions_share_read_only_tools(
     """
     scaffold = assemble(drop_in_dir)
     inventory = scaffold.runtime.inventory
-    pm = inventory.configurations["pm"]
-    reviewer = inventory.configurations["reviewer"]
-    engineer = inventory.configurations["engineer"]
+    pm = inventory.agent_configs["pm"]
+    reviewer = inventory.agent_configs["reviewer"]
+    engineer = inventory.agent_configs["engineer"]
 
     assert isinstance(pm, CustomAgentConfig)
     assert isinstance(reviewer, CustomAgentConfig)
