@@ -8,6 +8,8 @@ are in progress or completed.
 The [AWS pipeline](pipeline/README.md) exports original Langfuse observations to
 S3 with dlt and writes deduplicated silver Parquet with DuckDB. See the
 [discovery note](langfuse-pipeline-discovery.md) for later analysis milestones.
+The [six-run batch report](six-run-pipeline-progress.md) tracks the parallel
+exports and their S3 artifact locations.
 
 ## Subagent network
 

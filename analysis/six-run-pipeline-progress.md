@@ -1,13 +1,13 @@
 # Six-run bronze/silver progress
 
-Updated: 2026-12-03T17:16:17.537835+00:00
+Updated: 2026-12-03T17:21:10.721018+00:00
 
 | Run slug | Source rows | Archived | Stage | Bronze | Silver |
 | --- | ---: | ---: | --- | --- | --- |
 | `tabpfn-sdk-full-v2` | 397,421 | 0 | inventory | — | — |
-| `contrastive-rl-sdk-full-v2` | 352,672 | 0 | inventory | — | — |
-| `vftts-v2` | 187,413 | 187,413 | validating existing snapshot | 187413 | 187413 |
-| `mllm-misuse-full-v3` | 187,381 | 250 | archiving bronze | — | — |
+| `contrastive-rl-sdk-full-v2` | 352,672 | 1,250 | archiving bronze | — | — |
+| `vftts-v2` | 187,413 | 187,413 | completed | 187413 | 187413 |
+| `mllm-misuse-full-v3` | 187,381 | 8,250 | archiving bronze | — | — |
 | `forecasting-full-v4` | 723,282 | 0 | inventory | — | — |
 | `vlm-pa-full-v1` | 788,343 | 0 | inventory | — | — |
 

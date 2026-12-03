@@ -70,3 +70,20 @@ All six tasks are concurrent. MLLM began bronze page archival by 17:15 UTC;
 larger jobs remain in their metadata/revision inventory phase. The operator
 dashboard distinguishes source inventory, archive progress, verified bronze,
 silver transformation, independent readback, and completion.
+
+### 2026-12-03 — VFTTS revalidated; remaining five tasks running
+
+VFTTS AWS task exited zero. Independent current-batch S3 readback passed for all
+187,413 exact winning revisions, source hash multiset, unchanged bronze version,
+dimension/payload/tag references, all 35 dbt outcomes, and eleven artifact sizes.
+Evidence: `analysis/clean-room/six-runs-20261203-a/verification/vftts-v2.json`.
+
+Persistent monitor script: `analysis/clean-room/watch_six_runs.py`; PID and log are
+in the batch directory. It polls all tasks, updates local/S3 dashboards, and runs
+`verify_batch_run.py` serially for completed datasets to bound local memory.
+It reloads the ignored temporary AWS session each poll. If operator credentials
+expire, refresh that file; AWS jobs retain their own IAM credentials and continue.
+
+Do not relaunch tasks blindly. Read `launch.json`, current manifests, and logs.
+A failed partial bronze needs a fresh snapshot ID; a completed bronze permits a
+silver-only retry. Downloading the other full datasets is outside this request.
