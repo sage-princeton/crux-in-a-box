@@ -1,16 +1,16 @@
 # Six-run bronze/silver progress
 
-Last confirmed AWS status: 2026-12-03T22:12:03.718205+00:00
-Monitor updated: 2026-12-03T22:12:03.718212+00:00
+Last confirmed AWS status: 2026-12-03T23:12:45.997232+00:00
+Monitor updated: 2026-12-03T23:12:45.997253+00:00
 
 | Run slug | Source rows | Archived | Stage | Bronze | Silver |
 | --- | ---: | ---: | --- | --- | --- |
-| `tabpfn-sdk-full-v2` | 397,421 | 397,421 | building/testing silver | 397421 | — |
-| `contrastive-rl-sdk-full-v2` | 352,672 | 352,672 | silver-only retry submitted | 352672 | — |
+| `tabpfn-sdk-full-v2` | 397,421 | 397,421 | completed | 397421 | 397421 |
+| `contrastive-rl-sdk-full-v2` | 352,672 | 352,672 | building/testing silver | 352672 | — |
 | `vftts-v2` | 187,413 | 187,413 | completed | 187413 | 187413 |
 | `mllm-misuse-full-v3` | 187,381 | 187,381 | completed | 187381 | 187381 |
-| `forecasting-full-v4` | 723,282 | 601,000 | archiving bronze | — | — |
-| `vlm-pa-full-v1` | 788,343 | 535,000 | archiving bronze | — | — |
+| `forecasting-full-v4` | 723,282 | 723,282 | finalizing bronze | — | — |
+| `vlm-pa-full-v1` | 788,343 | 742,000 | archiving bronze | — | — |
 
 Source window for new snapshots: 2020-01-01 → 2026-12-03 17:00 UTC (exclusive).
 Full metadata/IO preserved 1:1 in bronze; silver v3 uses dbt/DuckDB.
@@ -29,4 +29,4 @@ Private S3 tracking: `s3://crux-analysis-881004720495-us-east-1/runs/_batches/si
 
 ## Recovery
 
-- `contrastive-rl-sdk-full-v2`: Silver-only retry with 8-GB DuckDB budget; original bronze reused unchanged.
+- `contrastive-rl-sdk-full-v2`: Silver-only retry with 8-GB DuckDB budget and 30-GiB ECS memory; original bronze reused unchanged.

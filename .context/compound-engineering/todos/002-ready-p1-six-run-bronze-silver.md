@@ -105,3 +105,22 @@ per run, only for a confirmed original-release DuckDB OOM with completed bronze
 and no completed silver. Other running exports are untouched. TabPFN is in
 silver; forecasting and VLM-PA are still archiving bronze. Completion remains
 pending for four runs; do not mark this work item complete yet.
+
+### 2026-12-03 — Three verified; contrastive task memory increased
+
+TabPFN is complete and independently verified (397,421 observations), bringing
+the batch to three verified runs. Forecasting archived all 723,282 source rows
+and is finalizing bronze. VLM-PA has archived 742,000 of 788,343 rows (94.1%).
+
+Contrastive's 8-GB DuckDB retry failed during `stg_langfuse`; ECS explicitly
+reported `OutOfMemoryError: container killed due to memory usage` for the
+16-GiB task. This is a separate total-task limit, beyond DuckDB's own budget.
+Bronze's Parquet footer shows 1,411 row groups, maximum 0.06 GiB uncompressed,
+and 15.69 GiB total uncompressed; no single oversized source row group was found.
+
+At 23:12 UTC, submitted task `66b4e70a703c49589171503e9a3fd826` using the same
+tested task definition/image with an explicit 30-GiB Fargate memory override
+and the existing 8-GB DuckDB budget. This retry runs silver only; original
+bronze object versions were checked unchanged first. Both failed task receipts
+remain in `launch.json` attempt history. The remaining jobs' one-time memory
+recovery also uses 30 GiB if triggered. Three runs remain incomplete.
