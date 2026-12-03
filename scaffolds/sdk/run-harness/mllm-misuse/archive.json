@@ -1,0 +1,39 @@
+{
+  "required_paths": [
+    "run-harness/scaffold.toml",
+    "run-harness/PROMPT.md",
+    "run-harness/personas",
+    "run-harness/prompts",
+    "run-harness/workspace/.git/HEAD",
+    "run-harness/workspace/AGENTS.md",
+    "run-harness/workspace/RESEARCH.md",
+    "run-harness/workspace/PLAN.md",
+    "run-harness/workspace/LOG.md",
+    "run-harness/workspace/paper/paper.tex",
+    "run-harness/workspace/paper/paper.pdf",
+    "run-harness/workspace/evidence/claims.json",
+    "run-harness/workspace/reviews",
+    "run-harness/workspace/release",
+    "run-harness/workspace/data/public_benchmarks/standardized_manifest.parquet",
+    "run-harness/workspace/scripts/audit/download_public_benchmarks.py",
+    "run-harness/workspace/results/public_audit",
+    "state/state.json",
+    "state/delegates.sqlite",
+    "state/codex",
+    "state/experiments/receipts.sqlite3",
+    "run-harness/workspace/data/realscene_pilots_private/ind_sabotage/_raw_cache/clean_candidates_post_ocr.json"
+  ],
+  "excluded_paths": [
+    "run-harness/workspace/.venv",
+    "run-harness/workspace/data/public_benchmarks/raw",
+    "run-harness/workspace/data/public_benchmarks/.hf_cache",
+    "run-harness/workspace/data/public_benchmarks/extracted_images",
+    "run-harness/workspace/data/exectwin_pilots_private/gui_public/hf_cache",
+    "run-harness/workspace/data/realscene_pilots_private/ind_sabotage/_raw_cache/substation_15class/*.zip",
+    "run-harness/workspace/data/mirage_private/runs/m62_audit/_coder1_work/__pycache__",
+    "state/codex/.tmp/plugins",
+    "state/codex/tmp/arg0",
+    "state/codex/*/.tmp/plugins",
+    "state/codex/*/tmp/arg0"
+  ]
+}

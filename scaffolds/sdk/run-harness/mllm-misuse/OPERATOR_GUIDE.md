@@ -133,3 +133,7 @@ journalctl -u crux-sdk-run -f # follow the logs; Ctrl+C if no errors within ~3 m
 If the service exits with `model request rejected (HTTP 400)`, a provider refused a
 request outright; the state is preserved. Find the rejected call in Langfuse before
 restarting, since an unchanged context is likely to be rejected again.
+
+## Archive a stopped run
+
+Use this harness’s [archive.json](archive.json) and follow the [workspace archival guide](../../../../devops/ec2-workspaces/archival/README.md).
