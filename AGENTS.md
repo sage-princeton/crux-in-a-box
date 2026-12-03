@@ -18,7 +18,7 @@ Apply these principles to all new code, including additions to existing files. E
 ### Class organization and naming
 
 - Give each SDK collaborator a focused module whose name matches its class. Keep methods short and pass explicit dependencies.
-- Use the domain name of the value in variables and parameters. For example, `turn_outcomes: list[TurnOutcome]` describes the values a fake runtime will replay.
+- Use the domain name of the value in variables and parameters. For example, `agent_outcomes: list[AgentOutcome]` describes the values a fake runtime will replay.
 - As review guidelines, aim for 100 lines per class, five lines per method and four parameters per method. Keep a cohesive operation together when splitting it would obscure its behavior.
 - Prefer early returns for rejected inputs and pure functions for transformations. Keep shell scripts focused on provisioning and command orchestration and use Python for structured parsing.
 - Update affected callers when renaming a class, option or environment variable. Explain constraints and deferred work where they affect the code.
