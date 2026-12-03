@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Unpack
 
+from crux_scaffold.conversation_inbox import ConversationInbox
 from crux_scaffold.delegate_database import (
     initialize_database,
     insert_message,
@@ -159,12 +160,23 @@ class DelegateMailboxes:
             ).fetchall()
         return [message_from_row(row) for row in rows]
 
-    def delivered(self, message_ids: list[str]) -> None:  # noqa: DOC101, DOC103  # TODO(AE-321)
-        """Record handoff to a model input or native steer API, not proof that a model acted on it."""
+    def delivered(
+        self, message_ids: list[str], *, recipient: Recipient | None = None, task_id: str | None = None
+    ) -> None:
+        """Record durable model-input or native steering receipts.
+
+        :param message_ids: Messages admitted by the caller.
+        :param recipient: Restrict acknowledgements to this recipient when supplied.
+        :param task_id: Restrict acknowledgements to this task when supplied.
+        """
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             for message_id in message_ids:
-                row = db.execute("SELECT * FROM messages WHERE id=? AND delivered IS NULL", (message_id,)).fetchone()
+                row = db.execute(
+                    "SELECT * FROM messages WHERE id=? AND delivered IS NULL "
+                    "AND (? IS NULL OR recipient=?) AND (? IS NULL OR task_id=?)",
+                    (message_id, recipient, recipient, task_id, task_id),
+                ).fetchone()
                 if row:
                     db.execute("UPDATE messages SET delivered=? WHERE id=?", (_now(), message_id))
                     self._event(db, "delivered", message_from_row(row))
@@ -238,3 +250,11 @@ class DelegateMailbox:
     def pending(self) -> list[DelegateMessage]:  # noqa: DOC201  # TODO(AE-321)
         """Read incoming PI instructions for this conversation only."""
         return self.store.pending("delegate", self.task_id)
+
+    @property
+    def inbox(self) -> ConversationInbox:
+        """Select this task's delivery and receipt scope.
+
+        :returns: Inbox for messages from the PI to this task.
+        """
+        return ConversationInbox(self.store, "delegate", self.task_id)
