@@ -14,9 +14,9 @@ from agents import Agent
 from agents.run_config import CallModelData, ModelInputData
 from test_blind_review import submission_pdf
 
+from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.gates import GateContext, GateResult
-from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.scaffold import Scaffold
 from crux_scaffold.telemetry import NullTelemetry
@@ -335,7 +335,7 @@ def test_reserve_interrupts_research_and_persists_final_phase(scaffold, monkeypa
         calls.append(workflow)
         if workflow == "research":
             await asyncio.Event().wait()
-        return TurnOutcome(final_output="Packaged", completed=True)
+        return AgentOutcome(final_output="Packaged", completed=True)
 
     # docstr-coverage:excused `TODO(AE-397): document check.`
     async def check(ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
