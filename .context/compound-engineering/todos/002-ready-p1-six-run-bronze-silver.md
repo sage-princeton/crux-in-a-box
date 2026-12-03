@@ -38,7 +38,7 @@ S3 column reads. Reload renewed operator credentials between monitoring polls.
 
 - [x] Confirm all six source slugs and live counts.
 - [x] Launch five fresh full runs concurrently under `full-20261203-a`.
-- [ ] Confirm unchanged VFTTS coverage and launch its AWS validation/reuse task.
+- [x] Confirm unchanged VFTTS coverage and launch its AWS validation/reuse task.
 - [x] Start persistent progress tracking locally and in private S3.
 - [ ] Every run has complete, matching, verified bronze/silver artifacts.
 - [ ] Independent readback passes for all six runs.
@@ -60,3 +60,13 @@ only the human-readable progress report is tracked.
 
 Tracking: `analysis/six-run-pipeline-progress.md` and private
 `s3://crux-analysis-881004720495-us-east-1/runs/_batches/six-runs-20261203-a/`.
+
+### 2026-12-03 — All six AWS tasks running
+
+VFTTS live count (187,413), full revision-identity multiset, and all metadata keys
+match its completed snapshot. Submitted its AWS revalidation task at 17:14:43 UTC,
+reusing `full-20261202-a`. The other five snapshots are `full-20261203-a`.
+All six tasks are concurrent. MLLM began bronze page archival by 17:15 UTC;
+larger jobs remain in their metadata/revision inventory phase. The operator
+dashboard distinguishes source inventory, archive progress, verified bronze,
+silver transformation, independent readback, and completion.
