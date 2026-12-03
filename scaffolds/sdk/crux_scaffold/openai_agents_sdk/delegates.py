@@ -92,6 +92,9 @@ class Delegates:
         :returns: Permitted dispatch and communication tools in declaration order.
         """
         configurations = self._inventory.configurations
+        orchestrator = self._inventory.connections.drop_in.config.orchestrator
+        if caller != orchestrator and caller not in configurations[orchestrator].delegates:
+            return []
         grants = configurations[caller].delegates
         dispatch = [self._tools.dispatch(name, configurations[name].description) for name in grants]
         return dispatch + self._tools.for_caller(caller)

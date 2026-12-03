@@ -398,7 +398,9 @@ def test_concurrent_questions_reach_only_their_own_assignment(
     interactive(drop_in_dir)
     edit(drop_in_dir, "scaffold.toml", 'delegates = ["reviewer"]', 'delegates = ["reviewer", "editor"]')
     with (drop_in_dir / "scaffold.toml").open("a") as config:
-        config.write('\n[agents.editor]\npersona="personas/reviewer.md"\n')
+        config.write(
+            '\n[agents.editor]\npersona="personas/reviewer.md"\ndescription="Edit text"\n[agents.observer]\npersona="personas/reviewer.md"\n'
+        )
     names = ("reviewer", "editor")
     models = {name: ScriptedModel(call("ask_pi", {"message": name}, name), say("finished")) for name in names}
     scaffold = assemble(drop_in_dir, models)
@@ -406,6 +408,7 @@ def test_concurrent_questions_reach_only_their_own_assignment(
     async def run() -> None:
         """Dispatch both tasks before yielding to either model."""
         async with scaffold.runtime as runtime:
+            assert not runtime.inventory.agents["observer"].tools
             first, second = await asyncio.gather(*(invoke(runtime, name, brief=name) for name in names))
             await asyncio.gather(*(wait_finished(runtime, task["id"]) for task in (first, second)))
             result = await invoke(runtime, "delegate_inbox", wait_seconds=0)
