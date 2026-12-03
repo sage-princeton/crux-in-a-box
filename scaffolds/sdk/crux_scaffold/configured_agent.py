@@ -9,10 +9,10 @@ from crux_scaffold.components import CountLimit, Options
 from crux_scaffold.config import AgentConfig
 
 
-class SdkAgentConfig(Options):
+class CustomAgentConfig(Options):
     """The ordered grants and execution limit of a configured SDK participant."""
 
-    kind: Literal["sdk"] = "sdk"
+    kind: Literal["custom"] = "custom"
     description: str
     tools: tuple[str, ...]
     delegates: tuple[str, ...]
@@ -20,10 +20,10 @@ class SdkAgentConfig(Options):
     max_turns: CountLimit
 
 
-class NativeAgentConfig(Options):
+class CodingAgentConfig(Options):
     """A registered native harness with its own tools and model connection."""
 
-    kind: Literal["native"] = "native"
+    kind: Literal["coding"] = "coding"
     description: str
     harness: str
     options: Options
@@ -32,28 +32,30 @@ class NativeAgentConfig(Options):
 
 
 def configured_agents(
-    agents: Mapping[str, AgentConfig], workers: Mapping[str, CodingAgent]
-) -> Mapping[str, SdkAgentConfig | NativeAgentConfig]:
+    custom_agents: Mapping[str, AgentConfig], coding_agents: Mapping[str, CodingAgent]
+) -> Mapping[str, CustomAgentConfig | CodingAgentConfig]:
     """Freeze the grants after the drop-in and native extension options validate.
 
-    :param agents: SDK declarations indexed by configured name.
-    :param workers: Native harnesses constructed from their registered options.
+    :param custom_agents: SDK declarations indexed by configured name.
+    :param coding_agents: Native harnesses constructed from their registered options.
     :returns: A read-only inventory of configured capabilities.
     """
-    configured: dict[str, SdkAgentConfig | NativeAgentConfig] = {
-        name: SdkAgentConfig(
+    configured: dict[str, CustomAgentConfig | CodingAgentConfig] = {
+        name: CustomAgentConfig(
             description=spec.description,
             tools=tuple(spec.tools),
             delegates=tuple(spec.delegates),
             mcp_servers=tuple(spec.mcp_servers),
             max_turns=spec.max_turns,
         )
-        for name, spec in agents.items()
+        for name, spec in custom_agents.items()
     }
     configured.update(
         {
-            name: NativeAgentConfig(description=worker.description, harness=worker.type_name, options=worker.options)
-            for name, worker in workers.items()
+            name: CodingAgentConfig(
+                description=coding_agent.description, harness=coding_agent.type_name, options=coding_agent.options
+            )
+            for name, coding_agent in coding_agents.items()
         }
     )
     return MappingProxyType(configured)

@@ -10,7 +10,7 @@ from agents import Agent, FunctionTool, RunConfig, RunContextWrapper
 
 from crux_scaffold.coding_agents import CodingAgent
 from crux_scaffold.config import delegation_order
-from crux_scaffold.configured_agent import SdkAgentConfig, configured_agents
+from crux_scaffold.configured_agent import CustomAgentConfig, configured_agents
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
 from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
@@ -178,7 +178,7 @@ class AgentInventory:
         """
         if self._interactive_tool:
             return self._interactive_tool(name)
-        if self.configurations[name].kind == "native":
+        if self.configurations[name].kind == "coding":
             return self._tool_adapter.coding(name)
         return self._tool_adapter.limit(self._agent_delegate(name))
 
@@ -206,14 +206,14 @@ class AgentInventory:
         """
         return self._instructions_for(agent.name)
 
-    def _spec(self, name: str) -> SdkAgentConfig:
+    def _spec(self, name: str) -> CustomAgentConfig:
         """Look up the configuration for a declared agent.
 
         :param name: Configured agent, worker or server name.
         :returns: Configuration for the named agent.
         """
         spec = self.configurations[name]
-        assert isinstance(spec, SdkAgentConfig)
+        assert isinstance(spec, CustomAgentConfig)
         return spec
 
     def _describe_agent(self, name: str) -> str:
