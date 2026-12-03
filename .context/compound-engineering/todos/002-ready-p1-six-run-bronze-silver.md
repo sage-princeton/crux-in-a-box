@@ -87,3 +87,21 @@ expire, refresh that file; AWS jobs retain their own IAM credentials and continu
 Do not relaunch tasks blindly. Read `launch.json`, current manifests, and logs.
 A failed partial bronze needs a fresh snapshot ID; a completed bronze permits a
 silver-only retry. Downloading the other full datasets is outside this request.
+
+### 2026-12-03 — Two verified; contrastive silver memory recovery
+
+VFTTS and MLLM are independently verified complete. Contrastive completed
+352,672 bronze records, then dbt exhausted its shared 2-GB DuckDB budget.
+Commit `68ec1d2` raises that budget to 8 GB within the existing 16-GiB task;
+all 24 pipeline tests, repository quality checks, and isolated ciab-devenv
+HTTP/MinIO validation passed. Terraform changed only the task definition,
+publishing `crux-analysis:5` with immutable image digest
+`sha256:247f37d7003dc661915ba80c554d6a0e5abbc15f7aa3c6eeeabaf2eddfbab75b`.
+
+At 22:12:03 UTC, submitted contrastive's silver-only retry as task
+`99155c9fc013442f89d1504e14798a79`, reusing unchanged bronze object versions.
+The monitor preserves the original attempt and permits at most one such retry
+per run, only for a confirmed original-release DuckDB OOM with completed bronze
+and no completed silver. Other running exports are untouched. TabPFN is in
+silver; forecasting and VLM-PA are still archiving bronze. Completion remains
+pending for four runs; do not mark this work item complete yet.
