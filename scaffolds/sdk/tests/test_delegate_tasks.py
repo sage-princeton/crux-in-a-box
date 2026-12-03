@@ -18,7 +18,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
         release = asyncio.Event()
 
         # docstr-coverage:excused `TODO(AE-397): document execute.`
-        async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        async def execute(task, conversation):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             if task.name == "slow":
                 await asyncio.Future()
             await release.wait()
@@ -77,10 +77,10 @@ def test_inbox_collects_all_ready_results_and_resumed_tasks_can_finish_again(tmp
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         # docstr-coverage:excused `TODO(AE-397): document execute.`
-        async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        async def execute(task, conversation):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             messages = tasks.mailboxes.pending("delegate", task.id)
             tasks.mailboxes.delivered([m.id for m in messages])
-            return prompt
+            return conversation.prompt
 
         tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
         first = tasks.start("first", "First result")
@@ -106,7 +106,7 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         # docstr-coverage:excused `TODO(AE-397): document execute.`
-        async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        async def execute(task, conversation):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await asyncio.Future()
 
         tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
@@ -141,7 +141,7 @@ def test_idle_and_restart_recovery_return_without_waiting(tmp_path):  # type: ig
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         # docstr-coverage:excused `TODO(AE-397): document execute.`
-        async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+        async def execute(task, conversation):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             raise AssertionError("Recovery must not start a delegate")
 
         boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
