@@ -58,6 +58,7 @@ class CustomAgent:
         :param conversation: Admitted SDK conversation.
         :returns: Output and completion status, including an exhausted turn limit.
         """
+        conversation.assignment_for(self.sdk_agent.name)
         context = self.context_for(self.sdk_agent.name, conversation)
         history = context.history
         prompt = conversation.prompt

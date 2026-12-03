@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from crux_scaffold.delegate_mailboxes import DelegateMailbox
+from crux_scaffold.delegate_task_record import DelegateTaskRecord
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,20 @@ class Conversation:
     prompt: str | None
     mailbox: DelegateMailbox | None = None
     resuming: bool = False
+
+    def assignment_for(self, name: str) -> DelegateTaskRecord | None:
+        """Resolve the assignment before opening the participant's conversation.
+
+        :param name: Configured participant about to execute.
+        :returns: Its durable task, or None for an invocation without a mailbox.
+        :raises ValueError: When the supplied mailbox belongs to another conversation or participant.
+        """
+        if self.mailbox is None:
+            return None
+        task = self.mailbox.store.get(self.mailbox.task_id)
+        if task.id != self.id or task.name != name:
+            raise ValueError("Conversation must use the assigned participant and task mailbox")
+        return task
 
     def input_for(self, *, has_history: bool) -> str | None:
         """Recover the assignment when its first execution stopped before admission.

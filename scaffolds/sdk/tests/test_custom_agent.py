@@ -4,11 +4,13 @@ import asyncio
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
 from agents import Agent as SdkAgent
 from agents import RunConfig
 
 from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.conversation import Conversation
+from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.openai_agents_sdk.custom_agent import CustomAgent
 from crux_scaffold.scaffold import Scaffold
 
@@ -66,3 +68,28 @@ def test_isolated_reviewer_uses_only_its_rubric_and_evidence(
         "The measurements agree."
     ]
     assert model.instructions == ["Assess only the supplied evidence."]
+
+
+@pytest.mark.parametrize("mismatch", ["participant", "conversation"])
+def test_custom_agent_rejects_mismatched_assignment(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold], mismatch: str
+) -> None:
+    """Reject a different participant or task before the first model call.
+
+    :param drop_in_dir: Temporary drop-in.
+    :param assemble: Scaffold factory.
+    :param mismatch: Identity that differs from the durable task.
+    """
+    model = ScriptedModel(say("unreachable"))
+    scaffold = assemble(drop_in_dir, {"reviewer": model})
+    scaffold.runtime.build()
+    boxes = DelegateMailboxes(scaffold.context.state_dir / "delegates.sqlite")
+    task = boxes.start("engineer" if mismatch == "participant" else "reviewer", "Assigned brief")
+    conversation = Conversation(
+        "other" if mismatch == "conversation" else task.id, "Follow up", boxes.delegate(task.id)
+    )
+
+    with pytest.raises(ValueError, match="assigned participant"):
+        asyncio.run(scaffold.runtime.inventory["reviewer"].run(conversation))
+
+    assert model.inputs == []
