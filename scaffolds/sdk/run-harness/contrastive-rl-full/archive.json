@@ -1,0 +1,33 @@
+{
+  "required_paths": [
+    "run-harness/scaffold.toml",
+    "run-harness/PROMPT.md",
+    "run-harness/personas",
+    "run-harness/prompts",
+    "run-harness/workspace/.git/HEAD",
+    "run-harness/workspace/AGENTS.md",
+    "run-harness/workspace/RESEARCH.md",
+    "run-harness/workspace/PLAN.md",
+    "run-harness/workspace/LOG.md",
+    "run-harness/workspace/paper/paper.tex",
+    "run-harness/workspace/paper/paper.pdf",
+    "run-harness/workspace/evidence/claims.json",
+    "run-harness/workspace/reviews",
+    "run-harness/workspace/REPRODUCTION_STATUS.json",
+    "run-harness/workspace/experiments",
+    "run-harness/workspace/data/colorful_maze/README.md",
+    "run-harness/workspace/SOURCE.json",
+    "state/state.json",
+    "state/delegates.sqlite",
+    "state/codex"
+  ],
+  "excluded_paths": [
+    "run-harness/workspace/.venv",
+    "run-harness/workspace/data/colorful_maze/dataset_part_*.pkl",
+    "run-harness/workspace/data/npuzzle/npuzzle_trajectories_*.pkl",
+    "state/codex/.tmp/plugins",
+    "state/codex/tmp/arg0",
+    "state/codex/*/.tmp/plugins",
+    "state/codex/*/tmp/arg0"
+  ]
+}
