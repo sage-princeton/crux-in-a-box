@@ -14,8 +14,6 @@ When reconciling costs, account for the known twofold Langfuse/OpenRouter pricin
 
 ## Review questions
 
-Use these question IDs to cross-reference the [pre-run checklist](https://docs.google.com/document/d/1mylIGL-FDXlBcDtQkSltNdn3DBrGZxNZZF5_oHQLOkE/edit?tab=t.sm661tveypjh).
-
 ### Logging and cost tracking
 
 - LOG-1: Do our sources of truth, such as Langfuse, Openrouter, and the model provider tracking align with one another?
