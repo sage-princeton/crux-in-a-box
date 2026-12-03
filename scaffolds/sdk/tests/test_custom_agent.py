@@ -9,12 +9,15 @@ from agents import Agent as SdkAgent
 from agents import RunConfig
 
 from crux_scaffold.agent_outcome import AgentOutcome
+from crux_scaffold.coding_agent import CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
+from crux_scaffold.coding_agents import CodingAgent as LegacyCodingAgent
 from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.openai_agents_sdk.custom_agent import CustomAgent
 from crux_scaffold.scaffold import Scaffold
 
-from scripted import ScriptedModel, say
+from scripted import ScriptedCodingAgent, ScriptedModel, say
 
 
 def test_configured_agent_resumes_only_its_own_conversation(
@@ -68,6 +71,39 @@ def test_isolated_reviewer_uses_only_its_rubric_and_evidence(
         "The measurements agree."
     ]
     assert model.instructions == ["Assess only the supplied evidence."]
+
+
+def test_native_participant_recovers_unaccepted_brief_once(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """Resume against a task-scoped native handle and account only new usage.
+
+    :param drop_in_dir: Temporary run configuration.
+    :param assemble: Scaffold factory.
+    """
+    scaffold = assemble(drop_in_dir)
+    scaffold.runtime.build()
+    worker = scaffold.runtime.inventory["engineer"]
+    boxes = DelegateMailboxes(scaffold.context.state_dir / "delegates.sqlite")
+    task = boxes.start("engineer", "original assignment")
+    mailbox = boxes.delegate(task.id)
+    resumed = Conversation(task.id, "follow-up", mailbox, resuming=True)
+
+    assert asyncio.run(worker.run(resumed)).completed
+    boxes.update(task.id, conversation_id="native-thread")
+    assert asyncio.run(worker.run(resumed)).completed
+
+    assert isinstance(worker, CodingAgent)
+    assert worker.delegates == ()
+    assert worker.adapter is scaffold.coding_agents["engineer"]
+    assert LegacyCodingAgent is CodingAgentAdapter
+    assert issubclass(ScriptedCodingAgent, LegacyCodingAgent)
+    harness = scaffold.coding_agents["engineer"]
+    assert isinstance(harness, ScriptedCodingAgent)
+    assert "original assignment" in harness.briefs[0]
+    assert "original assignment" not in harness.briefs[1]
+    assert boxes.get(task.id).usage["input_tokens"] == 200
+    assert scaffold.context.usage.by_source["engineer"].input_tokens == 200
 
 
 @pytest.mark.parametrize("mismatch", ["participant", "conversation"])

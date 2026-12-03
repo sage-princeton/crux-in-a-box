@@ -84,18 +84,7 @@ class Delegates:
         :raises RuntimeError: When the participant exhausts its execution limit.
         """
         async with self._limiter.slot(background=True):
-            if task.name in self._inventory.coding_agents:
-                assert conversation.mailbox is not None
-                stored = conversation.mailbox.store.get(task.id)
-                prompt = conversation.input_for(has_history=bool(stored.conversation_id))
-                assert prompt is not None
-                result = await self._inventory.coding_agents[task.name].run(
-                    prompt, self._inventory.connections.context, mailbox=conversation.mailbox
-                )
-                if not result.completed:
-                    raise RuntimeError(result.as_tool_output())
-                return result.as_tool_output()
             outcome = await self._inventory[task.name].run(conversation)
             if not outcome.completed:
-                raise RuntimeError("Delegate reached its maximum number of turns.")
+                raise RuntimeError(outcome.final_output or "Delegate reached its maximum number of turns.")
             return outcome.final_output
