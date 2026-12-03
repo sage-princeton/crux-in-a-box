@@ -108,7 +108,11 @@ class Scaffold:
         connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
         connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
         inventory = AgentInventory(connections, tool_adapter, self._instructions)
-        delegates = Delegates(inventory, delegation, self.strategy) if config.interactive_delegates else None
+        delegates = (
+            Delegates(inventory, delegation, self.strategy, tasks.wait_seconds)
+            if config.interactive_delegates
+            else None
+        )
         return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegates, config, self._research_context)
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
