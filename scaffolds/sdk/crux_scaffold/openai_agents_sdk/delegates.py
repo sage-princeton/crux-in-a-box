@@ -8,6 +8,7 @@ from agents import FunctionTool, Runner
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
 from crux_scaffold.delegate_mailboxes import DelegateMailbox, DelegateMailboxes
+from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.communication_tools import CommunicationTools
@@ -99,7 +100,7 @@ class Delegates:
         dispatch = [self._tools.dispatch(name, configurations[name].description) for name in grants]
         return dispatch + self._tools.for_caller(caller)
 
-    async def _execute(self, task: dict, prompt: str) -> str:
+    async def _execute(self, task: DelegateTaskRecord, prompt: str) -> str:
         """Run the assigned participant to completion.
 
         :param task: Durable assignment.
@@ -108,19 +109,19 @@ class Delegates:
         :raises RuntimeError: When the coding worker fails to complete.
         """
         ctx = self._inventory.connections.context
-        name = task["name"]
-        mailbox = self._mailboxes.delegate(task["id"])
+        name = task.name
+        mailbox = self._mailboxes.delegate(task.id)
         if name in self._inventory.coding_agents:
-            if prompt != task["brief"] and not self._mailboxes.get(task["id"])["conversation_id"]:
-                prompt = task["brief"] + "\n\n" + prompt
+            if prompt != task.brief and not self._mailboxes.get(task.id).conversation_id:
+                prompt = task.brief + "\n\n" + prompt
             async with self._limiter.slot(background=True):
                 result = await self._inventory.coding_agents[name].run(prompt, ctx, mailbox=mailbox)
             if not result.completed:
                 raise RuntimeError(result.as_tool_output())
             return result.as_tool_output()
-        session = self._strategy.session(task["id"], ctx)
-        if prompt != task["brief"] and not await session.get_items():
-            prompt = task["brief"] + "\n\n" + prompt
+        session = self._strategy.session(task.id, ctx)
+        if prompt != task.brief and not await session.get_items():
+            prompt = task.brief + "\n\n" + prompt
         # Persist the incoming turn before inference so injected mail retains its true chronological position.
         await session.add_items([{"role": "user", "content": prompt}])
         token = self._active.set((name, mailbox, []))
@@ -133,7 +134,7 @@ class Delegates:
                     session=session,
                     hooks=self._inventory.hooks,
                     max_turns=count_limit(self._inventory.connections.drop_in.config.agents[name].max_turns),
-                    run_config=replace(self._inventory.run_config, workflow_name=f"delegate:{name}:{task['id']}"),
+                    run_config=replace(self._inventory.run_config, workflow_name=f"delegate:{name}:{task.id}"),
                 )
                 return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
         finally:

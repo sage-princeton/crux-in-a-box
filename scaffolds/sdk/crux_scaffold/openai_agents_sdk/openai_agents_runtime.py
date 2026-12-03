@@ -280,9 +280,13 @@ class OpenAIAgentsRuntime:
                 messages = boxes.pending("pi")
                 annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
                 if messages:
-                    annotations.append("<delegate_messages>\n" + json.dumps(messages) + "\n</delegate_messages>")
+                    annotations.append(
+                        "<delegate_messages>\n"
+                        + json.dumps([message.model_dump(mode="json") for message in messages])
+                        + "\n</delegate_messages>"
+                    )
                     await self.session.add_items([{"role": "user", "content": annotations[-1]}])
-                    boxes.delivered([m["id"] for m in messages])
+                    boxes.delivered([message.id for message in messages])
             elif delegate_context:
                 mailbox, pinned_mail = delegate_context
                 session_id = mailbox.task_id
@@ -290,12 +294,14 @@ class OpenAIAgentsRuntime:
                 if messages:
                     envelope = {
                         "role": "user",
-                        "content": "<pi_messages>\n" + json.dumps(messages) + "\n</pi_messages>",
+                        "content": "<pi_messages>\n"
+                        + json.dumps([message.model_dump(mode="json") for message in messages])
+                        + "\n</pi_messages>",
                     }
                     session = self.context_strategy.session(session_id, self.context)
                     await session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
                     pinned_mail.append(envelope)
-                    boxes.delivered([m["id"] for m in messages])
+                    boxes.delivered([message.id for message in messages])
             self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
