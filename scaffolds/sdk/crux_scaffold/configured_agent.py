@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Literal
 
-from crux_scaffold.coding_agents import CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
 from crux_scaffold.components import CountLimit, Options
 from crux_scaffold.config import AgentConfig
 
@@ -32,7 +32,7 @@ class CodingAgentConfig(Options):
 
 
 def configured_agents(
-    custom_agents: Mapping[str, AgentConfig], coding_agents: Mapping[str, CodingAgent]
+    custom_agents: Mapping[str, AgentConfig], coding_agents: Mapping[str, CodingAgentAdapter]
 ) -> Mapping[str, CustomAgentConfig | CodingAgentConfig]:
     """Freeze the grants after the drop-in and native extension options validate.
 

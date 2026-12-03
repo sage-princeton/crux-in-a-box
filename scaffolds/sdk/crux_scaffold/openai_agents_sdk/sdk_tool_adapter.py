@@ -13,7 +13,7 @@ from agents.tool import ToolOutputImage, ToolOutputText
 from agents.tool_context import ToolContext
 from pydantic import BaseModel, ValidationError
 
-from crux_scaffold.coding_agents import CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
 from crux_scaffold.errors import ToolError
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_result_arguments import CodingResultArguments
@@ -29,7 +29,7 @@ class SdkToolAdapter:
     def __init__(
         self,
         tools: Mapping[str, Tool],
-        coding_agents: Mapping[str, CodingAgent],
+        coding_agents: Mapping[str, CodingAgentAdapter],
         coding_tasks: CodingTasks,
         delegation: DelegationLimiter,
     ) -> None:
@@ -46,7 +46,7 @@ class SdkToolAdapter:
         self._delegation = delegation
 
     @property
-    def coding_agents(self) -> Mapping[str, CodingAgent]:
+    def coding_agents(self) -> Mapping[str, CodingAgentAdapter]:
         """Expose the configured coding workers for interactive delegation.
 
         :returns: Coding workers indexed by name.
@@ -127,7 +127,7 @@ class SdkToolAdapter:
         except (ToolError, ValidationError) as exc:
             return f"error: {exc}"
 
-    def _coding_tool(self, agent: CodingAgent) -> FunctionTool:
+    def _coding_tool(self, agent: CodingAgentAdapter) -> FunctionTool:
         """Build the callable SDK tool for a coding worker.
 
         :param agent: Agent or worker handling the request.
@@ -140,7 +140,7 @@ class SdkToolAdapter:
             params_json_schema=_schema(BriefArguments),
         )
 
-    def _coding_description(self, agent: CodingAgent) -> str:
+    def _coding_description(self, agent: CodingAgentAdapter) -> str:
         """Include collection instructions for workers started in the background.
 
         :param agent: Agent or worker handling the request.
@@ -150,7 +150,7 @@ class SdkToolAdapter:
             return agent.description + f" Starts in the background; collect its result using {agent.name}_result."
         return agent.description
 
-    async def _invoke_coding(self, agent: CodingAgent, _: ToolContext[Any], raw: str) -> str:
+    async def _invoke_coding(self, agent: CodingAgentAdapter, _: ToolContext[Any], raw: str) -> str:
         """Parse the brief and dispatch it to the coding worker.
 
         :param agent: Agent or worker handling the request.
