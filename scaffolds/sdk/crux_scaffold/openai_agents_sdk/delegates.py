@@ -92,12 +92,12 @@ class Delegates:
         :param caller: Custom agent receiving these tools.
         :returns: Permitted dispatch and communication tools in declaration order.
         """
-        configurations = self._inventory.configurations
+        agent_configs = self._inventory.agent_configs
         orchestrator = self._inventory.connections.drop_in.config.orchestrator
-        if caller != orchestrator and caller not in configurations[orchestrator].delegates:
+        if caller != orchestrator and caller not in agent_configs[orchestrator].delegates:
             return []
-        grants = configurations[caller].delegates
-        dispatch = [self._tools.dispatch(name, configurations[name].description) for name in grants]
+        grants = agent_configs[caller].delegates
+        dispatch = [self._tools.dispatch(name, agent_configs[name].description) for name in grants]
         return dispatch + self._tools.for_caller(caller)
 
     async def _execute(self, task: DelegateTaskRecord, prompt: str) -> str:

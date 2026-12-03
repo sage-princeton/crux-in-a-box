@@ -34,7 +34,7 @@ class AgentInventory:
         self.connections = connections
         self._tool_adapter = tool_adapter
         self._instructions_for = instructions
-        self.configurations = configured_agents(connections.drop_in.config.agents, tool_adapter.coding_agents)
+        self.agent_configs = configured_agents(connections.drop_in.config.agents, tool_adapter.coding_agents)
         self.agents: dict[str, Agent] = {}
         self.hooks = UsageHooks(connections.context.usage)
 
@@ -60,7 +60,7 @@ class AgentInventory:
         :param name: Configured participant.
         :returns: Its read-only scaffold tool bindings.
         """
-        return MappingProxyType({key: self.tools[key] for key in self.configurations[name].tools})
+        return MappingProxyType({key: self.tools[key] for key in self.agent_configs[name].tools})
 
     def build(
         self,
@@ -173,7 +173,7 @@ class AgentInventory:
         :param name: Configured agent, worker or server name.
         :returns: Configured SDK tool.
         """
-        if self.configurations[name].kind == "coding":
+        if self.agent_configs[name].kind == "coding":
             return self._tool_adapter.coding(name)
         return self._tool_adapter.limit(self._agent_delegate(name))
 
@@ -207,7 +207,7 @@ class AgentInventory:
         :param name: Configured agent, worker or server name.
         :returns: Configuration for the named agent.
         """
-        spec = self.configurations[name]
+        spec = self.agent_configs[name]
         assert isinstance(spec, CustomAgentConfig)
         return spec
 
