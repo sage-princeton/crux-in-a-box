@@ -327,6 +327,7 @@ def test_background_workers_share_capacity_with_their_waiting_parent(  # type: i
     async def exercise():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         active = peak = 0
         finished = []
+        active_workers = asyncio.Barrier(concurrent)
 
         # docstr-coverage:excused `TODO(AE-397): document execute.`
         async def execute(brief, ctx):  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -334,7 +335,7 @@ def test_background_workers_share_capacity_with_their_waiting_parent(  # type: i
             active += 1
             peak = max(peak, active)
             try:
-                await asyncio.sleep(0.01)
+                await active_workers.wait()
                 finished.append(current_task(brief))
                 return CodingResult(completed=True, final_response=brief, usage=TokenUsage(requests=1))
             finally:
