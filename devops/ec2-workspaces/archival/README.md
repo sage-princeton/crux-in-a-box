@@ -6,7 +6,7 @@ The tools here copy the Run's artifacts to S3 by:
 2. scanning the staged files and Git history for secrets
 3. storing a verified snapshot in S3
 
-The archive includes ignored files, self-contained Git history and local coding-agent traces, including `.codex`, `.claude` and `state/codex`. The copy excludes SSH and AWS credential directories, MCP and agent auth files, and the SDK session database and store.
+The archive includes ignored files, self-contained Git history and local coding-agent traces (`.codex`, `.claude` and `state/codex`). It also includes SDK conversations in `state/sessions/` and `state/sessions.sqlite`, along with any SQLite sidecars. The copy excludes SSH and AWS credential directories and MCP and agent auth files.
 
 ## Prerequisites
 

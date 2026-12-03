@@ -14,7 +14,6 @@ from typing import NotRequired
 
 from archive_store import Store, archive_workspace
 from local_archive_utils import (
-    EXCLUDED,
     EXCLUDED_NAMES,
     ArchiveError,
     ArchivePlan,
@@ -179,7 +178,7 @@ class ArchiveStage:
         plan = StagePlan(**selection, run_slug=self.slug)
         box_root = Path("/srv/crux-run")
         filters = [f"--exclude={name}" for name in EXCLUDED_NAMES]
-        filters.extend(f"--exclude=/{name}" for name in (*EXCLUDED, *selection.get("excluded_paths", [])))
+        filters.extend(f"--exclude=/{name}" for name in selection.get("excluded_paths", []))
         transfer = ["bash", str(Path(__file__).with_name("copy_workspace.sh")), self.slug, str(stage), str(box_root)]
         if dry_run:
             print_preview(command([*transfer, "--dry-run", *filters]).stdout)

@@ -165,14 +165,24 @@ class ArchiveTests(WorkspaceFixture):
                 with self.assertRaises(archive.ArchiveError):
                     archive.restore(bundle, Path(self.temp.name) / "restored")
 
-    def test_required_raw_session_path_is_rejected(self) -> None:
-        """Verify required raw session path is rejected."""
-        (self.root / "state").mkdir()
-        (self.root / "state/sessions.sqlite").write_text("private conversation")
-        self.plan["required_paths"] = ["state/sessions.sqlite"]
-        (self.root / "ARCHIVE.json").write_text(json.dumps(self.plan))
-        with self.assertRaises(archive.ArchiveError):
-            archive.snapshot(self.root, Path(self.temp.name) / "payload", self.plan)
+    def test_snapshot_preserves_sdk_session_files(self) -> None:
+        """Verify required session stores and their optional SQLite sidecars survive a snapshot."""
+        sessions = self.root / "state/sessions"
+        sessions.mkdir(parents=True)
+        files = ("sessions/conversation.jsonl", "sessions.sqlite", "sessions.sqlite-wal", "sessions.sqlite-shm")
+        for name in files:
+            (self.root / "state" / name).write_bytes(name.encode())
+        (sessions / "auth.json").write_text("fixture credential")
+        self.plan["required_paths"] = ["state/sessions", "state/sessions.sqlite"]
+        payload = Path(self.temp.name) / "payload"
+
+        archive.snapshot(self.root, payload, self.plan)
+        archive.verify_tree(payload)
+
+        for name in files:
+            with self.subTest(name=name):
+                self.assertEqual((payload / "run/state" / name).read_bytes(), name.encode())
+        self.assertFalse((payload / "run/state/sessions/auth.json").exists())
 
 
 class StoreTests(unittest.TestCase):
@@ -496,11 +506,16 @@ class ArchiveStageTests(unittest.TestCase):
         "install archival/requirements.txt",
     )
     def test_redactor_applies_shared_rules_in_staged_files(self) -> None:
-        """Use the real redactor on synthetic working files and keep upload gated on a rescan."""
+        """Redact a staged SDK session transcript and keep upload gated on a rescan."""
+        self.input_plan.write_text(json.dumps({"required_paths": ["state/sessions"]}))
         trace = self.copy_fixture()
+        sessions = trace.parent / "state/sessions"
+        sessions.mkdir(parents=True)
+        trace = trace.rename(sessions / "conversation.log")
         trace.write_text(trace.read_text() + "\n" + "hf_" + "a" * 34)
-        with self.assertRaises(archive.SecretsFound):
+        with patch.object(staging, "Store") as store, self.assertRaises(archive.SecretsFound):
             self.stage.upload(self.base)
+        store.assert_not_called()
         real_redactor = shutil.which("trufflehog-redactor")
         assert real_redactor is not None
         wrapper = self.base / "trufflehog-redactor"
