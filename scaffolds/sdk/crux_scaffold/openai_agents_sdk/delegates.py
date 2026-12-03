@@ -7,6 +7,7 @@ from agents import FunctionTool, Runner
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
+from crux_scaffold.conversation_inbox import ConversationInbox
 from crux_scaffold.delegate_mailboxes import DelegateMailbox, DelegateMailboxes
 from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.delegate_tasks import DelegateTasks
@@ -32,6 +33,7 @@ class Delegates:
         self._limiter = limiter
         context = inventory.connections.context
         self._mailboxes = DelegateMailboxes(context.state_dir / "delegates.sqlite")
+        self.pi_inbox = ConversationInbox(self._mailboxes, "pi")
         self._tasks = DelegateTasks(self._mailboxes, self._execute, context.telemetry)
         self._strategy = strategy
         self._active: ContextVar[tuple[str, DelegateMailbox, list[dict]] | None] = ContextVar(
@@ -68,14 +70,6 @@ class Delegates:
         """
         active = self._active.get()
         return (active[1], active[2]) if active and active[0] == caller else None
-
-    @property
-    def mailboxes(self) -> DelegateMailboxes:
-        """Access the mail store for SDK session handoff.
-
-        :returns: Run-scoped delivery store.
-        """
-        return self._mailboxes
 
     def _mailbox_for(self, caller: str) -> DelegateMailbox | None:
         """Resolve the reporting participant's task at invocation time.
