@@ -1,0 +1,62 @@
+---
+status: ready
+priority: p1
+issue_id: "002"
+tags: [analysis, aws, langfuse, batch]
+dependencies: []
+---
+
+# Process the six long research runs in parallel
+
+## Problem Statement
+
+Run the existing lossless bronze and dbt silver pipeline for all six confirmed
+Langfuse research slugs, publish to S3, and track progress through verification.
+
+## Findings
+
+- Live source total: 2,636,512 observations across six slugs.
+- Deployed task definition `crux-analysis:4` uses tested image revision `510a342`;
+  4 vCPU, 16 GiB RAM, 200 GiB scratch. Fargate quota is 140 on-demand vCPUs.
+- Existing `vftts-v2/full-20261202-a` has verified bronze/silver. Reuse requires
+  the complete current source identity inventory, count, and metadata keys to match.
+- Current batch receipts, dashboard, and monitoring logs are in the ignored
+  `analysis/clean-room/six-runs-20261203-a/` directory.
+
+## Proposed Solutions
+
+Launch independent on-demand ECS tasks concurrently, each with its own run/snapshot
+S3 prefix. Reuse the deployed pipeline; no new infrastructure or orchestration framework.
+
+## Recommended Action
+
+Execute the user's explicitly authorized parallel batch. Use manifests as stage
+completion gates and independently check final revisions and relationships through
+S3 column reads. Reload renewed operator credentials between monitoring polls.
+
+## Acceptance Criteria
+
+- [x] Confirm all six source slugs and live counts.
+- [x] Launch five fresh full runs concurrently under `full-20261203-a`.
+- [ ] Confirm unchanged VFTTS coverage and launch its AWS validation/reuse task.
+- [x] Start persistent progress tracking locally and in private S3.
+- [ ] Every run has complete, matching, verified bronze/silver artifacts.
+- [ ] Independent readback passes for all six runs.
+- [ ] Record final counts, failures/recovery, and S3 locations.
+
+## Work Log
+
+### 2026-12-03 — Parallel batch started
+
+At 17:05 UTC, launched MLLM, VLM-PA, TabPFN, contrastive RL, and forecasting
+concurrently. Common selection: 2020-01-01 through 2026-12-03 17:00 UTC, exclusive.
+VFTTS's current complete source inventory is being compared with the existing
+verified snapshot before choosing reuse or a fresh extraction.
+
+All five fresh tasks reached RUNNING and are inventorying source identities and
+metadata before archiving. Persistent progress monitor and per-run independent
+readback verification are installed. Source data and credentials remain ignored;
+only the human-readable progress report is tracked.
+
+Tracking: `analysis/six-run-pipeline-progress.md` and private
+`s3://crux-analysis-881004720495-us-east-1/runs/_batches/six-runs-20261203-a/`.
