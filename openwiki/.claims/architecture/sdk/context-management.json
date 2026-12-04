@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b8c2a91fe1139f8aba30fafff86f25e750297318a19e077ca53ec42db85d8717",
+  "claims": [
+    {
+      "id": "claim_6acea124b6884ae3b75a6cfacff23adb",
+      "statement": "Standing file context is assembled from the drop-in. Fresh workspace and resource context reach model calls along with strategy-selected history.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py",
+          "version": "repo-file-v1:sha256:9579ec28f5d512260d97e30872d53e71c032e8b2fcca11c93efe5f4c9f837bc2"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/openai_agents_runtime.py",
+          "version": "repo-file-v1:sha256:1e7ca896d48db7732dd4133cdf2837a41e27db7bbf6d0087f506213ade27a676"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py",
+          "version": "repo-file-v1:sha256:f5c1b37108d59ee050e369f658da1845af92afb2a3a57a9708f8c3e40617b666"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_dynamic_context.py",
+          "version": "repo-file-v1:sha256:3475fd9f2e3f5852f55cbe6f7f18b88b8ed65df7cef650eef0b62ce0e33e176a"
+        }
+      ]
+    },
+    {
+      "id": "claim_719a48cd122444a9b2c4efa59bf8fd9d",
+      "statement": "Persistent history, recent-history trimming and compaction are registered strategies.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py",
+          "version": "repo-file-v1:sha256:4fd67c4c70bfd29e04605644218e6baf97087c5357ff738834ab9e05ddab9c19"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py",
+          "version": "repo-file-v1:sha256:c32176fe8180505eecc5c2b15a84de1c9065514920d2ad7836418e2bd821ce5f"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

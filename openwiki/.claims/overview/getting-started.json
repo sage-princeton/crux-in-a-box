@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0fa3be4bf9aed6a74018004e68921290bf6e7553e803da4291bc2f977ca73117",
+  "claims": [
+    {
+      "id": "claim_30dfb0447fbc4a77acf0e00599c7f0d1",
+      "statement": "The check command assembles the drop-in and reports its phase and gates before a run makes inference requests.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py",
+          "version": "repo-file-v1:sha256:b46b8e115285ba5a599baf0c3db7dee2fe55b28d801e52668f97a210b305cd08"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

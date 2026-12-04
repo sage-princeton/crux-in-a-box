@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:00508f54f9e12d589e59ae7cfad35ec42fb9160f7becad0877eccd9f0964bef8",
+  "claims": [
+    {
+      "id": "claim_63620a1b119f49baabec934528f08512",
+      "statement": "RuntimeConfig configures one SDK runtime. The endpoint, API protocol and credential for compatible models are set by runtime.model_provider, with the model selected by CRUX_MODEL.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/sdk_config.py",
+          "version": "repo-file-v1:sha256:f4162c46e31ae3b70bb19e3d7fcff077c369f8d4c671fc7756270aa5cfd09ecc"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/model_connection.py",
+          "version": "repo-file-v1:sha256:5345429c4864899afd91cc311c1375315597428e47fb99e774144678de7603c8"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/runtime_config.py#L16-L40",
+          "version": "repo-lines-v1:sha256:57c741a95ddda44f5f71969b65342cffcbc3dac739d6057a4d0570d1217b83c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNjMzZmI3NmFmMjkzN2EyN2Q3ODE1OGYwODg3N2MyZGI5OGU2YzUxNTM4ZDk1YzkzYjBiMWQ1ZmRmYzZmYjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMmJhZmExMTUxNmE0Mzk5NjdiYzczZTc5YTEwMGM5ZGM5ZjYyMGRkZmMyMjJmYjZmNTAzMmM5ZTUyY2MxODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NGU5ZWRhMTE2ZGYzZWE3MzZmMmE2YzU0MDJkZTBlMjA2YTc0ZGMyYTJjN2M4NDFkODM2ODI1MjNjNmYwN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

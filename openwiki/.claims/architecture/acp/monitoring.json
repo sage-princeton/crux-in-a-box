@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ae8eea68cac3088fb9514cafef488b4f769db12cfcaefd944c18d35f3c113736",
+  "claims": [
+    {
+      "id": "claim_ca27bc430d8f40ec84a58780b285c67f",
+      "statement": "Codex live tracing emits model, tool and turn observations. Stop-hook export and Claude transcript hooks follow different service boundaries.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh",
+          "version": "repo-file-v1:sha256:517d7ece0aa0f031b1605e1abc21340479ada0a8b80214983f46e2ac4572b397"
+        },
+        {
+          "resource": "repo://monitoring/tracing/claude/langfuse_hook.py#L611-L791",
+          "version": "repo-lines-v1:sha256:e48095b8f2a28a0d69044df4191e020a47c6764a9fa8c4e6871b2885f89fd792:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyY2JiOWMwOWVjNmRmNmYzNGQ3MGVjOGJhYTA2ZjFmNjk1ZDIwNjgwNTNhMDk1ZTA3YjU4ZDIxOTQ0YWNiM2VhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5ZmFiMzJjZGVkNTg5M2YyMjg3ODA0YzhlYzFhN2Q5YTlkMGYxNDY1YmE3YjljYWFjMTdjZjE0ZGViOTViNmJjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhNjEzMGZmNGM3YzgwMzliYmJkMWMwOTE3ZmQ1NjFlYjQzY2YwMWVlZjUyNzkyYjQ0NWRjZGI2NjczMDBlZmEzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhZjY2NGY3MGI1Mjg0YWNkMGIxOTI5ZmFmNDcxMzBiMWE2Mjk2YmEyM2MyNzZiYTgzY2E1NDQ0MWZlMjJkNDliIn0"
+        },
+        {
+          "resource": "repo://monitoring/tracing/codex/live_trace/observations.py",
+          "version": "repo-file-v1:sha256:6927ec1a91ffd3938d138e00cd603556aefd9c12818d04aa50c27ebd3a5a8513"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

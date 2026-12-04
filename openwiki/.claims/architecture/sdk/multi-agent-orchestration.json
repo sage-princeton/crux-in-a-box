@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9225324f8f3d415c5e003202113dcd5a0ee3c3edfd04a719bc53088a27867bfc",
+  "claims": [
+    {
+      "id": "claim_04ff46f2bd12448ea0b4dd0ccdc8ca24",
+      "statement": "Delegate access is assigned per caller. Interactive mode supports background delegates of the lead agent and inbox-based communication.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/agent_inventory.py",
+          "version": "repo-file-v1:sha256:c800e3912e65eb2a42a0009933add0fd02f366b237c55a2520e93ca6ec6096f3"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/openai_agents_runtime.py",
+          "version": "repo-file-v1:sha256:1e7ca896d48db7732dd4133cdf2837a41e27db7bbf6d0087f506213ade27a676"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_interactive_delegates.py",
+          "version": "repo-file-v1:sha256:3fa1b49d2a6d604c77dc2cd59db76824e341ca3cc1eb28f382aa5410c8d010b7"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

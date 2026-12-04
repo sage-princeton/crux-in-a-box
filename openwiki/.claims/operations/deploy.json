@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e94dc636c18b1ae7ab8719cc239b5b43ec049308b117c93622b9f3ff090af3b4",
+  "claims": [
+    {
+      "id": "claim_2d91c10e99f043acae4bc251aae2a0ba",
+      "statement": "make-new-workspace prepares Run inputs and calls the workspace provisioner. SDK and ACP configuration install different services.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh",
+          "version": "repo-file-v1:sha256:09eeb59c0689ef9b5f3c541acd86865b8a637ba00f5fc79f5b40aead058902d2"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh",
+          "version": "repo-file-v1:sha256:ef79db9ee6069d4c31a858b1efcd697ffe31d314eddbfc54a648d4b6e6c813af"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh",
+          "version": "repo-file-v1:sha256:517d7ece0aa0f031b1605e1abc21340479ada0a8b80214983f46e2ac4572b397"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh",
+          "version": "repo-file-v1:sha256:262ef19c018648893710891d260cd5bf45c7f29d5db483a0535f2763818c1fda"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

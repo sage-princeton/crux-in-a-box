@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7597ccf5297a3684f0717bda09accbb260a467f34610b4a8e64e5e69862678c7",
+  "claims": [
+    {
+      "id": "claim_d0dccadd82a94798901552642278504b",
+      "statement": "Task and delivery records persist in SQLite. A queued question does not interrupt a turn and recovery marks running tasks interrupted.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L110-L114",
+          "version": "repo-lines-v1:sha256:c565fdffac92043dd8c977b7ccbdd9aa843209966616a670f5a2f7b7777f9d06:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGUzZmQyYzRjOWMwNWM0MDYwOTNiYWEyNjVkNGNkNDIwY2NjNzZhNmM3MjI5OTNmZTc0ZmNlMmJhYjNiNjVkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI0MDZhZjUwZDkyMGY5NWM5NjE4YTg2ODcwZDQ0NjA4ZTI2ZGU0NWQxN2E1YzFiZDc4OGY2ZmM3NTNiMmU5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc2YmIyNTk0ZDkyNzRkYzNkZjE4NTRmN2U0YTU4NjJkOWJmZWUxYTEwYzcxMjg4MjFhM2JmOTdkZjExNjUxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjIzMWU4MTBkODkzODUwOTFlNGY4YTdhZTQzYTM3NGFlODg3ODI3YTliMTNmNTkxYzdmM2UzNWZlODM0NjI0OCJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L158-L165",
+          "version": "repo-lines-v1:sha256:006c84c5cd05f2a3abd9a47e08390524a24cf5df20baed6c7b6b9cbd24197dd9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM5OGRmOTE4NmMyZjA0NjEyNGMzYTQzNTI4OWM0ZWViYzU1OWY5MzE1YzZlZjE3ZjgwNDdmOGRiNGQ1ZWY5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY5NGNkMjI2MWI0OTI3Yzc2ZGRiZjE5M2E5NzllYjQ3YWMyOTQyMDZjYTBiMDM0YmRlMzdlOTI0MDEzOTMxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTk4MDEyMmI1ZWNkZTQwMmMyNzdhYmE3ZGI3Y2M2NTQ3ZGQzOTQxZWViYjU1ZDk3ODViMWZmYzNiYzVkZTBiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk0NmI4OWNkZDIzYTgwOTI3NzFiMzJhMjQxYmYwZmMzMTYzOGU4Y2I3YWUzNGQ0ZDM0NzViYjQwM2Q2ZTk3YyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/delegate_mailboxes.py#L213-L215",
+          "version": "repo-lines-v1:sha256:bab4ba4ca8f69d917259ed4666d62a3644d06c5439e228d8e75ae218bafdbbee:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmMTBiOTI0MjYxMDBmNjZhMGJkMzI1ZjFmZTM2MTk5ODc4NTY0MmQ5ZTljYjA4NzNjNjE4MThiZTY2Yjk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTViNTU1ODllNTliNDkzYThmMTBlMzgyN2Q0MGZiN2Q3YThmYWFjNDM3ZDJmOTkxNGZkMWZmZGJjZjUxYTgwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWIwZGZjOWFhY2YyN2I3M2Y1MDJhMTgzMjQyOGU0YWNhNDY1ZWNkNTQyN2Y5MzdmNDY4MTNjMjc0Mjk4NThiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzc0MjdmOGNlZTExYWU5ZjU1ZmM0ZGY5YTdkNTQ5MDYwNmU0Mzg0YzIzN2UwMjNlZWM4MzM0NDFhNGE5OGRiNSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_delegate_mailboxes.py",
+          "version": "repo-file-v1:sha256:33e9cbe0c878b0cc516523abbbfae950a99e460b46b731adc7ee2ac029ca3886"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

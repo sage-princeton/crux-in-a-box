@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c36d8a04c2bda1f53b7e826ad6af615ee8c672857c8f9febbe032627f424a578",
+  "claims": [
+    {
+      "id": "claim_722bda2727814cc192e6b7349e825742",
+      "statement": "SDK tracing uses the Run slug as the session and records gate checks as evaluators with phase and iteration. The CLI prints its terminal outcome or failure diagnostic.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py",
+          "version": "repo-file-v1:sha256:b46b8e115285ba5a599baf0c3db7dee2fe55b28d801e52668f97a210b305cd08"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py#L55-L61",
+          "version": "repo-lines-v1:sha256:9de01ca89a6440d2d12eede91a9c2930c4a3d39ea931f519367a73830b89581d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY3ZmI0ZGVhMDUwZGNhZjFkOTcwOTAxYmEyZGQwZjU1ZDhlYzM2ZDM3NjY0Y2E2M2NkZmE0MjJhZGYxNmI4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzcyZjk2OTVjNzQ2N2M3NDc3M2M5Y2U3ZmM0MjljNWQwZDBlNDg3ZjNjNTFkMTVkNjY2OGEzZDI0MDcyYmI5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGUwZjZlNDRmODI3ZTVjOGE0ZDgyNGEwM2JiYmUxNDcyNWFkNTljMDNlNWFkY2EyOGQxYzcyMWRhNGI1ZTIxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU2ODEwOTRkOWQ2YWVjNzNiYTZhMDgyZmE0ODY0MjIxMjVmOTNmOWRlNDdkMjU3ODY4YTdhZmE5Y2NlZmIwMyJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/telemetry.py",
+          "version": "repo-file-v1:sha256:7e82ebb653639c6dda80158512648b791f5e1ad2ccea96df72ed0c887817fc8e"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_telemetry.py",
+          "version": "repo-file-v1:sha256:d591aa737872df370dc05304fdfea4b92b3764e9d128adfec53c4a6fce1e65a9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

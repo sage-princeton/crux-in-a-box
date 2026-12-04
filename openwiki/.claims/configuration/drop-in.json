@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9f9f057a04b6ed96b159aaf1aef88378f19ba75c0d6c09c59ff963bb0cb5c1fa",
+  "claims": [
+    {
+      "id": "claim_b36eee08b2e348f9abc6088c7d57825f",
+      "statement": "The smoke drop-in declares a phase prompt, agent personas and selected workspace context. The SDK checks declared inputs while provisioning stages the committed template.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/provision-workspace-aws-resources.sh",
+          "version": "repo-file-v1:sha256:ef79db9ee6069d4c31a858b1efcd697ffe31d314eddbfc54a648d4b6e6c813af"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py",
+          "version": "repo-file-v1:sha256:9579ec28f5d512260d97e30872d53e71c032e8b2fcca11c93efe5f4c9f837bc2"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}
