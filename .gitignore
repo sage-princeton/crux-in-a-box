@@ -80,3 +80,4 @@ docs/superpowers/
 # User-local agent configurations
 .codex/
 .claude/
+.context/
