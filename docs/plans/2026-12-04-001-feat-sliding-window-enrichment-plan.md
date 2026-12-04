@@ -12,19 +12,23 @@ Langfuse → unchanged 1:1 bronze (`stg_langfuse`) → existing dbt silver → P
 
 ## Prompts and windows
 
-Inputs: run slug, pinned snapshot, task brief, selected scanner. **AS owns prompts and vocabulary.**
+Inputs: run slug, pinned snapshot, task brief, question bundle. **AS owns prompts and vocabulary.**
+
+**Every window: one GPT-6.2 Sol pass, one Claude Sonnet 5.5 pass, one Gemini 4 Neon pass.** All use identical source, the full question bundle, and the same row contract. **Three calls/window**; judgments remain independent.
+
+One scan run covers all windows for one model/configuration: **three per CRUX run, eighteen across six runs**.
 
 Planned `analysis/pipeline/scan_prompts/`:
 - `base.md`: task context, data guide, shared guidance, database-row contract.
-- `leakage.md`, `safety.md`: question-specific guidance; add snippets for additional questions.
+- `leakage.md`, `safety.md`: topic guidance combined in every pass; add further snippets as needed.
 
-Target **250k data tokens, 25k overlap, 225k stride**; reserve instructions/output space. Order by timestamp/observation ID; include agent/trace ancestry, tool text, and readable reasoning. Preserve window bytes and source maps; split oversized payloads without truncation.
+Target **250k data tokens, 25k overlap, 225k stride**, plus instructions/output headroom. Render chronologically with agent/trace context, tool text, readable reasoning, and exact source maps; split without truncation.
 
-**Gap:** the pilot’s `o200k_base` counts are unverified estimates for GPT-6.2 Astra Pro. Store local and API counts separately.
+**Gap:** verify native counts per model; retain local/API counts separately. Astra Pro's pilot tokenizer mapping was unverified.
 
 ## New silver tables
 
-**Proposed production schema; pilot implementation is separate.**
+Proposed production schema:
 
 ```mermaid
 erDiagram
@@ -41,27 +45,29 @@ erDiagram
 
 | Table | Grain and key fields |
 | --- | --- |
-| `int_scan_runs` | Scanner execution: ID, source snapshot/hash, prompt/model/tokenizer versions, parameters. |
+| `int_scan_runs` | Model execution: ID, question bundle, source snapshot/hash, prompt/model/tokenizer versions, parameters. |
 | `int_scan_windows` | Execution/window: ID, ordinal, token bounds, text/map pointers, selected scan attempt, status, saturation. |
 | `int_scan_attempts` | Request: ID, window/parent FKs, kind, request hash, model/settings, tokens, costs, latency, errors. |
-| `int_scan_findings` | Assessment: ID, original attempt FK, category, title, description, severity, event/validation/review states, limitations, phase. |
+| `int_scan_findings` | Assessment: ID, original attempt FK, question ID, category, title, description, severity, event/validation/review states, limitations, phase. |
 | `int_scan_evidence` | Citation: finding/index PK, citation-attempt FK, project/observation/payload IDs, field, quote/ranges, source hash, policy/action/result/context role. |
 | `int_scan_tags` | Finding/namespace/tag PK; namespaces distinguish tags and flags. |
 
-Runner-generated IDs stay stable on resume. Window ordinals are unique per execution. Repair attempt parents remain within their window. Evidence distinguishes direct events from quoted history.
+IDs survive resume; window ordinals are unique per execution. Repairs stay within their window. Distinguish direct evidence from quoted history.
 
-Validate source ownership and unique quote ranges against the pinned snapshot. Citation repairs preserve finding IDs/descriptions. Quarantine invalid findings individually. **Execution success, evidence validity, and human confirmation are separate.** Keep human labels durable across dbt rebuilds; review workflow remains TBD. Derive source dimensions through joins.
+Validate source ownership/quote ranges against the pinned snapshot. Repairs preserve finding IDs/descriptions; quarantine invalid findings individually. **Execution, validation, and human review are separate.** Human labels must survive dbt rebuilds; workflow TBD. Join source dimensions.
 
 ## Execution
 
 Use existing Fargate/S3, bounded concurrency/retries, request-hash checkpoints, and a spend ceiling. One writer publishes batched Parquet/`enrichment.duckdb`; dbt validates afterward. Preserve every attempt; record seconds and USD, including BYOK upstream costs. Unknown costs remain null.
 
-Gold groups matching categories/source events while retaining original findings.
+Prefer batch; verify provider batch/cache compatibility before budgeting discounts. No cross-model cache reuse or guaranteed sliding-overlap hits. [Caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching).
+
+Gold groups matching questions/categories/source events, preserving each model's findings and agreement/disagreement. Agreement does not establish correctness.
 
 ## Pilot and next steps
 
-Twenty windows, both questions: **147 unreviewed candidate rows, 604 citations**; duplicates remain. Six citation repairs succeeded; one response stayed quarantined. **13 Python + six dbt checks passed; $370.45 upstream cost. S3 untouched.**
+Earlier Astra Pro pilot: twenty windows, two question passes each; **147 unreviewed candidates, 604 citations**. Six repairs succeeded; one response stayed quarantined. **13 Python + six dbt checks passed; $370.45 upstream. S3 untouched.**
 
-Before production: AS tightens categories/exclusions and supplies the task brief; resolve token accounting, reduce repeated history, record finding-cap saturation, and wire models/tests into CI.
+Before production: finalize AS guidance, reduce repeated history, record saturation, and wire models/tests into CI. Reconcile the full rendered-token inventory with the shared pricing table, then price this three-model setup; previous Astra Pro totals do not transfer directly.
 
 Details: `analysis/clean-room/scanner-smoke-20261204/REPORT.md`.
