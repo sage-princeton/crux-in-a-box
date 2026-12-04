@@ -33,6 +33,7 @@ CLAUDE.local.md
 .env
 .env.*
 vftts.temp
+/.tempopenroutercredentialfortraceanalysis
 
 # papers fed to verifier-calibration are review inputs, not repo source
 /*.pdf
