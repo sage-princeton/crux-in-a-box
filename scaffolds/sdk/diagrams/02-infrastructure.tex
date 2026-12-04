@@ -1,0 +1,45 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{crux-diagrams}
+\usetikzlibrary{shapes.geometric}
+\cruxmeta{Where does a run live, and what keeps it going?}{An operator steers a persistent research machine through Slack. A background service restarts the scaffold, and external services supply models, compute, and telemetry.}
+\begin{document}
+\begin{tikzpicture}[crux]
+\cruxcanvas{23}{12.7}
+\cruxheading{12.3}{Where does a run live, and what keeps it going?}{The research process runs on its own cloud machine. The operator can disconnect while experiments and background work continue.}
+
+\filldraw[fill=wash,draw=rulegray,rounded corners=4pt] (.55,1.42) rectangle (8.95,10.53);
+\node[sectiontitle] at (.95,10.16) {Cloud machine};
+\node[sectiontitle] at (10.70,10.16) {External services};
+\node[sectiontitle] at (18.52,10.16) {Operator's laptop};
+\node[note] at (.95,9.49) {One AWS EC2 instance for the run};
+
+\node[box,text width=3.35cm] (laptop) at (20.49,8.30)
+  {\textbf{Operator in Slack}\\Sends guidance and reads updates in the run's channel.};
+\node[box,text width=5.15cm] (channel) at (13.45,8.30)
+  {\textbf{Slack channel}\\Carries guidance and replies};
+\draw[flow,<->] (channel.east) -- node[labeltext,above]{posts and reads} (laptop.west);
+
+\node[box,text width=5.0cm] (service) at (4.65,8.20)
+  {\textbf{Background service}\\Restarts the process after a crash.};
+\node[lead,text width=5.0cm] (proc) at (4.65,5.94)
+  {\textbf{Research process}\\Runs the PI, delegates, tools, and review loop.};
+\node[box,cylinder,shape border rotate=90,aspect=.16,text width=4.7cm] (state) at (4.65,3.19)
+  {\textbf{Persistent files on disk}\\Paper, code, chat history, delegate mail, and loop progress};
+\draw[flow] (service) -- node[labeltext,right]{starts or restarts} (proc);
+\draw[flow,<->] (proc) -- node[labeltext,right]{saves and reloads} (state);
+
+\node[box,text width=5.15cm] (models) at (13.45,6.42)
+  {\textbf{OpenRouter}\\Model calls for the PI, delegates, and judges};
+\node[box,text width=5.15cm] (compute) at (13.45,4.52)
+  {\textbf{RunPod}\\GPU compute on runs with a GPU allocation};
+\node[box,text width=5.15cm] (trace) at (13.45,2.62)
+  {\textbf{Langfuse}\\Records traces and reports model spend};
+\draw[flow,<->] ([yshift=5pt]proc.east) -- ++(.55,0) |- (channel.west);
+\draw[flow] ([yshift=1pt]proc.east) -- ++(1.06,0) |- (models.west);
+\draw[flow] ([yshift=-3pt]proc.east) -- ++(1.40,0) |- (compute.west);
+\draw[flow,<->] ([yshift=-7pt]proc.east) -- ++(1.06,0) |- (trace.west);
+
+\node[note,text width=21.8cm] at (.55,.9)
+  {After a process restart, the scaffold can resume from saved state on the same machine. Operator messages reach the PI through the shared Slack channel.};
+\end{tikzpicture}
+\end{document}
