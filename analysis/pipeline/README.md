@@ -28,9 +28,11 @@ Silver targets 64 MB Parquet row groups and allows row reordering so large sourc
 payloads do not require buffering an entire default row group in memory.
 
 dbt Core and dbt-duckdb own the silver v3 transformation graph and data tests.
-DuckDB shares an 8-GB memory budget across the two dbt threads, leaving space
-for Python and Arrow within the 16-GiB Fargate task. The same budget applies
-when packaging output. A failed silver build can reuse completed bronze with
+DuckDB shares an 8-GB memory budget across the two dbt threads and when packaging
+output. This does not cap Python, Arrow, or the entire task. The default Fargate
+task has 16 GiB; the full contrastive, forecasting, and VLM-PA silver builds needed
+a 30-GiB task memory override (`memory: "30720"`). These overrides are recorded in
+the batch launch receipts. A failed silver build can reuse completed bronze with
 the `dedupe` stage; no new extraction is needed.
 One bounded Python model preserves typed JSON values and identities; SQL models
 own revision selection, facts, dimensions, units, costs, and relationships.

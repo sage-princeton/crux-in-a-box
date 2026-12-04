@@ -1,5 +1,5 @@
 ---
-status: ready
+status: complete
 priority: p1
 issue_id: "002"
 tags: [analysis, aws, langfuse, batch]
@@ -40,9 +40,9 @@ S3 column reads. Reload renewed operator credentials between monitoring polls.
 - [x] Launch five fresh full runs concurrently under `full-20261203-a`.
 - [x] Confirm unchanged VFTTS coverage and launch its AWS validation/reuse task.
 - [x] Start persistent progress tracking locally and in private S3.
-- [ ] Every run has complete, matching, verified bronze/silver artifacts.
-- [ ] Independent readback passes for all six runs.
-- [ ] Record final counts, failures/recovery, and S3 locations.
+- [x] Every run has complete, matching, verified bronze/silver artifacts.
+- [x] Independent readback passes for all six runs.
+- [x] Record final counts, failures/recovery, and S3 locations.
 
 ## Work Log
 
@@ -145,3 +145,32 @@ JSON/Markdown mirrored to private S3 batch tracking. Bronze includes startup,
 inventory, extraction, and validation; silver includes verification, dbt,
 packaging, and publication. Retry waiting and post-publication readback are
 excluded. Historical VFTTS submission times were confirmed through CloudTrail.
+
+### 2026-12-04 — All six complete and independently verified
+
+VLM-PA's silver-only retry exited zero and published 788,343 observations at
+16:41:29 UTC. Its successful retry took 4,013.55 seconds (1 hour 7 minutes,
+rounded), including task startup, bronze input verification, dbt, packaging,
+and publication. Independent readback passed for all winning revisions,
+source hash multiset, dimension/payload references, 10,724,115 tag assignments,
+all 35 dbt outcomes, eleven artifact sizes, and the unchanged bronze version.
+
+The batch is complete: six bronze/silver datasets, 2,636,512 observations total.
+Every source fidelity check passed. The selected full snapshots contained no
+duplicate observation identities, so silver observation counts equal bronze
+counts. Deduplication behavior remains covered by the miniature regression cases.
+
+Final reports: `analysis/six-run-pipeline-progress.md` and
+`analysis/six-run-pipeline-durations.md`. Completion receipts, verification,
+durations, and dashboards are mirrored to private S3 at
+`s3://crux-analysis-881004720495-us-east-1/runs/_batches/six-runs-20261203-a/`.
+`completion.json` lists all six DuckDB keys, sizes, expected SHA-256 hashes,
+counts, and durations. Independent batch readback checked artifact sizes;
+it did not download and rehash the six full databases.
+
+All six `silver/v3/analysis.duckdb` objects are ready to download. VFTTS uses
+`full-20261202-a`; the other five use `full-20261203-a`. The six databases total
+220.57 GB. The finished polling monitor has stopped; no verification processes
+remain running. Existing AWS infrastructure is retained for future pipeline runs.
+The pipeline README now records the required 30-GiB overrides for large silver
+builds, separately from DuckDB's 8-GB budget and the 16-GiB default task size.
