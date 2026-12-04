@@ -14,9 +14,8 @@ From this directory:
 ./make-control-box.sh
 ```
 
-Configure `placeholders-control.txt` from its example. Before upgrades, stop
-client gateways between turns and follow the backup/rollback procedure in
-[operations.md](operations.md#upgrade-and-rollback-between-runs).
+Configure `placeholders-control.txt` from its example. For an upgrade, follow the
+[controller backup and rollback guidance](../../openwiki/operations/teardown.md).
 
 ## Development
 

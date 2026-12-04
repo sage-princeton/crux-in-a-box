@@ -7,7 +7,7 @@ Docker and PostgreSQL 18. AWS deployment uses Terraform and an explicit profile.
 ## Usage
 
 Deploy and verify the service using the [release runbook](ci/README.md#usage).
-[design.md](design.md) describes collection, storage, assessments and notifications.
+See [Manage an ongoing Run](../../openwiki/operations/observe-and-recover.md) for operator diagnostics.
 
 ## Development
 
