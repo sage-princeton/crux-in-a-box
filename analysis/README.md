@@ -3,6 +3,12 @@
 This directory is home to tools that are useful for analyzing CRUX runs that
 are in progress or completed.
 
+## Langfuse pipeline
+
+The [AWS pipeline](pipeline/README.md) exports original Langfuse observations to
+S3 with dlt and writes deduplicated silver Parquet with DuckDB. See the
+[discovery note](langfuse-pipeline-discovery.md) for later analysis milestones.
+
 ## clean-room
 
 This is a git ignored directory that can be used to save and analyze data.

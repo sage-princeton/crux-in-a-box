@@ -1,0 +1,126 @@
+# Purpose: Provision private storage, a registry, and on-demand Fargate analysis jobs.
+locals {
+  name = "crux-analysis"
+  buckets = {
+    artifacts = "${local.name}-${var.account_id}-${var.region}"
+    state     = "${local.name}-state-${var.account_id}-${var.region}"
+  }
+  task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
+    Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }
+  }] })
+}
+
+resource "aws_s3_bucket" "storage" {
+  for_each = local.buckets
+  bucket   = each.value
+  lifecycle { prevent_destroy = true }
+}
+resource "aws_s3_bucket_public_access_block" "storage" {
+  for_each                = aws_s3_bucket.storage
+  bucket                  = each.value.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+resource "aws_s3_bucket_versioning" "storage" {
+  for_each = aws_s3_bucket.storage
+  bucket   = each.value.id
+  versioning_configuration { status = "Enabled" }
+}
+resource "aws_s3_bucket_server_side_encryption_configuration" "storage" {
+  for_each = aws_s3_bucket.storage
+  bucket   = each.value.id
+  rule {
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
+  }
+}
+resource "aws_s3_bucket_policy" "storage" {
+  for_each = aws_s3_bucket.storage
+  bucket   = each.value.id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{
+    Effect    = "Deny", Principal = "*", Action = "s3:*",
+    Resource  = [each.value.arn, "${each.value.arn}/*"],
+    Condition = { Bool = { "aws:SecureTransport" = "false" } }
+  }] })
+}
+resource "aws_ecr_repository" "pipeline" {
+  name                 = local.name
+  image_tag_mutability = "IMMUTABLE"
+  image_scanning_configuration { scan_on_push = true }
+}
+resource "aws_ecs_cluster" "pipeline" { name = local.name }
+resource "aws_cloudwatch_log_group" "pipeline" {
+  name              = "/ecs/${local.name}"
+  retention_in_days = 30
+}
+resource "aws_security_group" "pipeline" {
+  name        = local.name
+  description = "On-demand analysis tasks; no inbound access"
+  vpc_id      = var.vpc_id
+}
+resource "aws_vpc_security_group_egress_rule" "https" {
+  security_group_id = aws_security_group.pipeline.id
+  description       = "HTTPS to AWS, Langfuse and model APIs"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
+}
+resource "aws_iam_role" "execution" {
+  name               = "${local.name}-execution"
+  assume_role_policy = local.task_trust
+}
+resource "aws_iam_role_policy" "execution" {
+  role = aws_iam_role.execution.id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
+    { Effect = "Allow", Action = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"], Resource = aws_ecr_repository.pipeline.arn },
+    { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.pipeline.arn}:*" }
+  ] })
+}
+resource "aws_iam_role" "task" {
+  name               = "${local.name}-task"
+  assume_role_policy = local.task_trust
+}
+resource "aws_iam_role_policy" "task" {
+  role = aws_iam_role.task.id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = ["s3:ListBucket", "s3:GetBucketLocation"], Resource = aws_s3_bucket.storage["artifacts"].arn },
+    { Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.storage["artifacts"].arn}/runs/*" },
+    { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.region}:${var.account_id}:parameter/crux/system/env" }
+  ] })
+}
+resource "aws_ecs_task_definition" "pipeline" {
+  count                    = var.image_digest == null ? 0 : 1
+  family                   = local.name
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = "4096"
+  memory                   = "16384"
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "ARM64"
+  }
+  ephemeral_storage { size_in_gib = 200 }
+  container_definitions = jsonencode([{
+    name      = "pipeline"
+    image     = "${aws_ecr_repository.pipeline.repository_url}@${var.image_digest}"
+    essential = true
+    command   = ["--help"]
+    environment = [
+      { name = "ARTIFACT_BUCKET", value = aws_s3_bucket.storage["artifacts"].id },
+      { name = "AWS_DEFAULT_REGION", value = var.region }
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.pipeline.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "pipeline"
+      }
+    }
+  }])
+}

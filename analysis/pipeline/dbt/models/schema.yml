@@ -1,0 +1,45 @@
+version: 2
+models:
+  - name: stg_langfuse
+    columns:
+      - name: _bronze_object_key
+        data_tests: [not_null]
+      - name: source_sha256
+        data_tests: [not_null]
+  - name: int_observations
+    description: One deduplicated source observation; metrics are seconds and costs are USD.
+    columns:
+      - name: project_id
+        data_tests: [not_null]
+      - name: observation_id
+        data_tests: [not_null]
+      - name: _bronze_object_key
+        data_tests: [not_null]
+      - name: _source_sha256
+        data_tests: [not_null]
+      - name: latency_seconds
+        description: Reported or timestamp-derived duration in seconds.
+      - name: time_to_first_token_seconds
+        description: Reported or timestamp-derived time to first token in seconds.
+      - name: total_cost_usd
+        description: Reported or safely calculated cost in USD; unknown amounts remain null.
+  - name: int_payloads
+    columns:
+      - name: payload_id
+        data_tests: [not_null, unique]
+  - name: int_tools
+    columns:
+      - name: tool_id
+        data_tests: [not_null, unique]
+  - name: int_models
+    columns:
+      - name: model_key
+        data_tests: [not_null, unique]
+  - name: int_tags
+    columns:
+      - name: tag_id
+        data_tests: [not_null, unique]
+  - name: int_sessions
+    columns:
+      - name: session_id
+        data_tests: [not_null]

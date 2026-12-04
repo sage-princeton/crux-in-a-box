@@ -28,7 +28,9 @@ jobs:
           python-version: '3.12'
       - run: >-
           python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt
-          -r devops/ec2-workspaces/requirements-network-proxy.txt -r devops/ec2-workspaces/archival/requirements.txt
+          -r devops/ec2-workspaces/requirements-network-proxy.txt
+          -r devops/ec2-workspaces/archival/requirements.txt
+          -r analysis/pipeline/requirements-dev.txt
       - name: Install TruffleHog for archive scanner tests
         env:
           VERSION: 3.99.7
@@ -41,4 +43,6 @@ jobs:
           mkdir -p archive-tools
           tar -xzf "$bundle" -C archive-tools trufflehog
           echo "$RUNNER_TEMP/archive-tools" >> "$GITHUB_PATH"
-      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs --ignore=analysis/pipeline/tests/test_dbt_smoke.py
+      - name: dbt smoke tests (one per published table)
+        run: python -m pytest analysis/pipeline/tests/test_dbt_smoke.py -v

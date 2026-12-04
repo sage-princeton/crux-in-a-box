@@ -1,0 +1,24 @@
+name: crux_silver
+version: '3.0'
+config-version: 2
+profile: crux_silver
+model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+data_tests:
+  crux_silver:
+    smoke:
+      +enabled: "{{ env_var('CRUX_DBT_SMOKE_TESTS', 'false') == 'true' }}"
+      +tags: [smoke]
+models:
+  crux_silver:
+    +materialized: table
+    intermediate:
+      +materialized: view
+seeds:
+  crux_silver:
+    bronze_inventory:
+      +column_types:
+        local_path: varchar
+        bronze_object_key: varchar

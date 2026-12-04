@@ -1,0 +1,173 @@
+# Langfuse → S3 pipeline
+
+Export a CRUX run from Langfuse, then build tables for analysis:
+
+- **Bronze:** original observations and HTTP responses, preserved 1:1.
+- **Silver:** deduplicated observations and related tables, built with dbt and DuckDB.
+
+Jobs run on AWS Fargate and write to private S3 storage. All commands below run
+from the repository root.
+
+## Local checks
+
+Use Python 3.12. No AWS or Langfuse credentials are needed for these tests.
+
+```sh
+python3.12 -m venv analysis/pipeline/.venv
+analysis/pipeline/.venv/bin/pip install -r analysis/pipeline/requirements-dev.txt
+analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests -q
+```
+
+CI also runs an explicit smoke-test step: one dbt SQL check for each of the nine
+published tables. It builds a three-row synthetic bronze fixture once, then
+checks revision selection, dimensions, payloads, and tag assignments.
+
+To run only those checks:
+
+```sh
+analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests/test_dbt_smoke.py -v
+```
+
+The fixture enables `CRUX_DBT_SMOKE_TESTS` temporarily. These fixture-specific
+checks are disabled for ordinary jobs, where optional tables can be empty.
+
+## Run a job on AWS
+
+Authenticate to account `881004720495` in `us-east-1`. The launcher reads the
+deployment settings from Terraform outputs in `analysis/terraform/`; see
+[Deployment](#deployment) for initial setup.
+
+Replace the run slug and choose a unique snapshot ID:
+
+```sh
+analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline all \
+  --run-slug vftts-v2 --snapshot UNIQUE-SNAPSHOT \
+  --from-time 2020-01-01T00:00:00Z --to-time 2026-12-03T17:00:00Z
+```
+
+| Stage | Action |
+| --- | --- |
+| `export` | Export and verify bronze |
+| `dedupe` | Build silver from an existing completed bronze snapshot |
+| `all` | Run both stages |
+
+Times are UTC; the start is inclusive and the end is exclusive. `--from-time`
+defaults to `2020-01-01T00:00:00Z`; `--to-time` is required. A run matches its
+Langfuse environment **or** session ID, including environment matches with empty
+session IDs.
+
+The launcher prints the task ARN, cluster, log group, and S3 location. Inspect the
+task with `aws ecs describe-tasks` and follow logs with
+`aws logs tail /ecs/crux-analysis --follow`. A stage succeeds only when its task
+exits zero and its completion manifest is present.
+
+## Outputs
+
+Files live under `s3://BUCKET/runs/RUN/SNAPSHOT/`:
+
+| Path | Contents |
+| --- | --- |
+| `bronze/source_pages/` | Exact HTTP responses, gzip compressed |
+| `bronze/source/observations/` | Original observation JSON inside Parquet |
+| `bronze/manifest.json` | Source selection, file inventory, and fidelity checks |
+| `silver/v3/int_*.parquet` | Eight silver tables |
+| `silver/v3/analysis.duckdb` | Bronze and silver as nine physical tables |
+| `silver/v3/dbt_{manifest,run_results}.json` | dbt models and test results |
+| `silver/manifest.json` | Authoritative table keys, counts, checksums, and bronze lineage |
+
+The DuckDB file contains:
+
+| Table | Contents |
+| --- | --- |
+| `stg_langfuse` | Every original observation occurrence, including older revisions |
+| `int_observations` | Latest revision per project/observation ID; metrics and references |
+| `int_traces` | Trace name, release, and selected-observation counts and time bounds |
+| `int_sessions` | Session identity, counts, and time bounds |
+| `int_models` | Model identity and name |
+| `int_tools` | Tool definitions and schemas; calls remain observations |
+| `int_payloads` | Original inputs/outputs, request configuration, and captured prices |
+| `int_tags` | Distinct metadata and Langfuse tag values |
+| `int_tag_assignments` | Links to observations or traces; native Langfuse tags attach to traces |
+
+### Data guarantees
+
+Bronze requests all ten observation API field groups and expands discovered
+metadata keys. It preserves source JSON, hashes, and occurrence ordinals. Before
+publishing, it checks source inventories before/after export, the Metrics count,
+and source/Parquet payload hashes. A changing source fails verification.
+
+Silver selects the newest `updatedAt`, breaking ties with the source hash and
+occurrence ordinal. Distinct observation IDs remain distinct, including retries.
+Source pointers on observations use `_bronze_object_key`, `_source_row`, and
+`_source_sha256`. Input/output values retain their original types, including the
+difference between missing fields and explicit nulls.
+
+Latency and time-to-first-token use seconds. Costs use `*_cost_usd`; reported
+values, including zero, take precedence. Calculations require sufficient captured
+pricing; unknown costs remain null. The database uses DuckDB's v1.1 storage format
+for compatibility with older clients.
+
+Silver publication waits for a successful dbt build and all production data
+tests. Follow the current manifest; earlier artifact versions may remain in S3.
+
+## Deployment
+
+Terraform >=1.10 and Docker are required. Terraform provisions S3, ECR, ECS,
+IAM, and CloudWatch, reusing the CRUX public subnet. Tasks have no inbound access
+and read Langfuse credentials from SSM at `/crux/system/env`. Secret values stay
+out of Terraform state.
+
+For the first deployment, create storage and migrate state to encrypted,
+versioned S3 with locking:
+
+```sh
+terraform -chdir=analysis/terraform init
+terraform -chdir=analysis/terraform plan -out=bootstrap.tfplan
+terraform -chdir=analysis/terraform apply bootstrap.tfplan
+cp analysis/terraform/backend.tf.example analysis/terraform/backend.tf
+terraform -chdir=analysis/terraform init -migrate-state -force-copy \
+  -backend-config=bucket=crux-analysis-state-881004720495-us-east-1 \
+  -backend-config=key=analysis/terraform.tfstate -backend-config=region=us-east-1 \
+  -backend-config=encrypt=true -backend-config=use_lockfile=true
+```
+
+For an existing deployment, copy the backend template and run the same backend
+`init` command without `-migrate-state -force-copy`.
+
+To release code, use the Terraform `configuration.repository_url` output for the
+ECR repository. Authenticate with `aws ecr get-login-password` piped to
+`docker login --username AWS --password-stdin REGISTRY`. Set `PIPELINE_IMAGE`
+to the repository URL plus a unique tag; ECR tags are immutable.
+
+```sh
+docker build --platform linux/arm64 -t "$PIPELINE_IMAGE" analysis/pipeline
+docker push "$PIPELINE_IMAGE"
+```
+
+Retrieve the pushed image's `sha256:...` digest and set `PIPELINE_DIGEST`, then:
+
+```sh
+terraform -chdir=analysis/terraform plan -var="image_digest=$PIPELINE_DIGEST" -out=release.tfplan
+terraform -chdir=analysis/terraform apply release.tfplan
+```
+
+Keep supplying that digest in later plans, or save it in the ignored
+`analysis/terraform/release.tfvars.json` and use `-var-file=release.tfvars.json`.
+
+## Memory and recovery
+
+The default task has 4 vCPUs, 16 GiB RAM, and 200 GiB scratch space. DuckDB uses
+an 8-GB budget; Python and Arrow need additional memory. Large contrastive,
+forecasting, and VLM-PA silver builds needed a 30-GiB ECS task override
+(`memory: "30720"`), supplied outside the launcher.
+
+If silver fails, rerun `dedupe` against the completed bronze snapshot. If bronze
+fails partway through, choose a new snapshot ID. Repeating a completed v3
+transformation verifies bronze and reuses the published silver artifacts.
+Identical task submissions use the same ECS client token.
+
+Tasks stop on completion; storage, registry images, and retained logs remain.
+HTTP/AWS requests retry transient errors. Scheduling, workflow retries,
+incremental snapshot merging, and semantic deduplication remain follow-up work.
+Bronze covers the public observations API; scores, datasets, and private Langfuse
+database tables are outside this export.
