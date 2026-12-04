@@ -8,6 +8,7 @@ from datetime import UTC
 from decimal import Decimal
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import crux_scaffold.experiment_api  # registers experiment-credit provider
@@ -65,7 +66,7 @@ class Scaffold:
             "loop", config.loop, gates={name: GATES.create(name, table) for name, table in config.gates.items()}
         )
         self.coding_agents = self._coding_agents()
-        self.tools = self._tools()
+        self.tools = MappingProxyType(self._tools())
         for gate in self.loop.gates.values():
             gate.validate_tools(self.tools)
         others = {
