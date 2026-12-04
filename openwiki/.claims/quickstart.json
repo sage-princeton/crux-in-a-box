@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:2444609f64503239214f62b0a858c930c195fb3c661843b01d11f8fa6465f9b1",
+  "claims": [
+    {
+      "id": "claim_964f18bd65ae48e9a1e0a6f96200b085",
+      "statement": "The SDK takes its task from a drop-in. The ACP gateway connects Codex or Claude to the shared controller.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/agent-config.sh",
+          "version": "repo-file-v1:sha256:35a52e7f3628c0ba8c9366a08bc637dba88cd8710af735a98424bf50bc38d3b2"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh",
+          "version": "repo-file-v1:sha256:517d7ece0aa0f031b1605e1abc21340479ada0a8b80214983f46e2ac4572b397"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

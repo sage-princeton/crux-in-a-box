@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fb486b24930178eceab237a1f4beff01e48121901383798ea307a42058874f81",
+  "claims": [
+    {
+      "id": "claim_49c6c94720dd4d1392a429e5427ec94a",
+      "statement": "The SDK systemd unit runs from the drop-in workspace, suppresses restart for status 2 or 3, accepts 130 and 143 and retries other eligible failures after 30 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh",
+          "version": "repo-file-v1:sha256:262ef19c018648893710891d260cd5bf45c7f29d5db483a0535f2763818c1fda"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py",
+          "version": "repo-file-v1:sha256:b46b8e115285ba5a599baf0c3db7dee2fe55b28d801e52668f97a210b305cd08"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b09244dd18c5929cff422a7015560f2956d422e6a848de140ae62c8ef7727ac3",
+  "claims": [
+    {
+      "id": "claim_36ecb86c5f824f9fa6a5ea494c9ee065",
+      "statement": "The budget compares local and reported model token consumption and consults the selected model-cost resource for its dollar limit.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/resources.py",
+          "version": "repo-file-v1:sha256:59e80a209f4dc58de777b668e9d92690105833aecba03d1ccc845ad72b4a2500"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/usage.py#L57-L119",
+          "version": "repo-lines-v1:sha256:e2310cf512b4726d7fbe3fe558738965c97fa986615850b330928f9dce096534:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwZGMyY2M5ZmY4NjJiYjZkZGE4Y2ZkYTg0ODBhNzFjYTAzYmJlMjdjYTljZjMzZWM5ZjVlYmUxNTUyN2JlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0OWU5OWI5N2VlNGVmMWJmN2FkNjhkYWE1NmUzODVjNjUxZmExZGVlY2M2Mjk4ODVlYjQ4Y2FkMDcwYjFlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZmQ0MzdhOTA0YjdjMzA0NjI1ZDZiMzY3NTRkODlmOTZlNzYxMTBmMTg2MDhkMDM3ZmM1MjBiNDNiNmEyY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/workspace.py",
+          "version": "repo-file-v1:sha256:e8ff422a20842b2866f12fc8ff8fd295ac92ba15325200e0cc5dbb3407101f57"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_budget_context.py",
+          "version": "repo-file-v1:sha256:a37a0b02410d7bd116f09136cfd09c8d3d35338c9982b1d60f1058a7e21ac345"
+        }
+      ]
+    },
+    {
+      "id": "claim_c474970f8ef7400fb80a86399e3b8bd3",
+      "statement": "AWS and Runpod report attributed infrastructure costs. Separate OpenRouter experiment credit is tracked against receipts and provider usage.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/experiment_api.py",
+          "version": "repo-file-v1:sha256:df0ad1b90f28b1d89d18777aec39abe19c4d8732a71634cf5b60315157961105"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/external_resources.py",
+          "version": "repo-file-v1:sha256:7563e3d6c8d4f8e6322baf2503ac683158cea8fad48b88500d3e4503612bdb99"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

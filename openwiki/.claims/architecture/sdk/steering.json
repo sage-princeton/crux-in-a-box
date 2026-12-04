@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:215eac71383dd9ad24214d1b5f033c929517b7567ab1a7a0135289a1c059dddc",
+  "claims": [
+    {
+      "id": "claim_b136e896d3e14136bf748b5bdd818330",
+      "statement": "The SDK polls the configured Slack channel or thread, persists its cursor and pending messages, and delivers messages to the orchestrator at runtime boundaries.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/openai_agents_runtime.py",
+          "version": "repo-file-v1:sha256:1e7ca896d48db7732dd4133cdf2837a41e27db7bbf6d0087f506213ade27a676"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py",
+          "version": "repo-file-v1:sha256:d10bc5fa959f847fd66e58ae9379fad28fa785b5c32b4d021b31af1955d909bd"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering_runtime.py",
+          "version": "repo-file-v1:sha256:435234a118ed10034331b73a35e3cc44df98b00ff5c898f36888e169847a831a"
+        }
+      ]
+    },
+    {
+      "id": "claim_11797e0bc7db4c43a4961ca3ab8fb51a",
+      "statement": "Outbound escalations use request identifiers and preserve uncertain delivery in the outbox.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/steering.py",
+          "version": "repo-file-v1:sha256:d10bc5fa959f847fd66e58ae9379fad28fa785b5c32b4d021b31af1955d909bd"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/tools/escalate.py",
+          "version": "repo-file-v1:sha256:11436431708a3e46ccfa513fe42bec65c12fb5455426675a210ee5d0817b5d9f"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_steering.py",
+          "version": "repo-file-v1:sha256:6721de77e577daae82e6c95ffe5247d66fc26d59bba01b9014254c75db0e7192"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

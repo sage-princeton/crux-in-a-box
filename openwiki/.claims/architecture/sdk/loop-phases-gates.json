@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:77c326d94034dbff3fca380d9e40dbacbad449631c6b53f71b01994e1a5e4345",
+  "claims": [
+    {
+      "id": "claim_908e29be211d403586d4d5f31f1b7a55",
+      "statement": "The loop evaluates gates after a completed turn, retries with gate feedback on failure, and persists phase progress and the next prompt.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py",
+          "version": "repo-file-v1:sha256:60ba46c95a5aa229bd1ab9c8629054f5c5495b722a3ebb81fe988c325daa14dc"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L119-L164",
+          "version": "repo-lines-v1:sha256:22dd8f29b14a29daf811a9e84589b15122267a91f89ccdc7a764beb5a8e137a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmE4OWNjZGE4Yzg4MWFhZDgyNzMyZWFhZWY1MmYzMWI2Nzk4NjRlODFiMDQwZjc2OWUyZjVkNzZiZjczZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ZGJiZDUxNWI1ZTA3MWJkNGYyZjZmYWQzOTZkNjk1YTM1ZmIwN2U3ZmU5MzJjMDdmNTc0Yjg1NGQ1MDU3MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhZWUxMDhlYjE5Y2JhOTg3YjE5Y2Q5MjQyNGQzM2IzODM0Mzg0ZmE0NDk1MWE0YmUxODZlNjI1MTBiZjI2YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMjYxNDM0MjM5MzBjOTI1MTdmMTMzMTA2NDU5NmFiMjBkNjQ0YmZjNDIzYWUyYmQ0ZDdlNWM3ZjQ2MWM3YzUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

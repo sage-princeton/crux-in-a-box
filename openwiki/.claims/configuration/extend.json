@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e68281b33b7d54b373c6adb3016a3fbcdfe72c13b7cb5a217b8776c4f13251e1",
+  "claims": [
+    {
+      "id": "claim_5b787c6d3bf9425d8d27ce0ed4202cde",
+      "statement": "The command gate evaluates its command in the workspace. Drop-in extensions are imported before gate resolution and can register Gate subclasses.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/drop_in.py#L148-L158",
+          "version": "repo-lines-v1:sha256:d60700b46328099f009ebfed618776660dbf50113d0b40294b94f1f531f540e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZTQxYzUzZjE5MTlmYmI4MzhlMzg0ZTI2NTg5ZWYyZWMyZmNkYWVjYjA5ZmI4OGQyMjg3MWQ2NDAzNGQ0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZTJiNTU2MzkyZDZjYTNmZDA2Y2IwN2QxMDUxMzEyNWI0YTE0OGQzODcyYzE0MDc5OWU0MGM5NzQ5NWUzYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkNjhmNGMyOTM3MmU0ZTFiYjdhM2QwMjZkZGY4ODE0NGFlNTZhM2FhMTQ4ZDhhNWQ0NDZjN2FlM2NmMzU4NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNWZlMDI3YTliMDM4YjA2Y2M0MmRhODU3ZGMxNTM0ZmVmNGZhMGNiYzU5YWQ1MmMwN2Q4MWY2Y2FiZWZjMWYifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/gates.py",
+          "version": "repo-file-v1:sha256:60ba46c95a5aa229bd1ab9c8629054f5c5495b722a3ebb81fe988c325daa14dc"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_gates.py",
+          "version": "repo-file-v1:sha256:5542f7929d53a96ebad538c6229b1e06fe27fcb5bb3d1bbb2a68d2b12ae3c242"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

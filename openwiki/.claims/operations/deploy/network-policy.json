@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:896ad811427b365e0355cc21d21a2d6b192a7367b802c8a63ebfdf7ee861ed77",
+  "claims": [
+    {
+      "id": "claim_59f984aefb58414ab27329b32b01eb27",
+      "statement": "The optional Box proxy loads TOML policy rules and rejects blocked requests; the installer configures the service and enforcement.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/install-network-proxy.sh",
+          "version": "repo-file-v1:sha256:bc47bb7bc140c101147a67e12e7dbc4c6456c97f260a20fe54e3327b714c94e2"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/network_proxy.py",
+          "version": "repo-file-v1:sha256:b721858d4cd65ed035dfbb1114c75344d174b7b29110a24fa3101d1b1cef5eeb"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/tests/test_network_proxy.py",
+          "version": "repo-file-v1:sha256:541ecdf373d6fe4f0546d79ff39ffd8e859e0d8e4407c22e49fea7f13545a352"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

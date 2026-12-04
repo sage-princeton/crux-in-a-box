@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c7ff890093d7875010153f98540df69cd7818b6f6db693510ffc90361b4c532e",
+  "claims": [
+    {
+      "id": "claim_efb35cb6ad424a06a406fbf356d9b6aa",
+      "statement": "Teardown confirms the Run, removes the selected instance and Run-owned address and keeps a configured address override.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/teardown-workspace-aws-resources.sh",
+          "version": "repo-file-v1:sha256:7a9ad86b4fc774f57fbb8fd92d20f305f6ced77f7c3c64881b97b4978870ed3c"
+        }
+      ]
+    },
+    {
+      "id": "claim_4bfb672e44384b0082b890e452f99a5f",
+      "statement": "Recovering the shared controller requires its matching image, unit and private data backup.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-control/placeholders-control.txt.example",
+          "version": "repo-file-v1:sha256:b662fc10288ee936abd9b5b7497e54978dc2fec2950274b7f9bb9bc074383a23"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

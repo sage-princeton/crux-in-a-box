@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7ba32efbfc0be0a5d60945d9f3d3ff8bd565001665dde875c346c0d6f4e6944a",
+  "claims": [
+    {
+      "id": "claim_1c8ed126d890428d8afd311a04cd4c6b",
+      "statement": "The archive CLI previews and stages a stopped Run, scans before upload, and verifies the receipt’s recorded version and contents.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/archival/archive_store.py",
+          "version": "repo-file-v1:sha256:d33a6d4e2ec6aeebf51bb443e581722e6f063f78c5fe79301f61600470d19a7e"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/archival/archive_workspace.py#L46-L70",
+          "version": "repo-lines-v1:sha256:5c92885c2aa7ea7b291418fae625797a8001a354f9ade9774c088040bbe49cb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYTA5NmZkNDdhNTVhNGQ1N2NjN2YxYjk4MWQxY2MzMmEzZjM5ODRhODljMjczOGI5M2U5Y2EzNDdkMzI3OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4NDk2MDk0Y2FjNzViNTFlYzhiNWU3YjE2NjBiNzc4OWE5YTU2MTk3NmUwZDIwY2RjZDMyOWUxOTliZDkwOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNTM4Njg5MGIxZDc3YWMzNjI5Zjc4NWY0YTgwNDY1NjA4ODgyYzY3M2E2NTVkZjZiNDQzYThmYjliODI4YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3ZGJmOGE0M2ZlMTViMWIxMjFkOTM0NDRlZTZmZTU5ZjllYWQ4N2UxNmY5ZTMyNmVkMGJlYmMyOWFkNzEwMTkifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/archival/tests/test_run_archive.py",
+          "version": "repo-file-v1:sha256:657d79ec8b0053c7690c6f80bfa67559567bcab68ac5a3f3210da00136b9c131"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c816594c7239ae4029ef3406f2a6d9ae26f3f3c1d5696f956e8492af0c6288f1",
+  "claims": [
+    {
+      "id": "claim_7d52d98670bb4bb3ac9df841e80161ff",
+      "statement": "The SDK builds per-agent tools and delegates from configured assignments and wraps registered tools with their argument schemas and Run context.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/agent_inventory.py#L147-L158",
+          "version": "repo-lines-v1:sha256:92855f1fc1afbf830d2f81d70a0191c73b1e5badab99ea7aa1a64d8f80e5eca1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ODMzNDc3OWUxOWUzOTE5NjU0Nzc1ZmQ0M2I0M2VmYjMwODhlMmQ2MzU5Yjg4NjZjZWM3MGQ1Y2E1MmM2YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ZjBlOGI1ZjFlMTY5YTBiYmIyZWIzODE5NDFhMjFmZTM3NTNjMmM5OTI1ZWRkYzE0YzYzNGQ4MWU4ZjRmMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0Y2IyODZmZGVmOWI2NzgwNTc1YzAxN2FjNmQzYWJlMGQ1ODk2NzQxZTVkYjU0MTc4NjUxNGJiMTFiZjE0ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkZDg0ZTgwZGM4YjRlZjQ5MjA0OTBmZTYxMjdiOTA3OTEzYTE1NzkyY2U2MDZmNmRhZWI1ZTIyYmY4YWYxMzEifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/openai_agents_sdk/sdk_tool_adapter.py",
+          "version": "repo-file-v1:sha256:4e2bca7cfba3eed67d62ee93a305c8f5d7e12634e8b96728fb7c72d1ebba64d4"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/run-harness/google-argon-smoke-test/scaffold.toml",
+          "version": "repo-file-v1:sha256:170ce6225e326df5ec3c18c20e6554b3118a38bfff9464cd3e38dd8eebf53a6e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

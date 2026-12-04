@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:91b8a791d6f49a20c29d514328445b6238f9ff0903809c7f16ce01c57cb14da5",
+  "claims": [
+    {
+      "id": "claim_b839c7967f5044108a10f69fb753bdcc",
+      "statement": "Scaffold directly assembles the OpenAI Agents SDK runtime. The phased loop checks resource limits, runs the turn and records its gate decisions.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L119-L164",
+          "version": "repo-lines-v1:sha256:22dd8f29b14a29daf811a9e84589b15122267a91f89ccdc7a764beb5a8e137a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmE4OWNjZGE4Yzg4MWFhZDgyNzMyZWFhZWY1MmYzMWI2Nzk4NjRlODFiMDQwZjc2OWUyZjVkNzZiZjczZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ZGJiZDUxNWI1ZTA3MWJkNGYyZjZmYWQzOTZkNjk1YTM1ZmIwN2U3ZmU5MzJjMDdmNTc0Yjg1NGQ1MDU3MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhZWUxMDhlYjE5Y2JhOTg3YjE5Y2Q5MjQyNGQzM2IzODM0Mzg0ZmE0NDk1MWE0YmUxODZlNjI1MTBiZjI2YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMjYxNDM0MjM5MzBjOTI1MTdmMTMzMTA2NDU5NmFiMjBkNjQ0YmZjNDIzYWUyYmQ0ZDdlNWM3ZjQ2MWM3YzUifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/scaffold.py#L90-L109",
+          "version": "repo-lines-v1:sha256:6aa4ba789090b9615d38698398f0c28027608c1fb7fd21a2e1dce48ab2d2641c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZDAwNTIwN2QxODM5Zjk3Njc5MmEwMWY0MDgwNzcxZWE0YjMxZWI2NDc3OTQ4YWZjYjdhOTNkYTJiNDlkY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMGY0YzJiY2UxZDQ4NDQ4OTllYjVjMWUwNmE3NmQ4MTBlMzQ5ZDRmZGQ4NzdkYjA0Y2VjYzg2NGJlZjVmMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxMDEyMGI0MDhjNDllMjU0NjM2MDM3ZTdlMWViYTBkYTg1ZTY3ZDkxM2JjMDE4NmQ1YTMzZDgyMGZlNzJlNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmODI3NWZkYzFjMzg5ODBmNWIyMjE4NzY3ODEzN2E0ZjZiMmFmYmZjMzIwYjg2MGNlYjNhMzJiY2JlNjljZGIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

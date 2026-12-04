@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5a4011a60be265ca0d382d7e56f06b4605f8217b4520cbf477adcddf5941ad24",
+  "claims": [
+    {
+      "id": "claim_ca171b0772134ab2b5f099845a903069",
+      "statement": "SDK state and the journal distinguish a completed loop, rejected input and exhausted limits. ACP operators can inspect the gateway service for the controller connection.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh",
+          "version": "repo-file-v1:sha256:517d7ece0aa0f031b1605e1abc21340479ada0a8b80214983f46e2ac4572b397"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/sdk.sh",
+          "version": "repo-file-v1:sha256:262ef19c018648893710891d260cd5bf45c7f29d5db483a0535f2763818c1fda"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/cli.py",
+          "version": "repo-file-v1:sha256:b46b8e115285ba5a599baf0c3db7dee2fe55b28d801e52668f97a210b305cd08"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/loop.py#L34-L43",
+          "version": "repo-lines-v1:sha256:06d86d0863043ce7ce2d478a9502238b85cc03da26c533e3f2d060dc9c88a98e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzYzdkMTc5NTk3MWVmMWMzNjRlZmExNzU1MWU3NzdjNTM1NWE2MjZlZjIwNTRiN2Q0ODJmN2VhMTJhNWU2ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MjkzOTdkMmJjZjdmZmI3MTM2Yjk0Y2VjOGY3MDBiYWQzOTQ1MGU4NDgwNDY4MzJjNWUyMjYzMmM0Yzg3NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZGZhNThmMmFmMmVhYWVjMWUzMjlmYWE3NmE5YjIyN2ZiMzJkMjIzMzVmNDQ1YjYyMzMwM2EwZDgzOTdlZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MThhMTM3ZWJlZTQyZTE5MTViZTM0YWExOTM5YTE3OTU1ZmM2MmZkZDUzNDMxODBmMmZjNGE1NjBmYzVjYmMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

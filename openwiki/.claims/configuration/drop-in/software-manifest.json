@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7f021f876b0f52a9471aba016345a348f2ce07c8bd64437a2ef82a8a21c88c54",
+  "claims": [
+    {
+      "id": "claim_b843b9c4cb7d42668767c80fd1a89a96",
+      "statement": "An absent manifest implies no additional dependencies. Version 1 accepts apt packages, pinned tools and named command checks.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/provision.json.example",
+          "version": "repo-file-v1:sha256:9e68dc55a6b37553f545ac509383ad1a8a5d2c501079fc630d4c9ae11878d8d1"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/run_provision.py#L213-L226",
+          "version": "repo-lines-v1:sha256:d3eb98d39195ee7915524a2a9b2b16968e9a60685dbef06eeab55df438b59381:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NWY2M2QyMWFkYzdiMjdjZjgwNjM4OGNlODAyMDUxZGYzOWViMjBkNTRhNjc1OTBmZWNjMWY5ZWUwOWFjNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwNmZlNGE4Zjk2NjEyZGE3ZTE1N2UwODAwMGZjNjY1MjBjYjlmMWI2NDBkMzNlYTI4ODcyOTc1M2NlYWMwNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxM2M1ZTBjZGFkMWRlYjFmOGFjMzQ0NzJjMDc1YmMwYTMwNGQ2OWU3OGY1MThiOGVhYjI0YTBlZjUxNzUxZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljN2RmZTgxYTRmYThmMjlhZGVhMzFiMzQ0Njk5Zjk2YWEzZWJiMGZlMzMxNGU0NWM3MTA0Zjc3N2Q1Mjg1YzEifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/run_provision.py#L44-L108",
+          "version": "repo-lines-v1:sha256:d3ed1cfc034a397af5cb48ebf1c1922fb319998567e683d112ec3648c5b51071:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0Nzc1OGUzZDUyNzE3OTllNmM2NjU0MWQ3YmFiNmNiOGQ5OGY0ZjM2NmRiNWQ1ZjkzZTQ0ZDZmYWQyZDhlOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkN2ZhNWI1MDVlYTNlNWFiMTc0YjU4MDg2M2FkODlmYWNkYzIyMTM4NGY2NTBjZmZlNmJmMTFiOWM5MDI5ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5ZDUyZWJmMGY0NGZmNGFlNzAzMzFlODQ1MjhhOWJmYWEzZmE2OGE5Y2RmNDY2NjEwYmNiMThmODgxOWRjZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YmNjNTUxZGI5ODZiNmY2ZWNlODQxYTM5NmI5ZDg5N2NjZWZiMWY1MGEyMjVkNzE5OThmMzg4YzhiZWQ4N2IifQ"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/tests/test_run_provision.py",
+          "version": "repo-file-v1:sha256:60837a7f43686d8b27d4c0a8572cad939df4ff0ee2719fa3164af34044c4fac3"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

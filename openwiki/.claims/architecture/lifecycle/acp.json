@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b6862bb4506e0c5cb4176aeed01e9e8a6a26118ad069e1a43d4a7196ce67791b",
+  "claims": [
+    {
+      "id": "claim_b6d4cff0319d4069a6c312360cae3245",
+      "statement": "The Invoker creates an AgentRQ workspace. The Box receives the workspace connection settings and launches the ACP gateway.",
+      "evidence": [
+        {
+          "resource": "repo://devops/ec2-workspaces/make-new-workspace.sh",
+          "version": "repo-file-v1:sha256:09eeb59c0689ef9b5f3c541acd86865b8a637ba00f5fc79f5b40aead058902d2"
+        },
+        {
+          "resource": "repo://devops/ec2-workspaces/scaffolds/acp.sh",
+          "version": "repo-file-v1:sha256:517d7ece0aa0f031b1605e1abc21340479ada0a8b80214983f46e2ac4572b397"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8b363be1549a647802211c55e8e4279af399a0df3f3a5a52a4a197007c03adf2",
+  "claims": [
+    {
+      "id": "claim_1f22cbfe23804195b2d85b4dca1fb91a",
+      "statement": "Compaction applies the configured trigger capped at 90 percent of the context window and retains complete exchanges.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L410-L416",
+          "version": "repo-lines-v1:sha256:c222508b7087cfb04860c6eadea6fa4ad95d66afc6f7ec44f9d0c11bdae136cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdjZmEwMDBmNGM2MWNmYWE4ZTE3NGFlY2QxMzVmM2Q0NDMwNmM2M2I2OWI4ZGM5ZmYzNDYyMGYxZDM0NmQ0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVhOGRhMDcwYjZlZTdlYTNiMDRkYTJlYjgwMTlmOTc2Nzc5MDA3ZTczZjIxZGYzM2JkM2M0ZGJkNTNiZGZiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDJlZGQ0OWJiNjI1ZjMxZmQ3NGYyZWQ4ZjIzYjAwZmYwZjA5NjEwOTgzMWMyN2MxMjVhODA2N2JlYmY2ZDNhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM1YjZkMTg3MGE0MDg0ZjZhZGNkOTMyNGVjNmIxMDBiZjljZjQxNjczMWY2ZjRjYmI2MGM0YWU0ZjA3ZjFlYSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L437-L460",
+          "version": "repo-lines-v1:sha256:d36ea3186606bce8d1abe22928b7ee29104957699ff4fb1eaf4647a721c243e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkODgyZGY1NWRhY2ZlMjExYjFhYjAzMzZlMjY3ZDc4MmM2MTFiY2NiNGYzMTUwODY4ZTJlZGYyOWJkYTk4NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmYjc4ZGQ2NzIyMDgzN2Y0OWZlNmMwMzI3NDE0OGJhYjBiOTA1NDQ3ZDZmZjAzYjkzZjdhY2EyMzZhZjZhZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZWEwZTVmYTRhMDFjZjhkOGEzMTI1OGM4NDQ2ZDNjMGNkZjcyN2UyOWI2MWJhOGIyMmNmMDUwN2IxNDAwMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExZDA4YjY1OTQxNTg0MzA4OTVkMjBiMWQ3NzdiOWE5NTZkMGViZmY1ZTVmMjhhYTAwZGNhYTc1YWRiZjg1NDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2605440008204bddb26df670ee5f3b1b",
+      "statement": "A checkpoint is reused only for a matching history prefix. Failing to fit a compacted request preserves the conversation.",
+      "evidence": [
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L174-L180",
+          "version": "repo-lines-v1:sha256:aed16ed94b1fcde49f5d41d44c647173b9111a9972d8fbb794b64ffef63e8233:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDYyNjUxN2EzNGVmYmUwMGMxMjhlMjNhZDlhN2Q4OTA5OTlkMzAzYzdjNzg4MTEwMTQxMDc4ZGEzYzUyNjdlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE5NTk1YmUyMzk0NGE4ZDBiZGYxZjg5MDE0NjM3NmY0ZjE4NjM1MWEwYTRlNTU3ZTY3ODJmMzM4ODlmZDcwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTU0ZjVmZmY0YmE3OTFjYjM3YTliNDY4NmY5ZDRiMmI2ZDdkOGRmNWVjMGEyYjNkNTY3YTc4OGJmNWFlNDJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFkNmE1Y2VlMTdiYmQ3MTdkNTA5NjcxYTM0NmQzZjE4Njg1NGI1M2E3YjUwNWE4MWIyMmI5ZGZiNzc5MDYyNSJ9"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/crux_scaffold/context_strategies.py#L323-L398",
+          "version": "repo-lines-v1:sha256:be51ff80a2516330fe2f79102445d22687808f7914b67b464efaff598a0d17a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYzUxNGQ1OWJmMjBkYjA3NDExOTg2Yjc4NWNiZTE5OTAyMGU4MDVjNTczNzdjNjYxYTUxODAwZTlmYTZjNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMjExY2NkZjQ4ZTkzYjNkZmQzZDE5MzIxZDYzNjY0NmY4N2Y5MDdlMjFjN2Y3ZGI2MGVhOWNiMzYwZGZkMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4N2M4MjcxZTMyNzQ4Y2JmODE4NmJjMWM4Y2YzZjliNDljY2IwZjNjZDZlNmFjMjhhMTMyY2JhMDhkYzg3YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2MjZiMGFmMzkxMDZmYzhiY2ZiZjBmMTdmMGUzYjBmY2I1NzU2MDE5NmY3YjU0NGUxNGYyMzkxOTFlZmFhYTMifQ"
+        },
+        {
+          "resource": "repo://scaffolds/sdk/tests/test_context_strategies.py",
+          "version": "repo-file-v1:sha256:c32176fe8180505eecc5c2b15a84de1c9065514920d2ad7836418e2bd821ce5f"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T01:15:23.979Z"
+  }
+}
