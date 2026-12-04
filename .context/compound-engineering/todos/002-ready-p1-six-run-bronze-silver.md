@@ -124,3 +124,24 @@ and the existing 8-GB DuckDB budget. This retry runs silver only; original
 bronze object versions were checked unchanged first. Both failed task receipts
 remain in `launch.json` attempt history. The remaining jobs' one-time memory
 recovery also uses 30 GiB if triggered. Three runs remain incomplete.
+
+### 2026-12-04 — Five verified; all bronze complete; durations recorded
+
+Contrastive and forecasting finished silver on 30-GiB tasks. Independent S3
+readback passed for both, including 352,672 and 723,282 winning revisions,
+all references, 35 dbt outcomes, artifact sizes, and unchanged bronze versions.
+Five of six runs are now independently verified; all six have complete bronze.
+
+VLM-PA finished bronze but its original 16-GiB task hit an ECS-confirmed
+`OutOfMemoryError`. Recovered that diagnostic from the versioned S3 progress
+record after ECS pruned the task. At 15:34:35 UTC, submitted silver-only recovery
+task `a89ff19ea77249ebba4bd47b2ae83780` with 30 GiB; it reached RUNNING at
+15:35:06 UTC. Its completed bronze object versions remain unchanged.
+The monitor now recognizes both DuckDB and ECS memory failures and preserves
+cached failure reasons after ECS task records expire. No completed run was rerun.
+
+Measured stage durations are in `analysis/six-run-pipeline-durations.md`, with
+JSON/Markdown mirrored to private S3 batch tracking. Bronze includes startup,
+inventory, extraction, and validation; silver includes verification, dbt,
+packaging, and publication. Retry waiting and post-publication readback are
+excluded. Historical VFTTS submission times were confirmed through CloudTrail.
