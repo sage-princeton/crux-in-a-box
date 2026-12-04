@@ -14,8 +14,8 @@ From this directory:
 ```
 
 The deployment prints its endpoint. Call `POST /cost` with bearer authentication
-and a Run/time-window JSON request; [design.md](design.md) specifies the contract
-and accounting limits. This service uses no model-provider keys.
+and a Run/time-window JSON request; the [handler](lambda_function.py) defines the request fields
+and accounting window. This service uses no model-provider keys.
 
 ## Development
 

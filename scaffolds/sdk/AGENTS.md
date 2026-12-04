@@ -1,9 +1,6 @@
 # AGENTS.md: contributing to `scaffolds/sdk`
 
-These rules apply to every change under `scaffolds/sdk/`. The secret-hygiene rules in the repo's root `CLAUDE.md` still apply; this file adds what is specific to the scaffold. Before changing code, read:
-
-- [design.md](design.md) for the terminology and design;
-- [docs/extending.md](docs/extending.md) for each extension point's contract.
+These rules apply to every change under `scaffolds/sdk/`. The secret-hygiene rules in the repo's root `CLAUDE.md` still apply; this file adds what is specific to the scaffold. For the current interfaces, read the [SDK lifecycle](../../openwiki/architecture/lifecycle/sdk.md) and [extension guide](../../openwiki/configuration/extend.md).
 
 ## Extend the existing abstractions first
 
@@ -23,7 +20,7 @@ A new capability almost always fits one of these. Try the options in this order,
 2. **Implement an existing interface in the drop-in's extension module** when the behavior is specific to one CRUX.
 3. **Add a built-in implementation of an existing interface** when other CRUXes would use it.
 4. **Widen an existing interface** only when an implementation cannot work without it. In the same change, update every implementation and test double.
-5. **Add a new abstraction** only when none of the above fits. Say in the PR description why no existing interface fits. Follow the component pattern (`Component`, `Options`, `Registry`), wire it in `scaffold.py` and document it in `docs/extending.md`.
+5. **Add a new abstraction** only when none of the above fits. Say in the PR description why no existing interface fits. Follow the component pattern (`Component`, `Options`, `Registry`), wire it in `scaffold.py` and update the extension guide.
 
 Don't add special cases for one drop-in to the package. Don't add an extension point that has only a hypothetical second user.
 
@@ -45,30 +42,13 @@ Agent orchestration is implemented directly in `openai_agents_sdk/openai_agents_
 
 ## Keep the documentation current
 
-`docs/extending.md` is the developer documentation for the scaffold's abstractions. Update it in the same change whenever you add, remove or change any of these:
-
-- an interface, or one of its methods;
-- a context object such as `RunContext` or `GateContext`;
-- a built-in type;
-- an option;
-- a `scaffold.toml` key;
-- a contract that other components rely on.
-
-Update design.md for architecture, configuration.md for configuration contracts, and README.md for changed prerequisites or runbook commands in the same change. That includes:
-
-- the design table;
-- the drop-in layout;
-- the commands and exit codes;
-- the environment variables;
-- the tracing behavior.
-
-Review changed contracts against the developer guide when updating scaffold behavior.
+When a change affects an extension contract, a drop-in key or Run behavior, follow the OpenWiki guidance in the root `AGENTS.md`. Check the affected page and example against the implementation and its behavior tests.
 
 ## Test and check
 
 - For live provider smoke tests, load shared Langfuse settings from AWS SSM `/crux/system/env` in `us-east-1` and verify that the keys resolve to the `CRUX` project before any model call. Keep fetched credentials in process memory. The local `run-system-secrets.json` is not the source for these tests.
-- Write the test first. Tests never call a model or the network. Use the doubles listed in `docs/extending.md`, such as scripted models, the scripted coding agent, the fake runtime and the fake Slack MCP server, before writing new ones.
+- Write the test first. Tests never call a model or the network. Use the doubles in `tests/`, such as scripted models, the scripted coding agent, the fake runtime and the fake Slack MCP server, before writing new ones.
 - Run the repository Quality and Tests workflows' checks before pushing. The
   [root development instructions](../../README.md#development) cover test dependencies
   and the pytest command. Run it from the repository root to include the demo site.
-- If you change the demo drop-in (`run-harness/web-cms-product-change/`), keep `tests/test_demo.py` passing and update its `OPERATOR_GUIDE.md`.
+- If you change the demo drop-in (`run-harness/web-cms-product-change/`), keep `tests/test_demo.py` passing.

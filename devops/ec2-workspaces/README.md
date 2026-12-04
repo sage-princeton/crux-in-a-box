@@ -1,28 +1,8 @@
 # Run Box deployment
 
-Provision a Box and configure its selected Scaffold. Prerequisites are in the
-[parent runbook](../README.md); the account must already have the shared network,
-instance profile, SSH key and SSM settings described in [operations.md](operations.md).
+Use the [deployment guide](../../openwiki/operations/deploy.md) to prepare an SDK or ACP Box. The [software manifest](../../openwiki/configuration/drop-in/software-manifest.md) declares extra dependencies. For a Run with restricted sources, [check its network policy](../../openwiki/operations/deploy/network-policy.md) before launch.
 
-## Usage
-
-Prepare your Run inputs and set `DROP_IN_PATH` in the private configuration. The
-Codex/Claude harness directories are empty placeholders. From this directory:
-
-```sh
-./make-new-workspace.sh research --base-config /private/base.txt --base-secrets /private/secrets.json --dry-run
-./make-new-workspace.sh research --base-config /private/base.txt --base-secrets /private/secrets.json
-```
-
-Follow the printed start/observation instructions for the selected Scaffold.
-To preserve a Run, [archive and verify it](archival/README.md) before invoking the teardown command in
-[operations.md](operations.md#teardown-a-workspace). SDK Run software declarations
-are documented in [provisioning.md](provisioning.md).
-
-For an SDK task that must avoid particular paper URLs, the optional
-[network proxy](network-proxy.md) loads a TOML blacklist and enforces agent
-egress through an HTTPS inspection proxy, which can also block search results
-that show the paper. Install it explicitly before launch.
+[Archive and verify the results](archival/README.md) before following the [teardown guide](../../openwiki/operations/teardown.md).
 
 ## Development
 
