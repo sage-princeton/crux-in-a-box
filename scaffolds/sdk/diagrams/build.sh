@@ -1,37 +1,34 @@
 #!/usr/bin/env bash
-# Build every figure in this folder to pdf/ and a PNG preview to png/.
-#   ./build.sh            build all figures
-#   ./build.sh 01-*.tex   build only the named figures
-# Needs pdflatex + latexmk (TeX Live/MacTeX with TikZ) and Ghostscript.
+# Purpose: Render the standalone TikZ research figures as PDFs and PNGs.
+# Inputs: Optional figure filenames, such as 01-harness.tex. Defaults to every figure.
+# Outputs: A one-page PDF and a PNG preview per successfully built figure.
+# Side effects: Writes intermediates to build/ and publications to pdf/ and png/.
+
 set -euo pipefail
 cd "$(dirname "$0")"
-[ -d /Library/TeX/texbin ] && PATH="/Library/TeX/texbin:$PATH"
+if [[ -d /Library/TeX/texbin ]]; then
+  export PATH="/Library/TeX/texbin:$PATH"
+fi
 for tool in latexmk pdflatex gs; do
-  command -v "$tool" >/dev/null || { echo "missing $tool" >&2; exit 1; }
+  if ! command -v "$tool" >/dev/null; then
+    echo "Missing $tool. Install TeX Live with TikZ, standalone, Latin Modern, latexmk and Ghostscript." >&2
+    exit 1
+  fi
 done
 
 mkdir -p build pdf png
-commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
-git diff --quiet -- . ../crux_scaffold ../run-harness 2>/dev/null || commit="$commit+dirty"
-printf '\\def\\cruxcommit{%s}\n' "$commit" > build/commit.tex
-
-if [ "$#" -gt 0 ]; then figs=("$@"); else figs=([0-9]*.tex); fi
-status=0
-for tex in "${figs[@]}"; do
+figures=("$@")
+if [[ $# -eq 0 ]]; then
+  figures=(*.tex)
+fi
+for tex in "${figures[@]}"; do
   name=${tex%.tex}
-  if TEXINPUTS=".:build:${TEXINPUTS:-}" latexmk -pdf -interaction=nonstopmode -halt-on-error \
-       -outdir=build "$tex" >"build/$name.stdout" 2>&1; then
-    cp "build/$name.pdf" "pdf/$name.pdf"
-    gs -q -sDEVICE=png16m -r110 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 \
-       -o "png/$name.png" "pdf/$name.pdf"
-    # Report layout problems that do not stop the build.
-    grep -E 'Overfull|Underfull \\hbox \(badness 10000|Missing character' "build/$name.log" \
-      | sed "s/^/$name: /" || true
-    echo "built $name"
-  else
-    echo "FAILED $name (see build/$name.log)" >&2
-    grep -A3 '^!' "build/$name.log" | head -20 >&2 || true
-    status=1
+  if ! latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build "$tex" >"build/$name.stdout" 2>&1; then
+    tail -40 "build/$name.stdout" >&2
+    exit 1
   fi
+  gs -q -dBATCH -dNOPAUSE -sDEVICE=png16m -r155 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 \
+    -o "png/$name.png" "build/$name.pdf"
+  cp "build/$name.pdf" "pdf/$name.pdf"
+  echo "Built $name"
 done
-exit $status
