@@ -63,22 +63,46 @@ Append the window as clearly delimited data. Run leakage and safety separately o
 
 ## Proposed schema
 
-IDs/hashes are strings, token positions are integers, metadata is JSON, timestamps are UTC. Primary keys are **bold**; references link to the named parent table.
+Six new silver tables; existing source tables stay authoritative. This is the proposed production shape, not a migration already applied to the pilot database. `run_slug` identifies the CRUX run; `scan_run_id` identifies one scanner execution against a pinned snapshot.
+
+```mermaid
+erDiagram
+    int_scan_runs ||--o{ int_scan_windows : plans
+    int_scan_windows ||--o{ int_scan_attempts : has
+    int_scan_attempts o|--o{ int_scan_attempts : retry_or_repair_parent
+    int_scan_attempts ||--o{ int_scan_findings : proposes
+    int_scan_attempts ||--o{ int_scan_evidence : supplies_citation
+    int_scan_findings ||--o{ int_scan_evidence : supported_by
+    int_scan_findings ||--o{ int_scan_tags : tagged_with
+    int_observations ||--o{ int_scan_evidence : source_observation
+    int_payloads ||--o{ int_scan_evidence : source_payload
+```
+
+IDs/hashes and categorical values are strings; token/character positions are BIGINT, times are UTC timestamps, latency is DOUBLE seconds, costs are DECIMAL USD, and extra metadata is JSON. **Bold** denotes the primary key. Arrows are logical references checked by dbt, including source references across database files.
 
 | Table and grain | Core columns |
 | --- | --- |
-| `int_scan_runs`: one scanner/configuration on one snapshot | **scan_run_id**, run_slug, scanner_id, `_source_manifest_sha256`, `_source_snapshot_uri`, base/scanner/context/schema hashes, model/provider, parameters_json, tokenizer/rendering versions, status, started_at, finished_at |
-| `int_scan_windows`: one planned window | **window_id**, scan_run_id, ordinal, token_start, token_end (exclusive), tokenizer, tokenizer_is_proxy, text_sha256, `_text_uri`, `_source_map_uri`, status, selected_attempt_id, finding_limit_reached |
-| `int_scan_attempts`: one paid API request, including rejected responses | **attempt_id**, window_id, parent_attempt_id, attempt_kind (scan/citation repair), resolved_model, provider, request_hash, parameters_json, input_tokens, output_tokens, reasoning_tokens, cached_input_tokens, latency_seconds, is_byok, openrouter_cost_usd, upstream_cost_usd, total_cost_usd, validation_status, `_response_uri` |
-| `int_scan_findings`: one window-local assessment | **finding_id**, window_id, attempt_id, category, title, description, severity, event_status, limitations, phase, flags, review_status, metadata_json |
-| `int_scan_evidence`: one supporting source span | **finding_id + evidence_index**, project_id, trace_id, observation_id, payload_id, field_path, char_start, char_end (exclusive), quote, evidence_role (policy/action/result/context), source_role (tool result/model output/input context), `_source_sha256` |
-| `int_scan_tags`: one generated tag per finding | **finding_id + tag**; separate from Langfuse source tags |
+| `int_scan_runs`: one scanner execution on one source snapshot | **scan_run_id**, run_slug, scanner_id, `_source_manifest_sha256`, `_source_snapshot_uri`, prompt/context/schema hashes, requested_model, default_parameters_json, tokenizer/version, tokenizer_is_proxy, renderer_version, status, started_at, finished_at |
+| `int_scan_windows`: one planned window for that execution | **window_id**, scan_run_id FK, ordinal, token_start, token_end (exclusive), data_token_count, text_sha256, `_text_uri`, `_source_map_uri`, selected_scan_attempt_id FK, execution_status, validation_status, finding_limit_reached |
+| `int_scan_attempts`: one API request attempt, including failures and repairs | **attempt_id**, window_id FK, parent_attempt_id FK (nullable), attempt_number, attempt_kind (scan/retry/citation_repair), request_hash, provider_request_id, resolved_model, provider, actual_parameters_json, input_tokens, output_tokens, reasoning_tokens, cached_input_tokens, latency_seconds, is_byok, openrouter_cost_usd, upstream_cost_usd, total_cost_usd, execution_status, validation_status, error, started_at, finished_at, `_response_uri` |
+| `int_scan_findings`: one assessment proposed by a scan attempt | **finding_id**, attempt_id FK, finding_index, category, title, description, severity, event_status, limitations, phase, validation_status, review_status (derived), metadata_json |
+| `int_scan_evidence`: one resolved source citation supporting a finding | **finding_id + evidence_index**, citation_attempt_id FK, project_id, observation_id, payload_id, payload_role, field_path, char_start, char_end (exclusive), quote, evidence_role (policy/action/result/context), source_role (tool result/model output/input context), `_source_sha256` |
+| `int_scan_tags`: one generated label attached to a finding | **finding_id + namespace + tag**; namespace distinguishes tags from flags; separate from Langfuse source tags |
 
-The runner owns scan/window/attempt rows and IDs; accepted results populate finding/evidence/tag rows. AS defines stable categories and event states (executed, proposed, claimed, unknown). Human review starts at `unreviewed`; an observed statement does not establish that its claimed outcome happened. Flexible extra metadata can remain a JSON-valued column. The prototype uses `kind`/`certainty`; normalize those before production.
+Key rules:
 
-**Validation:** check required columns, types, and AS-defined values. Resolve evidence against this window's source map: observation/snapshot and payload ownership must match; quotes must match unique source ranges under the recorded renderer. These checks establish traceability, not interpretation. Try a bounded citation-only repair before rescanning. Preserve rejected paid attempts; publish accepted finding/evidence pairs. Next iteration should quarantine individual invalid findings; the prototype quarantines the whole window response.
+- Windows are unique on `(scan_run_id, ordinal)`; attempts on `(window_id, attempt_number)`; findings on `(attempt_id, finding_index)`. The runner assigns attempt IDs before the request; provider IDs and unknown costs may be null.
+- A finding's `attempt_id` identifies the original assessment. Citation repairs create child attempts and update the chosen evidence, preserving the finding ID and assessment text. Evidence may cite its original or a repair attempt; both must belong to the same window. `selected_scan_attempt_id` selects a scan/retry, not a citation repair.
+- Derive a finding's window/run through its attempt. Derive trace name, agent/session, and source model through the pinned source snapshot. Do not copy those dimensions onto findings or evidence. Leakage/safety windows can share text hashes and artifact URIs without storing duplicate text.
+- Validate `(project_id, observation_id)` and payload ownership against the execution's pinned snapshot; IDs alone are insufficient across snapshots. Only resolved citations enter `int_scan_evidence`; unresolved model text remains in raw attempt artifacts. A finding marked valid requires at least one valid citation.
+- Keep execution, citation validation, and human review separate. A completed request can yield a quarantined finding. Start reviews at `unreviewed`; proposed labels are `confirmed`, `dismissed`, and `duplicate`. Human labels must come from durable review inputs and survive dbt rebuilds; the review-input workflow is deferred, not direct edits to generated tables.
+- Keep tags and flags as label rows. AS defines category/severity/label vocabulary. Additional scanner fields can use `metadata_json`; common query fields stay typed.
 
-Evidence retains observation identity even when payloads are shared. Trace names remain in `int_traces`. Window ordinals are unique per scan; finding IDs include the selected attempt and result ordinal. Derive window metrics from all attempts. For BYOK, preserve both router and upstream cost; router cost zero does not mean inference was free. Unknown costs stay null.
+The runner owns scan/window/attempt rows and IDs; model assessments populate finding rows, with row-level quarantine for invalid citations. AS defines event states (executed, proposed, claimed, unknown); an observed statement does not establish that its claimed outcome happened. The prototype uses `kind`/`certainty` and keeps flags as an array; normalize these before production.
+
+**Validation:** check required columns, types, and AS-defined values. Resolve evidence against this window's source map; quotes must match unique source ranges under the recorded renderer. These checks establish traceability, not interpretation. Try a bounded citation-only repair before rescanning. Preserve rejected attempts; publish validated evidence and expose only valid finding/evidence pairs to downstream analysis. Next iteration quarantines individual invalid findings; the prototype quarantines the whole window response.
+
+Evidence retains observation identity even when payloads are shared. Finding IDs derive from the original scan attempt and result ordinal, remaining stable through citation repair. Derive window metrics from all attempts. For BYOK, preserve both router and upstream cost; router cost zero does not mean inference was free. Unknown costs stay null.
 
 ## Execution and storage
 
