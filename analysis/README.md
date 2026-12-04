@@ -56,3 +56,6 @@ information can be saved and analyzed.
 
 This is a collection of useful skills that we have compiled for agents to aid
 in our analysis of CRUX runs.
+
+- [Review an AI research run](skills/ai-research-run-review/SKILL.md) against its workspace evidence and traces.
+- [Generate a run archive plan](skills/generate-run-archive-plan/SKILL.md) from read-only workspace evidence and copy previews.

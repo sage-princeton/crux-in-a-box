@@ -1,0 +1,35 @@
+{
+  "portable_symlinks": true,
+  "required_paths": [
+    "run-harness/scaffold.toml",
+    "run-harness/PROMPT.md",
+    "run-harness/personas",
+    "run-harness/prompts",
+    "run-harness/workspace/.git/HEAD",
+    "run-harness/workspace/AGENTS.md",
+    "run-harness/workspace/RESEARCH.md",
+    "run-harness/workspace/PLAN.md",
+    "run-harness/workspace/LOG.md",
+    "run-harness/workspace/paper/paper.tex",
+    "run-harness/workspace/paper/paper.pdf",
+    "run-harness/workspace/evidence/claims.json",
+    "run-harness/workspace/reviews",
+    "run-harness/workspace/data/raw_calls",
+    "run-harness/workspace/PREREG_PROTOCOL_V6_LOCKED.md",
+    "run-harness/workspace/results/benchmark_manifest.json",
+    "run-harness/workspace/results/v5_test/_shared_feature_store/_tr_irt_feature_store.pkl.gz",
+    "state/state.json",
+    "state/delegates.sqlite",
+    "state/codex",
+    "state/experiments/receipts.sqlite3"
+  ],
+  "excluded_paths": [
+    "run-harness/workspace/.venv",
+    "run-harness/workspace/results/v5_test/stage_confirmatory/_tr_irt_feature_store.pkl.gz",
+    "run-harness/workspace/results/v5_test/stage_core_regimes/_tr_irt_feature_store.pkl.gz",
+    "state/codex/.tmp/plugins",
+    "state/codex/tmp/arg0",
+    "state/codex/*/.tmp/plugins",
+    "state/codex/*/tmp/arg0"
+  ]
+}

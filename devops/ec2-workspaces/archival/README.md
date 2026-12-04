@@ -6,7 +6,7 @@ The tools here copy the Run's artifacts to S3 by:
 2. scanning the staged files and Git history for secrets
 3. storing a verified snapshot in S3
 
-The archive includes ignored files, self-contained Git history and local coding-agent traces, including `.codex`, `.claude` and `state/codex`. The copy excludes SSH and AWS credential directories, MCP and agent auth files, and the SDK session database and store.
+The archive includes ignored files, self-contained Git history and local coding-agent traces (`.codex`, `.claude` and `state/codex`). It also includes SDK conversations in `state/sessions/` and `state/sessions.sqlite`, along with any SQLite sidecars. The copy excludes SSH and AWS credential directories and MCP and agent auth files.
 
 ## Prerequisites
 
@@ -26,9 +26,9 @@ The repository Tests job installs these dependencies and runs the archive tests 
 
 **Preparation**
 
-Make sure the Run service and live trace services have been stopped. Keep writers stopped through verification.
+Use the harness's `archive.json` if available. To create or revise one, follow the [archive-plan skill](../../../analysis/skills/generate-run-archive-plan/SKILL.md) and preview the selection from your laptop. The [example plan](ARCHIVE.json.example) shows the format.
 
-Adapt the [example plan](ARCHIVE.json.example) to your Run. You can use a coding agent to investigate the Run and generate the plan.
+Stop the Run service and live trace services before the actual copy. Keep writers stopped through verification.
 
 Choose a private staging location outside Git with space for the copy, bundle and verification. Staged files may contain secrets.
 

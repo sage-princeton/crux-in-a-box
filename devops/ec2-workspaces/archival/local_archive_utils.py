@@ -17,12 +17,6 @@ from typing import IO, NotRequired, TypedDict
 
 DETECTORS_FILE = Path(__file__).with_name("detectors.yml")
 EXCLUDED_NAMES = (".ssh", ".aws", ".mcp.json", "auth.json", ".credentials.json")
-EXCLUDED = (
-    "state/sessions",
-    "state/sessions.sqlite",
-    "state/sessions.sqlite-wal",
-    "state/sessions.sqlite-shm",
-)
 
 
 class CopyOptions(TypedDict, total=False):
@@ -113,9 +107,7 @@ def is_excluded(path: str) -> bool:
     :param path: Filesystem path to inspect.
     :returns: True for an operational path omitted from the snapshot.
     """
-    return any(part in EXCLUDED_NAMES for part in Path(path).parts) or any(
-        path == name or path.startswith(name + "/") for name in EXCLUDED
-    )
+    return any(part in EXCLUDED_NAMES for part in Path(path).parts)
 
 
 def copy_options(plan: Mapping[str, object], required: list[str]) -> CopyOptions:
@@ -241,16 +233,7 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
         raise ArchiveError("Snapshot destination already exists.")
     payload.mkdir(mode=0o700)
 
-    def ignore(directory: str, names: list[str]) -> list[str]:
-        """Select operational paths to omit from the private snapshot.
-
-        :param directory: Directory currently visited by copytree.
-        :param names: Child entries available to copy.
-        :returns: Child names that copytree should omit.
-        """
-        return [name for name in names if is_excluded((Path(directory) / name).relative_to(root).as_posix())]
-
-    shutil.copytree(root, payload / "run", symlinks=True, ignore=ignore)
+    shutil.copytree(root, payload / "run", symlinks=True, ignore=shutil.ignore_patterns(*EXCLUDED_NAMES))
     # Compare both sides after copying: another writer must not change the run during archival.
     portable = plan.get("portable_symlinks", False)
     before = inventory(root, skip_operational=True, allow_dangling=portable)
@@ -259,7 +242,7 @@ def snapshot(root: Path, payload: Path, plan: ArchivePlan, provenance: dict[str,
         raise ArchiveError("Run changed while copying. Stop all writers and retry.")
     metadata: Manifest = {
         "version": 1,
-        "excluded_operational_paths": [*EXCLUDED_NAMES, *EXCLUDED],
+        "excluded_operational_paths": list(EXCLUDED_NAMES),
         "handoff": plan,
         "provenance": provenance or {},
         "files": inventory(payload, allow_dangling=portable),
@@ -433,8 +416,7 @@ def redact_files(root: Path, config: bytes) -> None:
     with tempfile.TemporaryDirectory() as temp:
         exclude = Path(temp) / "exclude"
         names = "|".join(re.escape(name) for name in (".git", *EXCLUDED_NAMES))
-        patterns = [rf"/({names})(/|$)", *(rf"^{re.escape(str(root / path))}(/|$)" for path in EXCLUDED)]
-        exclude.write_text("\n".join(patterns) + "\n")
+        exclude.write_text(rf"/({names})(/|$)" + "\n")
         with subprocess.Popen(["trufflehog-redactor"], stdin=subprocess.PIPE) as redactor:
             assert redactor.stdin is not None
             try:
