@@ -36,3 +36,9 @@ Give each Python module, class and function a docstring. Use reStructuredText fi
 ```
 
 Open draft PRs with an issue link and test evidence. Stack dependent revisions so reviewers can test each change separately.
+
+## Documentation changes
+
+[Start the local wiki reader](README.md#read-the-wiki) to review the guides for this checkout. Follow the [authoring brief](openwiki/INSTRUCTIONS.md) when a change affects a public interface or an operator’s task. For an SDK extension, [check the smoke example](openwiki/overview/getting-started.md) and follow [Add a gate or extension](openwiki/configuration/extend.md).
+
+The [public GitHub Pages wiki](https://sage-princeton.github.io/crux-in-a-box/) is the intended location after the pilot is adopted.
