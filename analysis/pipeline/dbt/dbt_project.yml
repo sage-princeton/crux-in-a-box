@@ -6,6 +6,11 @@ model-paths: [models]
 seed-paths: [seeds]
 test-paths: [tests]
 macro-paths: [macros]
+data_tests:
+  crux_silver:
+    smoke:
+      +enabled: "{{ env_var('CRUX_DBT_SMOKE_TESTS', 'false') == 'true' }}"
+      +tags: [smoke]
 models:
   crux_silver:
     +materialized: table
