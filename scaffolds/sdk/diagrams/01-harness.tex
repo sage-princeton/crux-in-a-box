@@ -20,10 +20,11 @@
 \node[note] at (.55,10.48) {Each iteration starts with a prompt. Finalization follows the same structure with different prompts and exit criteria.};
 \node[pill,text width=3.80cm] (prompt) at (2.76,8.73) {\textbf{Prompt the PI to start or continue a research task}};
 \node[lead,text width=3.55cm] (pi) at (8.30,8.73) {\textbf{Principal investigator}\\Directs the research until ready for review};
-\node[box,text width=3.95cm] (judges) at (16.85,8.73) {\textbf{Three judges}\\Independently review the paper blind. Two votes pass.};
+\node[box,text width=3.95cm] (judges) at (16.55,8.73) {\textbf{Three judges}\\Independently review the paper blind. Two votes pass.};
+\node[pill,anchor=east] (research-outcome) at (22.45,8.73) {\textbf{Finalize}};
 \draw[flow] (prompt) -- (pi);
 \draw[flow] (pi) -- node[labeltext,above]{Collect results and\\submit the paper} (judges);
-\draw[flow] (judges.north) -- node[labeltext,right]{Panel accepts} (finalize.south);
+\draw[flow] (judges.east) -- node[labeltext,above]{Panel accepts} (research-outcome.west);
 \draw[flow] ([xshift=-1.2cm]judges.north) -- ++(0,.46) -|
   node[labeltext,pos=.25,below]{Panel rejects} (prompt.north);
 
