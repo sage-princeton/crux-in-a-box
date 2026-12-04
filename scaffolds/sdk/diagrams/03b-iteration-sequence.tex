@@ -1,6 +1,6 @@
 \documentclass[tikz,border=0pt]{standalone}
 \usepackage{crux-diagrams}
-\cruxmeta{How does research unfold over time?}{Two successive research turns show the PI dispatching an assistant, continuing while it works, collecting its result, submitting a paper, and receiving a verdict.}
+\cruxmeta{How does research unfold over time?}{Two successive research turns show the PI delegating baseline generation, continuing while it works, collecting its result, submitting a paper, and receiving a verdict.}
 \begin{document}
 \begin{tikzpicture}[crux,
   lane/.style={anchor=west,align=left,font=\sffamily\bfseries\small,inner sep=0pt},
@@ -24,8 +24,8 @@
 \node[lane] at (.55,1.57) {Trace events};
 
 \draw[flow] (3.28,9.62) -- node[event,right]{prompt} (3.28,8.05);
-\draw[flow] (4.80,8.05) -- node[event,right]{brief} (4.80,6.43);
-\draw[flow] (4.80,6.43) -- node[event,above,pos=.64]{checks the baseline in the background} (13.3,6.43);
+\draw[flow] (4.80,8.05) -- node[event,left]{delegate baseline generation} (4.80,6.43);
+\draw[flow] (4.80,6.43) -- node[event,above,pos=.64]{generates and evaluates the baseline} (13.3,6.43);
 \draw[flow,preaction={draw=white,line width=2.8pt,-}] (6.25,8.05) -- node[event,left,pos=.68]{call A} (6.25,4.83);
 \node[event,anchor=west,align=left] at (6.55,8.05) {Uses a model call\\to revise the draft};
 \draw[flow] (10.5,8.05) -- node[event,left,pos=.55]{ends turn} (10.5,9.62);

@@ -1,10 +1,10 @@
 \documentclass[tikz,border=0pt]{standalone}
 \usepackage{crux-diagrams}
-\cruxmeta{What does the model see on each call?}{The Agents SDK assembles role instructions, selected history, current workspace and delegate context, and resource status into a model request.}
+\cruxmeta{What does the model see on each call?}{An illustrative principal investigator request before and after a research assistant reports 72 percent test accuracy for a baseline model.}
 \begin{document}
 \begin{tikzpicture}[crux]
 \cruxcanvas{23}{13.3}
-\cruxheading{12.9}{What does the model see on each call?}{Before the PI calls a model, the Agents SDK rebuilds the request from saved history and the latest state of the experiment.}
+\cruxheading{12.9}{What does the model see on each call?}{Example for the principal investigator (PI). The SDK assembles each request from the PI's history and the current experiment state.}
 
 \node[box,text width=4.12cm,minimum height=1.66cm] (history) at (2.84,9.97)
   {\textbf{Role and conversation}\\Load PI instructions, available tools, and saved session history.};
@@ -21,7 +21,7 @@
 \node[labeltext,anchor=north] at (17.30,8.58) {Usage is traced to Langfuse. Later cost readings update the budget.};
 
 \draw[rulegray] (.55,7.76) -- (22.45,7.76);
-\node[sectiontitle] at (.55,7.38) {Two PI requests during one experiment};
+\node[sectiontitle] at (.55,7.38) {Two PI requests during baseline generation};
 \node[note] at (.55,6.67) {Illustrative excerpts. The runtime refreshes \texttt{<delegate\_status>} and \texttt{<resource\_status>} before each PI call.};
 
 \fill[wash,rounded corners=3pt] (.55,2.16) rectangle (11.20,6.10);
@@ -30,12 +30,12 @@
 \node[prose,font=\bfseries] at (12.15,5.78) {Call B \quad After the PI collects the result};
 \node[prose,text width=9.95cm] at (.90,5.09) {
   \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
-  \textbf{Conversation}\quad The PI asked an assistant to check the baseline.\\[5pt]
+  \textbf{Conversation}\quad PI to assistant: Generate a baseline and report its test accuracy.\\[5pt]
   \textbf{Delegate status}\quad Assistant running. No result collected.\\[5pt]
   \textbf{Resource status}\quad Model budget remaining: \$8,000.};
 \node[prose,text width=9.95cm] at (12.15,5.09) {
   \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
-  \textbf{Conversation}\quad The inbox tool returned the baseline check.\\[5pt]
+  \textbf{Conversation}\quad Assistant to PI: The baseline model reached 72\% accuracy on the held-out test set.\\[5pt]
   \textbf{Delegate status}\quad Assistant finished. Result collected.\\[5pt]
   \textbf{Resource status}\quad Model budget remaining: \$7,960.};
 
