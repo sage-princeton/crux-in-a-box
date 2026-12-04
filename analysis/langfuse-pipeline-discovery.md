@@ -36,7 +36,7 @@ the task definition. Launch tasks from Terraform outputs.
 ## Verified findings
 
 - Read access confirmed for [CRUX](https://us.cloud.langfuse.com/project/cmtt04tkw03sgad0d26k5qm9d/sessions).
-- AWS slices and six full datasets passed: 2,636,512 bronze/silver observations; all 35 dbt steps per run passed. Independent readback confirms winning revisions, source hashes, references, artifact sizes, and unchanged bronze. [Progress](six-run-pipeline-progress.md) · [Durations](six-run-pipeline-durations.md).
+- AWS slices and six full datasets passed: 2,636,512 bronze/silver observations; all 35 dbt steps per run passed. Independent readback confirms winning revisions, source hashes, references, artifact sizes, and unchanged bronze.
 - [Jev on OpenRouter](https://openrouter.ai/typesafe/jev-1.14): `typesafe/jev-1.14`, through the [Decisions API](https://openrouter.ai/docs/guides/features/decisions). Availability verified; account-specific inference and CRUX quality untested. Jev is hosted; its SDK is open source.
 - Langfuse native-export entitlement remains unknown and does not block dlt.
 
