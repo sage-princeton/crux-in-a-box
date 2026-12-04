@@ -5,6 +5,8 @@ import json
 
 import pytest
 
+from crux_scaffold.delegate_message import DelegateMessage
+
 from drop_ins import edit
 from scripted import ScriptedModel, call, say
 
@@ -41,16 +43,24 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             started = await invoke(runtime, "reviewer", brief="Compare methods")
+            public_task_fields = {"id", "name", "status", "started_at", "updated_at", "collected", "result"}
+            assert set(started) == public_task_fields
             task_id = started["id"]
             await runtime.delegates.tasks[task_id]
+            runtime.delegates.mailboxes.update(
+                task_id, conversation_id="private-native-id", usage={"input_tokens": 123}
+            )
             assert not any(
                 t.name in {"send_message", "interrupt_delegate", "request_progress"}
                 for t in runtime.inventory.agents["reviewer"].tools
             )
             inbox = await invoke(runtime, "delegate_inbox", wait_seconds=0)
+            assert set(inbox["results"][0]) == public_task_fields
+            assert set(inbox["tasks"][0]) == public_task_fields - {"result"} | {"questions", "progress"}
             question = inbox["tasks"][0]["questions"][0]
             assert question["text"] == "Which dataset?"
-            await invoke(
+            assert inbox["messages"][0] == question
+            receipt = await invoke(
                 runtime,
                 "send_message",
                 task_id=task_id,
@@ -58,6 +68,8 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
                 reply_to=question["id"],
                 interrupt=False,
             )
+            assert set(receipt) == set(DelegateMessage.model_fields)
+            assert receipt["text"] == "Use dataset B" and receipt["reply_to"] == question["id"]
             await runtime.delegates.tasks[task_id]
             result = (await invoke(runtime, "delegate_inbox", wait_seconds=1))["results"][0]
             assert result["result"] == "revised result"
@@ -201,10 +213,11 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
                 result = await original(*args, **kwargs)
                 if len(researcher.inputs) == 1:
                     task = runtime.delegates.mailboxes.latest("reviewer")
+                    assert task is not None
                     await invoke(
                         runtime,
                         "send_message",
-                        task_id=task["id"],
+                        task_id=task.id,
                         message="Review the new evidence",
                         reply_to=None,
                         interrupt=False,
@@ -274,7 +287,8 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                     raise RuntimeError("analysis failed")
                 if event == "progress":
                     task = runtime.delegates.mailboxes.latest("reviewer")
-                    runtime.delegates.mailboxes.delegate(task["id"]).report_progress("Important update")
+                    assert task is not None
+                    runtime.delegates.mailboxes.delegate(task.id).report_progress("Important update")
                     await asyncio.Future()
                 return await original_review(*args, **kwargs)
 
@@ -290,11 +304,13 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                         else "analysis " + ("finished" if event == "completed" else "failed")
                     ) in json.dumps(inputs)
                     slow_task = runtime.delegates.mailboxes.latest("engineer")
-                    assert not runtime.delegates.tasks[slow_task["id"]].done()
-                    stops = [call("interrupt_delegate", {"task_id": slow_task["id"]}, "stop-slow")]
+                    assert slow_task is not None
+                    assert not runtime.delegates.tasks[slow_task.id].done()
+                    stops = [call("interrupt_delegate", {"task_id": slow_task.id}, "stop-slow")]
                     if event == "progress":
                         fast = runtime.delegates.mailboxes.latest("reviewer")
-                        stops.append(call("interrupt_delegate", {"task_id": fast["id"]}, "stop-fast"))
+                        assert fast is not None
+                        stops.append(call("interrupt_delegate", {"task_id": fast.id}, "stop-fast"))
                     pm.turns.extend([stops, call("delegate_inbox", {"wait_seconds": 0}, "collect"), say("handled")])
                 return await original_pi(*args, **kwargs)
 

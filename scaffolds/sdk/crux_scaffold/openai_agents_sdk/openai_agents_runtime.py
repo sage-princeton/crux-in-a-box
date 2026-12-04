@@ -31,11 +31,12 @@ from agents.tool_context import ToolContext
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
+from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
@@ -58,6 +59,7 @@ from crux_scaffold.tools import Arguments, validate_review_tools
 from crux_scaffold.workspace import ReviewWorkspace
 
 JUDGE = "judge"
+_TOOL_RESULTS = TypeAdapter(Any)
 
 
 class OpenAIAgentsRuntime:
@@ -300,21 +302,27 @@ class OpenAIAgentsRuntime:
                 messages = boxes.pending("pi")
                 annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
                 if messages:
-                    annotations.append("<delegate_messages>\n" + json.dumps(messages) + "\n</delegate_messages>")
+                    annotations.append(
+                        "<delegate_messages>\n"
+                        + json.dumps([message.model_dump(mode="json") for message in messages])
+                        + "\n</delegate_messages>"
+                    )
                     await self.session.add_items([{"role": "user", "content": annotations[-1]}])
-                    boxes.delivered([m["id"] for m in messages])
-            elif delegate_context and boxes.get(delegate_context[0])["name"] == data.agent.name:
+                    boxes.delivered([message.id for message in messages])
+            elif delegate_context and boxes.get(delegate_context[0]).name == data.agent.name:
                 session_id, pinned_mail = delegate_context
                 messages = boxes.pending("delegate", session_id)
                 if messages:
                     envelope = {
                         "role": "user",
-                        "content": "<pi_messages>\n" + json.dumps(messages) + "\n</pi_messages>",
+                        "content": "<pi_messages>\n"
+                        + json.dumps([message.model_dump(mode="json") for message in messages])
+                        + "\n</pi_messages>",
                     }
                     session = self.context_strategy.session(session_id, self.context)
                     await session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
                     pinned_mail.append(envelope)
-                    boxes.delivered([m["id"] for m in messages])
+                    boxes.delivered([message.id for message in messages])
             self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
@@ -510,7 +518,8 @@ class OpenAIAgentsRuntime:
         # docstr-coverage:excused `TODO(AE-392): document invoke.`
         async def invoke(_: ToolContext[Any], raw: str) -> str:
             try:
-                return json.dumps(await callback(arguments.model_validate_json(raw)))
+                result = await callback(arguments.model_validate_json(raw))
+                return json.dumps(_TOOL_RESULTS.dump_python(result, mode="json"))
             except (ValueError, ValidationError) as exc:
                 return json.dumps({"error": str(exc)})
 
@@ -614,27 +623,27 @@ class OpenAIAgentsRuntime:
         return tools
 
     # docstr-coverage:excused `TODO(AE-392): document _run_delegate.`
-    async def _run_delegate(self, task: dict, prompt: str) -> str:
+    async def _run_delegate(self, task: DelegateTaskRecord, prompt: str) -> str:
         ctx = self.context
-        name = task["name"]
+        name = task.name
         if name in self.inventory.coding_agents:
-            if prompt != task["brief"] and not self.delegates.mailboxes.get(task["id"])["conversation_id"]:  # type: ignore[union-attr]  # TODO(AE-394)
-                prompt = task["brief"] + "\n\n" + prompt
+            if prompt != task.brief and not self.delegates.mailboxes.get(task.id).conversation_id:  # type: ignore[union-attr]  # TODO(AE-394)
+                prompt = task.brief + "\n\n" + prompt
             async with self._delegation.slot(background=True):
                 result = await self.inventory.coding_agents[name].run(
                     prompt,
                     ctx,
-                    mailbox=self.delegates.mailboxes.delegate(task["id"]),  # type: ignore[union-attr]  # TODO(AE-394)
+                    mailbox=self.delegates.mailboxes.delegate(task.id),  # type: ignore[union-attr]  # TODO(AE-394)
                 )
                 if not result.completed:
                     raise RuntimeError(result.as_tool_output())
                 return result.as_tool_output()
-        session = self.context_strategy.session(task["id"], ctx)
-        if prompt != task["brief"] and not await session.get_items():
-            prompt = task["brief"] + "\n\n" + prompt
+        session = self.context_strategy.session(task.id, ctx)
+        if prompt != task.brief and not await session.get_items():
+            prompt = task.brief + "\n\n" + prompt
         # Persist the incoming turn before inference so injected mail retains its true chronological position.
         await session.add_items([{"role": "user", "content": prompt}])
-        token = self._delegate_context.set((task["id"], []))
+        token = self._delegate_context.set((task.id, []))
         try:
             async with self._delegation.slot(background=True):
                 result = await Runner.run(  # type: ignore[assignment]  # TODO(AE-394)
@@ -644,7 +653,7 @@ class OpenAIAgentsRuntime:
                     session=session,
                     hooks=self.inventory.hooks,
                     max_turns=count_limit(self.drop_in.config.agents[name].max_turns),
-                    run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task['id']}"),
+                    run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task.id}"),
                 )
                 return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
         finally:

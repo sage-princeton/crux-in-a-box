@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
+from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.telemetry import NullTelemetry
 
@@ -18,7 +19,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
 
         # docstr-coverage:excused `TODO(AE-397): document execute.`
         async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            if task["name"] == "slow":
+            if task.name == "slow":
                 await asyncio.Future()
             await release.wait()
             if event == "failed":
@@ -47,7 +48,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
                 release.set()
             inbox = await asyncio.wait_for(waiting, 1)
             assert not tasks.tasks[slow["id"]].done()
-            assert not boxes.get(slow["id"])["collected"]
+            assert not boxes.get(slow["id"]).collected
             if event in {"progress", "question"}:
                 assert inbox["messages"] == [message]
                 assert inbox["results"] == []
@@ -57,7 +58,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
                 assert result["id"] == other["id"] and result["status"] == event and result["collected"]
                 assert result["result"]
                 assert "brief" not in result and "usage" not in result
-                assert boxes.get(other["id"])["result"] == result["result"]
+                assert boxes.get(other["id"]).result == result["result"]
                 # A result that was already collected must not release every later wait.
                 again = asyncio.create_task(tasks.inbox(wait_seconds=10))
                 await asyncio.sleep(0.02)
@@ -77,8 +78,8 @@ def test_inbox_collects_all_ready_results_and_resumed_tasks_can_finish_again(tmp
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         # docstr-coverage:excused `TODO(AE-397): document execute.`
         async def execute(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-            messages = tasks.mailboxes.pending("delegate", task["id"])
-            tasks.mailboxes.delivered([m["id"] for m in messages])
+            messages = tasks.mailboxes.pending("delegate", task.id)
+            tasks.mailboxes.delivered([m.id for m in messages])
             return prompt
 
         tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
@@ -89,11 +90,13 @@ def test_inbox_collects_all_ready_results_and_resumed_tasks_can_finish_again(tmp
         assert {r["result"] for r in inbox["results"]} == {"First result", "Second result"}
         assert all(t["collected"] for t in inbox["tasks"])
         assert (await tasks.inbox())["results"] == []
-        await tasks.send(first["id"], "Revise", reply_to=None, interrupt=False)
+        receipt = await tasks.send(first["id"], "Revise", reply_to=None, interrupt=False)
+        assert isinstance(receipt, DelegateMessage)
+        assert receipt.task_id == first["id"] and receipt.text == "Revise"
         await tasks.tasks[first["id"]]
         resumed = (await tasks.inbox())["results"]
         assert len(resumed) == 1 and resumed[0]["id"] == first["id"]
-        assert tasks.mailboxes.get(second["id"])["result"] == "Second result"
+        assert tasks.mailboxes.get(second["id"]).result == "Second result"
 
     asyncio.run(run())
 
@@ -109,6 +112,9 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
         tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
         task = tasks.start("worker", "Continue independently")
         try:
+            receipt = tasks.request_progress(task["id"])
+            assert isinstance(receipt, DelegateMessage)
+            assert receipt.task_id == task["id"] and receipt.kind == "request_progress"
             for wait_seconds in [0, 0.02]:
                 inbox = await asyncio.wait_for(tasks.inbox(wait_seconds), 1)
                 assert inbox["messages"] == inbox["results"] == []
@@ -119,9 +125,13 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
             with pytest.raises(asyncio.CancelledError):
                 await waiting
             assert not tasks.tasks[task["id"]].done()
-            assert not tasks.mailboxes.get(task["id"])["collected"]
+            assert not tasks.mailboxes.get(task["id"]).collected
         finally:
             await tasks.close()
+        ended = tasks.request_progress(task["id"])
+        assert isinstance(ended, dict)
+        assert ended["status"] == "interrupted"
+        assert set(ended) == {"id", "name", "status", "started_at", "updated_at", "collected", "result"}
 
     asyncio.run(run())
 
@@ -140,7 +150,7 @@ def test_idle_and_restart_recovery_return_without_waiting(tmp_path):  # type: ig
         task = boxes.start("worker", "Original brief")
         boxes.recover()
         result = (await asyncio.wait_for(tasks.inbox(10), 0.5))["results"][0]
-        assert result["id"] == task["id"] and result["status"] == "interrupted"
+        assert result["id"] == task.id and result["status"] == "interrupted"
         assert result["collected"]
 
     asyncio.run(run())
