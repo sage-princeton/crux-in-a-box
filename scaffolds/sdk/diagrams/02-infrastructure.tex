@@ -1,5 +1,6 @@
 \documentclass[tikz,border=0pt]{standalone}
 \usepackage{crux-diagrams}
+\usetikzlibrary{shapes.geometric}
 \cruxmeta{Where does a run live, and what keeps it going?}{An operator steers a persistent research machine through Slack. A background service restarts the scaffold, and external services supply models, compute, and telemetry.}
 \begin{document}
 \begin{tikzpicture}[crux]
@@ -16,16 +17,16 @@
   {\textbf{Operator in Slack}\\Sends guidance and reads updates in the run's channel.};
 \node[box,text width=5.15cm] (channel) at (13.45,8.30)
   {\textbf{Slack channel}\\Carries guidance and replies};
-\draw[info,<->] (channel.east) -- node[labeltext,above]{posts and reads} (laptop.west);
+\draw[flow,<->] (channel.east) -- node[labeltext,above]{posts and reads} (laptop.west);
 
 \node[box,text width=5.0cm] (service) at (4.65,8.20)
   {\textbf{Background service}\\Restarts the process after a crash.};
 \node[lead,text width=5.0cm] (proc) at (4.65,5.94)
   {\textbf{Research process}\\Runs the PI, delegates, tools, and review loop.};
-\node[box,text width=5.0cm] (state) at (4.65,3.19)
+\node[box,cylinder,shape border rotate=90,aspect=.16,text width=4.7cm] (state) at (4.65,3.19)
   {\textbf{Persistent files on disk}\\Paper, code, chat history, delegate mail, and loop progress};
 \draw[flow] (service) -- node[labeltext,right]{starts or restarts} (proc);
-\draw[info,<->] (proc) -- node[labeltext,right]{saves and reloads} (state);
+\draw[flow,<->] (proc) -- node[labeltext,right]{saves and reloads} (state);
 
 \node[box,text width=5.15cm] (models) at (13.45,6.42)
   {\textbf{OpenRouter}\\Model calls for the PI, delegates, and judges};
@@ -33,10 +34,10 @@
   {\textbf{RunPod}\\GPU compute on runs with a GPU allocation};
 \node[box,text width=5.15cm] (trace) at (13.45,2.62)
   {\textbf{Langfuse}\\Records traces and reports model spend};
-\draw[info,<->] ([yshift=5pt]proc.east) -- ++(.55,0) |- (channel.west);
+\draw[flow,<->] ([yshift=5pt]proc.east) -- ++(.55,0) |- (channel.west);
 \draw[flow] ([yshift=1pt]proc.east) -- ++(1.06,0) |- (models.west);
 \draw[flow] ([yshift=-3pt]proc.east) -- ++(1.40,0) |- (compute.west);
-\draw[info,<->] ([yshift=-7pt]proc.east) -- ++(1.06,0) |- (trace.west);
+\draw[flow,<->] ([yshift=-7pt]proc.east) -- ++(1.06,0) |- (trace.west);
 
 \node[note,text width=21.8cm] at (.55,.9)
   {After a process restart, the scaffold can resume from saved state on the same machine. Operator messages reach the PI through the shared Slack channel.};

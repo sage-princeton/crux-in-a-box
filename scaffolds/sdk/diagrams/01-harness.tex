@@ -9,41 +9,35 @@
 \node[sectiontitle] at (.55,13.4) {AI research experiment};
 \node[pill] (start) at (1.85,12.23) {Run starts};
 \node[box,text width=2.7cm] (research) at (6.7,12.23) {\textbf{Research}};
-\node[box,text width=2.7cm] (finalize) at (14.5,12.23) {\textbf{Finalize}};
+\node[pill] (finalize) at (16.85,12.23) {\textbf{Finalize}};
 \node[pill] (end) at (20.8,12.23) {Run complete};
 \draw[flow] (start) -- (research);
 \draw[flow] (research) -- node[labeltext,above]{review passes or the run\\reaches its budget reserve} (finalize);
-\draw[flow] (finalize) -- node[labeltext,above]{package and\\reproduction checks} (end);
-\draw[flow] (.7,11.49) -- node[labeltext,fill=white]{time} (22.25,11.49);
+\draw[flow] (finalize) -- node[labeltext,above=3mm]{package and\\reproduction checks} (end);
+\draw[flow] (.7,11.49) -- node[labeltext,fill=white]{time} (13.9,11.49);
 
-\node[sectiontitle] at (.55,11.1) {Agent loop};
-\node[note] at (3.1,11.02) {One iteration begins with a prompt. Its duration varies.};
-\node[pill,text width=2.5cm] (prompt) at (2.05,9.65) {\textbf{Loop prompts the PI}};
-\node[lead,text width=3.75cm] (pi) at (7.05,9.65) {\textbf{Principal investigator}\\Directs the research};
-\node[box,text width=2.9cm] (ready) at (12.3,9.65) {\textbf{Ready to submit}\\\textbf{for review?}};
-\node[box,text width=2.55cm] (submit) at (16.55,9.65) {Collect results and submit the paper};
-\node[box,text width=3.35cm] (judges) at (20.75,9.65) {\textbf{Three judges}\\Independently review the paper blind. Two votes pass.};
+\node[sectiontitle] at (.55,11.08) {Research loop};
+\node[note] at (.55,10.48) {Each iteration starts with a prompt. Finalization follows the same structure with different prompts and exit criteria.};
+\node[pill,text width=3.80cm] (prompt) at (2.76,8.73) {\textbf{Prompt the PI to start or continue a research task}};
+\node[lead,text width=3.55cm] (pi) at (8.30,8.73) {\textbf{Principal investigator}\\Directs the research until ready for review};
+\node[box,text width=3.95cm] (judges) at (16.85,8.73) {\textbf{Three judges}\\Independently review the paper blind. Two votes pass.};
 \draw[flow] (prompt) -- (pi);
-\draw[flow] (pi) -- (ready);
-\draw[flow] (ready) -- node[labeltext,above]{Yes} (submit);
-\draw[flow] (submit) -- (judges);
+\draw[flow] (pi) -- node[labeltext,above]{Collect results and\\submit the paper} (judges);
+\draw[flow] (judges.north) -- node[labeltext,right]{Panel accepts} (finalize.south);
+\draw[flow] ([xshift=-1.2cm]judges.north) -- ++(0,.46) -|
+  node[labeltext,pos=.25,below]{Panel rejects} (prompt.north);
 
-\node[box,fill=wash,text width=4.12cm] (work) at (12.3,7.22)
-  {\textbf{Continue research}\\Run an experiment, edit the workspace, brief a delegate, or message the operator on Slack.};
-\draw[flow] (ready) -- node[labeltext,right]{No} (work);
-\draw[flow] (work.north -| 10.55,0) -- (10.55,8.88) -| ([xshift=1.57cm]pi.south);
-
-\node[box,text width=3.35cm] (ra) at (3.3,5.75) {\textbf{Research assistants}\\Investigate a question};
-\node[box,text width=3.35cm] (cx) at (8.15,5.75) {\textbf{Codex workers}\\Implement and run experiments};
-\draw[flow] ([xshift=-.85cm]pi.south) -- ++(0,-.8) -| node[labeltext,pos=.68,left]{delegates to\\(via a brief)} (ra.north);
-\draw[flow] ([xshift=.05cm]pi.south) -- ++(0,-1.23) -| node[labeltext,pos=.70,right]{delegates to\\(via a brief)} (cx.north);
-\coordinate (feedback) at (5.65,4.77);
+\node[box,text width=3.35cm] (ra) at (4.85,5.72) {\textbf{Research assistants}\\Investigate a question};
+\node[box,text width=3.35cm] (cx) at (10.25,5.72) {\textbf{Codex workers}\\Implement and run experiments};
+\draw[flow] ([xshift=-1.32cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,left]{delegates to\\(via a brief)} (ra.north);
+\draw[flow] ([xshift=1.05cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,right]{delegates to\\(via a brief)} (cx.north);
+\coordinate (feedback) at (7.47,4.77);
 \draw[info,-] (ra.south) |- (feedback);
 \draw[info] (feedback) -- node[labeltext,fill=white,pos=.54]{reports results\\or asks questions} (feedback |- pi.south);
 \draw[info,-] (cx.south) |- (feedback);
 
-\node[prose,text width=6.75cm] at (15.45,7.65) {\textbf{When does the loop prompt again?}\\[4pt]
-  If the PI ends its turn with delegate work outstanding, the loop prompts it to collect that work before review. A failed review feeds the judges' comments into the next prompt.};
+\node[prose,text width=7.6cm] at (14.66,7.42) {\textbf{What goes into the next prompt?}\\[4pt]
+  If delegate work is outstanding when the PI ends its turn, the loop prompts it to collect the results. If the panel rejects the paper, the next prompt includes the judges' feedback.};
 
 \draw[rulegray] (.55,4.4) -- (22.45,4.4);
 \node[sectiontitle] at (.55,4.00) {How does the agent respond to failed reviews?};

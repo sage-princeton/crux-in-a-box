@@ -19,21 +19,21 @@
 \node[lane] at (.55,9.68) {Research loop};
 \node[lane] at (.55,8.08) {PI};
 \node[lane] at (.55,6.42) {Research assistant};
-\node[lane] at (.55,4.83) {OpenRouter};
+\node[lane] at (.55,4.83) {Models};
 \node[lane] at (.55,3.18) {Three judges};
 \node[lane] at (.55,1.57) {Trace events};
 
 \draw[flow] (3.28,9.62) -- node[event,right]{prompt} (3.28,8.05);
 \draw[flow] (4.80,8.05) -- node[event,left]{delegate baseline generation} (4.80,6.43);
 \draw[flow] (4.80,6.43) -- node[event,above,pos=.64]{generates and evaluates the baseline} (13.3,6.43);
-\draw[flow,preaction={draw=white,line width=2.8pt,-}] (6.25,8.05) -- node[event,left,pos=.68]{call A} (6.25,4.83);
+\draw[flow,preaction={draw=white,line width=2.8pt,-}] (6.25,8.05) -- node[event,left,pos=.68]{Call A\textsuperscript{*}} (6.25,4.83);
 \node[event,anchor=west,align=left] at (6.55,8.05) {Uses a model call\\to revise the draft};
 \draw[flow] (10.5,8.05) -- node[event,left,pos=.55]{ends turn} (10.5,9.62);
 \node[event,anchor=east,align=right] at (10.29,9.76) {Result outstanding.\\Defer review.};
 
 \draw[flow] (11.93,9.62) -- node[event,right]{prompt again} (11.93,8.05);
 \draw[info] (13.30,6.43) -- node[event,right]{PI collects result} (13.30,8.05);
-\draw[flow] (15.68,8.05) -- node[event,right,pos=.68]{call B} (15.68,4.83);
+\draw[flow] (15.68,8.05) -- node[event,right,pos=.68]{Call B\textsuperscript{*}} (15.68,4.83);
 \node[event,anchor=west,align=left] at (15.81,8.03) {Revises the paper};
 \draw[flow] (18.59,8.05) -- node[event,left]{submit paper} (18.59,9.62);
 \draw[flow] (19.60,9.62) -- node[event,right,pos=.65]{opens review} (19.60,3.18);
@@ -45,6 +45,6 @@
   \node[labeltext,anchor=west,text=mid] at (\x+.08,\y) {\caption};}
 \fill[mid] (22.63,1.23) circle (1.6pt);
 \node[labeltext,anchor=east,text=mid] at (22.55,1.23) {Review verdict};
-\node[note] at (.55,.60) {Calls A and B correspond to the two input examples in the model-request figure. Horizontal spacing shows sequence rather than elapsed time.};
+\node[note] at (.55,.60) {\textsuperscript{*}Calls A and B correspond to the two examples in the model-request figure. Horizontal spacing shows event order.};
 \end{tikzpicture}
 \end{document}

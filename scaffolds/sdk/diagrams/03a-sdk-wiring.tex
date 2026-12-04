@@ -17,27 +17,27 @@
 \draw[flow] (history) -- (select);
 \draw[flow] (select) -- (context);
 \draw[flow] (context) -- (send);
-\draw[info] (send.south) -- (send.south |- 0,8.65) -| (context.south);
-\node[labeltext,anchor=north] at (17.30,8.58) {Usage is traced to Langfuse. Later cost readings update the budget.};
 
-\draw[rulegray] (.55,7.76) -- (22.45,7.76);
-\node[sectiontitle] at (.55,7.38) {Two PI requests during baseline generation};
-\node[note] at (.55,6.67) {Illustrative excerpts. The runtime refreshes \texttt{<delegate\_status>} and \texttt{<resource\_status>} before each PI call.};
+\draw[rulegray] (.55,8.62) -- (22.45,8.62);
+\node[sectiontitle] at (.55,8.26) {Two PI model requests during baseline generation};
+\node[note] at (.55,7.60) {Illustrative excerpts. The runtime refreshes Delegate status and Resource status before each PI call.};
 
-\fill[wash,rounded corners=3pt] (.55,2.16) rectangle (11.20,6.10);
-\fill[wash,rounded corners=3pt] (11.80,2.16) rectangle (22.45,6.10);
-\node[prose,font=\bfseries] at (.90,5.78) {Call A \quad While the assistant works};
-\node[prose,font=\bfseries] at (12.15,5.78) {Call B \quad After the PI collects the result};
-\node[prose,text width=9.95cm] at (.90,5.09) {
+\fill[wash,rounded corners=3pt] (.55,2.10) rectangle (11.20,7.04);
+\fill[wash,rounded corners=3pt] (11.80,2.10) rectangle (22.45,7.04);
+\node[prose,font=\bfseries] at (.90,6.72) {Call A \quad Draft the paper while the assistant works};
+\node[prose,font=\bfseries] at (12.15,6.72) {Call B \quad After the PI collects the result};
+\node[prose,text width=9.95cm] at (.90,6.03) {
   \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
-  \textbf{Conversation}\quad PI to assistant: Generate a baseline and report its test accuracy.\\[5pt]
+  \textbf{Conversation History}\quad PI to assistant: Generate a baseline and report its test accuracy.\\[5pt]
   \textbf{Delegate status}\quad Assistant running. No result collected.\\[5pt]
-  \textbf{Resource status}\quad Model budget remaining: \$8,000.};
-\node[prose,text width=9.95cm] at (12.15,5.09) {
+  \textbf{Resource status}\quad Model budget remaining: \$8,000.\\[5pt]
+  \textbf{Active task}\quad Outline the methodology section of the draft.};
+\node[prose,text width=9.95cm] at (12.15,6.03) {
   \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
-  \textbf{Conversation}\quad Assistant to PI: The baseline model reached 72\% accuracy on the held-out test set.\\[5pt]
+  \textbf{Conversation History}\quad Assistant to PI: The baseline model reached 72\% accuracy on the held-out test set.\\[5pt]
   \textbf{Delegate status}\quad Assistant finished. Result collected.\\[5pt]
-  \textbf{Resource status}\quad Model budget remaining: \$7,960.};
+  \textbf{Resource status}\quad Model budget remaining: \$7,960.\\[5pt]
+  \textbf{Active task}\quad Add the baseline result to the results section.};
 
 \node[prose,text width=21.65cm] at (.55,1.57) {\textbf{Blind review follows a separate path.}
   Each judge receives the rubric and a read-only copy of the submitted paper. The PI's conversation, delegate messages, and research workspace stay outside the review.};
