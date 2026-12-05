@@ -1,0 +1,39 @@
+{
+  "Overview": {
+    "$page": "quickstart",
+    "Getting Started": "overview/getting-started",
+    "Repository Layout and Key Files": "overview/repository-layout"
+  },
+  "Architecture": {
+    "Run Lifecycle": {
+      "$page": "architecture/run-lifecycle",
+      "SDK": "architecture/lifecycle/sdk",
+      "ACP": "architecture/lifecycle/acp"
+    },
+    "SDK agent": {
+      "Cost tracking": "architecture/sdk/cost-tracking",
+      "Multi-agent orchestration": "architecture/sdk/multi-agent-orchestration",
+      "Context management": "architecture/sdk/context-management",
+      "Agent tools": "architecture/sdk/agent-tools",
+      "Inference provider": "architecture/sdk/inference-provider",
+      "Scaffold loop, phases, and gates": "architecture/sdk/loop-phases-gates",
+      "Steering": "architecture/sdk/steering",
+      "Monitoring and telemetry": "architecture/sdk/monitoring-telemetry",
+      "Host environment": "architecture/sdk/host-environment"
+    },
+    "ACP": {
+      "Monitoring": "architecture/acp/monitoring"
+    }
+  },
+  "Operational Tasks": {
+    "Configure a Run": "configuration/drop-in",
+    "Deploy a Run": "operations/deploy",
+    "Manage an ongoing Run": "operations/observe-and-recover",
+    "Tear down a Run": "operations/teardown"
+  },
+  "Contributing": {
+    "SDK": {
+      "Add a gate or extension": "configuration/extend"
+    }
+  }
+}
