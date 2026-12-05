@@ -21,6 +21,7 @@ from crux_scaffold.gates import GATES, CommandGate, LlmJudgeGate
 from crux_scaffold.loop import LOOPS, LoopOutcome, PhasedLoop, StateFile
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
@@ -107,7 +108,8 @@ class Scaffold:
         connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
         connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
         inventory = AgentInventory(connections, tool_adapter, self._instructions)
-        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegation, config, self._research_context)
+        delegates = Delegates(inventory, delegation, self.strategy) if config.interactive_delegates else None
+        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegates, config, self._research_context)
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
