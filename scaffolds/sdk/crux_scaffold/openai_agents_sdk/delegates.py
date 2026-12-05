@@ -3,7 +3,7 @@
 from contextvars import ContextVar
 from dataclasses import replace
 
-from agents import Runner
+from agents import FunctionTool, Runner
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
@@ -11,18 +11,22 @@ from crux_scaffold.delegate_mailboxes import DelegateMailbox, DelegateMailboxes
 from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
+from crux_scaffold.openai_agents_sdk.communication_tools import CommunicationTools
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 
 
 class Delegates:
     """Bind the run's configured participants to durable interactive assignments."""
 
-    def __init__(self, inventory: AgentInventory, limiter: DelegationLimiter, strategy: ContextStrategy) -> None:
+    def __init__(
+        self, inventory: AgentInventory, limiter: DelegationLimiter, strategy: ContextStrategy, wait_limit: float | None
+    ) -> None:
         """Assemble the task coordinator and its durable mailboxes.
 
         :param inventory: Participants resolved by name when work starts.
         :param limiter: Shared capacity for active delegates.
         :param strategy: Session and context policy for custom agents.
+        :param wait_limit: Maximum duration of a PI inbox wait.
         """
         self._inventory = inventory
         self._limiter = limiter
@@ -32,6 +36,9 @@ class Delegates:
         self._strategy = strategy
         self._active: ContextVar[tuple[str, DelegateMailbox, list[dict]] | None] = ContextVar(
             "delegate_assignment", default=None
+        )
+        self._tools = CommunicationTools(
+            self._tasks, inventory.connections.drop_in.config.orchestrator, wait_limit, self._mailbox_for
         )
 
     def recover(self) -> None:
@@ -70,21 +77,36 @@ class Delegates:
         """
         return self._mailboxes
 
-    @property
-    def controls(self) -> DelegateTasks:
-        """Bind interactive controls for the PI.
+    def _mailbox_for(self, caller: str) -> DelegateMailbox | None:
+        """Resolve the reporting participant's task at invocation time.
 
-        :returns: The coordinator used by the SDK tool bindings.
+        :param caller: Name bound to the SDK tool.
+        :returns: Its own active mailbox, when assigned.
         """
-        return self._tasks
+        active = self.assignment(caller)
+        return active[0] if active else None
+
+    def tools_for(self, caller: str) -> list[FunctionTool]:
+        """Bind dispatch grants and communication controls for one configured caller.
+
+        :param caller: Custom agent receiving these tools.
+        :returns: Permitted dispatch and communication tools in declaration order.
+        """
+        agent_configs = self._inventory.agent_configs
+        orchestrator = self._inventory.connections.drop_in.config.orchestrator
+        if caller != orchestrator and caller not in agent_configs[orchestrator].delegates:
+            return []
+        grants = agent_configs[caller].delegates
+        dispatch = [self._tools.dispatch(name, agent_configs[name].description) for name in grants]
+        return dispatch + self._tools.for_caller(caller)
 
     async def _execute(self, task: DelegateTaskRecord, prompt: str) -> str:
-        """Execute the assigned participant using its current conversation.
+        """Run the assigned participant to completion.
 
         :param task: Durable assignment.
-        :param prompt: Input to admit.
-        :returns: Output for the PI.
-        :raises RuntimeError: When the coding agent fails to complete.
+        :param prompt: Input for this execution.
+        :returns: Delegate output for collection.
+        :raises RuntimeError: When the coding worker fails to complete.
         """
         ctx = self._inventory.connections.context
         name = task.name

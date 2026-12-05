@@ -25,37 +25,28 @@ from agents import (
 )
 from agents.exceptions import MaxTurnsExceeded
 from agents.run_config import CallModelData, ModelInputData
-from agents.strict_schema import ensure_strict_json_schema
-from agents.tool_context import ToolContext
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
-from pydantic import TypeAdapter, ValidationError
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
-from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
-from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
-from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.send_arguments import SendArguments
-from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
 from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.steering import is_envelope
 from crux_scaffold.telemetry import Telemetry
-from crux_scaffold.tools import Arguments, validate_review_tools
+from crux_scaffold.tools import validate_review_tools
 from crux_scaffold.workspace import ReviewWorkspace
 
 JUDGE = "judge"
-_TOOL_RESULTS = TypeAdapter(Any)
 
 
 class OpenAIAgentsRuntime:
@@ -108,8 +99,7 @@ class OpenAIAgentsRuntime:
         }
         self.inventory.build(
             self.run_config,
-            interactive_tool=self._interactive_tool if self.delegates else None,
-            communication_tools=self._communication_tools if self.delegates else None,
+            communication_tools=self.delegates.tools_for if self.delegates else None,
         )
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
@@ -501,115 +491,6 @@ class OpenAIAgentsRuntime:
             for index, field, position in {candidates[0], candidates[-1]}:
                 selected[index][field][position]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # type: ignore[literal-required]  # TODO(AE-394)
         return ModelInputData(input=selected, instructions=None)
-
-    # docstr-coverage:excused `TODO(AE-392): document _json_tool.`
-    def _json_tool(self, name: str, description: str, arguments: type[Arguments], callback) -> FunctionTool:  # type: ignore[no-untyped-def]  # TODO(AE-393)
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
-        async def invoke(_: ToolContext[Any], raw: str) -> str:
-            try:
-                result = await callback(arguments.model_validate_json(raw))
-                return json.dumps(_TOOL_RESULTS.dump_python(result, mode="json"))
-            except (ValueError, ValidationError) as exc:
-                return json.dumps({"error": str(exc)})
-
-        return FunctionTool(
-            name=name,
-            description=description,
-            on_invoke_tool=invoke,
-            params_json_schema=ensure_strict_json_schema(arguments.model_json_schema()),
-        )
-
-    # docstr-coverage:excused `TODO(AE-392): document _interactive_tool.`
-    def _interactive_tool(self, name: str) -> FunctionTool:
-        # docstr-coverage:excused `TODO(AE-392): document start.`
-        async def start(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.controls.start(name, args.brief)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        config = self.drop_in.config
-        description = (
-            config.agents[name].description if name in config.agents else self.inventory.coding_agents[name].description
-        )
-        return self._json_tool(
-            name, description + " Starts in the background; collect results with delegate_inbox.", BriefArguments, start
-        )
-
-    # TODO(AE-329): Move communication tool construction into a dedicated class.
-    # docstr-coverage:excused `TODO(AE-392): document _communication_tools.`
-    def _communication_tools(self, name: str) -> list[FunctionTool]:
-        config = self.drop_in.config
-        if name != config.orchestrator:
-            # docstr-coverage:excused `TODO(AE-392): document report.`
-            async def report(args, *, question):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-                active = self.delegates.assignment(name) if self.delegates else None
-                if not active:
-                    raise ValueError("No active delegate conversation")
-                mailbox = active[0]  # type: ignore[union-attr]  # TODO(AE-394)
-                receipt = mailbox.ask_pi(args.message) if question else mailbox.report_progress(args.message)
-                self.delegates.flush_events()  # type: ignore[union-attr]  # TODO(AE-394)
-                return receipt
-
-            return [
-                self._json_tool(
-                    "ask_pi",
-                    "Ask the PI a question without interrupting it. Continue independent work.",
-                    MessageArguments,
-                    partial(report, question=True),
-                ),
-                self._json_tool(
-                    "report_progress",
-                    "Report completed work, evidence, blockers and next step to the PI.",
-                    MessageArguments,
-                    partial(report, question=False),
-                ),
-            ]
-
-        # docstr-coverage:excused `TODO(AE-392): document send.`
-        async def send(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.controls.send(**args.model_dump())  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document stop.`
-        async def stop(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.controls.stop(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document progress.`
-        async def progress(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.controls.request_progress(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document inbox.`
-        async def inbox(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            limit = self.config.coding_result_wait_seconds
-            seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
-            return await self.delegates.controls.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        tools = [
-            self._json_tool(
-                "send_message",
-                "Steer or answer a delegate. Resumes ended conversations; interrupt=true "
-                "stops active work before resuming. Use task IDs from dispatch/inbox.",
-                SendArguments,
-                send,
-            ),
-            self._json_tool(
-                "interrupt_delegate", "Stop a delegate and await cleanup. Does not resume it.", TaskArguments, stop
-            ),
-            self._json_tool(
-                "request_progress",
-                "Ask an active delegate for a fresh progress report; returns a receipt, "
-                "not the report. Read delegate_inbox for the response.",
-                TaskArguments,
-                progress,
-            ),
-            self._json_tool(
-                "delegate_inbox",
-                "Inspect all delegate status and messages and collect every ready result. "
-                "wait_seconds=0 checks immediately; a positive wait wakes on any new message or task "
-                "completion, failure or interruption, or returns when idle or timed out. Waiting never "
-                "stops delegate work.",
-                InboxArguments,
-                inbox,
-            ),
-        ]
-        return tools
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`
