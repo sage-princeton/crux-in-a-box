@@ -10,7 +10,6 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
-from contextvars import ContextVar
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -35,14 +34,11 @@ from pydantic import TypeAdapter, ValidationError
 
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
-from crux_scaffold.delegate_mailboxes import DelegateMailboxes
-from crux_scaffold.delegate_task_record import DelegateTaskRecord
-from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
-from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
+from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
 from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
@@ -71,7 +67,7 @@ class OpenAIAgentsRuntime:
         inventory: AgentInventory,
         context_strategy: ContextStrategy,
         coding_tasks: CodingTasks,
-        delegation: DelegationLimiter,
+        delegates: Delegates | None,
         config: RuntimeConfig,
         research_context: Callable[[str], str],
     ) -> None:
@@ -80,7 +76,7 @@ class OpenAIAgentsRuntime:
         :param inventory: Run-owned SDK agents and their tool and connection bindings.
         :param context_strategy: Persistent session and input selection strategy.
         :param coding_tasks: Background coding task state.
-        :param delegation: Shared capacity limiter.
+        :param delegates: Interactive delegation for this run.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
         """
@@ -89,20 +85,12 @@ class OpenAIAgentsRuntime:
         self.drop_in = inventory.connections.drop_in
         self.context_strategy = context_strategy
         self._coding_tasks = coding_tasks
-        self._delegation = delegation
+        self.delegates = delegates
         self.config = config
         self.research_context = research_context
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
-        self.delegates: DelegateTasks | None = None
-        self._delegate_context: ContextVar[tuple[str, list[dict]] | None] = ContextVar("delegate_context", default=None)
-        if config.interactive_delegates:
-            self.delegates = DelegateTasks(
-                DelegateMailboxes(self.context.state_dir / "delegates.sqlite"),
-                self._run_delegate,
-                self.context.telemetry,
-            )
 
     # docstr-coverage:excused `TODO(AE-392): document build.`
     def build(self) -> None:
@@ -129,7 +117,7 @@ class OpenAIAgentsRuntime:
         trace_agents_sdk(self.context.telemetry)
         self.build()
         if self.delegates:
-            self.delegates.mailboxes.recover()
+            self.delegates.recover()
         try:
             check_names = self.inventory.check_result_names if self.config.background_coding or self.delegates else None
             await self.inventory.connections.open(
@@ -292,7 +280,7 @@ class OpenAIAgentsRuntime:
         is_orchestrator = data.agent.name == self.drop_in.config.orchestrator
         steering = self.context.steering
         annotations = []
-        delegate_context = self._delegate_context.get()
+        delegate_context = self.delegates.assignment(data.agent.name) if self.delegates else None
         session_id = data.agent.name if is_orchestrator else None
         pinned_mail = []  # type: ignore[var-annotated]  # TODO(AE-394)
         # TODO(AE-328): Extract mailbox consumption into a separate class method.
@@ -309,8 +297,9 @@ class OpenAIAgentsRuntime:
                     )
                     await self.session.add_items([{"role": "user", "content": annotations[-1]}])
                     boxes.delivered([message.id for message in messages])
-            elif delegate_context and boxes.get(delegate_context[0]).name == data.agent.name:
-                session_id, pinned_mail = delegate_context
+            elif delegate_context:
+                mailbox, pinned_mail = delegate_context
+                session_id = mailbox.task_id
                 messages = boxes.pending("delegate", session_id)
                 if messages:
                     envelope = {
@@ -534,7 +523,7 @@ class OpenAIAgentsRuntime:
     def _interactive_tool(self, name: str) -> FunctionTool:
         # docstr-coverage:excused `TODO(AE-392): document start.`
         async def start(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.start(name, args.brief)  # type: ignore[union-attr]  # TODO(AE-394)
+            return self.delegates.controls.start(name, args.brief)  # type: ignore[union-attr]  # TODO(AE-394)
 
         config = self.drop_in.config
         description = (
@@ -551,10 +540,10 @@ class OpenAIAgentsRuntime:
         if name != config.orchestrator:
             # docstr-coverage:excused `TODO(AE-392): document report.`
             async def report(args, *, question):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-                active = self._delegate_context.get()
+                active = self.delegates.assignment(name) if self.delegates else None
                 if not active:
                     raise ValueError("No active delegate conversation")
-                mailbox = self.delegates.mailboxes.delegate(active[0])  # type: ignore[union-attr]  # TODO(AE-394)
+                mailbox = active[0]  # type: ignore[union-attr]  # TODO(AE-394)
                 receipt = mailbox.ask_pi(args.message) if question else mailbox.report_progress(args.message)
                 self.delegates.flush_events()  # type: ignore[union-attr]  # TODO(AE-394)
                 return receipt
@@ -576,21 +565,21 @@ class OpenAIAgentsRuntime:
 
         # docstr-coverage:excused `TODO(AE-392): document send.`
         async def send(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.send(**args.model_dump())  # type: ignore[union-attr]  # TODO(AE-394)
+            return await self.delegates.controls.send(**args.model_dump())  # type: ignore[union-attr]  # TODO(AE-394)
 
         # docstr-coverage:excused `TODO(AE-392): document stop.`
         async def stop(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.stop(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
+            return await self.delegates.controls.stop(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
 
         # docstr-coverage:excused `TODO(AE-392): document progress.`
         async def progress(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.request_progress(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
+            return self.delegates.controls.request_progress(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
 
         # docstr-coverage:excused `TODO(AE-392): document inbox.`
         async def inbox(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
             limit = self.config.coding_result_wait_seconds
             seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
-            return await self.delegates.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
+            return await self.delegates.controls.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
 
         tools = [
             self._json_tool(
@@ -621,43 +610,6 @@ class OpenAIAgentsRuntime:
             ),
         ]
         return tools
-
-    # docstr-coverage:excused `TODO(AE-392): document _run_delegate.`
-    async def _run_delegate(self, task: DelegateTaskRecord, prompt: str) -> str:
-        ctx = self.context
-        name = task.name
-        if name in self.inventory.coding_agents:
-            if prompt != task.brief and not self.delegates.mailboxes.get(task.id).conversation_id:  # type: ignore[union-attr]  # TODO(AE-394)
-                prompt = task.brief + "\n\n" + prompt
-            async with self._delegation.slot(background=True):
-                result = await self.inventory.coding_agents[name].run(
-                    prompt,
-                    ctx,
-                    mailbox=self.delegates.mailboxes.delegate(task.id),  # type: ignore[union-attr]  # TODO(AE-394)
-                )
-                if not result.completed:
-                    raise RuntimeError(result.as_tool_output())
-                return result.as_tool_output()
-        session = self.context_strategy.session(task.id, ctx)
-        if prompt != task.brief and not await session.get_items():
-            prompt = task.brief + "\n\n" + prompt
-        # Persist the incoming turn before inference so injected mail retains its true chronological position.
-        await session.add_items([{"role": "user", "content": prompt}])
-        token = self._delegate_context.set((task.id, []))
-        try:
-            async with self._delegation.slot(background=True):
-                result = await Runner.run(  # type: ignore[assignment]  # TODO(AE-394)
-                    self.inventory.agents[name],
-                    [],
-                    context=ctx,
-                    session=session,
-                    hooks=self.inventory.hooks,
-                    max_turns=count_limit(self.drop_in.config.agents[name].max_turns),
-                    run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task.id}"),
-                )
-                return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
-        finally:
-            self._delegate_context.reset(token)
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`
