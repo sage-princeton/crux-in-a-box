@@ -9,11 +9,13 @@ from dataclasses import dataclass, replace
 from agents import Agent as SdkAgent
 from agents import FunctionTool, RunConfig, Runner
 from agents.exceptions import MaxTurnsExceeded
+from pydantic import BaseModel
 
 from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.conversation import Conversation
 from crux_scaffold.openai_agents_sdk.agent_context import AgentContext
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
+from crux_scaffold.workspace import RunContext
 
 _active_context: ContextVar[AgentContext | None] = ContextVar("active_agent_context", default=None)
 _workflow: ContextVar[str | None] = ContextVar("agent_workflow", default=None)
@@ -48,7 +50,7 @@ class CustomAgent:
     sdk_agent: SdkAgent
     delegates: tuple[str, ...]
     max_turns: int | None
-    context_for: Callable[[str, Conversation], AgentContext]
+    context_for: Callable[[str, Conversation], AgentContext | RunContext]
     hooks: UsageHooks
     run_config: RunConfig
 
@@ -59,8 +61,10 @@ class CustomAgent:
         :returns: Output and completion status, including an exhausted turn limit.
         """
         conversation.assignment_for(self.sdk_agent.name)
-        context = self.context_for(self.sdk_agent.name, conversation)
-        history = context.history
+        binding = self.context_for(self.sdk_agent.name, conversation)
+        context = binding if isinstance(binding, AgentContext) else None
+        run_context = binding.run_context if isinstance(binding, AgentContext) else binding
+        history = context.history if context else None
         prompt = conversation.prompt
         if conversation.mailbox is not None and history is not None:
             existing = conversation.resuming and bool(await history.items())
@@ -73,7 +77,7 @@ class CustomAgent:
             result = await Runner.run(
                 self.sdk_agent,
                 prompt if prompt is not None else [],
-                context=context.run_context,
+                context=run_context,
                 session=history.session if history is not None else None,
                 hooks=self.hooks,
                 max_turns=self.max_turns,
@@ -90,7 +94,10 @@ class CustomAgent:
             return AgentOutcome(final_output="", completed=False)
         finally:
             _active_context.reset(token)
-        return AgentOutcome(final_output=str(result.final_output), completed=True)
+        output = result.final_output
+        return AgentOutcome(
+            final_output=output.model_dump_json() if isinstance(output, BaseModel) else str(output), completed=True
+        )
 
     def as_tool(self, description: str) -> FunctionTool:
         """Preserve SDK nested invocation semantics for a foreground delegate.

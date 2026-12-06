@@ -15,6 +15,7 @@ from crux_scaffold.coding_agents import CodingAgent as LegacyCodingAgent
 from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.openai_agents_sdk.custom_agent import CustomAgent
+from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.scaffold import Scaffold
 
 from scripted import ScriptedCodingAgent, ScriptedModel, say
@@ -129,3 +130,21 @@ def test_custom_agent_rejects_mismatched_assignment(
         asyncio.run(scaffold.runtime.inventory["reviewer"].run(conversation))
 
     assert model.inputs == []
+
+
+def test_review_service_returns_structured_verdict_without_retaining_the_conversation(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """Run successive isolated assignments through the configured provider.
+
+    :param drop_in_dir: Temporary run configuration.
+    :param assemble: Scaffold factory.
+    """
+    expected = Verdict(passed=False, feedback="Evidence incomplete", next_prompt="Repeat measurement")
+    model = ScriptedModel(say(expected.model_dump_json()), say(expected.model_dump_json()))
+    scaffold = assemble(drop_in_dir, {"judge": model})
+    for evidence in ("first artifact", "second artifact"):
+        result = asyncio.run(scaffold.reviewer.judge("quality", "Assess evidence", evidence, tools=[], max_turns=1))
+        assert result == expected
+    assert "first artifact" not in str(model.inputs[-1])
+    assert scaffold.context.usage.by_source["judge:quality"].requests == 2

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from agents import ModelSettings, OpenAIProvider
 from agents.exceptions import ModelBehaviorError
 from agents.models.interface import Model
 from agents.retry import ModelRetryBackoffSettings, ModelRetrySettings, RetryPolicyContext, retry_policies
+from agents.run_config import CallModelData, ModelInputData
 from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 from openai.types.shared import Reasoning
 
@@ -62,6 +64,58 @@ class ModelConnection:
         :returns: Model settings for the active endpoint.
         """
         return _model_settings(self.model_provider, self._env)
+
+    # docstr-coverage:excused `TODO(AE-392): document select_cache_input.`
+    async def select_cache_input(self, data: CallModelData[Any], *, model: str) -> ModelInputData:
+        return self.cache_input(data.model_data, model=model)
+
+    def cache_input(self, data: ModelInputData, *, model: str | None = None) -> ModelInputData:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
+        """OpenRouter translates these text boundaries to Claude's cache_control blocks.
+
+        Mark stable instructions and retained conversation, never the replaced status tail.
+        Normalize text consistently on every request and copy it so markers cannot enter sessions.
+        """
+        provider = self.model_provider
+        if (
+            provider.type != "openai-compatible"
+            or provider.base_url is None
+            or provider.base_url.host != "openrouter.ai"
+            or not (model or self._model_name()).removeprefix("~").startswith("anthropic/")
+        ):
+            return data
+        selected = list(data.input)
+        if data.instructions:
+            selected.insert(0, {"role": "developer", "content": data.instructions})
+        candidates = []
+        explicit = False
+        for index, item in enumerate(selected):
+            if not isinstance(item, dict):
+                continue
+            field = "output" if item.get("type") == "function_call_output" else "content"
+            if field == "content" and item.get("role") not in {"user", "developer", "system"}:
+                continue
+            content = item.get(field)
+            if isinstance(content, str):
+                content = [{"type": "input_text", "text": content}]
+            elif isinstance(content, list):
+                content = [dict(part) if isinstance(part, dict) else part for part in content]
+            else:
+                continue
+            explicit |= any(isinstance(part, dict) and "prompt_cache_breakpoint" in part for part in content)
+            texts = [
+                position
+                for position, part in enumerate(content)
+                if isinstance(part, dict) and part.get("type") == "input_text" and part.get("text")
+            ]
+            if not texts:
+                continue
+            selected[index] = {**item, field: content}  # type: ignore[call-overload]  # TODO(AE-394)
+            candidate = (index, field, texts[-1])
+            candidates.append(candidate)
+        if candidates and not explicit:
+            for index, field, position in {candidates[0], candidates[-1]}:
+                selected[index][field][position]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # type: ignore[literal-required]  # TODO(AE-394)
+        return ModelInputData(input=selected, instructions=None)
 
     def _model_name(self) -> str:
         """Read the model identifier selected for this run.

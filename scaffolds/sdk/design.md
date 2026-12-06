@@ -60,7 +60,8 @@ Each SDK conversation uses `AgentContext` to select history and prepare the next
 Within that integration, `AgentInventory` retains the assembled agents and exposes
 a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into
 SDK definitions and invocation results. `ScaffoldConnectionManager` owns the model
-client and MCP connection lifecycle, including steering startup and cleanup.
+client and MCP connection lifecycle, including steering startup and cleanup. Judgment gates use
+`IsolatedReviewer` to run fresh SDK participants. Each receives only its review tools and evidence.
 
 The orchestrator receives a generated setup before its persona and static context. It describes the scaffold, phases and gates, available delegates/tools, steering, configured limits, context policy and restart behavior. These instructions are assembled once. Delegates get their own scoped setup and static files. Current phase, iteration, gate outcomes, research state and remaining resources belong in the dynamic user context. MCP launch arguments and environment values are excluded.
 
