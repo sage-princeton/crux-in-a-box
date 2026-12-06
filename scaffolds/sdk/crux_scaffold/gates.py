@@ -9,7 +9,7 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 
@@ -20,7 +20,7 @@ from crux_scaffold.workspace import ReviewWorkspace, RunContext
 
 if TYPE_CHECKING:
     from crux_scaffold.drop_in import DropInDirectory
-    from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+    from crux_scaffold.openai_agents_sdk.verdict import Verdict
 
 MAX_FEEDBACK_CHARS = 4_000
 
@@ -35,13 +35,41 @@ class GateResult(BaseModel):
     next_prompt: str | None = None
 
 
+class GateReviewer(Protocol):
+    """Evaluate one isolated review through the run's configured provider."""
+
+    async def judge(
+        self,
+        name: str,
+        rubric: str,
+        evidence: str,
+        *,
+        tools: list[str],
+        max_turns: int | None,
+        review_workspace: ReviewWorkspace | None = None,
+        model: str | None = None,
+    ) -> Verdict:
+        """Return a structured judgment for one reviewer assignment.
+
+        :param name: Gate identity.
+        :param rubric: Evaluation criteria.
+        :param evidence: Material to evaluate.
+        :param tools: Ordered tool grants.
+        :param max_turns: Reviewer turn limit.
+        :param review_workspace: Isolated artifact snapshot for blind review.
+        :param model: Optional panel member model.
+        :returns: Verdict for this assignment.
+        """
+        ...
+
+
 @dataclass
 class GateContext:
     """What a gate sees: the run, the drop-in, where the loop is, and the orchestrator's last output."""
 
     run: RunContext
     drop_in: DropInDirectory
-    runtime: OpenAIAgentsRuntime
+    runtime: GateReviewer
     phase: str
     iteration: int
     last_output: str
@@ -196,7 +224,7 @@ class LlmJudgeGate(Gate):
 
 
 async def judge_panel(  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392, AE-393)
-    runtime: OpenAIAgentsRuntime, name: str, rubric: str, evidence: str, models: list[str], **options
+    runtime: GateReviewer, name: str, rubric: str, evidence: str, models: list[str], **options
 ) -> tuple[dict, list[dict]]:
     """Ask each model for an independent verdict on the same evidence; the panel passes when a majority passes.
 

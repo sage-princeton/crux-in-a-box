@@ -34,6 +34,7 @@ from crux_scaffold.resources import RESOURCE_PROVIDERS, ResourceMonitor
 from crux_scaffold.steering import Steering
 from crux_scaffold.telemetry import Telemetry
 from crux_scaffold.tools import TOOLS, Rest, RunShell, Tool
+from crux_scaffold.workflow import Workflow
 from crux_scaffold.workspace import RunContext, Sleep, Workspace
 
 
@@ -112,9 +113,18 @@ class Scaffold:
         inventory = AgentInventory(connections, tool_adapter, self._instructions)
         delegates = Delegates(inventory, delegation, tasks.wait_seconds) if config.interactive_delegates else None
         self.reviewer = IsolatedReviewer(self.context, connection, self.tools)
-        return OpenAIAgentsRuntime(
+        runtime = OpenAIAgentsRuntime(
             inventory, self.strategy, tasks, delegates, config, self._research_context, self.reviewer
         )
+        self.workflow = Workflow(
+            lambda: inventory[self.drop_in.config.orchestrator],
+            runtime.conversation,
+            runtime.finish_background,
+            delegates.outstanding if delegates else list,
+            self.reviewer,
+        )
+        runtime.workflow = self.workflow
+        return runtime
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
@@ -538,7 +548,7 @@ class Scaffold:
         self.store.save(self.state)
         try:
             async with self.runtime:
-                return await self.loop.run(self.runtime, self.drop_in, self.context, self.state, self.store)
+                return await self.loop.run(self.workflow, self.drop_in, self.context, self.state, self.store)
         finally:
             try:
                 self.store.save(self.state)

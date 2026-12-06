@@ -350,7 +350,13 @@ def test_reserve_interrupts_research_and_persists_final_phase(scaffold, monkeypa
     )
     scaffold.loop.gates["final_review"] = SimpleNamespace(check=check)
     outcome = asyncio.run(
-        scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, ctx, scaffold.state, scaffold.store)
+        scaffold.loop.run(
+            SimpleNamespace(invoke=run, outstanding=list, reviewer=None),
+            scaffold.drop_in,
+            ctx,
+            scaffold.state,
+            scaffold.store,
+        )
     )
     assert outcome.status == "completed"
     assert calls == ["research", "finalize"]
@@ -390,7 +396,7 @@ def test_deadline_cancels_an_unlimited_inflight_turn_and_saves_state(scaffold, m
     ctx.budget = ctx.budget.model_copy(update={"max_wall_seconds": 0.05})
     ctx.usage.started_at = ctx.now()
     scaffold.state.phase_index = 1
-    runtime = SimpleNamespace(run=run)
+    runtime = SimpleNamespace(invoke=run, outstanding=list, reviewer=None)
     outcome = asyncio.run(scaffold.loop.run(runtime, scaffold.drop_in, ctx, scaffold.state, scaffold.store))
     assert outcome.status == "budget_exhausted"
     assert cancelled == [True]
