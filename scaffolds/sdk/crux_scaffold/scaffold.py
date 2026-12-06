@@ -13,7 +13,8 @@ from typing import Any
 
 import crux_scaffold.experiment_api  # registers experiment-credit provider
 import crux_scaffold.external_resources  # noqa: F401  registers compute resource providers
-from crux_scaffold.coding_agents import CODING_AGENTS, CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
+from crux_scaffold.coding_agents import CODING_AGENTS
 from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
@@ -122,7 +123,7 @@ class Scaffold:
         return {name: TOOLS.create(name, config.tools.get(name, {})) for name in sorted(names)}
 
     # docstr-coverage:excused `TODO(AE-392): document _coding_agents.`
-    def _coding_agents(self) -> dict[str, CodingAgent]:
+    def _coding_agents(self) -> dict[str, CodingAgentAdapter]:
         agents = {}
         for name, table in self.drop_in.config.coding_agents.items():
             cls, options = CODING_AGENTS.resolve(name, table)

@@ -8,7 +8,8 @@ from types import MappingProxyType
 from agents import Agent, FunctionTool, RunConfig, RunContextWrapper
 
 from crux_scaffold.agent import Agent as Participant
-from crux_scaffold.coding_agents import CodingAgent
+from crux_scaffold.coding_agent import CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
 from crux_scaffold.components import count_limit
 from crux_scaffold.config import delegation_order
 from crux_scaffold.configured_agent import CustomAgentConfig, configured_agents
@@ -39,7 +40,9 @@ class AgentInventory:
         self._tool_adapter = tool_adapter
         self._instructions_for = instructions
         self.agent_configs = configured_agents(connections.drop_in.config.agents, tool_adapter.coding_agents)
-        self._participants: dict[str, Participant] = {}
+        self._participants: dict[str, Participant] = {
+            name: CodingAgent(adapter, connections.context) for name, adapter in tool_adapter.coding_agents.items()
+        }
         self.agents: dict[str, Agent] = {}
         self.hooks = UsageHooks(connections.context.usage)
 
@@ -52,7 +55,7 @@ class AgentInventory:
         return self._participants[name]
 
     @property
-    def coding_agents(self) -> Mapping[str, CodingAgent]:
+    def coding_agents(self) -> Mapping[str, CodingAgentAdapter]:
         """Expose the configured coding workers for interactive delegation.
 
         :returns: Coding workers indexed by name.

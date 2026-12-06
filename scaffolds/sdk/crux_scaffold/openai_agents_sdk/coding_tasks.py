@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime
 
-from crux_scaffold.coding_agents import CodingAgent, CodingResult
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter, CodingResult
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.workspace import RunContext
 
@@ -32,12 +32,12 @@ class CodingTasks:
         self._context = context
         self._delegation = delegation
         self.wait_seconds = wait_seconds
-        self._agents: dict[str, CodingAgent] = {}
+        self._agents: dict[str, CodingAgentAdapter] = {}
         self._started: dict[str, datetime] = {}
         self._cancelled: dict[str, tuple[datetime, datetime]] = {}
         self._tasks: dict[str, asyncio.Task[CodingResult]] = {}
 
-    async def run(self, agent: CodingAgent, brief: str) -> str:
+    async def run(self, agent: CodingAgentAdapter, brief: str) -> str:
         """Start a coding brief or return its foreground result.
 
         :param agent: Agent or worker handling the request.
