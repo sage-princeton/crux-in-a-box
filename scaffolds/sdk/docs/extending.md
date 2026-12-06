@@ -606,7 +606,7 @@ resumption, preserving their conversation references and mail. Keep this databas
 This capability boundary governs scaffold tools; it is not an OS sandbox against a full-access coding agent.
 
 `openai-agents` also accepts `interactive_delegates` (default false). In this mode, SDK and coding-delegate tools
-return persistent task IDs immediately. Internal `DelegateTasks` owns asyncio scheduling, cancellation,
+return persistent task IDs immediately. Internal `DelegateTasks` acquires the shared execution slot and owns recovery, outstanding work, cancellation,
 result collection and telemetry export; `DelegateMailboxes` owns persistence. The runtime supplies the SDK
 execution callback and a context-strategy session keyed by task ID. Only the orchestrator receives lifecycle
 and steering tools. Its `request_progress` asks active work for a new report; delegates receive only

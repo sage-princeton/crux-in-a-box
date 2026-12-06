@@ -121,13 +121,19 @@ class DelegateMailboxes:
         """
         return self._update(task_id, status=status, result=result)
 
-    def collect(self, task_id: str) -> DelegateTaskRecord:
-        """Record handoff of a terminal result.
+    def collect(self, task_id: str) -> DelegateTaskRecord | None:
+        """Claim a terminal result once, even when two inbox readers race.
 
         :param task_id: Assignment being collected.
-        :returns: Collected assignment.
+        :returns: Claimed assignment, or None when no terminal result is available.
         """
-        return self._update(task_id, collected=True)
+        with self._connect() as db:
+            row = db.execute(
+                """UPDATE tasks SET collected=1, updated_at=?
+                   WHERE id=? AND status!='running' AND collected=0 RETURNING *""",
+                (_now(), task_id),
+            ).fetchone()
+            return task_from_row(row) if row else None
 
     def save_native_thread(self, task_id: str, thread_id: str) -> None:
         """Bind the native resume handle to the assignment.
@@ -158,11 +164,16 @@ class DelegateMailboxes:
                 self._event(db, task.status, task)
             return task
 
-    def recover(self) -> None:
-        """A restarted runtime owns no old asyncio tasks. Keep their mail and explicit resumable identity."""
-        for task in self.summary():
-            if task.status == "running":
-                self.finish(task.id, "interrupted", "Runtime restarted; explicitly resume or collect.")
+    def interrupt_running(self) -> None:
+        """Recover abandoned executions in one transaction while retaining mail and checkpoints."""
+        with self._connect() as db:
+            rows = db.execute(
+                """UPDATE tasks SET status='interrupted', updated_at=?, result=?
+                   WHERE status='running' RETURNING *""",
+                (_now(), "Runtime restarted; explicitly resume or collect."),
+            ).fetchall()
+            for row in rows:
+                self._event(db, "interrupted", task_from_row(row))
 
     def send(
         self, task_id: str, text: str, *, reply_to: str | None = None, kind: MessageKind = "steer"
