@@ -8,15 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import AsyncIterator, Callable, Mapping
-from contextlib import AsyncExitStack, asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from pathlib import Path
+from types import TracebackType
 from typing import Any, Self
 
 from agents import (
     Agent,
     RunConfig,
     Runner,
+    Session,
     set_tracing_disabled,
 )
 from agents.run_config import CallModelData, ModelInputData
@@ -67,6 +69,9 @@ class OpenAIAgentsRuntime:
         :param research_context: Callback for refreshed per-agent instructions.
         :param reviewer: Isolated gate execution service.
         """
+        self.session: Session
+        self.resources: Callable[[], AbstractAsyncContextManager[None]]
+        self.stop_work: Callable[[], Awaitable[None]]
         self.workflow: Workflow
         self.judge = reviewer.judge
         self.inventory = inventory
@@ -104,30 +109,20 @@ class OpenAIAgentsRuntime:
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
     async def __aenter__(self) -> Self:
-        trace_agents_sdk(self.context.telemetry)
-        self.build()
-        if self.delegates:
-            self.delegates.recover()
-        try:
-            check_names = self.inventory.check_result_names if self.config.background_coding or self.delegates else None
-            await self.inventory.connections.open(
-                check_names, escalate=any(tool.type_name == "escalate" for tool in self.inventory.tools.values())
-            )
-            self.session = self.context_strategy.session(self.drop_in.config.orchestrator, self.context)
-        except BaseException as exc:
-            await self.inventory.connections.close()
-            self.inventory.connections.startup_failed(exc)
-            raise
+        self._scope = self.resources()
+        await self._scope.__aenter__()
         return self
 
-    # docstr-coverage:excused `TODO(AE-392): document __aexit__.`
-    async def __aexit__(self, *exc_info: object) -> None:
-        try:
-            if self.delegates:
-                await self.delegates.close()
-            await self._coding_tasks.cancel()
-        finally:
-            await self.inventory.connections.close()
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        """Release the scaffold scope opened for a direct SDK invocation.
+
+        :param exc_type: Type of failure from the caller.
+        :param exc: Failure received by the scope.
+        :param traceback: Original failure traceback.
+        """
+        await self._scope.__aexit__(exc_type, exc, traceback)
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
@@ -151,9 +146,7 @@ class OpenAIAgentsRuntime:
                 yield Conversation(name, prompt_input)
             self._pending_turn_path().unlink(missing_ok=True)
         except BaseException as exc:
-            if self.delegates:
-                await self.delegates.close()
-            await self._coding_tasks.cancel()
+            await self.stop_work()
             # Compaction has already had its chance to shrink an oversized request.
             if isinstance(exc, BadRequestError):
                 raise ModelRequestError from None

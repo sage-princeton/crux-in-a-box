@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import UTC
 from decimal import Decimal
 from functools import partial
@@ -26,7 +27,7 @@ from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.isolated_reviewer import IsolatedReviewer
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
-from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime, trace_agents_sdk
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
 from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
 from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
@@ -101,29 +102,33 @@ class Scaffold:
         """
         delegation = DelegationLimiter(self.drop_in.config.delegation.max_concurrent)
         wait = config.coding_result_wait_seconds
-        tasks = CodingTasks(
+        self.coding_tasks = CodingTasks(
             self.context,
             delegation,
             starts_in_background=config.background_coding,
             wait_seconds=None if wait == "unlimited" else wait,
         )
-        tool_adapter = SdkToolAdapter(self.tools, self.coding_agents, tasks, delegation)
+        tool_adapter = SdkToolAdapter(self.tools, self.coding_agents, self.coding_tasks, delegation)
         connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
-        connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
-        inventory = AgentInventory(connections, tool_adapter, self._instructions)
-        delegates = Delegates(inventory, delegation, tasks.wait_seconds) if config.interactive_delegates else None
+        self.connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
+        inventory = AgentInventory(self.connections, tool_adapter, self._instructions)
+        self.delegates = (
+            Delegates(inventory, delegation, self.coding_tasks.wait_seconds) if config.interactive_delegates else None
+        )
         self.reviewer = IsolatedReviewer(self.context, connection, self.tools)
         runtime = OpenAIAgentsRuntime(
-            inventory, self.strategy, tasks, delegates, config, self._research_context, self.reviewer
+            inventory, self.strategy, self.coding_tasks, self.delegates, config, self._research_context, self.reviewer
         )
         self.workflow = Workflow(
             lambda: inventory[self.drop_in.config.orchestrator],
             runtime.conversation,
             runtime.finish_background,
-            delegates.outstanding if delegates else list,
+            self.delegates.outstanding if self.delegates else list,
             self.reviewer,
         )
         runtime.workflow = self.workflow
+        runtime.resources = self.resources
+        runtime.stop_work = self.stop_work
         return runtime
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
@@ -537,6 +542,43 @@ class Scaffold:
         ]
         return lines
 
+    @asynccontextmanager
+    async def resources(self) -> AsyncIterator[None]:
+        """Recover tasks and open connections for one run, releasing them on every exit.
+
+        :yields: Control after the orchestrator's session and transports are ready.
+        :raises BaseException: Propagates startup errors and interruptions after cleanup.
+        """
+        async with AsyncExitStack() as cleanup:
+            cleanup.push_async_callback(self.connections.close)
+            cleanup.push_async_callback(self.stop_work)
+            try:
+                trace_agents_sdk(self.context.telemetry)
+                self.runtime.build()
+                if self.delegates:
+                    self.delegates.recover()
+                check_names = (
+                    self.runtime.inventory.check_result_names
+                    if self.runtime.config.background_coding or self.delegates
+                    else None
+                )
+                await self.connections.open(
+                    check_names, escalate=any(t.type_name == "escalate" for t in self.tools.values())
+                )
+                self.runtime.session = self.strategy.session(self.drop_in.config.orchestrator, self.context)
+            except BaseException as exc:
+                self.connections.startup_failed(exc)
+                raise
+            yield
+
+    async def stop_work(self) -> None:
+        """Stop interactive and background tasks before their transports close."""
+        try:
+            if self.delegates:
+                await self.delegates.close()
+        finally:
+            await self.coding_tasks.cancel()
+
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self) -> LoopOutcome:
         now = self.context.now()
@@ -547,7 +589,7 @@ class Scaffold:
         self.state.process_started_at = now
         self.store.save(self.state)
         try:
-            async with self.runtime:
+            async with self.resources():
                 return await self.loop.run(self.workflow, self.drop_in, self.context, self.state, self.store)
         finally:
             try:
