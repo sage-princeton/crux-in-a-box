@@ -34,6 +34,7 @@ from crux_scaffold.context_strategies import ContextStrategy, is_standing_contex
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
@@ -273,35 +274,18 @@ class OpenAIAgentsRuntime:
         delegate_context = self.delegates.assignment(data.agent.name) if self.delegates else None
         session_id = data.agent.name if is_orchestrator else None
         pinned_mail = []  # type: ignore[var-annotated]  # TODO(AE-394)
-        # TODO(AE-328): Extract mailbox consumption into a separate class method.
         if self.delegates:
-            boxes = self.delegates.mailboxes
             if is_orchestrator:
-                messages = boxes.pending("pi")
                 annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
-                if messages:
-                    annotations.append(
-                        "<delegate_messages>\n"
-                        + json.dumps([message.model_dump(mode="json") for message in messages])
-                        + "\n</delegate_messages>"
-                    )
-                    await self.session.add_items([{"role": "user", "content": annotations[-1]}])
-                    boxes.delivered([message.id for message in messages])
+                if self.delegates.pi_inbox.pending():
+                    history_store = ConversationHistory(self.session)
+                    annotations.extend(await history_store.admit_mail(self.delegates.pi_inbox))
             elif delegate_context:
                 mailbox, pinned_mail = delegate_context
                 session_id = mailbox.task_id
-                messages = boxes.pending("delegate", session_id)
-                if messages:
-                    envelope = {
-                        "role": "user",
-                        "content": "<pi_messages>\n"
-                        + json.dumps([message.model_dump(mode="json") for message in messages])
-                        + "\n</pi_messages>",
-                    }
-                    session = self.context_strategy.session(session_id, self.context)
-                    await session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
-                    pinned_mail.append(envelope)
-                    boxes.delivered([message.id for message in messages])
+                history_store = ConversationHistory(self.context_strategy.session(session_id, self.context))
+                envelopes = await history_store.admit_mail(mailbox.inbox)
+                pinned_mail.extend({"role": "user", "content": text} for text in envelopes)
             self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
