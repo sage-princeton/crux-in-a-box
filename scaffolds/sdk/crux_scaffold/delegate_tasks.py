@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_message import DelegateMessage
 from crux_scaffold.delegate_task_record import DelegateTaskRecord
@@ -20,7 +21,7 @@ class DelegateTasks:
     def __init__(  # noqa: DOC101, DOC103  # TODO(AE-330)
         self,
         mailboxes: DelegateMailboxes,
-        execute: Callable[[DelegateTaskRecord, str], Awaitable[str]],
+        execute: Callable[[DelegateTaskRecord, Conversation], Awaitable[str]],
         telemetry: Telemetry,
     ) -> None:
         self.mailboxes, self.execute, self.telemetry = mailboxes, execute, telemetry
@@ -39,17 +40,20 @@ class DelegateTasks:
         return task.model_dump(mode="json", include=set(keys))
 
     # docstr-coverage:excused `TODO(AE-330): document _launch.`
-    def _launch(self, task: DelegateTaskRecord, prompt: str) -> None:
+    def _launch(self, task: DelegateTaskRecord, prompt: str, *, resuming: bool = False) -> None:
         # docstr-coverage:excused `TODO(AE-330): document run.`
         async def run():  # type: ignore[no-untyped-def]  # TODO(AE-393)
             try:
-                next_prompt = prompt
+                mailbox = self.mailboxes.delegate(task.id)
+                conversation = Conversation(task.id, prompt, mailbox, resuming)
                 while True:
-                    result = await self.execute(task, next_prompt)
+                    result = await self.execute(task, conversation)
                     if not self.mailboxes.pending("delegate", task.id):
                         break
                     # Mail arriving during the last model call still belongs to this conversation.
-                    next_prompt = "Continue using the PI messages that arrived as your last turn ended."
+                    conversation = Conversation(
+                        task.id, "Continue using the PI messages that arrived as your last turn ended.", mailbox, True
+                    )
             except asyncio.CancelledError:
                 self.mailboxes.update(task.id, status="interrupted", result="Interrupted; partial work may exist.")
                 raise
@@ -100,7 +104,7 @@ class DelegateTasks:
             await self.stop(task_id)
         active = self.tasks.get(task_id)
         if not active or active.done():
-            self._launch(task, "Continue the assigned brief using the new PI messages.")
+            self._launch(task, "Continue the assigned brief using the new PI messages.", resuming=True)
         self.flush_events()
         return receipt
 
