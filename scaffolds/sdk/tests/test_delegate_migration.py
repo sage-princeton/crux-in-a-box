@@ -94,11 +94,12 @@ def test_upgrade_preserves_history_receipts_and_order(tmp_path: Path) -> None:
     assert [event.id for event in store.events()] == ["pending"]
     assert DelegateMailboxes(path).summary() == store.summary()
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute("SELECT rowid FROM tasks ORDER BY rowid").fetchall() == [(4,), (9,)]
         assert db.execute("SELECT rowid FROM messages ORDER BY rowid").fetchall() == [(3,), (8,), (12,)]
-    store.update("new", status="completed", collected=True)
+    store.finish("new", "completed", "done")
+    store.collect("new")
     third = store.start("worker", "Third brief")
     assert store.latest("worker") == third
 
@@ -193,3 +194,44 @@ def test_sql_rejects_invalid_state(tmp_path: Path, statement: str) -> None:
             db.execute(statement)
     assert store.get(task.id) == task
     assert store.pending("pi") == [message]
+
+
+def test_caller_survives_recovery_and_native_checkpoint_updates(tmp_path: Path) -> None:
+    """Persist the configured caller across coordinator and native MCP writes.
+
+    :param tmp_path: Directory shared by separate mailbox handles.
+    """
+    path = tmp_path / "delegates.sqlite"
+    legacy_database(path)
+    store = DelegateMailboxes(path, orchestrator="lead")
+    assert store.get("new").caller == "lead"
+    task = store.start("reviewer", "Check artifact")
+    worker = DelegateMailboxes(path)
+    worker.save_native_thread(task.id, "thread-1")
+    store.finish(task.id, "interrupted", "stopped")
+    worker.save_native_usage(task.id, {"input_tokens": 3})
+    saved = store.get(task.id)
+    assert (saved.caller, saved.status, saved.conversation_id, saved.usage) == (
+        "lead",
+        "interrupted",
+        "thread-1",
+        {"input_tokens": 3},
+    )
+
+
+def test_v1_database_opened_by_mcp_before_orchestrator(tmp_path: Path) -> None:
+    """Allow a task-bound process to open old rows before their owner supplies its identity.
+
+    :param tmp_path: Directory for a version-one database.
+    """
+    path = tmp_path / "delegates.sqlite"
+    store = DelegateMailboxes(path)
+    task = store.start("worker", "Check artifact")
+    store.save_native_thread(task.id, "thread-1")
+    with sqlite3.connect(path) as db:
+        db.execute("ALTER TABLE tasks DROP COLUMN caller")
+        db.execute("PRAGMA user_version=1")
+    assert DelegateMailboxes(path).get(task.id).caller is None
+    saved = DelegateMailboxes(path, orchestrator="editor").get(task.id)
+    assert (saved.caller, saved.conversation_id) == ("editor", "thread-1")
+    assert DelegateMailboxes(path, orchestrator="another").get(task.id) == saved

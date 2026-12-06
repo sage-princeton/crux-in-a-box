@@ -11,6 +11,7 @@ _SCHEMA = (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL,
         brief TEXT NOT NULL,
+        caller TEXT,
         status TEXT NOT NULL CHECK(status IN ('running', 'interrupted', 'failed', 'completed')),
         started_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
@@ -50,9 +51,13 @@ def initialize_database(db: sqlite3.Connection) -> None:
     """
     db.execute("BEGIN IMMEDIATE")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise ValueError(f"Unsupported delegate database version {version}")
+    if version == 2:
+        return
     if version == 1:
+        db.execute("ALTER TABLE tasks ADD COLUMN caller TEXT")
+        db.execute("PRAGMA user_version=2")
         return
     legacy_tasks = any(row[1] == "data" for row in db.execute("PRAGMA table_info(tasks)"))
     legacy_messages = any(row[1] == "data" for row in db.execute("PRAGMA table_info(messages)"))
@@ -66,7 +71,7 @@ def initialize_database(db: sqlite3.Connection) -> None:
         _migrate_tasks(db)
     if legacy_messages:
         _migrate_messages(db)
-    db.execute("PRAGMA user_version=1")
+    db.execute("PRAGMA user_version=2")
 
 
 def task_from_row(row: sqlite3.Row) -> DelegateTaskRecord:
@@ -100,9 +105,9 @@ def insert_task(db: sqlite3.Connection, task: DelegateTaskRecord, rowid: int | N
     """
     db.execute(
         """INSERT INTO tasks
-            (rowid, id, name, brief, status, started_at, updated_at, collected, result,
+            (rowid, id, name, brief, caller, status, started_at, updated_at, collected, result,
              conversation_id, usage_json, extra_json)
-            VALUES (:rowid, :id, :name, :brief, :status, :started_at, :updated_at,
+            VALUES (:rowid, :id, :name, :brief, :caller, :status, :started_at, :updated_at,
                     :collected, :result, :conversation_id, :usage_json, :extra_json)""",
         _task_values(task) | {"rowid": rowid},
     )

@@ -34,7 +34,8 @@ def test_task_ids_prevent_cross_task_replies_and_overlap(tmp_path):  # type: ign
     with pytest.raises(ValueError, match="outstanding"):
         boxes.start("worker", "Two")
     question = boxes.delegate(first.id).ask_pi("Proceed?")
-    boxes.update(first.id, status="completed", result="done", collected=True)
+    boxes.finish(first.id, "completed", "done")
+    boxes.collect(first.id)
     second = boxes.start("worker", "Two")
     assert first.id != second.id
     with pytest.raises(ValueError, match="question"):
@@ -47,7 +48,8 @@ def test_task_ids_prevent_cross_task_replies_and_overlap(tmp_path):  # type: ign
 def test_restart_marks_active_work_interrupted_without_erasing_history(tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("worker", "One")
-    boxes.update(task.id, conversation_id="native-thread", usage={"input_tokens": 100})
+    boxes.save_native_thread(task.id, "native-thread")
+    boxes.save_native_usage(task.id, {"input_tokens": 100})
     boxes.send(task.id, "Please inspect the tests")
     boxes.recover()
     recovered = boxes.get(task.id)
