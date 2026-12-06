@@ -167,7 +167,13 @@ def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypat
     context.budget = context.budget.model_copy(update={"max_wall_seconds": 0.05})
     scaffold.state.phase_index = 1
     outcome = asyncio.run(
-        scaffold.loop.run(SimpleNamespace(run=run), scaffold.drop_in, context, scaffold.state, scaffold.store)
+        scaffold.loop.run(
+            SimpleNamespace(invoke=run, outstanding=list, reviewer=None),
+            scaffold.drop_in,
+            context,
+            scaffold.state,
+            scaffold.store,
+        )
     )
     assert outcome.status == "budget_exhausted"
     assert cancelled == [True]

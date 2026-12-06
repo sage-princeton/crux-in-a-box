@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping
-from contextlib import AsyncExitStack
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any, Self
 
@@ -40,6 +40,7 @@ from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
 from crux_scaffold.telemetry import Telemetry
+from crux_scaffold.workflow import Workflow
 
 
 class OpenAIAgentsRuntime:
@@ -66,6 +67,7 @@ class OpenAIAgentsRuntime:
         :param research_context: Callback for refreshed per-agent instructions.
         :param reviewer: Isolated gate execution service.
         """
+        self.workflow: Workflow
         self.judge = reviewer.judge
         self.inventory = inventory
         self.context = inventory.connections.context
@@ -129,31 +131,25 @@ class OpenAIAgentsRuntime:
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
+        return await self.workflow.run(prompt, workflow=workflow)
+
+    @asynccontextmanager
+    async def conversation(self, prompt: str, workflow: str) -> AsyncIterator[Conversation]:
+        """Admit the pending PI input and scope SDK tracing for this invocation.
+
+        :param prompt: Selected iteration input.
+        :param workflow: Phase name for tracing and restart admission.
+        :yields: The conversation for the configured orchestrator.
+        :raises ModelRequestError: The provider rejects the request.
+        :raises BaseException: Other errors propagate after pending work is cancelled.
+        """
         self._steering_items = []
         name = self.drop_in.config.orchestrator
         try:
             prompt_input = await self._turn_input(prompt, workflow)
             with sdk_workflow(workflow):
-                outcome = await self.inventory[name].run(Conversation(name, prompt_input))
-            remaining = await self._coding_tasks.drain()
-            if remaining:
-                report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(
-                    remaining
-                )
-                await self.session.add_items([{"role": "user", "content": report}])
-            outcome.final_output = "\n\n".join(part for part in [outcome.final_output, *remaining] if part)
-            if self.delegates:
-                outstanding = self.delegates.outstanding()
-                if outstanding:
-                    outcome = AgentOutcome(
-                        completed=False,
-                        final_output=(
-                            "Delegate work is outstanding. Read delegate_inbox, answer questions, and collect results "
-                            "before finishing. Interrupt work explicitly if it should stop.\n" + json.dumps(outstanding)
-                        ),
-                    )
+                yield Conversation(name, prompt_input)
             self._pending_turn_path().unlink(missing_ok=True)
-            return outcome
         except BaseException as exc:
             if self.delegates:
                 await self.delegates.close()
@@ -162,6 +158,19 @@ class OpenAIAgentsRuntime:
             if isinstance(exc, BadRequestError):
                 raise ModelRequestError from None
             raise
+
+    async def finish_background(self, outcome: AgentOutcome) -> AgentOutcome:
+        """Admit any legacy background coding reports before the next orchestrator turn.
+
+        :param outcome: Orchestrator's final output.
+        :returns: Outcome including uncollected legacy coding reports.
+        """
+        remaining = await self._coding_tasks.drain()
+        if remaining:
+            report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(remaining)
+            await self.session.add_items([{"role": "user", "content": report}])
+            outcome.final_output = "\n\n".join(part for part in [outcome.final_output, *remaining] if part)
+        return outcome
 
     def _pending_turn_path(self) -> Path:  # noqa: DOC201  # TODO(AE-392)
         """Locate the orchestrator's durable input-admission marker outside its workspace."""

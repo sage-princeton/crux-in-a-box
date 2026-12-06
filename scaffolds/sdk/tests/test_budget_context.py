@@ -172,7 +172,7 @@ def test_limits_stop_before_next_iteration_and_restart_keeps_start(drop_in_dir, 
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_start_and_usage_are_saved_even_when_first_turn_is_interrupted.`
-def test_start_and_usage_are_saved_even_when_first_turn_is_interrupted(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+def test_start_and_usage_are_saved_even_when_first_turn_is_interrupted(drop_in_dir, assemble, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     scaffold = assemble(drop_in_dir)
     scaffold.context.now = lambda: START
 
@@ -182,7 +182,8 @@ def test_start_and_usage_are_saved_even_when_first_turn_is_interrupted(drop_in_d
         scaffold.context.usage.add("pm", 10, 5)
         raise asyncio.CancelledError
 
-    scaffold.runtime.run = interrupted
+    scaffold.runtime.build()
+    monkeypatch.setattr(type(scaffold.workflow.orchestrator()), "run", interrupted)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(scaffold.run())
     saved = StateFile(tmp_path / "state").load().usage

@@ -145,7 +145,7 @@ Allowance is mutable state on the shared tool instance, not persisted run state.
 - **`GateContext`** carries:
   - `run`, the `RunContext`;
   - `drop_in`;
-  - `runtime`, for gates that ask a model;
+  - `runtime`, the SDK-neutral `GateReviewer` providing `judge` for gates that ask a model;
   - `phase` and `iteration`;
   - `last_output`, the orchestrator's final output for the iteration.
 - **`GateResult`** has:
@@ -222,7 +222,7 @@ Existing numeric defaults are preserved. These settings do not disable budget
 checks or delegation policies. A resource-driven drop-in must additionally monitor
 in-flight work if it disables turn limits; `phased` only checks between iterations.
 
-- It is constructed with the declared `gates` as a dependency. `run(runtime, drop_in, ctx, state, store) -> LoopOutcome` drives `runtime.run(prompt, workflow=…)` until it is done.
+- It is constructed with the declared `gates` as a dependency. `run(runtime, drop_in, ctx, state, store) -> LoopOutcome` receives the run’s `Workflow` as its first argument. Its existing `run(prompt, workflow=…)` entry point admits the PI conversation, executes the orchestrator and reports uncollected work. The phased loop checks outstanding results before evaluating gates.
 - **Resumable:**
   - keep progress in `RunState`;
   - call `store.save(state)` after every iteration, so a restarted scaffold resumes where it stopped;
