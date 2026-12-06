@@ -158,17 +158,17 @@ def test_all_sdk_call_paths_reject_without_retry(wire, drop_in_dir, assemble, ca
             return await probe_model(
                 scaffold.context.env, "probe", NullTelemetry(), model_provider=scaffold.runtime.config.model_provider
             )
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             if caller == "pi":
-                return await runtime.run("request", workflow="test")
+                return await scaffold.workflow.run("request", workflow="test")
             if caller == "judge":
-                return await runtime.judge("check", "rubric", "evidence", tools=[], max_turns=1)
+                return await scaffold.reviewer.judge("check", "rubric", "evidence", tools=[], max_turns=1)
             strategy = Compaction("context", Compaction.Options())  # type: ignore[call-arg]  # TODO(AE-399)
             return await strategy._summarize(
                 [{"role": "user", "content": "history"}],
                 ctx=scaffold.context,
-                agent=runtime.inventory.agents["pm"],
-                model_provider=runtime.run_config.model_provider,
+                agent=scaffold.runtime.inventory.agents["pm"],
+                model_provider=scaffold.runtime.run_config.model_provider,
                 instructions="instructions",
                 prepare_input=lambda data: data,
             )
@@ -193,12 +193,12 @@ def test_compaction_shrinks_serialized_requests_and_preserves_reasoning(wire, dr
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             return await Compaction("context", Compaction.Options())._summarize(  # type: ignore[call-arg]  # TODO(AE-399)
                 history,
                 ctx=scaffold.context,
-                agent=runtime.inventory.agents["pm"],
-                model_provider=runtime.run_config.model_provider,
+                agent=scaffold.runtime.inventory.agents["pm"],
+                model_provider=scaffold.runtime.run_config.model_provider,
                 instructions="fixed",
                 prepare_input=lambda data: data,
             )

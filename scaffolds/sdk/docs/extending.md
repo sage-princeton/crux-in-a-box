@@ -145,7 +145,7 @@ Allowance is mutable state on the shared tool instance, not persisted run state.
 - **`GateContext`** carries:
   - `run`, the `RunContext`;
   - `drop_in`;
-  - `runtime`, the SDK-neutral `GateReviewer` providing `judge` for gates that ask a model;
+  - `reviewer`, the SDK-neutral `GateReviewer` providing `judge` for gates that ask a model;
   - `phase` and `iteration`;
   - `last_output`, the orchestrator's final output for the iteration.
 - **`GateResult`** has:
@@ -154,7 +154,7 @@ Allowance is mutable state on the shared tool instance, not persisted run state.
   - an optional `next_prompt`, which replaces the continue prompt.
 
   Cap long feedback, as `command` does with `MAX_FEEDBACK_CHARS`.
-- **A judgment gate uses an isolated reviewer.** `llm_judge` calls `ctx.runtime.judge(...)`, which delegates to the run’s `IsolatedReviewer`. Each review runs a fresh `CustomAgent` with no session. It sees the rubric and the evidence the gate assembles, and checks the work with the scaffold tools the gate names. A new judgment gate also calls `judge`, rather than an SDK, so gates stay SDK-neutral.
+- **A judgment gate uses an isolated reviewer.** `llm_judge` calls `ctx.reviewer.judge(...)`, which is the run’s `IsolatedReviewer`. Each review runs a fresh `CustomAgent` with no session. It sees the rubric and the evidence the gate assembles, and checks the work with the scaffold tools the gate names. A new judgment gate also calls `judge`, rather than an SDK, so gates stay SDK-neutral.
 - **`tools`** lists the scaffold tools a gate's checks call, by declared name. The scaffold builds them along with the agents' tools. The default is none; `llm_judge` returns its `tools` option (`read_file` and `list_files` unless declared).
 - **`validate_tools(tools)`** runs in the composition root after tools are built and before the runtime is
   constructed. The default does nothing; `llm_judge` rejects unsafe tools in blind mode at assembly time.
@@ -188,7 +188,7 @@ memory, so later source edits cannot change that review's evidence. No original 
 is exposed. `read_file` and `read_bytes` accept exact aliases; `list_files(".")` returns only aliases. Other reads,
 directory listings, path resolution, writes and shell commands fail. Errors do not echo physical paths.
 
-The gate sends only the fixed rubric and sorted alias list to `runtime.judge`, passing the snapshot as
+The gate sends only the fixed rubric and sorted alias list to `reviewer.judge`, passing the snapshot as
 `review_workspace`. Only exact built-in `read_file`, `list_files` and `read_pdf` implementations are allowed;
 subclasses and custom commands cannot bypass the boundary. Those tools can have declared names, which must also
 be neutral. A fresh reviewer agent uses no session, delegate, MCP server, standing context or context strategy.
@@ -222,7 +222,7 @@ Existing numeric defaults are preserved. These settings do not disable budget
 checks or delegation policies. A resource-driven drop-in must additionally monitor
 in-flight work if it disables turn limits; `phased` only checks between iterations.
 
-- It is constructed with the declared `gates` as a dependency. `run(runtime, drop_in, ctx, state, store) -> LoopOutcome` receives the run’s `Workflow` as its first argument. Its existing `run(prompt, workflow=…)` entry point admits the PI conversation, executes the orchestrator and reports uncollected work. The phased loop checks outstanding results before evaluating gates.
+- It is constructed with the declared `gates` as a dependency. `run(workflow, drop_in, ctx, state, store) -> LoopOutcome` receives the run’s `Workflow` as its first argument. `workflow.run(prompt, workflow=…)` admits the PI conversation, executes the orchestrator and returns an incomplete outcome while delegate results are uncollected, so gates wait for collection. A turn that fails or is cancelled stops delegated work before the error reaches the loop; a custom loop can cancel a turn and then start another phase in the same run. `workflow.reviewer` is the gate reviewer.
 - **Resumable:**
   - keep progress in `RunState`;
   - call `store.save(state)` after every iteration, so a restarted scaffold resumes where it stopped;
@@ -293,7 +293,9 @@ Register a subclass of `crux_scaffold.coding_agent_adapter.CodingAgentAdapter` t
 | `AgentInventory` | Retain assembled SDK agents and bind their tools and delegates in dependency order. Its read-only `agent_configs` index distinguishes `CustomAgentConfig` and `CodingAgentConfig`. `permitted_tools(name)` returns that participant's ordered grants using the run's shared tool instances. Its static `create_agent` factory constructs an agent without registering it. |
 | `DelegationLimiter` | Share capacity, suspend nested callers and reacquire slots before continuing. |
 | `CodingTasks` | Run, inspect, collect, drain and cancel background coding work. |
-| `OpenAIAgentsRuntime` | Run orchestrator turns and isolated judge panels, refresh model input and manage interactive delegate conversations. |
+| `IsolatedReviewer` | Run each gate review as a fresh `CustomAgent` with no session, charged to the run's usage. |
+| `Workflow` | Bind the orchestrator, conversation admission, outstanding-result check, reviewer and shutdown for the loop. `Scaffold.workflow` is the instance passed to `Loop.run`. |
+| `OpenAIAgentsRuntime` | Admit orchestrator conversations, refresh model input and bind participant sessions and mailboxes. |
 
 Explore the [interactive architecture diagram](openai-agents-sdk.html) or [open the PNG](openai-agents-sdk.png).
 
@@ -306,13 +308,11 @@ modules under `openai_agents_sdk/`.
 
 `scaffold.py` supplies stable `instructions(agent_name)` and refreshed `research_context(agent_name)` callbacks. Generated setup is scoped to each agent's capabilities. Current workflow, gate outcomes, remaining rest and bounded research files are refreshed at every model boundary, independently of conversation selection.
 
-`runtime_overrides={"models": ...}` supplies scripted test models through `ModelConnection`. The module-level `probe_model(env, prompt, telemetry, *, model_provider)` makes a traced provisioning call using the same provider configuration, without assembling a runtime. Provisioning ignores steering and unresolved operator placeholders; `check` and `run` require prepared inputs.
+To drive turns directly, as tests and verification scripts do, open `async with scaffold.resources():` and call `scaffold.workflow.run(prompt, workflow=…)` or `scaffold.reviewer.judge(...)`. `runtime_overrides={"models": ...}` supplies scripted test models through `ModelConnection`. The module-level `probe_model(env, prompt, telemetry, *, model_provider)` makes a traced provisioning call using the same provider configuration, without assembling a runtime. Provisioning ignores steering and unresolved operator placeholders; `check` and `run` require prepared inputs.
 
 | Runtime method | Contract |
 |---|---|
-| `async __aenter__` / `async __aexit__` | Open SDK resources and durable sessions; stop active delegate work before closing resources. |
-| `run(prompt, *, workflow)` | Continue the orchestrator session and return an `AgentOutcome`. Outstanding interactive work makes the turn incomplete. |
-| `judge(name, rubric, evidence, *, tools, max_turns, review_workspace=None, model=None)` | Run a fresh isolated judge, optionally using a panel model and a confined review workspace. Return a failing `Verdict` when turns run out. |
+| `conversation(prompt, workflow)` | Async context manager admitting one orchestrator turn: deduplicate the pending input after a restart, scope SDK tracing, and map a rejected provider request to `ModelRequestError`. |
 | `describe()` | Build and describe the configured provider, agents and tools without model calls. |
 | `coding_status()` | Report running, uncollected or unreported cancelled coding work for the orchestrator's dynamic context. |
 
@@ -374,7 +374,7 @@ The [Google Argon smoke test drop-in](../run-harness/google-argon-smoke-test/sca
 - Every agent that can delegate to `engineer` also receives the generated `engineer_result` tool. Concurrent collectors claim a completed result once. Its required boolean `wait` selects an immediate status/result check (`false`) or an await of the result (`true`). A native wait needs no repeated model calls and does not use `rest` allowance. `[runtime] coding_result_wait_seconds` (default 1800, or `"unlimited"`) bounds each `wait=true`; when it elapses the tool returns a running status (start time, age, seconds since `last_activity`) and the brief keeps running. A wait never awaits the task itself, so cancelling the waiting call never cancels the brief.
 - There is one outstanding task per declared coding-agent name across all callers. A second start is rejected until the first result is collected, including when the worker has already finished. The refusal says whether the worker is still running, and since when. The result is shared across callers and collection releases the slot for another brief.
 - Generated result-tool names must not conflict with other tools or delegates. Declared-name conflicts are rejected while assembling; MCP tool-name conflicts are checked when connecting the servers. Both checks happen before any model call.
-- Before `runtime.run` returns normally or because `max_turns` was reached, it awaits every outstanding coding task, appends uncollected outputs to `AgentOutcome.final_output`, and records them in the existing PI session with the prefix `Scaffold coding completion report`, preserving completed results for the next iteration or restart. Thus phase gates and the loop's state/usage save run after the work finishes. Finishing the PI's response does not detach a worker; persisting completed results does not resume pending tasks.
+- Before `Workflow.invoke` returns normally or because `max_turns` was reached, it awaits every outstanding coding task, appends uncollected outputs to `AgentOutcome.final_output`, and records them in the existing PI session with the prefix `Scaffold coding completion report`, preserving completed results for the next iteration or restart. Thus phase gates and the loop's state/usage save run after the work finishes. Finishing the PI's response does not detach a worker; persisting completed results does not resume pending tasks.
 - On exceptions or cancellation, the runtime cancels and awaits running tasks; finished results stay collectable. It remembers each cancelled brief's start and cancellation times: the next `<name>_result` reports that the brief was cancelled and its worker stopped, and that partial changes may be in the workspace; a new brief for that name reports it in its start status instead. `coding_status()` lists running, uncollected and unreported cancelled briefs for the orchestrator's research context, so a compacted conversation does not lose track of them. Background tasks are ephemeral: there is no durable job registry, restart attachment, or recovery contract.
 - Coding usage and progress keep the existing `CodingAgentAdapter.run` telemetry/ledger path. Waiting imposes no cumulative coding wall-time limit; the loop still checks its token budget between iterations.
 

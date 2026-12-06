@@ -351,13 +351,13 @@ def test_a_cancelled_brief_stops_once_and_is_reported_to_its_result_tool(drop_in
             worker,
             delegation_wait,
         )
-        async with runtime:
-            first = asyncio.create_task(runtime.run("start", workflow="work"))
+        async with scaffold.resources():
+            first = asyncio.create_task(scaffold.workflow.run("start", workflow="work"))
             await waiting.wait()
             first.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await first
-            return await runtime.run("finalize", workflow="finalize")
+            return await scaffold.workflow.run("finalize", workflow="finalize")
 
     assert asyncio.run(run()).final_output == "finalized"
     assert events == ["stopped"]
@@ -473,9 +473,9 @@ def test_drained_results_remain_visible_in_the_next_pi_turn(drop_in_dir, assembl
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime:
-            await scaffold.runtime.run("start work", workflow="first")
-            await scaffold.runtime.run("review the result", workflow="second")
+        async with scaffold.resources():
+            await scaffold.workflow.run("start work", workflow="first")
+            await scaffold.workflow.run("review the result", workflow="second")
 
     asyncio.run(run())
     assert "[coding agent completed]" in str(pm.inputs[-1])

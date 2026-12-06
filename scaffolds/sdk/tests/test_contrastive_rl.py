@@ -168,7 +168,7 @@ def test_full_run_deadline_cancels_work_and_requests_cleanup(scaffold, monkeypat
     scaffold.state.phase_index = 1
     outcome = asyncio.run(
         scaffold.loop.run(
-            SimpleNamespace(invoke=run, outstanding=list, reviewer=None),
+            SimpleNamespace(run=run, reviewer=None),
             scaffold.drop_in,
             context,
             scaffold.state,

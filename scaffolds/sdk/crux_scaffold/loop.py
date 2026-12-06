@@ -17,7 +17,7 @@ from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.gates import Gate, GateContext, GateResult
 from crux_scaffold.usage import UsageLedger
-from crux_scaffold.workflow import Workflow, gate_outcome
+from crux_scaffold.workflow import Workflow
 from crux_scaffold.workspace import RunContext
 
 
@@ -79,7 +79,7 @@ class Loop(Component):
     @abstractmethod
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(
-        self, runtime: Workflow, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
+        self, workflow: Workflow, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
     ) -> LoopOutcome: ...
 
     @abstractmethod
@@ -115,7 +115,7 @@ class PhasedLoop(Loop):
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
     async def run(
-        self, runtime: Workflow, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
+        self, workflow: Workflow, drop_in: DropInDirectory, ctx: RunContext, state: RunState, store: StateFile
     ) -> LoopOutcome:
         phases = self.options.phases  # type: ignore[attr-defined]  # TODO(AE-394)
         last_output = ""
@@ -130,10 +130,9 @@ class PhasedLoop(Loop):
                 with ctx.telemetry.trace(
                     f"{phase.name} #{state.iteration}", {"phase": phase.name, "iteration": state.iteration}
                 ):
-                    turn = await runtime.invoke(prompt, workflow=phase.name)
-                    turn = gate_outcome(turn, runtime.outstanding())
+                    turn = await workflow.run(prompt, workflow=phase.name)
                     last_output = turn.final_output
-                    gate_ctx = GateContext(ctx, drop_in, runtime.reviewer, phase.name, state.iteration, last_output)
+                    gate_ctx = GateContext(ctx, drop_in, workflow.reviewer, phase.name, state.iteration, last_output)
                     results = [await self.gates[gate].check(gate_ctx) for gate in phase.gates] if turn.completed else []
             except BaseException:
                 state.iteration -= 1

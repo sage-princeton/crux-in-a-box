@@ -166,8 +166,8 @@ def test_the_orchestrator_continues_from_its_handoff_in_this_run_and_after_a_rel
 
     # docstr-coverage:excused `TODO(AE-397): document resume.`
     async def resume():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with second.runtime:
-            await second.runtime.run("Continue with B", workflow="resume")
+        async with second.resources():
+            await second.workflow.run("Continue with B", workflow="resume")
 
     asyncio.run(resume())
     resumed = pm2.inputs[0]

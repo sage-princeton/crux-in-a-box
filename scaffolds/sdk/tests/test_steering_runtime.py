@@ -102,8 +102,8 @@ def test_no_model_polling_is_needed_and_delivery_survives_restart(drop_in_dir, a
     async def resumed():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         pm2 = ScriptedModel(say("resumed"))
         second = assemble(drop_in_dir, {"pm": pm2}, env=env)
-        async with second.runtime:
-            await second.runtime.run("Continue", workflow="resume")
+        async with second.resources():
+            await second.workflow.run("Continue", workflow="resume")
             history = await second.runtime.session.get_items()
         assert len(messages(history)) == 1
         assert "<resource_status>" not in str(history)
@@ -143,7 +143,7 @@ def test_pending_steering_wakes_rest_without_sleep(drop_in_dir, assemble, tmp_pa
 
     # docstr-coverage:excused `TODO(AE-397): document check.`
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime:
+        async with scaffold.resources():
             result = await scaffold.tools["rest"].invoke(scaffold.context, RestArguments(seconds=30, reason="reply"))
             assert "Rested 0s" in result
 
@@ -204,7 +204,7 @@ def test_conversation_write_before_crash_is_reconciled_without_duplicate(drop_in
 
     # docstr-coverage:excused `TODO(AE-397): document interrupted.`
     async def interrupted():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with first.runtime:
+        async with first.resources():
             steering = first.context.steering
             await steering.poll()
             await first.runtime.session.add_items([steering.envelope(steering.pending()[0])])
@@ -355,7 +355,7 @@ def test_session_failure_leaves_delivery_pending_and_reports_recovery(drop_in_di
 
     # docstr-coverage:excused `TODO(AE-397): document check.`
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime:
+        async with scaffold.resources():
             original = scaffold.runtime.session.add_items
 
             # docstr-coverage:excused `TODO(AE-397): document failed_write.`
@@ -366,7 +366,7 @@ def test_session_failure_leaves_delivery_pending_and_reports_recovery(drop_in_di
 
             scaffold.runtime.session.add_items = failed_write
             with pytest.raises(InvalidDropInError, match="delivery_failed"):
-                await scaffold.runtime.run("continue", workflow="check")
+                await scaffold.workflow.run("continue", workflow="check")
         assert scaffold.context.steering.pending()[0]["text"] == "Keep this pending"
         assert "private transport" not in scaffold.context.steering.path.read_text()
 
@@ -539,9 +539,9 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
 
         :returns: None; assertions verify the scenario.
         """
-        async with scaffold.runtime as runtime:
-            await runtime.run("TASK-SENTINEL", workflow="main")
-            return await runtime.session.get_items()
+        async with scaffold.resources():
+            await scaffold.workflow.run("TASK-SENTINEL", workflow="main")
+            return await scaffold.runtime.session.get_items()
 
     stored = asyncio.run(run())
     assert len(stored) == 7 and len(messages(stored)) == 1
@@ -557,8 +557,8 @@ def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_di
 
         :returns: None; assertions verify the scenario.
         """
-        async with second.runtime as runtime:
-            await runtime.run("Continue", workflow="resume")
+        async with second.resources():
+            await second.workflow.run("Continue", workflow="resume")
 
     asyncio.run(restart())
     assert "handoff includes operator request" in str(resumed.inputs[0])
@@ -608,7 +608,7 @@ def test_steering_reads_unfiltered_pages_while_agents_see_the_run_only(drop_in_d
 
     # docstr-coverage:excused `TODO(AE-397): document check.`
     async def check():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime:
+        async with scaffold.resources():
             arguments = {"channel_id": "C123", "thread_ts": "0.500000"}
             agent = await scaffold.runtime.inventory.connections.servers["slack"].call_tool(
                 "conversations_replies", arguments

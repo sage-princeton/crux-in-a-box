@@ -34,10 +34,10 @@ def test_fresh_context_follows_history_without_entering_the_session(drop_in_dir,
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            await runtime.run("Check experiment A", workflow="main")
-            await runtime.run(next_task, workflow="main")
-            return await runtime.session.get_items()
+        async with scaffold.resources():
+            await scaffold.workflow.run("Check experiment A", workflow="main")
+            await scaffold.workflow.run(next_task, workflow="main")
+            return await scaffold.runtime.session.get_items()
 
     stored = asyncio.run(run())
     assert "PM standing context." in pm.instructions[0]
@@ -67,8 +67,8 @@ def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assem
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            await runtime.session.add_items(
+        async with scaffold.resources():
+            await scaffold.runtime.session.add_items(
                 [
                     {"role": "developer", "content": STANDING_CONTEXT_HEADER + "STALE_STRING"},
                     {
@@ -80,7 +80,7 @@ def test_restart_filters_legacy_snapshots_in_both_wire_shapes(drop_in_dir, assem
                     {"role": "user", "content": "Historical scientific question"},
                 ]
             )
-            await runtime.run("Continue", workflow="main")
+            await scaffold.workflow.run("Continue", workflow="main")
 
     asyncio.run(run())
     assert "STALE" not in str(pm.inputs)

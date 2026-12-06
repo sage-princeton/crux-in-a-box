@@ -24,8 +24,8 @@ def test_runtime_recovers_delegate_tasks_on_entry(drop_in_dir: Path, assemble: C
 
     async def run() -> None:
         """Enter the normal runtime and inspect the recovered task."""
-        async with scaffold.runtime as runtime:
-            assert isinstance(runtime.delegates, Delegates)
-            assert runtime.delegates.status()[0]["status"] == "interrupted"
+        async with scaffold.resources():
+            assert isinstance(scaffold.runtime.delegates, Delegates)
+            assert scaffold.runtime.delegates.status()[0]["status"] == "interrupted"
 
     asyncio.run(run())

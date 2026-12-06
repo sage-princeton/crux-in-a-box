@@ -135,15 +135,15 @@ class ResearchLoop(PhasedLoop):
         return None
 
     # docstr-coverage:excused `TODO(AE-386): document run.`
-    async def run(self, runtime, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
+    async def run(self, workflow, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         remaining = None
         if ctx.budget.max_wall_seconds is not None:
             remaining = max(0, ctx.budget.max_wall_seconds - ctx.budget.elapsed(ctx.usage, ctx.now()))
         try:
             if state.phase_index >= len(self.options.phases):  # type: ignore[attr-defined]  # TODO(AE-388)
-                return await super().run(runtime, drop_in, ctx, state, store)
+                return await super().run(workflow, drop_in, ctx, state, store)
             async with asyncio.timeout(remaining):
-                return await self._run(runtime, drop_in, ctx, state, store)
+                return await self._run(workflow, drop_in, ctx, state, store)
         except TimeoutError:
             return LoopOutcome(
                 status="budget_exhausted",
@@ -157,7 +157,7 @@ class ResearchLoop(PhasedLoop):
             ctx.telemetry.record("tabpfn:cleanup", "span", None, cleanup)
 
     # docstr-coverage:excused `TODO(AE-386): document _run.`
-    async def _run(self, runtime, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
+    async def _run(self, workflow, drop_in, ctx, state, store):  # type: ignore[no-untyped-def]  # TODO(AE-387)
         task = None
         try:
             while True:
@@ -186,7 +186,7 @@ class ResearchLoop(PhasedLoop):
                     state.phase_index, state.iteration, state.next_prompt = 1, 0, None
                     store.save(state)
                 if task is None:
-                    task = asyncio.create_task(super().run(runtime, drop_in, ctx, state, store))
+                    task = asyncio.create_task(super().run(workflow, drop_in, ctx, state, store))
                 delay = self.options.poll_seconds  # type: ignore[attr-defined]  # TODO(AE-388)
                 if ctx.budget.max_wall_seconds is not None:
                     delay = min(delay, max(0, ctx.budget.max_wall_seconds - ctx.budget.elapsed(ctx.usage, ctx.now())))

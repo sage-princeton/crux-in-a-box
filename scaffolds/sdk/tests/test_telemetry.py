@@ -418,9 +418,9 @@ def test_context_selections_reach_langfuse_without_logging_history_or_adding_usa
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         with telemetry.trace("selection test"):
-            async with scaffold.runtime as runtime:
-                await runtime.run("history-only-sentinel", workflow="main")
-                await runtime.run("again", workflow="main")
+            async with scaffold.resources():
+                await scaffold.workflow.run("history-only-sentinel", workflow="main")
+                await scaffold.workflow.run("again", workflow="main")
 
     asyncio.run(run())
     telemetry.flush()
@@ -664,10 +664,10 @@ def test_native_generation_payloads_match_models_across_delegation_and_turns(lan
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             with telemetry.trace("context-test"):
-                await runtime.run("First task", workflow="main")
-                await runtime.run("Second task", workflow="main")
+                await scaffold.workflow.run("First task", workflow="main")
+                await scaffold.workflow.run("Second task", workflow="main")
         telemetry.flush()
 
     asyncio.run(run())
