@@ -1,0 +1,56 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{crux-diagrams}
+\usepackage{array,booktabs}
+\newcommand{\yes}{$\bullet$}
+\newcommand{\na}{\textcolor{mid}{--}}
+\newcommand{\colhead}[1]{\bfseries\shortstack[c]{#1}}
+\cruxmeta{What could the agents use?}{Role permissions in the TabPFN example and resource budgets for six full research runs.}
+\begin{document}
+\begin{tikzpicture}[crux]
+\cruxcanvas{25}{10.7}
+\cruxheading{10.3}{What could the agents use?}{Roles determine who can change the research workspace. Each full run also has its own team size, time allowance, and spending limits.}
+
+\node[sectiontitle] at (.55,8.57) {Tools by role};
+\node[note] at (.55,7.84) {TabPFN example. A dot marks an available capability.};
+\node[prose] at (.55,7.14) {%
+  \renewcommand{\arraystretch}{1.48}\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \textbf{PI} & \textbf{Asst.} & \textbf{Codex} & \textbf{Judge}\\
+    \midrule
+    Read files and PDFs  & \yes & \yes & \yes & Paper only\\
+    Write workspace files & \yes & \yes & \yes & \na\\
+    Run shell commands    & \yes & \yes & \yes & \na\\
+    Check budget or rest  & \yes & \yes & \na  & \na\\
+    Use the Slack tool    & \yes & \na  & \na  & \na\\
+    Brief and steer the team & \yes & \na & \na & \na\\
+    Report back to the PI & \na & \yes & \yes & \na\\
+    Spawn Codex subagents & \na & \na & \yes & \na\\
+    \bottomrule
+  \end{tabular}};
+\node[note,text width=8.2cm] at (.55,1.24)
+  {The PI and delegates share a workspace. Judges receive a blind copy of the submitted paper.};
+
+\draw[rulegray] (9.42,8.6) -- (9.42,.75);
+\node[sectiontitle] at (9.95,8.57) {Resource budgets by research run};
+\node[note] at (9.95,7.84) {Amounts in US dollars. A dash marks a resource with no separate allocation.};
+\node[prose] at (9.95,7.14) {%
+  \renewcommand{\arraystretch}{1.48}\setlength{\tabcolsep}{5pt}%
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \colhead{TabPFN} & \colhead{Contrastive\\RL} & \colhead{Inductive\\forecasting}
+      & \colhead{MLLM\\misuse} & \colhead{VFTTS} & \colhead{VLM-PA}\\
+    \midrule
+    Wall clock & 7 days & 7 days & 5 days & 7 days & 7 days & 6 days\\
+    Agent inference & 30,000 & 30,000 & 60,000 & 30,000 & 30,000 & 60,000\\
+    RunPod GPUs & 1,000 & 1,000 & 1,500 & 500 & \na & 3,000\\
+    Experiment models & \na & \na & 2,000 & 1,500 & 3,000 & 200\\
+    \addlinespace[3pt]
+    Research assistants & 3 & 3 & 6 & 3 & 3 & 6\\
+    Codex workers & 8 & 8 & 20 & 8 & 8 & 20\\
+    \bottomrule
+  \end{tabular}};
+\node[note,text width=13.5cm] at (9.95,1.24)
+  {Agent inference covers the research team and reviewers. Experiment models are separately funded calls made as part of an experiment.};
+\end{tikzpicture}
+\end{document}
