@@ -3,11 +3,11 @@ import json
 
 import pytest
 
+from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.gates import GATES
 from crux_scaffold.loop import LOOPS, RunState, StateFile
-from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.usage import Budget
@@ -127,7 +127,7 @@ def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):  # type: i
     drop_in, make, _ = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
-    runtime = FakeRuntime([TurnOutcome(final_output="", completed=False), done(), done()])
+    runtime = FakeRuntime([AgentOutcome(final_output="", completed=False), done(), done()])
     asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
     assert "Gate `turn` failed\n\nYour previous turn ran out of turns" in runtime.prompts[1]
 

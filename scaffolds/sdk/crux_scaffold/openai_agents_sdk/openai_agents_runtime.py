@@ -27,6 +27,7 @@ from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 
+from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
@@ -38,7 +39,6 @@ from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import Telemetry
@@ -129,7 +129,7 @@ class OpenAIAgentsRuntime:
             await self.inventory.connections.close()
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
-    async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
+    async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
         self._steering_items = []
         orchestrator = self.inventory.agents[self.drop_in.config.orchestrator]
         try:
@@ -144,9 +144,9 @@ class OpenAIAgentsRuntime:
                     run_config=replace(self.run_config, workflow_name=workflow),
                 )
             except MaxTurnsExceeded:
-                outcome = TurnOutcome(final_output="", completed=False)
+                outcome = AgentOutcome(final_output="", completed=False)
             else:
-                outcome = TurnOutcome(final_output=str(result.final_output), completed=True)
+                outcome = AgentOutcome(final_output=str(result.final_output), completed=True)
             remaining = await self._coding_tasks.drain()
             if remaining:
                 report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(
@@ -157,7 +157,7 @@ class OpenAIAgentsRuntime:
             if self.delegates:
                 outstanding = [task for task in self.delegates.status() if not task["collected"]]
                 if outstanding:
-                    outcome = TurnOutcome(
+                    outcome = AgentOutcome(
                         completed=False,
                         final_output=(
                             "Delegate work is outstanding. Read delegate_inbox, answer questions, and collect results "
