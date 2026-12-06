@@ -172,7 +172,7 @@ class CodingAgentAdapter(Component):
         execution.reported = total.model_copy(update={"requests": execution.reported.requests + 1})
         execution.latest = execution.reported.model_copy()
         if self.mailbox:
-            self.mailbox.store.update(self.mailbox.task_id, usage=execution.latest.model_dump())
+            self.mailbox.store.save_native_usage(self.mailbox.task_id, execution.latest.model_dump())
         ctx.usage.add(
             self.name,
             delta.input_tokens,

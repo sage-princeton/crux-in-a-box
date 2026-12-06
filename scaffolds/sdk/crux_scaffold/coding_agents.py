@@ -185,7 +185,7 @@ class CodexCodingAgent(CodingAgentAdapter):
                 turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None  # type: ignore[arg-type]  # TODO(AE-394)
                 if mailbox:
                     # Only retain a native thread once it has accepted the brief.
-                    mailbox.store.update(mailbox.task_id, conversation_id=thread.id)
+                    mailbox.store.save_native_thread(mailbox.task_id, thread.id)
                 if pending:
                     mailbox.store.delivered([message.id for message in pending])  # type: ignore[union-attr]  # TODO(AE-394)
                 self.last_activity, attempts = ctx.now(), attempts + 1

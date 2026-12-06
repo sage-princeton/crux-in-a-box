@@ -11,7 +11,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Unpack
+from typing import Literal, Unpack
 
 from crux_scaffold.conversation_inbox import ConversationInbox
 from crux_scaffold.delegate_database import (
@@ -39,11 +39,14 @@ class DelegateMailboxes:
     """Own task identity, routing, reply correlation and durable delivery/trace receipts."""
 
     # docstr-coverage:excused `TODO(AE-321): document __init__.`
-    def __init__(self, path: Path) -> None:  # noqa: DOC101, DOC103  # TODO(AE-321)
+    def __init__(self, path: Path, *, orchestrator: str | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-321)
         self.path = path
+        self.orchestrator = orchestrator
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             initialize_database(db)
+            if orchestrator is not None:
+                db.execute("UPDATE tasks SET caller=? WHERE caller IS NULL", (orchestrator,))
 
     @contextmanager
     # docstr-coverage:excused `TODO(AE-321): document _connect.`
@@ -79,7 +82,7 @@ class DelegateMailboxes:
             ).fetchone()
             if existing and not existing["collected"]:
                 raise ValueError(f"Delegate '{name}' has an outstanding task; collect its result or resume it.")
-            task = DelegateTaskRecord(name=name, brief=brief)
+            task = DelegateTaskRecord(name=name, brief=brief, caller=self.orchestrator or "pi")
             insert_task(db, task)
             self._event(db, "started", task)
             return task
@@ -98,8 +101,51 @@ class DelegateMailboxes:
             row = db.execute("SELECT * FROM tasks WHERE name=? ORDER BY rowid DESC LIMIT 1", (name,)).fetchone()
         return task_from_row(row) if row else None
 
-    # TODO(AE-325): Separate lifecycle updates from conversation bookkeeping methods.
-    def update(self, task_id: str, **changes: Unpack[DelegateTaskChanges]) -> DelegateTaskRecord:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-321)
+    def resume(self, task_id: str) -> DelegateTaskRecord:
+        """Mark the current assignment running and clear its previous result.
+
+        :param task_id: Assignment whose conversation continues.
+        :returns: Updated assignment.
+        """
+        return self._update(task_id, status="running", collected=False, result=None)
+
+    def finish(
+        self, task_id: str, status: Literal["interrupted", "completed", "failed"], result: str
+    ) -> DelegateTaskRecord:
+        """Persist the outcome and audit event together.
+
+        :param task_id: Assignment that stopped executing.
+        :param status: Terminal execution state.
+        :param result: Report to make available for collection.
+        :returns: Updated assignment.
+        """
+        return self._update(task_id, status=status, result=result)
+
+    def collect(self, task_id: str) -> DelegateTaskRecord:
+        """Record handoff of a terminal result.
+
+        :param task_id: Assignment being collected.
+        :returns: Collected assignment.
+        """
+        return self._update(task_id, collected=True)
+
+    def save_native_thread(self, task_id: str, thread_id: str) -> None:
+        """Bind the native resume handle to the assignment.
+
+        :param task_id: Owning assignment.
+        :param thread_id: Native harness conversation handle.
+        """
+        self._update(task_id, conversation_id=thread_id)
+
+    def save_native_usage(self, task_id: str, usage: dict[str, int]) -> None:
+        """Checkpoint accounted native usage alongside the conversation.
+
+        :param task_id: Owning assignment.
+        :param usage: Cumulative native counters already accounted for.
+        """
+        self._update(task_id, usage=usage)
+
+    def _update(self, task_id: str, **changes: Unpack[DelegateTaskChanges]) -> DelegateTaskRecord:  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-321)
         """Update lifecycle or conversation bookkeeping atomically; emit lifecycle changes for tracing."""
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -116,7 +162,7 @@ class DelegateMailboxes:
         """A restarted runtime owns no old asyncio tasks. Keep their mail and explicit resumable identity."""
         for task in self.summary():
             if task.status == "running":
-                self.update(task.id, status="interrupted", result="Runtime restarted; explicitly resume or collect.")
+                self.finish(task.id, "interrupted", "Runtime restarted; explicitly resume or collect.")
 
     def send(
         self, task_id: str, text: str, *, reply_to: str | None = None, kind: MessageKind = "steer"

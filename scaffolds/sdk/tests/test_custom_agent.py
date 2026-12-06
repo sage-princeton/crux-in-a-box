@@ -90,7 +90,7 @@ def test_native_participant_recovers_unaccepted_brief_once(
     resumed = Conversation(task.id, "follow-up", mailbox, resuming=True)
 
     assert asyncio.run(worker.run(resumed)).completed
-    boxes.update(task.id, conversation_id="native-thread")
+    boxes.save_native_thread(task.id, "native-thread")
     assert asyncio.run(worker.run(resumed)).completed
 
     assert isinstance(worker, CodingAgent)

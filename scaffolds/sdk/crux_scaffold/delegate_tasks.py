@@ -55,16 +55,16 @@ class DelegateTasks:
                         task.id, "Continue using the PI messages that arrived as your last turn ended.", mailbox, True
                     )
             except asyncio.CancelledError:
-                self.mailboxes.update(task.id, status="interrupted", result="Interrupted; partial work may exist.")
+                self.mailboxes.finish(task.id, "interrupted", "Interrupted; partial work may exist.")
                 raise
             except Exception as exc:  # noqa: BLE001 - Delegate failure is a result the PI can act on.
-                self.mailboxes.update(task.id, status="failed", result=str(exc))
+                self.mailboxes.finish(task.id, "failed", str(exc))
             else:
-                self.mailboxes.update(task.id, status="completed", result=result)
+                self.mailboxes.finish(task.id, "completed", result)
             finally:
                 self.flush_events()
 
-        self.mailboxes.update(task.id, status="running", collected=False, result=None)
+        self.mailboxes.resume(task.id)
         self.tasks[task.id] = asyncio.create_task(run())
         self.flush_events()
 
@@ -85,7 +85,7 @@ class DelegateTasks:
             await asyncio.gather(task, return_exceptions=True)
             # A task cancelled before its coroutine started cannot run its finally block.
             if self.mailboxes.get(task_id).status == "running":
-                self.mailboxes.update(task_id, status="interrupted", result="Interrupted before execution.")
+                self.mailboxes.finish(task_id, "interrupted", "Interrupted before execution.")
         self.flush_events()
         return self._view(self.mailboxes.get(task_id))
 
@@ -133,7 +133,7 @@ class DelegateTasks:
             if messages or ready or remaining <= 0 or not any(task.status == "running" for task in tasks):
                 break
             await asyncio.sleep(min(0.1, remaining))
-        results = [self._view(self.mailboxes.update(task.id, collected=True)) for task in ready]
+        results = [self._view(self.mailboxes.collect(task.id)) for task in ready]
         self.flush_events()
         return {
             "tasks": self.status(),
