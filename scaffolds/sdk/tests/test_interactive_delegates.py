@@ -428,3 +428,44 @@ def test_concurrent_questions_reach_only_their_own_assignment(
             }
 
     asyncio.run(run())
+
+
+def test_shutdown_attempts_every_cleanup_after_delegate_close_fails(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify that a failed delegate shutdown still releases coding tasks and connections.
+
+    :param drop_in_dir: Configured run input.
+    :param assemble: Scaffold factory.
+    :param monkeypatch: Replace close operations with observable callbacks.
+    """
+    interactive(drop_in_dir)
+    scaffold = assemble(drop_in_dir, {"pm": ScriptedModel(say("done"))})
+    stopped = []
+
+    async def fail_close() -> None:
+        """Record the delegate cleanup and surface its failure.
+
+        :raises RuntimeError: Simulates a failed delegate cleanup.
+        """
+        stopped.append("delegates")
+        raise RuntimeError("delegate shutdown")
+
+    async def cancel_coding() -> None:
+        """Record cancellation of pending coding work."""
+        stopped.append("coding")
+
+    async def close_connections() -> None:
+        """Record transport cleanup after all task owners have stopped."""
+        stopped.append("connections")
+
+    assert scaffold.runtime.delegates is not None
+    monkeypatch.setattr(scaffold.runtime.delegates, "close", fail_close)
+    monkeypatch.setattr(scaffold.runtime._coding_tasks, "cancel", cancel_coding)
+    monkeypatch.setattr(scaffold.runtime.inventory.connections, "close", close_connections)
+
+    with pytest.raises(RuntimeError, match="delegate shutdown"):
+        asyncio.run(scaffold.run())
+
+    assert stopped == ["delegates", "coding", "connections"]
+    assert scaffold.store.load().usage.started_at is not None

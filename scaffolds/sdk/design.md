@@ -59,8 +59,9 @@ Each SDK conversation uses `AgentContext` to select history and prepare the next
 
 Within that integration, `AgentInventory` retains the assembled agents and exposes
 a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into
-SDK definitions and invocation results. `ScaffoldConnectionManager` owns the model
-client and MCP connection lifecycle, including steering startup and cleanup. Judgment gates use
+SDK definitions and invocation results. `Scaffold` recovers delegate assignments, opens the model and MCP
+connections through `ScaffoldConnectionManager`, and selects the orchestrator's saved session. On exit it stops
+interactive and background tasks before closing the transports, saving usage and flushing telemetry. Judgment gates use
 `IsolatedReviewer` to run fresh SDK participants. Each receives only its review tools and evidence.
 
 The orchestrator receives a generated setup before its persona and static context. It describes the scaffold, phases and gates, available delegates/tools, steering, configured limits, context policy and restart behavior. These instructions are assembled once. Delegates get their own scoped setup and static files. Current phase, iteration, gate outcomes, research state and remaining resources belong in the dynamic user context. MCP launch arguments and environment values are excluded.
@@ -138,7 +139,7 @@ flowchart LR
     Runtime --> Telemetry[Usage and telemetry]
 ```
 
-Delegate communication state belongs to the runtime. Its internal `DelegateMailboxes` store gives each brief
+The run’s delegate coordinator owns communication state. Its `DelegateMailboxes` store gives each brief
 a stable identity and separates PI control from delegate questions/progress. Durable messages and receipts
 live outside the agent workspace in `delegates.sqlite`; they do not themselves schedule model calls. This
 keeps transport and agent-SDK details out of routing, reply correlation and restart recovery. Runtime and
