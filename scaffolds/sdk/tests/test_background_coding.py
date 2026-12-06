@@ -1,12 +1,17 @@
 import asyncio  # noqa: D100  # TODO(AE-397)
 import json
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from test_coding_agents import ANSWER, COMMAND, FakeCodex, RecordingTelemetry, completed, item, usage
 
+from crux_scaffold.coding_agent_adapter import CodingResult
 from crux_scaffold.errors import InvalidDropInError
+from crux_scaffold.scaffold import Scaffold
+from crux_scaffold.workspace import RunContext
 
 from drop_ins import edit
 from scripted import ScriptedModel, call, current_task, say, tool_outputs
@@ -497,3 +502,48 @@ def test_result_requires_explicit_wait_argument(drop_in_dir, assemble):  # type:
     pm = ScriptedModel(call("engineer_result", {}, "invalid"), say("corrected"))
     asyncio.run(assemble(drop_in_dir, {"pm": pm}).run())
     assert "Field required" in tool_outputs(pm.inputs[-1])[0]
+
+
+def test_parallel_waiters_collect_one_coding_result(
+    drop_in_dir: Path, assemble: Callable[[Path], Scaffold], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Concurrent waiters must claim the same worker result only once.
+
+    :param drop_in_dir: Temporary SDK configuration.
+    :param assemble: Construct the configured scaffold.
+    :param monkeypatch: Delay the native result until both collectors are waiting.
+    """
+    background(drop_in_dir)
+    scaffold = assemble(drop_in_dir)
+    tasks = scaffold.runtime._coding_tasks
+    worker = scaffold.coding_agents["engineer"]
+
+    async def run() -> list[str]:
+        """Start both waits before yielding a completed result.
+
+        :returns: Both tool-visible collection reports.
+        """
+        release = asyncio.Event()
+        execute = worker.execute
+
+        async def delayed(brief: str, ctx: RunContext) -> CodingResult:
+            """Hold the worker until its waiters have started.
+
+            :param brief: Assignment to execute.
+            :param ctx: Run context.
+            :returns: Native result.
+            """
+            await release.wait()
+            return await execute(brief, ctx)
+
+        monkeypatch.setattr(worker, "execute", delayed)
+        await tasks.run(worker, "measure")
+        first = asyncio.create_task(tasks.collect(worker.name, wait=True))
+        second = asyncio.create_task(tasks.collect(worker.name, wait=True))
+        await asyncio.sleep(0)
+        release.set()
+        return list(await asyncio.gather(first, second))
+
+    reports = asyncio.run(run())
+    assert sum("[coding agent completed]" in report for report in reports) == 1
+    assert sum("No uncollected" in report for report in reports) == 1
