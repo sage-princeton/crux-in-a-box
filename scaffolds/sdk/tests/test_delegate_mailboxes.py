@@ -51,7 +51,7 @@ def test_restart_marks_active_work_interrupted_without_erasing_history(tmp_path)
     boxes.save_native_thread(task.id, "native-thread")
     boxes.save_native_usage(task.id, {"input_tokens": 100})
     boxes.send(task.id, "Please inspect the tests")
-    boxes.recover()
+    boxes.interrupt_running()
     recovered = boxes.get(task.id)
     assert recovered.status == "interrupted"
     assert recovered.conversation_id == "native-thread"

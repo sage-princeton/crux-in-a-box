@@ -1,11 +1,15 @@
 """Inbox waits observe all delegates without owning or cancelling their work."""
 
 import asyncio
+from contextlib import nullcontext
+from pathlib import Path
 
 import pytest
 
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_message import DelegateMessage
+from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.delegate_tasks import DelegateTasks
 from crux_scaffold.telemetry import NullTelemetry
 
@@ -27,7 +31,7 @@ def test_inbox_wakes_for_any_delegate_while_another_remains_running(tmp_path, ev
             return "experiment complete"
 
         boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
-        tasks = DelegateTasks(boxes, execute, NullTelemetry())
+        tasks = DelegateTasks(boxes, execute, NullTelemetry(), nullcontext)
         slow = tasks.start("slow", "Long experiment")
         other = tasks.start("other", "Independent work")
         try:
@@ -82,7 +86,7 @@ def test_inbox_collects_all_ready_results_and_resumed_tasks_can_finish_again(tmp
             tasks.mailboxes.delivered([m.id for m in messages])
             return conversation.prompt
 
-        tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
+        tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry(), nullcontext)
         first = tasks.start("first", "First result")
         second = tasks.start("second", "Second result")
         await asyncio.gather(*tasks.tasks.values())
@@ -109,7 +113,7 @@ def test_inbox_timeout_and_cancellation_leave_delegates_running(tmp_path):  # ty
         async def execute(task, conversation):  # type: ignore[no-untyped-def]  # TODO(AE-398)
             await asyncio.Future()
 
-        tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry())
+        tasks = DelegateTasks(DelegateMailboxes(tmp_path / "delegates.sqlite"), execute, NullTelemetry(), nullcontext)
         task = tasks.start("worker", "Continue independently")
         try:
             receipt = tasks.request_progress(task["id"])
@@ -145,12 +149,42 @@ def test_idle_and_restart_recovery_return_without_waiting(tmp_path):  # type: ig
             raise AssertionError("Recovery must not start a delegate")
 
         boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
-        tasks = DelegateTasks(boxes, execute, NullTelemetry())
+        tasks = DelegateTasks(boxes, execute, NullTelemetry(), nullcontext)
         assert await asyncio.wait_for(tasks.inbox(10), 0.5) == {"tasks": [], "messages": [], "results": []}
         task = boxes.start("worker", "Original brief")
-        boxes.recover()
+        tasks.recover()
         result = (await asyncio.wait_for(tasks.inbox(10), 0.5))["results"][0]
         assert result["id"] == task.id and result["status"] == "interrupted"
         assert result["collected"]
+
+    asyncio.run(run())
+
+
+def test_outstanding_includes_finished_work_until_collected(tmp_path: Path) -> None:
+    """Expose work to the gate decision until its terminal report is collected.
+
+    :param tmp_path: Directory for the delegate database.
+    """
+
+    async def execute(task: DelegateTaskRecord, conversation: Conversation) -> str:
+        """Return the admitted brief.
+
+        :param task: Assigned delegate task.
+        :param conversation: Invocation with the same identity.
+        :returns: Assignment text.
+        """
+        assert task.id == conversation.id
+        return task.brief
+
+    async def run() -> None:
+        """Check the observable status before execution, after completion and after collection."""
+        boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
+        tasks = DelegateTasks(boxes, execute, NullTelemetry(), nullcontext)
+        receipt = tasks.start("worker", "Measure")
+        assert [task["status"] for task in tasks.outstanding()] == ["running"]
+        await tasks.tasks[receipt["id"]]
+        assert [task["status"] for task in tasks.outstanding()] == ["completed"]
+        await tasks.inbox()
+        assert tasks.outstanding() == []
 
     asyncio.run(run())

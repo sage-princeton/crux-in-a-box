@@ -235,3 +235,17 @@ def test_v1_database_opened_by_mcp_before_orchestrator(tmp_path: Path) -> None:
     saved = DelegateMailboxes(path, orchestrator="editor").get(task.id)
     assert (saved.caller, saved.conversation_id) == ("editor", "thread-1")
     assert DelegateMailboxes(path, orchestrator="another").get(task.id) == saved
+
+
+def test_concurrent_collectors_claim_one_terminal_result(tmp_path: Path) -> None:
+    """A running or previously collected result cannot be claimed by another inbox.
+
+    :param tmp_path: Database directory for concurrent readers.
+    """
+    store = DelegateMailboxes(tmp_path / "delegates.sqlite")
+    task = store.start("worker", "Check artifact")
+    assert store.collect(task.id) is None
+    store.finish(task.id, "completed", "done")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        claims = list(pool.map(store.collect, [task.id] * 3))
+    assert [claim.result for claim in claims if claim is not None] == ["done"]

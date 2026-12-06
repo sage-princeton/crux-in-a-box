@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 
 from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
@@ -23,8 +24,10 @@ class DelegateTasks:
         mailboxes: DelegateMailboxes,
         execute: Callable[[DelegateTaskRecord, Conversation], Awaitable[str]],
         telemetry: Telemetry,
+        execution_slot: Callable[[], AbstractAsyncContextManager[None]],
     ) -> None:
         self.mailboxes, self.execute, self.telemetry = mailboxes, execute, telemetry
+        self._execution_slot = execution_slot
         self.tasks: dict[str, asyncio.Task] = {}
 
     def start(self, name: str, brief: str) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
@@ -47,7 +50,8 @@ class DelegateTasks:
                 mailbox = self.mailboxes.delegate(task.id)
                 conversation = Conversation(task.id, prompt, mailbox, resuming)
                 while True:
-                    result = await self.execute(task, conversation)
+                    async with self._execution_slot():
+                        result = await self.execute(task, conversation)
                     if not self.mailboxes.pending("delegate", task.id):
                         break
                     # Mail arriving during the last model call still belongs to this conversation.
@@ -133,7 +137,7 @@ class DelegateTasks:
             if messages or ready or remaining <= 0 or not any(task.status == "running" for task in tasks):
                 break
             await asyncio.sleep(min(0.1, remaining))
-        results = [self._view(self.mailboxes.collect(task.id)) for task in ready]
+        results = [self._view(claimed) for task in ready if (claimed := self.mailboxes.collect(task.id)) is not None]
         self.flush_events()
         return {
             "tasks": self.status(),
@@ -145,6 +149,18 @@ class DelegateTasks:
         """Small durable context: identity, lifecycle, progress and unanswered questions, not entire briefs."""
         keys = ("id", "name", "status", "started_at", "updated_at", "collected", "progress", "questions")
         return [task.model_dump(mode="json", include=set(keys)) for task in self.mailboxes.summary()]
+
+    def outstanding(self) -> list[dict]:
+        """List assignments that still prevent the phase from advancing.
+
+        :returns: Status views including terminal results awaiting collection.
+        """
+        return [task for task in self.status() if not task["collected"]]
+
+    def recover(self) -> None:
+        """Mark abandoned work interrupted without automatically rescheduling it."""
+        self.mailboxes.interrupt_running()
+        self.flush_events()
 
     async def close(self) -> None:
         """Stop all active delegates before shutting down their transports."""
