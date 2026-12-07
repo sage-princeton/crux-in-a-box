@@ -62,9 +62,9 @@ def test_resume_uses_same_native_thread_without_double_counting(tmp_path):  # ty
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        await agent.run("Implement", ctx, mailbox=boxes.delegate(task["id"]))
-        boxes.send(task["id"], "Add a control")
-        await agent.run("Continue", ctx, mailbox=boxes.delegate(task["id"]))
+        await agent.run("Implement", ctx, mailbox=boxes.delegate(task.id))
+        boxes.send(task.id, "Add a control")
+        await agent.run("Continue", ctx, mailbox=boxes.delegate(task.id))
 
     asyncio.run(run())
     assert len(first.starts) == 1 and not second.starts
@@ -73,8 +73,8 @@ def test_resume_uses_same_native_thread_without_double_counting(tmp_path):  # ty
     assert second.thread.turns[0][1]["effort"] == "high"
     assert ctx.usage.total_tokens == 1750
     assert ctx.usage.by_source["engineer"].reasoning_output_tokens == 50
-    assert boxes.get(task["id"])["usage"]["input_tokens"] == 1400
-    assert not boxes.delegate(task["id"]).pending()
+    assert boxes.get(task.id).usage["input_tokens"] == 1400
+    assert not boxes.delegate(task.id).pending()
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_active_turn_receives_native_steer.`
@@ -109,12 +109,12 @@ def test_active_turn_receives_native_steer(tmp_path):  # type: ignore[no-untyped
 
         fake.thread.turn = turn  # type: ignore[method-assign]  # TODO(AE-399)
         agent = CODING_AGENTS.create("engineer", CODEX, client_factory=lambda ctx: fake)
-        work = asyncio.create_task(agent.run("Implement", ctx, mailbox=boxes.delegate(task["id"])))
+        work = asyncio.create_task(agent.run("Implement", ctx, mailbox=boxes.delegate(task.id)))
         await running.wait()
-        boxes.send(task["id"], "Report progress now", kind="request_progress")
+        boxes.send(task.id, "Report progress now", kind="request_progress")
         await asyncio.wait_for(work, 2)
         assert "Report progress now" in messages[0]
-        assert not boxes.delegate(task["id"]).pending()
+        assert not boxes.delegate(task.id).pending()
 
     asyncio.run(run())
 
@@ -128,7 +128,7 @@ def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):  # type
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         params = StdioServerParameters(
             command=sys.executable,
-            args=["-m", "crux_scaffold.delegate_mcp", str(boxes.path), task["id"]],
+            args=["-m", "crux_scaffold.delegate_mcp", str(boxes.path), task.id],
             env={"PYTHONPATH": str(Path(__file__).parents[1])},
         )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
@@ -137,7 +137,7 @@ def test_worker_mcp_exposes_only_bound_questions_and_progress(tmp_path):  # type
             answer = await session.call_tool("ask_pi", {"message": "Which baseline?"})
             assert not answer.is_error
             question = json.loads(answer.content[0].text)  # type: ignore[union-attr]  # TODO(AE-399)
-            assert question["task_id"] == task["id"]
+            assert question["task_id"] == task.id
             answer = await session.call_tool("report_progress", {"message": "Tests ready"})
             assert not answer.is_error
         assert len(boxes.pending("pi")) == 2
@@ -153,7 +153,7 @@ def test_native_mailbox_subprocess_receives_package_path(tmp_path, monkeypatch):
     monkeypatch.setattr("crux_scaffold.coding_agents.AsyncCodex", lambda config: seen.append(config))
     boxes = DelegateMailboxes(tmp_path / "delegates.sqlite")
     task = boxes.start("worker", "Work")
-    codex_client(context(tmp_path), mailbox=boxes.delegate(task["id"]))
+    codex_client(context(tmp_path), mailbox=boxes.delegate(task.id))
     settings = dict(value.split("=", 1) for value in seen[0].config_overrides)
     assert json.loads(settings["mcp_servers.crux_delegate.env.PYTHONPATH"]) == str(Path(__file__).parents[1])
     approvals = {key: json.loads(value) for key, value in settings.items() if key.endswith(".approval_mode")}
@@ -172,10 +172,10 @@ def test_parallel_worker_homes_are_distinct_and_stable_on_resume(tmp_path, monke
     first, second = boxes.start("worker_a", "Work"), boxes.start("worker_b", "Work")
     ctx = context(tmp_path)
     for task in (first, second, first):
-        codex_client(ctx, mailbox=DelegateMailboxes(boxes.path).delegate(task["id"]))
+        codex_client(ctx, mailbox=DelegateMailboxes(boxes.path).delegate(task.id))
     homes = [config.env["CODEX_HOME"] for config in seen]
-    assert homes[0] == homes[2] == str(ctx.state_dir / "codex" / first["id"])
-    assert homes[1] == str(ctx.state_dir / "codex" / second["id"])
+    assert homes[0] == homes[2] == str(ctx.state_dir / "codex" / first.id)
+    assert homes[1] == str(ctx.state_dir / "codex" / second.id)
     assert homes[0] != homes[1]
 
 
@@ -194,6 +194,6 @@ def test_broken_mailbox_fails_before_any_worker_inference(tmp_path):  # type: ig
     import pytest
 
     with pytest.raises(RuntimeError, match="mailbox tools unavailable"):
-        asyncio.run(agent.run("Work", context(tmp_path), mailbox=boxes.delegate(task["id"])))
+        asyncio.run(agent.run("Work", context(tmp_path), mailbox=boxes.delegate(task.id)))
     assert fake.thread.turns == []
-    assert boxes.get(task["id"])["conversation_id"] is None
+    assert boxes.get(task.id).conversation_id is None

@@ -148,8 +148,8 @@ class ScriptedCodingAgent(CodingAgent):
         if self.mailbox:
             messages = self.mailbox.pending()
             if messages:
-                brief += "\n\n" + json.dumps(messages)
-                self.mailbox.store.delivered([message["id"] for message in messages])
+                brief += "\n\n" + json.dumps([message.model_dump(mode="json") for message in messages])
+                self.mailbox.store.delivered([message.id for message in messages])
         self.briefs.append(brief)
         self.instructions.append(self.developer_instructions)
         for rel, content in self.options.writes.items():  # type: ignore[attr-defined]  # TODO(AE-399)

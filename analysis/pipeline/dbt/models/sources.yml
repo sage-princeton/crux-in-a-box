@@ -1,0 +1,7 @@
+version: 2
+sources:
+  - name: bronze
+    tables:
+      - name: observations
+        config:
+          external_location: "read_parquet({{ env_var('CRUX_BRONZE_FILES_SQL') }}, filename=true)"

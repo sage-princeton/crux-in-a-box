@@ -5,7 +5,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.delegate_mailboxes import DelegateMailboxes
+from crux_scaffold.delegate_message import DelegateMessage
+from crux_scaffold.delegate_task_record import DelegateTaskRecord
 from crux_scaffold.telemetry import Telemetry
 
 # TODO(AE-330): Document all classes and methods with reStructuredText, including raised exceptions.
@@ -16,7 +19,10 @@ class DelegateTasks:
 
     # docstr-coverage:excused `TODO(AE-330): document __init__.`
     def __init__(  # noqa: DOC101, DOC103  # TODO(AE-330)
-        self, mailboxes: DelegateMailboxes, execute: Callable[[dict, str], Awaitable[str]], telemetry: Telemetry
+        self,
+        mailboxes: DelegateMailboxes,
+        execute: Callable[[DelegateTaskRecord, Conversation], Awaitable[str]],
+        telemetry: Telemetry,
     ) -> None:
         self.mailboxes, self.execute, self.telemetry = mailboxes, execute, telemetry
         self.tasks: dict[str, asyncio.Task] = {}
@@ -28,41 +34,45 @@ class DelegateTasks:
         return self._view(task)
 
     @staticmethod
-    def _view(task: dict) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
+    def _view(task: DelegateTaskRecord) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
         """Expose work state without leaking conversation-storage or accounting internals into tool responses."""
         keys = ("id", "name", "status", "started_at", "updated_at", "collected", "result")
-        return {key: task[key] for key in keys}
+        return task.model_dump(mode="json", include=set(keys))
 
     # docstr-coverage:excused `TODO(AE-330): document _launch.`
-    def _launch(self, task: dict, prompt: str) -> None:
+    def _launch(self, task: DelegateTaskRecord, prompt: str, *, resuming: bool = False) -> None:
         # docstr-coverage:excused `TODO(AE-330): document run.`
         async def run():  # type: ignore[no-untyped-def]  # TODO(AE-393)
             try:
-                next_prompt = prompt
+                mailbox = self.mailboxes.delegate(task.id)
+                conversation = Conversation(task.id, prompt, mailbox, resuming)
                 while True:
-                    result = await self.execute(task, next_prompt)
-                    if not self.mailboxes.pending("delegate", task["id"]):
+                    result = await self.execute(task, conversation)
+                    if not self.mailboxes.pending("delegate", task.id):
                         break
                     # Mail arriving during the last model call still belongs to this conversation.
-                    next_prompt = "Continue using the PI messages that arrived as your last turn ended."
+                    conversation = Conversation(
+                        task.id, "Continue using the PI messages that arrived as your last turn ended.", mailbox, True
+                    )
             except asyncio.CancelledError:
-                self.mailboxes.update(task["id"], status="interrupted", result="Interrupted; partial work may exist.")
+                self.mailboxes.update(task.id, status="interrupted", result="Interrupted; partial work may exist.")
                 raise
             except Exception as exc:  # noqa: BLE001 - Delegate failure is a result the PI can act on.
-                self.mailboxes.update(task["id"], status="failed", result=str(exc))
+                self.mailboxes.update(task.id, status="failed", result=str(exc))
             else:
-                self.mailboxes.update(task["id"], status="completed", result=result)
+                self.mailboxes.update(task.id, status="completed", result=result)
             finally:
                 self.flush_events()
 
-        self.mailboxes.update(task["id"], status="running", collected=False, result=None)
-        self.tasks[task["id"]] = asyncio.create_task(run())
+        self.mailboxes.update(task.id, status="running", collected=False, result=None)
+        self.tasks[task.id] = asyncio.create_task(run())
         self.flush_events()
 
     # docstr-coverage:excused `TODO(AE-330): document _current.`
-    def _current(self, task_id: str) -> dict:
+    def _current(self, task_id: str) -> DelegateTaskRecord:
         task = self.mailboxes.get(task_id)
-        if self.mailboxes.latest(task["name"])["id"] != task_id:  # type: ignore[index]  # TODO(AE-394)
+        latest = self.mailboxes.latest(task.name)
+        if latest is None or latest.id != task_id:
             raise ValueError("This task has been superseded by a new brief")
         return task
 
@@ -74,27 +84,34 @@ class DelegateTasks:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
             # A task cancelled before its coroutine started cannot run its finally block.
-            if self.mailboxes.get(task_id)["status"] == "running":
+            if self.mailboxes.get(task_id).status == "running":
                 self.mailboxes.update(task_id, status="interrupted", result="Interrupted before execution.")
         self.flush_events()
         return self._view(self.mailboxes.get(task_id))
 
-    async def send(self, task_id: str, message: str, *, reply_to: str | None, interrupt: bool) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
-        """Steer an active conversation, or explicitly resume that same conversation if it ended."""
+    async def send(self, task_id: str, message: str, *, reply_to: str | None, interrupt: bool) -> DelegateMessage:
+        """Queue steering and resume ended work in the same conversation.
+
+        :param task_id: Current delegate task receiving the message.
+        :param message: Steering or reply text to persist.
+        :param reply_to: Optional question ID from the same task.
+        :param interrupt: Whether to stop active work before resuming it.
+        :returns: Typed message receipt for serialization by the tool adapter.
+        """
         task = self._current(task_id)
         receipt = self.mailboxes.send(task_id, message, reply_to=reply_to)
         if interrupt:
             await self.stop(task_id)
         active = self.tasks.get(task_id)
         if not active or active.done():
-            self._launch(task, "Continue the assigned brief using the new PI messages.")
+            self._launch(task, "Continue the assigned brief using the new PI messages.", resuming=True)
         self.flush_events()
         return receipt
 
-    def request_progress(self, task_id: str) -> dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
+    def request_progress(self, task_id: str) -> DelegateMessage | dict:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-330)
         """Solicit a fresh report from active work; ended work returns its final state without restarting it."""
         task = self._current(task_id)
-        if task["status"] != "running":
+        if task.status != "running":
             return self._view(task)
         receipt = self.mailboxes.send(
             task_id,
@@ -111,19 +128,23 @@ class DelegateTasks:
         while True:
             tasks = self.mailboxes.summary()
             messages = self.mailboxes.pending("pi")
-            ready = [task for task in tasks if task["status"] != "running" and not task["collected"]]
+            ready = [task for task in tasks if task.status != "running" and not task.collected]
             remaining = deadline - asyncio.get_running_loop().time()
-            if messages or ready or remaining <= 0 or not any(task["status"] == "running" for task in tasks):
+            if messages or ready or remaining <= 0 or not any(task.status == "running" for task in tasks):
                 break
             await asyncio.sleep(min(0.1, remaining))
-        results = [self._view(self.mailboxes.update(task["id"], collected=True)) for task in ready]
+        results = [self._view(self.mailboxes.update(task.id, collected=True)) for task in ready]
         self.flush_events()
-        return {"tasks": self.status(), "messages": messages, "results": results}
+        return {
+            "tasks": self.status(),
+            "messages": messages,
+            "results": results,
+        }
 
     def status(self) -> list[dict]:  # noqa: DOC201  # TODO(AE-330)
         """Small durable context: identity, lifecycle, progress and unanswered questions, not entire briefs."""
         keys = ("id", "name", "status", "started_at", "updated_at", "collected", "progress", "questions")
-        return [{key: task[key] for key in keys} for task in self.mailboxes.summary()]
+        return [task.model_dump(mode="json", include=set(keys)) for task in self.mailboxes.summary()]
 
     async def close(self) -> None:
         """Stop all active delegates before shutting down their transports."""
@@ -134,5 +155,5 @@ class DelegateTasks:
         """Export durable events written by either the runtime or a worker's MCP subprocess."""
         events = self.mailboxes.events()
         for event in events:
-            self.telemetry.record(f"delegate:{event['kind']}", "span", None, event)
-        self.mailboxes.traced([event["id"] for event in events])
+            self.telemetry.record(f"delegate:{event.kind}", "span", None, event.model_dump(mode="json"))
+        self.mailboxes.traced([event.id for event in events])

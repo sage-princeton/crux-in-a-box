@@ -1,0 +1,4 @@
+# Purpose: Enable the encrypted S3 backend after the initial state-bucket bootstrap.
+terraform {
+  backend "s3" {}
+}

@@ -7,10 +7,8 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-from abc import abstractmethod
 from collections.abc import Awaitable, Callable
 from contextlib import aclosing, suppress
-from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, Literal
@@ -23,147 +21,19 @@ from openai_codex.generated.v2_all import (
     TurnError,
 )
 from openai_codex.types import ThreadTokenUsageUpdatedNotification, TurnCompletedNotification, TurnStatus
-from pydantic import BaseModel, Field, NonNegativeFloat
+from pydantic import Field, NonNegativeFloat
 
-from crux_scaffold.components import Component, Registry
-from crux_scaffold.config import StandingContextOptions
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter, CodingAgentOptions, CodingResult
+from crux_scaffold.components import Registry
 from crux_scaffold.delegate_mailboxes import DelegateMailbox
 from crux_scaffold.errors import InvalidDropInError
 from crux_scaffold.usage import TokenUsage
 from crux_scaffold.workspace import RunContext
 
-
-class CodingAgentOptions(StandingContextOptions):
-    """What every coding agent declares: the tool description its callers see, its standing-context files and,
-    optionally, a drop-in file that replaces the coding harness's built-in system prompt."""
-
-    description: str
-    system_prompt: str | None = None
+CodingAgent = CodingAgentAdapter
 
 
-class CodingResult(BaseModel):
-    """One brief's result. `usage` counts as OpenAI reports it; telemetry splits it into exclusive buckets."""
-
-    completed: bool
-    final_response: str
-    usage: TokenUsage
-
-    # docstr-coverage:excused `TODO(AE-392): document as_tool_output.`
-    def as_tool_output(self) -> str:
-        status = "completed" if self.completed else "did not complete"
-        return f"[coding agent {status}]\n{self.final_response}"
-
-
-class CodingAgent(Component):
-    """A full coding-agent harness (Codex or Claude Code) running as a subprocess, which agents delegate
-    implementation to with a brief. It brings its own tools, sandbox and context management, so it is far more
-    capable at changing code than an agent; declare one under `[coding_agents.<name>]` when the work is coding."""
-
-    Options = CodingAgentOptions
-
-    # docstr-coverage:excused `TODO(AE-392): document __init__.`
-    def __init__(  # noqa: DOC101, DOC103  # TODO(AE-392)
-        self,
-        name: str,
-        options: CodingAgentOptions,
-        *,
-        developer_instructions: str | Callable[[], str] = "",
-        research_context: Callable[[], str] = lambda: "",
-        system_prompt: str = "",
-    ) -> None:
-        super().__init__(name, options)
-        self._developer_instructions = developer_instructions
-        self._research_context = research_context
-        self.system_prompt = system_prompt
-        # The latest brief's progress: when it last showed activity and the cumulative usage it last reported.
-        self.last_activity: datetime | None = None
-        # TODO(AE-320): make this cumulative usage state private and update internal references and test doubles.
-        self.usage_so_far = TokenUsage()
-        self._reported_usage = TokenUsage()
-        self.mailbox: DelegateMailbox | None = None
-
-    @property
-    # docstr-coverage:excused `TODO(AE-392): document developer_instructions.`
-    def developer_instructions(self) -> str:
-        source = self._developer_instructions
-        return source() if callable(source) else source
-
-    @property
-    # docstr-coverage:excused `TODO(AE-392): document description.`
-    def description(self) -> str:
-        return self.options.description  # type: ignore[attr-defined]  # TODO(AE-394)
-
-    # docstr-coverage:excused `TODO(AE-392): document run.`
-    async def run(self, brief: str, ctx: RunContext, *, mailbox: DelegateMailbox | None = None) -> CodingResult:
-        # A coding agent has no per-call resource status or budget_status tool, so its brief carries the status
-        # as of dispatch.
-        blocks = [
-            f"<{tag}>\n{text}\n</{tag}>"
-            for tag, text in (
-                ("research_context", self._research_context()),
-                ("resource_status", await ctx.budget_status()),
-            )
-            if text
-        ]
-        if blocks:
-            brief = "\n\n".join([*blocks, f"# Current task\n\n{brief}"])
-        request = {"instructions": self.developer_instructions, "messages": [{"role": "user", "content": brief}]}
-        self.mailbox = mailbox
-        self._reported_usage = (
-            TokenUsage.model_validate(mailbox.store.get(mailbox.task_id)["usage"]) if mailbox else TokenUsage()
-        )
-        self.last_activity, self.usage_so_far, result = ctx.now(), self._reported_usage.model_copy(), None
-        with ctx.telemetry.generation(self.name, ctx.model, request) as outcome:
-            # The brief is a summary container. Its completed usage increments are priced as children.
-            outcome.usage = TokenUsage()
-            try:
-                result = await self.execute(brief, ctx)
-                outcome.output = result.final_response
-            finally:
-                # Final-only implementations still account for their call; streamed totals are already booked.
-                try:
-                    self.report_usage(result.usage if result else self.usage_so_far, ctx)
-                finally:
-                    self.mailbox = None
-        return result
-
-    def report_usage(self, total: TokenUsage, ctx: RunContext, *, request: Any = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-392)
-        """Export and book the new part of a brief's cumulative usage as soon as a model call finishes.
-
-        Repeated or stale snapshots add nothing. Counts are inclusive, as in TokenUsage; telemetry splits the
-        increment into exclusive buckets. Request counts track accepted usage increments, not whole briefs.
-        """
-        delta = TokenUsage(
-            requests=1,
-            **{
-                key: count - getattr(self._reported_usage, key)
-                for key, count in total.model_dump(exclude={"requests"}).items()
-            },
-        )
-        if any(count < 0 for count in delta.model_dump().values()) or not delta.total_tokens:
-            return
-        self._reported_usage = total.model_copy(update={"requests": self._reported_usage.requests + 1})
-        self.usage_so_far = self._reported_usage.model_copy()
-        if self.mailbox:
-            self.mailbox.store.update(self.mailbox.task_id, usage=self.usage_so_far.model_dump())
-        ctx.usage.add(
-            self.name,
-            delta.input_tokens,
-            delta.output_tokens,
-            cached_input_tokens=delta.cached_input_tokens,
-            cache_write_input_tokens=delta.cache_write_input_tokens,
-            reasoning_output_tokens=delta.reasoning_output_tokens,
-        )
-        with ctx.telemetry.generation(f"{self.name}:usage", ctx.model, request) as outcome:
-            outcome.usage = delta
-            outcome.output = {"cumulative_usage": self.usage_so_far.model_dump()}
-
-    @abstractmethod
-    async def execute(self, brief: str, ctx: RunContext) -> CodingResult:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
-        """Run one delegated brief to completion in the workspace."""
-
-
-CODING_AGENTS: Registry[CodingAgent] = Registry("coding agent")
+CODING_AGENTS: Registry[CodingAgentAdapter] = Registry("coding agent")
 
 
 # docstr-coverage:excused `TODO(AE-392): document CodexOptions.`
@@ -248,7 +118,7 @@ def codex_client(
 
 
 @CODING_AGENTS.register
-class CodexCodingAgent(CodingAgent):
+class CodexCodingAgent(CodingAgentAdapter):
     """One fresh Codex thread per brief, so the brief is the coding agent's whole task context."""
 
     type_name = "codex"
@@ -284,7 +154,7 @@ class CodexCodingAgent(CodingAgent):
             await codex.__aenter__()  # Inside the try: closing after a failed start is safe.
             if ctx.env.get("OPENAI_API_KEY") and not ctx.env.get("CRUX_CODEX_BASE_URL"):
                 await codex.login_api_key(ctx.env["OPENAI_API_KEY"])
-            conversation_id = mailbox.store.get(mailbox.task_id)["conversation_id"] if mailbox else None
+            conversation_id = mailbox.store.get(mailbox.task_id).conversation_id if mailbox else None
             start = partial(codex.thread_resume, conversation_id) if conversation_id else codex.thread_start
             thread = await start(
                 cwd=str(ctx.workspace.root),
@@ -302,18 +172,22 @@ class CodexCodingAgent(CodingAgent):
             )
             if mailbox:
                 await check_mailbox_tools(codex, thread.id)
-            final_response, usage, message, attempts = "", self.usage_so_far.model_copy(), brief, 0
+            final_response, usage, message, attempts = "", self._progress.latest.model_copy(), brief, 0
             # TODO(AE-319): share retry policy and backoff with SDK model calls while preserving turn/accounting semantics.
             while True:
                 pending = mailbox.pending() if mailbox else []
                 if pending:
-                    message += "\n\n<pi_messages>\n" + json.dumps(pending) + "\n</pi_messages>"
+                    message += (
+                        "\n\n<pi_messages>\n"
+                        + json.dumps([item.model_dump(mode="json") for item in pending])
+                        + "\n</pi_messages>"
+                    )
                 turn, ended, retrying = await thread.turn(message, effort=ctx.reasoning_effort), None, None  # type: ignore[arg-type]  # TODO(AE-394)
                 if mailbox:
                     # Only retain a native thread once it has accepted the brief.
                     mailbox.store.update(mailbox.task_id, conversation_id=thread.id)
                 if pending:
-                    mailbox.store.delivered([m["id"] for m in pending])  # type: ignore[union-attr]  # TODO(AE-394)
+                    mailbox.store.delivered([message.id for message in pending])  # type: ignore[union-attr]  # TODO(AE-394)
                 self.last_activity, attempts = ctx.now(), attempts + 1
 
                 # docstr-coverage:excused `TODO(AE-392): document read_turn.`
@@ -341,7 +215,7 @@ class CodexCodingAgent(CodingAgent):
                                 self.report_usage(
                                     usage, ctx, request={"thread_id": payload.thread_id, "turn_id": payload.turn_id}
                                 )
-                                usage = self.usage_so_far
+                                usage = self._progress.latest
                                 # Keep raw snapshots for inspection; only new increments carry priced usage.
                                 ctx.telemetry.record(
                                     "codex:usage",
@@ -438,16 +312,16 @@ async def steer_turn(turn, streaming: asyncio.Task, mailbox: DelegateMailbox, ct
     while not streaming.done():
         for message in mailbox.pending():
             try:
-                await turn.steer("<pi_message>\n" + json.dumps(message) + "\n</pi_message>")
+                await turn.steer("<pi_message>\n" + json.dumps(message.model_dump(mode="json")) + "\n</pi_message>")
             except Exception:  # noqa: BLE001 - The turn may have ended between the check and native RPC.
                 ctx.telemetry.record(
                     "codex:steer_deferred",
                     "span",
-                    {"task_id": mailbox.task_id, "message_id": message["id"]},
+                    {"task_id": mailbox.task_id, "message_id": message.id},
                     {"status": "queued for next turn"},
                 )
                 return  # The task runner starts a follow-up turn for undelivered mail.
-            mailbox.store.delivered([message["id"]])
+            mailbox.store.delivered([message.id])
         await asyncio.sleep(0.1)
 
 
