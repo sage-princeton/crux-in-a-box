@@ -1,4 +1,4 @@
-"""Plan, dispatch, poll, or export a persistent scanner workspace."""
+"""Plan offline, submit native batches, poll receipts, or export a scanner workspace."""
 
 import argparse
 import json
@@ -26,7 +26,7 @@ def main() -> None:
     prompt_source.add_argument("--run", choices=RUNS, help="Run to look up in the offline prompt catalog")
     plan.add_argument("--rubric", choices=RUBRICS, help="Select one rubric; default: all catalog rubrics")
     plan.add_argument("--paper", type=Path, help="Private TOML paper context for a catalog run")
-    dispatch = actions.add_parser("dispatch")
+    dispatch = actions.add_parser("submit", aliases=["dispatch"], help="Submit queued work to OpenRouter batches")
     dispatch.add_argument("--snapshot", required=True)
     dispatch.add_argument("--ceiling-usd", required=True, type=Decimal)
     dispatch.add_argument(
@@ -47,7 +47,7 @@ def main() -> None:
         parser.error("--rubric and --paper require --run")
     if args.action != "plan" and not args.database.is_file():
         parser.error("Plan an enrichment database before executing other stages")
-    if args.action in {"dispatch", "poll"} and not os.environ.get("OPENROUTER_API_KEY"):
+    if args.action in {"submit", "dispatch", "poll"} and not os.environ.get("OPENROUTER_API_KEY"):
         parser.error("Set OPENROUTER_API_KEY for dispatch or polling")
     with duckdb.connect(str(args.database)) as connection:
         scanner = Scanner(connection)
@@ -63,7 +63,7 @@ def main() -> None:
                 except (OSError, ValueError):
                     parser.error("Could not plan the catalog run; check the Silver snapshot and any private paper TOML")
             result = {"work_items": count}
-        elif args.action == "dispatch":
+        elif args.action in {"submit", "dispatch"}:
             router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
             result = {"dispatched": scanner.dispatch(router, args.snapshot, args.ceiling_usd, args.max_items)}
         elif args.action == "poll":

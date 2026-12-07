@@ -1,6 +1,5 @@
 """Build and send pinned OpenRouter requests for structured scanner findings."""
 
-import hashlib
 import json
 import re
 from collections.abc import Iterable, Iterator
@@ -15,7 +14,11 @@ from .scanner_results import LEGACY_FORMAT, RESULT_SCHEMAS
 SONNET = "anthropic/claude-sonnet-5.5"
 SOL = "openai/gpt-6.2-sol"
 NEON = "google/gemini-4-neon"
-ROUTES = (SONNET, SOL, NEON)
+ROUTES = (
+    SONNET,
+    SOL,
+    # NEON,
+)
 PROVIDERS = MappingProxyType({SONNET: "Anthropic", SOL: "OpenAI", NEON: "Google"})
 MAX_OUTPUT_TOKENS = 12_000
 TIMEOUT = (10, 300)
@@ -35,40 +38,35 @@ def transport_for(model: str) -> Literal["batch"]:
     :returns: Native batch transport for new plans.
     :raises ValueError: The model slug is not supported.
     """
-    if not isinstance(model, str) or model not in PROVIDERS:
+    if not isinstance(model, str) or model not in ROUTES:
         raise ValueError("Unsupported scanner model")
     return "batch"
-
-
-def _provider(model: str) -> dict[str, Any]:
-    """Pin one provider with no fallback and require requested parameters.
-
-    :param model: A supported OpenRouter scanner model slug.
-    :returns: The pinned OpenRouter provider preferences.
-    """
-    return {"only": [PROVIDERS[model]], "allow_fallbacks": False, "require_parameters": True}
 
 
 def request_body(
     model: str, prefix: str, question: str, *, batch: bool, result_format: str = LEGACY_FORMAT
 ) -> dict[str, Any]:
-    """Build a sync request or a batch item body without altering prompt text.
+    """Build a native batch item body without altering prompt text.
 
     :param model: Exact OpenRouter scanner model slug.
     :param prefix: Rendered base prompt and shared log window.
     :param question: Rendered question to append as a separate message.
-    :param batch: Put routing on the batch envelope and retain only native cache metadata.
+    :param batch: Must be True; synchronous scanner requests are unsupported.
     :param result_format: Pinned response format name.
     :returns: A fresh structured-output request body.
     :raises ValueError: The route or prompt inputs are invalid.
     """
     transport_for(model)
+    if batch is not True:
+        raise ValueError("Scanner requests require native batching")
     if not isinstance(prefix, str) or not prefix or not isinstance(question, str) or not question:
         raise ValueError("Scanner prefix and question must be nonempty strings")
     if result_format not in RESULT_SCHEMAS:
         raise ValueError("Unsupported scanner response format")
     block: dict[str, Any] = {"type": "text", "text": prefix}
-    body: dict[str, Any] = {
+    if model == SONNET:
+        block["cache_control"] = {"type": "ephemeral"}
+    return {
         "messages": [{"role": "user", "content": [block]}, {"role": "user", "content": question}],
         "reasoning": {"effort": "minimal"},
         "max_tokens": MAX_OUTPUT_TOKENS,
@@ -77,23 +75,13 @@ def request_body(
             "json_schema": {"name": result_format, "strict": True, "schema": deepcopy(RESULT_SCHEMAS[result_format])},
         },
     }
-    if model == SONNET:
-        block["cache_control"] = {"type": "ephemeral"}
-    if not batch:
-        body.update(model=model, provider=_provider(model))
-        if model == SOL:
-            block["prompt_cache_breakpoint"] = {"mode": "explicit"}
-            body["prompt_cache_options"] = {"mode": "explicit"}
-            body["prompt_cache_key"] = hashlib.sha256(prefix.encode("utf-8")).hexdigest()[:32]
-    return body
 
 
-def _validate_body(model: str, body: dict[str, Any], *, batch: bool) -> None:
+def _validate_body(model: str, body: dict[str, Any]) -> None:
     """Reject hand-edited request options, including routing overrides or tools.
 
     :param model: Exact OpenRouter scanner model slug.
     :param body: Request body to validate without mutation.
-    :param batch: Whether the request is a batch item.
     :raises ValueError: The request does not match the pinned configuration.
     """
     try:
@@ -103,7 +91,7 @@ def _validate_body(model: str, body: dict[str, Any], *, batch: bool) -> None:
     except (IndexError, KeyError, TypeError):
         raise ValueError("Invalid scanner request body") from None
     if not isinstance(result_format, str) or body != request_body(
-        model, prefix, question, batch=batch, result_format=result_format
+        model, prefix, question, batch=True, result_format=result_format
     ):
         raise ValueError("Scanner request body does not match the pinned configuration")
 
@@ -162,7 +150,7 @@ def _batch_item(model: str, item: dict, seen: set[str]) -> bytes:
     custom_id = item["custom_id"]
     if not _is_safe_id(custom_id) or custom_id in seen:
         raise ValueError("Invalid or duplicate scanner batch item ID")
-    _validate_body(model, item["body"], batch=True)
+    _validate_body(model, item["body"])
     seen.add(custom_id)
     return _json_bytes(item)
 
@@ -228,21 +216,6 @@ class OpenRouter:
         self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
         self._session = requests.Session() if session is None else session
 
-    def complete(self, body: dict[str, Any]) -> dict[str, Any]:
-        """Send one sync request and preserve the decoded envelope for accounting.
-
-        :param body: Pinned sync request from :func:`request_body`.
-        :returns: The decoded envelope, even for a malformed or failed completion.
-        :raises TypeError: The request body or model field has the wrong type.
-        """
-        if not isinstance(body, dict):
-            raise TypeError("Invalid scanner request body")
-        model = body.get("model")
-        if not isinstance(model, str):
-            raise TypeError("Unsupported scanner model")
-        _validate_body(model, body, batch=False)
-        return self._request("POST", "/chat/completions", body)
-
     def submit(self, model: str, items: Iterable[dict[str, Any]]) -> str:
         """Submit one batch and return its ID.
 
@@ -270,7 +243,7 @@ class OpenRouter:
         for payload in encoded[1:]:
             segments.extend((b",", payload))
         batch = b"".join((*segments, BATCH_SUFFIX))
-        response = self._request("POST", "/batches", batch)
+        response = self._request(body=batch)
         batch_id = response.get("id")
         if not _is_safe_id(batch_id):
             raise RouterError("OpenRouter did not return a valid batch ID", possibly_submitted=True)
@@ -286,29 +259,28 @@ class OpenRouter:
         """
         if not _is_safe_id(batch_id):
             raise ValueError("Invalid OpenRouter batch ID")
-        response = self._request("GET", f"/batches/{batch_id}")
+        response = self._request(batch_id=batch_id)
         if response.get("id") != batch_id or not isinstance(response.get("status"), str):
             raise RouterError("OpenRouter did not return the requested batch")
         return response
 
-    def _request(self, method: str, path: str, body: dict[str, Any] | bytes | None = None) -> dict[str, Any]:
+    def _request(self, *, batch_id: str | None = None, body: bytes | None = None) -> dict[str, Any]:
         """Perform one bounded request and sanitize transport and decode errors.
 
-        :param method: HTTP method.
-        :param path: API path relative to the fixed OpenRouter base URL.
-        :param body: Optional JSON request object or pre-encoded batch bytes.
+        :param batch_id: Validated batch receipt for a poll GET, or None for submission.
+        :param body: Pre-encoded batch bytes for POST, or None for a poll GET.
         :returns: The decoded JSON response object.
         :raises RouterError: OpenRouter did not return a successful JSON object.
         """
-        submitting = method == "POST"
+        submitting = body is not None
+        method = "POST" if submitting else "GET"
+        path = "/batches" if submitting else f"/batches/{batch_id}"
         headers = self._headers
-        payload: dict[str, Any] = {"json": body}
-        if isinstance(body, bytes):
+        if submitting:
             headers = {**headers, "Content-Type": "application/json"}
-            payload = {"data": body}
         try:
             response = self._session.request(
-                method, API_BASE + path, headers=headers, timeout=TIMEOUT, allow_redirects=False, **payload
+                method, API_BASE + path, headers=headers, timeout=TIMEOUT, allow_redirects=False, data=body
             )
         except requests.RequestException:
             raise RouterError("OpenRouter transport failed", possibly_submitted=submitting) from None

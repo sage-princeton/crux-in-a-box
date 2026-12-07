@@ -11,6 +11,7 @@ from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA
 from analysis.pipeline.scanner_results import EVENT_FORMAT, SCHEMA
 from analysis.pipeline.scanner_router import (
     NEON,
+    ROUTES,
     SOL,
     SONNET,
     OpenRouter,
@@ -31,21 +32,16 @@ def router() -> tuple[OpenRouter, Mock]:
     return OpenRouter("fixture-key", session=session), session.request
 
 
-@pytest.mark.parametrize(
-    ("model", "provider"),
-    [(SONNET, "Anthropic"), (SOL, "OpenAI"), (NEON, "Google")],
-)
-def test_sync_body_preserves_text_and_pins_provider(model: str, provider: str) -> None:
+@pytest.mark.parametrize("model", ROUTES)
+def test_batch_body_preserves_text_and_schema(model: str) -> None:
     """All routes use the same literal inputs and strict result schema.
 
     :param model: Expected OpenRouter model slug.
-    :param provider: Expected provider name.
     """
-    body = request_body(model, " Logs…\n", " Question? ", batch=False)
+    body = request_body(model, " Logs…\n", " Question? ", batch=True)
     assert body["messages"][0]["content"][0]["text"] == " Logs…\n"
     assert body["messages"][1]["content"] == " Question? "
-    assert body["model"] == model
-    assert body["provider"] == {"only": [provider], "allow_fallbacks": False, "require_parameters": True}
+    assert "model" not in body and "provider" not in body
     schema = body["response_format"]["json_schema"]
     assert schema["strict"] is True and schema["schema"] == SCHEMA
     assert body["max_tokens"] == 12_000
@@ -53,54 +49,48 @@ def test_sync_body_preserves_text_and_pins_provider(model: str, provider: str) -
 
 
 def test_cache_metadata_is_per_route() -> None:
-    """Keep Sonnet's marker in both transports and Sol's breakpoint only in sync."""
-    sol = request_body(SOL, "window", "one", batch=False)
-    assert sol["prompt_cache_key"] == request_body(SOL, "window", "two", batch=False)["prompt_cache_key"]
-    assert sol["prompt_cache_key"] != request_body(SOL, "different", "one", batch=False)["prompt_cache_key"]
-    assert sol["prompt_cache_options"] == {"mode": "explicit"}
-    assert sol["messages"][0]["content"][0]["prompt_cache_breakpoint"] == {"mode": "explicit"}
-    for batch in (True, False):
-        sonnet = request_body(SONNET, "window", "one", batch=batch)
-        assert sonnet["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
-        if batch:
-            assert "model" not in sonnet and "provider" not in sonnet
-    for model, batch in ((SOL, True), (NEON, True), (NEON, False)):
-        body = request_body(model, "window", "one", batch=batch)
-        assert body["messages"][0]["content"][0] == {"type": "text", "text": "window"}
-        assert "prompt_cache_key" not in body and "prompt_cache_options" not in body
-        if batch:
-            assert "model" not in body and "provider" not in body
+    """Retain only Sonnet's native batch marker."""
+    sonnet = request_body(SONNET, "window", "one", batch=True)
+    assert sonnet["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    sol = request_body(SOL, "window", "one", batch=True)
+    assert sol["messages"][0]["content"][0] == {"type": "text", "text": "window"}
+    assert "prompt_cache_key" not in sol and "prompt_cache_options" not in sol
 
 
-def test_complete_posts_pinned_body_without_redirects(router: tuple[OpenRouter, Mock]) -> None:
-    """Return the raw completion envelope after one bounded request.
+def test_client_has_no_sync_path(router: tuple[OpenRouter, Mock]) -> None:
+    """Reject synchronous request construction and expose no synchronous client method.
 
     :param router: Router and mocked HTTP request method.
     """
     client, send = router
-    completion = {"choices": [{"message": {"content": '{"findings": []}'}}], "usage": {"completion_tokens": 3}}
-    send.return_value = Mock(status_code=200, **{"json.return_value": completion})
-    body = request_body(SONNET, "window", "question", batch=False)
-    assert client.complete(body) == completion
-    send.assert_called_once_with(
-        "POST",
-        "https://openrouter.ai/api/v1/chat/completions",
-        headers={"Authorization": "Bearer fixture-key", "Accept": "application/json"},
-        json=body,
-        timeout=(10, 300),
-        allow_redirects=False,
-    )
+    assert not hasattr(client, "complete")
+    with pytest.raises(ValueError, match="require native batching"):
+        request_body(SONNET, "window", "question", batch=False)
+    send.assert_not_called()
 
 
-def test_complete_preserves_usage_on_decoded_error(router: tuple[OpenRouter, Mock]) -> None:
-    """Keep usage available to the caller even if the completion has no choices.
+def test_disabled_neon_cannot_submit_but_can_poll(router: tuple[OpenRouter, Mock]) -> None:
+    """Reject the disabled route before posting while allowing its historical receipts.
 
     :param router: Router and mocked HTTP request method.
     """
     client, send = router
-    completion = {"error": {"message": "Provider failed to finish"}, "usage": {"cost": 0.01}}
-    send.return_value = Mock(status_code=200, **{"json.return_value": completion})
-    assert client.complete(request_body(SONNET, "window", "question", batch=False)) == completion
+    assert ROUTES == (SONNET, SOL)
+    with pytest.raises(ValueError, match="Unsupported scanner model"):
+        transport_for(NEON)
+    with pytest.raises(ValueError, match="Unsupported scanner model"):
+        request_body(NEON, "window", "question", batch=True)
+    body = request_body(SOL, "window", "question", batch=True)
+    with pytest.raises(ValueError, match="Unsupported scanner model"):
+        next(batch_parts(NEON, [("work_1", body)]))
+    with pytest.raises(ValueError, match="Unsupported scanner model"):
+        client.submit(NEON, [{"custom_id": "work_1", "body": body}])
+    send.assert_not_called()
+
+    receipt = {"id": "historical-neon", "model": NEON, "status": "completed", "usage": {"cost": 0.01}}
+    send.return_value = Mock(status_code=200, **{"json.return_value": receipt})
+    assert client.poll("historical-neon") == receipt
+    assert send.call_args.args == ("GET", "https://openrouter.ai/api/v1/batches/historical-neon")
 
 
 def test_router_accepts_only_pinned_event_schema(router: tuple[OpenRouter, Mock]) -> None:
@@ -109,17 +99,18 @@ def test_router_accepts_only_pinned_event_schema(router: tuple[OpenRouter, Mock]
     :param router: Router and mocked HTTP request method.
     """
     client, send = router
-    send.return_value = Mock(status_code=200, **{"json.return_value": {"choices": []}})
-    body = request_body(SONNET, "window", "question", batch=False, result_format=EVENT_FORMAT)
+    send.return_value = Mock(status_code=202, **{"json.return_value": {"id": "fixture"}})
+    body = request_body(SONNET, "window", "question", batch=True, result_format=EVENT_FORMAT)
     assert body["response_format"]["json_schema"]["schema"] == EVENT_SCHEMA
-    assert client.complete(body) == {"choices": []}
+    item = {"custom_id": "work_1", "body": body}
+    assert client.submit(SONNET, [item]) == "fixture"
     body["response_format"]["json_schema"]["schema"]["additionalProperties"] = True
     with pytest.raises(ValueError, match="pinned configuration"):
-        client.complete(body)
+        client.submit(SONNET, [item])
     send.assert_called_once()
 
 
-@pytest.mark.parametrize(("model", "provider"), [(SONNET, "Anthropic"), (SOL, "OpenAI"), (NEON, "Google")])
+@pytest.mark.parametrize(("model", "provider"), [(SONNET, "Anthropic"), (SOL, "OpenAI")])
 def test_submit_and_poll_use_batch_envelope(router: tuple[OpenRouter, Mock], model: str, provider: str) -> None:
     """Keep item IDs and results intact across POST and GET.
 
@@ -137,6 +128,9 @@ def test_submit_and_poll_use_batch_envelope(router: tuple[OpenRouter, Mock], mod
     assert client.poll(client.submit(model, iter([item]))) == snapshot
     post, get = send.call_args_list
     assert post.args == ("POST", "https://openrouter.ai/api/v1/batches")
+    assert post.kwargs["timeout"] == get.kwargs["timeout"] == (10, 300)
+    assert post.kwargs["allow_redirects"] is get.kwargs["allow_redirects"] is False
+    assert post.kwargs["headers"]["Authorization"] == "Bearer fixture-key"
     envelope = {
         "endpoint": "/v1/chat/completions",
         "model": model,
@@ -161,10 +155,6 @@ def test_never_sends_overrides_or_invalid_batch_ids(router: tuple[OpenRouter, Mo
     :param router: Router and mocked HTTP request method.
     """
     client, send = router
-    body = request_body(SONNET, "window", "question", batch=False)
-    body["provider"]["allow_fallbacks"] = True
-    with pytest.raises(ValueError, match="pinned configuration"):
-        client.complete(body)
     item = {"custom_id": "work_1", "body": request_body(SOL, "window", "question", batch=True)}
     with pytest.raises(ValueError, match="duplicate"):
         client.submit(SOL, [item, item])
@@ -211,13 +201,13 @@ def test_batch_parts_preflight_before_yielding(
     :param monkeypatch: Supplies a small test byte budget.
     """
     client, send = router
-    base = request_body(NEON, "window", "question", batch=True)
-    too_big = request_body(NEON, "🌱" * 3000, "question", batch=True)
+    base = request_body(SOL, "window", "question", batch=True)
+    too_big = request_body(SOL, "🌱" * 3000, "question", batch=True)
     items = [(f"id-{index}", base) for index in range(40)] + [("too-big", too_big)]
     monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", 10_000)
     with pytest.raises(ValueError, match="encoded size"):
-        for part in batch_parts(NEON, iter(items)):
-            client.submit(NEON, [{"custom_id": key, "body": body} for key, body in part])
+        for part in batch_parts(SOL, iter(items)):
+            client.submit(SOL, [{"custom_id": key, "body": body} for key, body in part])
     send.assert_not_called()
 
 
@@ -259,23 +249,16 @@ def test_submit_http_errors_hide_gateway_body_and_mark_ambiguity(router: tuple[O
     assert send.call_count == 1
 
 
-@pytest.mark.parametrize("batch", [True, False])
-def test_post_timeout_is_ambiguous_without_exposing_transport_details(
-    router: tuple[OpenRouter, Mock], batch: bool
-) -> None:
+def test_post_timeout_is_ambiguous_without_exposing_transport_details(router: tuple[OpenRouter, Mock]) -> None:
     """Flag that the provider might have received a POST despite the timeout.
 
     :param router: Router and mocked HTTP request method.
-    :param batch: Whether to send a batch or sync request.
     """
     client, send = router
     send.side_effect = requests.Timeout("private log excerpt")
-    body = request_body(SOL, "window", "question", batch=batch)
+    body = request_body(SOL, "window", "question", batch=True)
     with pytest.raises(RouterError, match="transport failed") as caught:
-        if batch:
-            client.submit(SOL, [{"custom_id": "work_1", "body": body}])
-        else:
-            client.complete(body)
+        client.submit(SOL, [{"custom_id": "work_1", "body": body}])
     error = cast(RouterError, caught.value)
     assert error.possibly_submitted
     assert error.__suppress_context__
@@ -290,9 +273,9 @@ def test_submit_without_batch_id_is_ambiguous(router: tuple[OpenRouter, Mock]) -
     """
     client, send = router
     send.return_value = Mock(status_code=202, **{"json.return_value": {"status": "validating"}})
-    item = {"custom_id": "work_1", "body": request_body(NEON, "window", "question", batch=True)}
+    item = {"custom_id": "work_1", "body": request_body(SOL, "window", "question", batch=True)}
     with pytest.raises(RouterError, match="did not return a valid batch ID") as caught:
-        client.submit(NEON, [item])
+        client.submit(SOL, [item])
     error = cast(RouterError, caught.value)
     assert error.possibly_submitted
     assert send.call_count == 1

@@ -210,7 +210,7 @@ per window, model and prompt in `int_scan_windows`. Use one writer at a time.
 ```sh
 python -m analysis.pipeline.scan --database windows.duckdb plan \
   --silver analysis.duckdb --snapshot run-1 --prompts analysis/pipeline/scan_prompts
-python -m analysis.pipeline.scan --database windows.duckdb dispatch \
+python -m analysis.pipeline.scan --database windows.duckdb submit \
   --snapshot run-1 --ceiling-usd 50 --max-items 12 --allow-log-egress
 python -m analysis.pipeline.scan --database windows.duckdb poll --snapshot run-1
 python -m analysis.pipeline.scan --database windows.duckdb export --output scanner-parquet
@@ -230,9 +230,12 @@ that text and obtain egress approval before setting `--allow-log-egress`. Both
 `dispatch` and `poll` require `OPENROUTER_API_KEY`. Keep the database and exports
 private; they may contain source text, quotes, and responses.
 
-All three models now use the [native Batch API](https://openrouter.ai/docs/batch-quickstart).
-With eight windows and five rubrics, `dispatch --max-items 120` sends three
-40-request jobs (one per model) when the ceiling permits. Larger selections split
+`submit` uses the [native Batch API](https://openrouter.ai/docs/batch-quickstart)
+for Sonnet and Sol. Neon is paused: no new Neon submissions, including queued
+items in older journals. `poll` can still finish already acknowledged Neon jobs.
+With eight windows and five rubrics, `submit --max-items 80` sends two
+40-request jobs (one per model) when the ceiling permits. `dispatch` remains an
+alias for `submit`; neither command uses synchronous inference. Larger selections split
 at 40 items or the 200 MB wire limit. Provider execution is asynchronous. Run
 `poll` against the same database to fetch the saved receipts; it never submits work.
 Responses may be out of order: each must match an expected `custom_id` before it

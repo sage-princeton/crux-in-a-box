@@ -135,7 +135,7 @@ class Scanner:
         return int(count[0][0])
 
     def _plan_prompt(self, snapshot: str, name: str, base: str, question: str, *, result_format: str) -> None:
-        """Version a prompt and queue its three model runs.
+        """Version a prompt and queue one batch run per enabled model.
 
         :param snapshot: Snapshot identifier.
         :param name: Prompt name.
@@ -160,7 +160,7 @@ class Scanner:
             ).fetchall():
                 continue
             transport = transport_for(model)
-            config = request_body(model, "prefix", "question", batch=transport == "batch", result_format=result_format)
+            config = request_body(model, "prefix", "question", batch=True, result_format=result_format)
             run_id = identity(snapshot, name, prompt_hash, model, transport, config)
             self.db.execute(
                 "insert or ignore into int_scan_runs values (?, ?, ?, ?, ?, ?)",
@@ -210,10 +210,10 @@ class Scanner:
             select w.work_id, r.model, c.chunk_key, p.prompt_hash
             from int_scan_windows w join int_scan_runs r using (run_id)
             join scan_chunks c using (chunk_key) join scan_prompts p using (prompt_hash)
-            where r.snapshot_id=? and r.transport='batch' and w.state='queued'
+            where r.snapshot_id=? and r.transport='batch' and r.model in (select unnest(?)) and w.state='queued'
             order by c.ordinal, r.prompt_name, r.model, w.work_id limit ?
         """,
-            [snapshot, available],
+            [snapshot, list(ROUTES), available],
         ).fetchall()
         for model in ROUTES:
             items = [(key, chunk, prompt) for key, route, chunk, prompt in work if route == model]

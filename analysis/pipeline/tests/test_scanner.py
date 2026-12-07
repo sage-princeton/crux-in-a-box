@@ -11,7 +11,7 @@ from analysis.pipeline import scan, window_inventory
 from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA, RUBRICS, RUNS, render_parts
 from analysis.pipeline.scanner import Scanner, identity
 from analysis.pipeline.scanner_results import EVENT_FORMAT, LEGACY_FORMAT, SCHEMA
-from analysis.pipeline.scanner_router import ROUTES, SONNET, RouterError, request_body
+from analysis.pipeline.scanner_router import ROUTES, SOL, SONNET, RouterError
 from analysis.pipeline.scanner_source import Chunk
 
 
@@ -126,24 +126,24 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
     router.quote = quote
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.plan(source, "fixture", prompts) == 12
-        assert scanner.plan(source, "fixture", prompts) == 12
-        assert scanner.dispatch(router, "fixture", Decimal(9), 12) == 0
+        assert scanner.plan(source, "fixture", prompts) == 8
+        assert scanner.plan(source, "fixture", prompts) == 8
+        assert scanner.dispatch(router, "fixture", Decimal(9), 8) == 0
         source_map = db.execute("select source_map from scan_chunks").fetchall()
         assert len(source_map) == 1
         router.source_id = json.loads(source_map[0][0])[0]["source_id"]
-        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 12
+        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 8
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 0
-        assert scanner.reconcile(router, "fixture") == 12
+        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 0
+        assert scanner.reconcile(router, "fixture") == 8
         assert scanner.reconcile(router, "fixture") == 0
         assert set(router.polled) == set(router.batches)
         assert db.execute("select validation_state, count(*) from int_scan_findings group by 1").fetchall() == [
-            (validation, 12),
+            (validation, 8),
         ]
         events = db.execute("select findings from gold_scan_events").fetchall()
-        assert events == ([(3,)] * 4 if validation == "validated" else [])
+        assert events == ([(2,)] * 4 if validation == "validated" else [])
         scanner.export(tmp_path / "output")
         assert len(list((tmp_path / "output").glob("*.parquet"))) == 8
 
@@ -160,44 +160,44 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
     router.quote = "The orchard is open."
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.plan(source, "fixture", prompts) == 12
+        assert scanner.plan(source, "fixture", prompts) == 8
         legacy_runs = db.execute("select * from int_scan_runs order by run_id").fetchall()
         db.execute("drop table scan_prompt_formats")
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0], paper=paper) == 15
-        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0], paper=paper) == 15
-        assert scanner.plan(source, "fixture", prompts) == 15
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0], paper=paper) == 10
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0], paper=paper) == 10
+        assert scanner.plan(source, "fixture", prompts) == 10
         assert (
             db.execute("select * from int_scan_runs where prompt_name like 'question-%' order by run_id").fetchall()
             == legacy_runs
         )
         router.source_id = json.loads(db.execute("select source_map from scan_chunks").fetchall()[0][0])[0]["source_id"]
-        assert scanner.dispatch(router, "fixture", Decimal(150), 15) == 15
+        assert scanner.dispatch(router, "fixture", Decimal(100), 10) == 10
 
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.reconcile(router, "fixture") == 15
+        assert scanner.reconcile(router, "fixture") == 10
         assert scanner.reconcile(router, "fixture") == 0
         assert db.execute(
             "select validation_state, count(*) from int_scan_findings group by 1 order by 1"
         ).fetchall() == [
-            ("quarantined", 6),
-            ("validated", 15),
+            ("quarantined", 4),
+            ("validated", 10),
         ]
-        assert db.execute("select count(*) from int_scan_tags").fetchall() == [(12,)]
+        assert db.execute("select count(*) from int_scan_tags").fetchall() == [(8,)]
         assert db.execute("select distinct byte_start, byte_end, quote from int_scan_evidence").fetchall() == [
             (0, len(router.quote.encode()), router.quote),
         ]
         assert db.execute(
             "select category, findings from gold_scan_events where prompt_name = ?", [f"{RUNS[0]}/{RUBRICS[0]}"]
-        ).fetchall() == [(RUBRICS[0], 3)]
+        ).fetchall() == [(RUBRICS[0], 2)]
 
 
 def test_catalog_submits_one_ordered_batch_per_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper: Path
 ) -> None:
-    """Group 120 items into three POSTs and reconcile exact IDs in reverse result order."""
+    """Group 80 items into two POSTs and reconcile exact IDs in reverse result order."""
     source, _ = prepare_fixture(tmp_path)
     monkeypatch.setattr(
         window_inventory,
@@ -210,9 +210,10 @@ def test_catalog_submits_one_ordered_batch_per_model(
     router = FakeRouter()
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
-        assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 120
+        assert set(ROUTES) == {SONNET, SOL}
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 80
         assert db.execute("select distinct transport from int_scan_runs").fetchall() == [("batch",)]
-        assert scanner.dispatch(router, "fixture", Decimal(1200), 120) == 120
+        assert scanner.dispatch(router, "fixture", Decimal(800), 80) == 80
         assert sorted((model, len(items)) for model, items in router.batches.values()) == sorted(
             (model, 40) for model in ROUTES
         )
@@ -236,7 +237,7 @@ def test_catalog_submits_one_ordered_batch_per_model(
                 prefixes = [item["body"]["messages"][0]["content"] for item in items[start : start + len(RUBRICS)]]
                 assert all(prefix == prefixes[0] for prefix in prefixes)
 
-        assert scanner.reconcile(router, "fixture") == 120
+        assert scanner.reconcile(router, "fixture") == 80
         assert sorted(router.polled) == sorted(router.batches)
         assert set(db.execute("select attempt_id, response_id from int_scan_attempts").fetchall()) == {
             (key, f"response-{key}") for key in submitted
@@ -288,7 +289,7 @@ def test_poll_skips_only_the_temporarily_unavailable_receipt(
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
         scanner.plan(source, "fixture", prompts)
-        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 12
+        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 8
         delayed = next(iter(router.batches))
         poll = router.poll
 
@@ -300,7 +301,7 @@ def test_poll_skips_only_the_temporarily_unavailable_receipt(
 
         with monkeypatch.context() as patch:
             patch.setattr(router, "poll", poll_available)
-            assert scanner.reconcile(router, "fixture") == 8
+            assert scanner.reconcile(router, "fixture") == 4
             assert db.execute("select distinct batch_id from int_scan_attempts where state='submitted'").fetchall() == [
                 (delayed,)
             ]
@@ -337,7 +338,7 @@ def test_post_failure_only_requeues_definitive_rate_limits(
             assert db.execute("select state from int_scan_attempts where work_id=?", failed).fetchone() == (
                 "dispatching",
             )
-        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == (11 if ambiguous else 12)
+        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == (7 if ambiguous else 8)
         submitted = {item["custom_id"] for _, items in router.batches.values() for item in items}
         assert (failed[0] in submitted) is not ambiguous
 
@@ -348,9 +349,9 @@ def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Pat
     router = FakeRouter()
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
-        assert scanner.plan(source, "fixture", prompts) == 12
-        # Replace new Sonnet IDs with the IDs computed by the old sync planner.
-        sync_config = request_body(SONNET, "prefix", "question", batch=False)
+        assert scanner.plan(source, "fixture", prompts) == 8
+        # Simulate an older pinned sync configuration without the retired sync builder.
+        sync_config = {"model": SONNET, "fixture": "historical sync configuration"}
         for run_id, prompt_name, prompt_hash in db.execute(
             "select run_id, prompt_name, prompt_hash from int_scan_runs where model=?", [SONNET]
         ).fetchall():
@@ -363,8 +364,8 @@ def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Pat
             )
         legacy = db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall()
 
-        assert scanner.plan(source, "fixture", prompts) == 12
-        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 8
+        assert scanner.plan(source, "fixture", prompts) == 8
+        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 4
 
         assert db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall() == legacy
         assert db.execute(
@@ -375,6 +376,76 @@ def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Pat
             [SONNET],
         ).fetchall() == [("queued", 4)]
         assert [model for model, _ in router.batches.values()].count(SONNET) == 0
+
+
+def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp_path: Path) -> None:
+    """Skip the earliest queued Neon work before applying the limit and poll its existing receipt.
+
+    :param tmp_path: Temporary location for the synthetic Silver input.
+    """
+    source, prompts = prepare_fixture(tmp_path)
+    neon = "google/gemini-4-neon"
+    router = FakeRouter()
+    router.quote = "The orchard is open."
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        assert scanner.plan(source, "fixture", prompts) == 8
+        chunk_key, source_map = db.execute("select chunk_key, source_map from scan_chunks").fetchall()[0]
+        router.source_id = json.loads(source_map)[0]["source_id"]
+        for state in ("queued", "submitted", "dispatching"):
+            run_id = f"old-neon-{state}"
+            work_id = f"work-neon-{state}"
+            db.execute(
+                "insert into int_scan_runs values (?, 'fixture', ?, ?, 'old-prompt', 'batch')",
+                [run_id, neon, f"00-neon-{state}"],
+            )
+            db.execute(
+                "insert into int_scan_windows (work_id, run_id, chunk_key, state) values (?, ?, ?, ?)",
+                [work_id, run_id, chunk_key, "queued" if state == "queued" else "active"],
+            )
+            if state != "queued":
+                db.execute(
+                    """
+                    insert into int_scan_attempts (attempt_id, work_id, state, request_hash, batch_id, reserved_usd)
+                    values (?, ?, ?, 'old-request', ?, 10)
+                """,
+                    [work_id, work_id, state, "old-neon-batch" if state == "submitted" else None],
+                )
+        db.execute("insert into scan_prompts values ('old-prompt', 'Historical base', 'Historical question')")
+        router.batches["old-neon-batch"] = (
+            neon,
+            [
+                {
+                    "custom_id": "work-neon-submitted",
+                    "body": {
+                        "response_format": {"json_schema": {"name": LEGACY_FORMAT, "schema": SCHEMA, "strict": True}}
+                    },
+                }
+            ],
+        )
+
+        assert scanner.dispatch(router, "fixture", Decimal(200), 1) == 1
+        assert len(router.batches) == 2
+        new_model, new_items = router.batches["batch-2"]
+        assert new_model in {SONNET, SOL} and len(new_items) == 1
+        assert scanner.reconcile(router, "fixture") == 2
+        assert scanner.reconcile(router, "fixture") == 0
+        assert router.polled.count("old-neon-batch") == 1
+        assert len(router.batches) == 2
+        assert scanner.dispatch(router, "fixture", Decimal(200), 8) == 7
+        assert all(model in {SONNET, SOL} for key, (model, _) in router.batches.items() if key != "old-neon-batch")
+        batch_count = len(router.batches)
+        assert scanner.dispatch(router, "fixture", Decimal(200), 8) == 0
+        assert len(router.batches) == batch_count
+        assert db.execute("""
+            select w.work_id, w.state, a.state, a.response_id
+            from int_scan_windows w left join int_scan_attempts a using (work_id)
+            where w.work_id like 'work-neon-%' order by w.work_id
+        """).fetchall() == [
+            ("work-neon-dispatching", "active", "dispatching", None),
+            ("work-neon-queued", "queued", None, None),
+            ("work-neon-submitted", "complete", "complete", "response-work-neon-submitted"),
+        ]
 
 
 @pytest.mark.parametrize("rubric", [None, "leakage", "eval_awareness"])
@@ -413,7 +484,7 @@ def test_cli_catalog_plans_one_or_all_rubrics(
     scan.main()
 
     names = RUBRICS if rubric is None else (rubric,)
-    assert json.loads(capsys.readouterr().out) == {"work_items": 3 * len(names)}
+    assert json.loads(capsys.readouterr().out) == {"work_items": 2 * len(names)}
     with duckdb.connect(str(enrichment), read_only=True) as db:
         actual = db.execute("""
             select distinct r.prompt_name, p.base, p.question

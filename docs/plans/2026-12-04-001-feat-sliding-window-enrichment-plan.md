@@ -10,7 +10,7 @@ Langfuse → unchanged bronze → dbt silver → Python scanners → silver find
 
 ## Windows and prompts
 
-Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Send identical prompt text and window bytes to Sonnet, Sol, and Neon. The [five catalog rubrics](../../analysis/pipeline/scan_catalog/README.md) mean **15 requests/window**. Native OpenRouter batches take one model each; pack each model's adjacent window questions into jobs of at most 40 requests or 200 MB. Poll the saved receipts; never rebuild or replay a job because its GET is still pending.
+Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Send identical prompt text and window bytes to Sonnet and Sol. The [five catalog rubrics](../../analysis/pipeline/scan_catalog/README.md) mean **10 requests/window**. Submit native OpenRouter batches by model, with at most 40 requests and under 200 MB per job. Poll saved receipts. Neon is paused for new submissions; a previously accepted Neon receipt can still be reconciled.
 
 ```mermaid
 flowchart TB
@@ -19,10 +19,8 @@ flowchart TB
   O --> P["Per window and prompt: render base + shared text + one question"]
   P --> A["Sonnet batch: ephemeral prefix breakpoint"]
   P --> B["Sol batch: one job per group"]
-  P --> C["Neon batch: one job per group"]
-  A --> D["DuckDB Silver: 12 initial requests per window at four prompts"]
+  A --> D["Poll receipts: 10 results per window at five prompts"]
   B --> D
-  C --> D
   D --> G["Gold groups overlap duplicates; Silver retains citations"]
 ```
 
@@ -93,7 +91,7 @@ erDiagram
 | --- | --- | --- |
 | Sonnet / Anthropic | Historical sync breakpoint: $1.169 → $0.047; 467,530 tokens reused | Keep the prefix marker in native batch items; measure hits on receipts |
 | Sol / OpenAI | Historical sync breakpoint + stable key: $0.626 → $0.025; 250,099 tokens reused | Use native batch; don't project sync cache savings onto batch |
-| Neon / Google | Stable session: $0.755 → $0.757; zero cache reads | Budget no caching; Google documents implicit-only caching for Neon |
+| Neon / Google | Historical 40-item batch: 23m 03s, $15.86, three cache reads | Paused; poll saved receipts only |
 
 Two-item smoke batches: Sol cost $0.501 in 235 seconds; Neon cost $0.756 in 582 seconds. Both returned the expected item IDs with no reported cache reads or writes. Sonnet's two-item batch cost $0.608 with one cache hit. Don't assume that caches span windows or models, or that fixture results establish log-analysis quality. Report charges from each batch receipt once.
 
