@@ -213,8 +213,16 @@ python -m analysis.pipeline.scan --database windows.duckdb poll --snapshot run-1
 python -m analysis.pipeline.scan --database windows.duckdb export --output scanner-parquet
 ```
 
-`plan` is offline. The default prompts are examples; supply the approved prompt
-directory for a real scan. `dispatch` sends exact log text to OpenRouter. Review
+`plan` is offline. Use `plan --run RUN` to select a run from the prompt catalog.
+It plans all five rubrics unless you pass `--rubric RUBRIC`. Use `plan --help`
+to list the available runs and rubrics. To provide private paper context, pass
+`--paper /path/to/private.toml` with `--run`; don't commit the file. The rendered
+paper context is stored in the scanner database and sent with the prompt at
+dispatch, so include it when reviewing egress.
+
+Use `--prompts` for an approved custom Markdown directory in the legacy format.
+The bundled legacy prompts are examples. Existing queued work and batch results
+keep their original response format. `dispatch` sends exact log text to OpenRouter. Review
 that text and obtain egress approval before setting `--allow-log-egress`. Both
 `dispatch` and `poll` require `OPENROUTER_API_KEY`. Keep the database and exports
 private; they may contain source text, quotes, and responses.

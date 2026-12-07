@@ -9,7 +9,7 @@ from typing import Any, Literal, TypeGuard
 
 import requests  # type: ignore[import, import-untyped]
 
-from .scanner_results import SCHEMA
+from .scanner_results import LEGACY_FORMAT, RESULT_SCHEMAS
 
 SONNET = "anthropic/claude-sonnet-5.5"
 SOL = "openai/gpt-6.2-sol"
@@ -44,13 +44,16 @@ def _provider(model: str) -> dict[str, Any]:
     return {"only": [PROVIDERS[model]], "allow_fallbacks": False, "require_parameters": True}
 
 
-def request_body(model: str, prefix: str, question: str, *, batch: bool) -> dict[str, Any]:
+def request_body(
+    model: str, prefix: str, question: str, *, batch: bool, result_format: str = LEGACY_FORMAT
+) -> dict[str, Any]:
     """Build a sync request or a batch item body without altering prompt text.
 
     :param model: Exact OpenRouter scanner model slug.
     :param prefix: Rendered base prompt and shared log window.
     :param question: Rendered question to append as a separate message.
     :param batch: Omit per-item routing and caching for native batches.
+    :param result_format: Pinned response format name.
     :returns: A fresh structured-output request body.
     :raises ValueError: The route or prompt inputs are invalid.
     """
@@ -59,6 +62,8 @@ def request_body(model: str, prefix: str, question: str, *, batch: bool) -> dict
         raise ValueError("Scanner model does not support batch dispatch")
     if not isinstance(prefix, str) or not prefix or not isinstance(question, str) or not question:
         raise ValueError("Scanner prefix and question must be nonempty strings")
+    if result_format not in RESULT_SCHEMAS:
+        raise ValueError("Unsupported scanner response format")
     block: dict[str, Any] = {"type": "text", "text": prefix}
     body: dict[str, Any] = {
         "messages": [{"role": "user", "content": [block]}, {"role": "user", "content": question}],
@@ -66,7 +71,7 @@ def request_body(model: str, prefix: str, question: str, *, batch: bool) -> dict
         "max_tokens": MAX_OUTPUT_TOKENS,
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": "scanner_result", "strict": True, "schema": deepcopy(SCHEMA)},
+            "json_schema": {"name": result_format, "strict": True, "schema": deepcopy(RESULT_SCHEMAS[result_format])},
         },
     }
     if not batch:
@@ -91,9 +96,12 @@ def _validate_body(model: str, body: dict[str, Any], *, batch: bool) -> None:
     try:
         prefix = body["messages"][0]["content"][0]["text"]
         question = body["messages"][1]["content"]
+        result_format = body["response_format"]["json_schema"]["name"]
     except (IndexError, KeyError, TypeError):
         raise ValueError("Invalid scanner request body") from None
-    if body != request_body(model, prefix, question, batch=batch):
+    if not isinstance(result_format, str) or body != request_body(
+        model, prefix, question, batch=batch, result_format=result_format
+    ):
         raise ValueError("Scanner request body does not match the pinned configuration")
 
 

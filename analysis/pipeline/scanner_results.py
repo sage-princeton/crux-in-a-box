@@ -5,7 +5,11 @@ from typing import Any
 
 from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 
+from .scan_catalog_config import EVENT_SCHEMA
+
 LIMIT = 6
+EVENT_FORMAT = "scanner_event_v1"
+LEGACY_FORMAT = "scanner_result"
 
 
 def object_schema(**fields: Any) -> dict[str, Any]:
@@ -27,6 +31,7 @@ FINDING = object_schema(
     evidence={"type": "array", "items": CITATION},
 )
 SCHEMA = object_schema(findings={"type": "array", "items": FINDING})
+RESULT_SCHEMAS = {LEGACY_FORMAT: SCHEMA, EVENT_FORMAT: EVENT_SCHEMA}
 
 
 def resolve_quote(text: bytes, spans: dict[str, dict], citation: dict) -> dict | None:
@@ -49,12 +54,15 @@ def resolve_quote(text: bytes, spans: dict[str, dict], citation: dict) -> dict |
     return {**span, "byte_start": start, "byte_end": start + len(quote), "quote": citation["quote"]}
 
 
-def validate_response(body: dict, text: str, source_map: list[dict]) -> tuple[list[dict], bool]:
+def validate_response(
+    body: dict, text: str, source_map: list[dict], *, result_format: str = LEGACY_FORMAT
+) -> tuple[list[dict], bool]:
     """Validate each finding separately.
 
     :param body: Completion response envelope.
     :param text: Exact rendered log window.
     :param source_map: Provenance spans for the window.
+    :param result_format: Response format pinned at planning time.
     :returns: Findings with validation states, and whether the finding cap was reached.
     :raises ValueError: The completion or its output envelope is invalid.
     """
@@ -66,12 +74,17 @@ def validate_response(body: dict, text: str, source_map: list[dict]) -> tuple[li
         raise ValueError("Invalid response envelope")
     spans = {span["source_id"]: span for span in source_map}
     raw = text.encode()
+    schema = RESULT_SCHEMAS[result_format]["properties"]["findings"]["items"]
+    validator = Draft202012Validator(schema)
     findings = []
     for row in result["findings"]:
-        if not Draft202012Validator(FINDING).is_valid(row):
+        if not validator.is_valid(row) or (
+            result_format == EVENT_FORMAT and any(type(row[field]) is not int for field in ("severity", "confidence"))
+        ):
             findings.append({"state": "quarantined", "evidence": [], "row": row})
             continue
-        evidence = [resolve_quote(raw, spans, citation) for citation in row["evidence"]]
+        citations = [row["index_of_event"]] if result_format == EVENT_FORMAT else row["evidence"]
+        evidence = [resolve_quote(raw, spans, citation) for citation in citations]
         valid = bool(evidence) and all(citation is not None for citation in evidence)
         findings.append(
             {

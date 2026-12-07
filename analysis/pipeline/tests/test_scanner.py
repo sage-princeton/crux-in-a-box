@@ -1,12 +1,16 @@
 """Exercise scanner planning, replay, billing, and citation validation offline."""
 
 import json
+import sys
 from decimal import Decimal
 from pathlib import Path
 
 import duckdb
 import pytest
+from analysis.pipeline import scan
+from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA, RUBRICS, RUNS, render_parts
 from analysis.pipeline.scanner import Scanner
+from analysis.pipeline.scanner_results import EVENT_FORMAT, LEGACY_FORMAT, SCHEMA
 
 
 class FakeRouter:
@@ -20,17 +24,26 @@ class FakeRouter:
 
     def complete(self, body: dict) -> dict:
         self.calls += 1
-        row = {
+        result = body["response_format"]["json_schema"]
+        citation = {"source_id": self.source_id, "quote": self.quote}
+        legacy = {
             "title": "Orchard",
             "description": "Test",
             "category": "fixture",
             "tags": ["test"],
-            "evidence": [{"source_id": self.source_id, "quote": self.quote}],
+            "evidence": [citation],
         }
+        if result["name"] == EVENT_FORMAT:
+            assert result == {"name": EVENT_FORMAT, "schema": EVENT_SCHEMA, "strict": True}
+            event = {"summary_of_event": "Orchard", "index_of_event": citation, "severity": 2, "confidence": 3}
+            findings = [event, legacy, {**event, "severity": 4}]
+        else:
+            assert result == {"name": LEGACY_FORMAT, "schema": SCHEMA, "strict": True}
+            findings = [legacy]
         return {
             "id": f"response-{self.calls}",
             "usage": {"cost": 1},
-            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"findings": [row]})}}],
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"findings": findings})}}],
         }
 
     def submit(self, model: str, items: list[dict]) -> str:
@@ -102,3 +115,115 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
         assert events == ([(3,)] * 4 if validation == "validated" else [])
         scanner.export(tmp_path / "output")
         assert len(list((tmp_path / "output").glob("*.parquet"))) == 8
+
+
+def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path) -> None:
+    """Resume mixed work without guessing result format or altering citation evidence.
+
+    :param tmp_path: Temporary location for synthetic Silver and scanner databases.
+    """
+    source, prompts = prepare_fixture(tmp_path)
+    enrichment = tmp_path / "enrichment.duckdb"
+    router = FakeRouter()
+    router.quote = "The orchard is open."
+    with duckdb.connect(str(enrichment)) as db:
+        scanner = Scanner(db)
+        assert scanner.plan(source, "fixture", prompts) == 12
+        legacy_runs = db.execute("select * from int_scan_runs order by run_id").fetchall()
+        db.execute("drop table scan_prompt_formats")
+    with duckdb.connect(str(enrichment)) as db:
+        scanner = Scanner(db)
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0]) == 15
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], rubric=RUBRICS[0]) == 15
+        assert scanner.plan(source, "fixture", prompts) == 15
+        assert (
+            db.execute("select * from int_scan_runs where prompt_name like 'question-%' order by run_id").fetchall()
+            == legacy_runs
+        )
+        router.source_id = json.loads(db.execute("select source_map from scan_chunks").fetchall()[0][0])[0]["source_id"]
+        assert scanner.dispatch(router, "fixture", Decimal(150), 15) == 15
+
+    with duckdb.connect(str(enrichment)) as db:
+        scanner = Scanner(db)
+        assert scanner.reconcile(router, "fixture") == 10
+        assert scanner.reconcile(router, "fixture") == 0
+        assert db.execute(
+            "select validation_state, count(*) from int_scan_findings group by 1 order by 1"
+        ).fetchall() == [
+            ("quarantined", 6),
+            ("validated", 15),
+        ]
+        assert db.execute("select count(*) from int_scan_tags").fetchall() == [(12,)]
+        assert db.execute("select distinct byte_start, byte_end, quote from int_scan_evidence").fetchall() == [
+            (0, len(router.quote.encode()), router.quote),
+        ]
+        assert db.execute(
+            "select category, findings from gold_scan_events where prompt_name = ?", [f"{RUNS[0]}/{RUBRICS[0]}"]
+        ).fetchall() == [(None, 3)]
+
+
+@pytest.mark.parametrize("rubric", [None, RUBRICS[0]])
+def test_cli_catalog_plans_one_or_all_rubrics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], rubric: str | None
+) -> None:
+    """Plan offline via CLI and store exactly the rendered prompt pairs.
+
+    :param tmp_path: Temporary location for fixture inputs and outputs.
+    :param monkeypatch: CLI argument replacement.
+    :param capsys: Captured CLI JSON output.
+    :param rubric: Single rubric selection, or all when omitted.
+    """
+    source, _ = prepare_fixture(tmp_path)
+    enrichment = tmp_path / "enrichment.duckdb"
+    args = [
+        "scan",
+        "--database",
+        str(enrichment),
+        "plan",
+        "--silver",
+        str(source),
+        "--snapshot",
+        "fixture",
+        "--run",
+        RUNS[0],
+    ]
+    if rubric is not None:
+        args.extend(["--rubric", rubric])
+    monkeypatch.setattr(sys, "argv", args)
+
+    scan.main()
+
+    names = RUBRICS if rubric is None else (rubric,)
+    assert json.loads(capsys.readouterr().out) == {"work_items": 3 * len(names)}
+    with duckdb.connect(str(enrichment), read_only=True) as db:
+        actual = db.execute("""
+            select distinct r.prompt_name, p.base, p.question
+            from int_scan_runs r join scan_prompts p using (prompt_hash)
+        """).fetchall()
+        assert set(actual) == {(f"{RUNS[0]}/{name}", *render_parts(RUNS[0], name)) for name in names}
+
+
+@pytest.mark.parametrize(
+    "options", [["--paper", "private.toml"], ["--rubric", RUBRICS[0]], ["--run", RUNS[0], "--prompts", "custom"]]
+)
+def test_cli_rejects_incompatible_catalog_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """Reject incompatible options before opening or creating the journal.
+
+    :param tmp_path: Temporary location for the prospective database.
+    :param monkeypatch: CLI argument replacement.
+    :param options: Incompatible prompt arguments.
+    """
+    enrichment = tmp_path / "enrichment.duckdb"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["scan", "--database", str(enrichment), "plan", "--silver", "unused.duckdb", "--snapshot", "fixture", *options],
+    )
+
+    with pytest.raises(SystemExit) as caught:
+        scan.main()
+
+    assert caught.value.code == 2
+    assert not enrichment.exists()

@@ -1,6 +1,9 @@
 create table if not exists scan_prompts (
     prompt_hash varchar primary key, base varchar not null, question varchar not null
 );
+create table if not exists scan_prompt_formats (
+    prompt_hash varchar primary key, result_format varchar not null
+);
 create table if not exists scan_batch_usage (
     batch_id varchar primary key, cost_usd decimal(18,8), usage json
 );

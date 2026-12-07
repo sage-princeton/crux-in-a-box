@@ -8,6 +8,7 @@ from pathlib import Path
 
 import duckdb
 
+from .scan_catalog_config import RUBRICS, RUNS
 from .scanner import HERE, Scanner
 from .scanner_router import OpenRouter
 
@@ -20,7 +21,11 @@ def main() -> None:
     plan = actions.add_parser("plan")
     plan.add_argument("--silver", required=True, type=Path)
     plan.add_argument("--snapshot", required=True)
-    plan.add_argument("--prompts", type=Path, default=HERE / "scan_prompts")
+    prompt_source = plan.add_mutually_exclusive_group()
+    prompt_source.add_argument("--prompts", type=Path, help="Directory of custom Markdown prompts (legacy format)")
+    prompt_source.add_argument("--run", choices=RUNS, help="Run to look up in the offline prompt catalog")
+    plan.add_argument("--rubric", choices=RUBRICS, help="Select one rubric; default: all catalog rubrics")
+    plan.add_argument("--paper", type=Path, help="Private TOML paper context for a catalog run")
     dispatch = actions.add_parser("dispatch")
     dispatch.add_argument("--snapshot", required=True)
     dispatch.add_argument("--ceiling-usd", required=True, type=Decimal)
@@ -33,6 +38,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.action == "plan" and args.silver.resolve() == args.database.resolve():
         parser.error("The enrichment database must differ from the read-only Silver input")
+    if args.action == "plan" and args.run is None and (args.rubric is not None or args.paper is not None):
+        parser.error("--rubric and --paper require --run")
     if args.action != "plan" and not args.database.is_file():
         parser.error("Plan an enrichment database before executing other stages")
     if args.action in {"dispatch", "poll"} and not os.environ.get("OPENROUTER_API_KEY"):
@@ -41,7 +48,16 @@ def main() -> None:
         scanner = Scanner(connection)
         result: dict[str, str | int]
         if args.action == "plan":
-            result = {"work_items": scanner.plan(args.silver, args.snapshot, args.prompts)}
+            if args.run is None:
+                count = scanner.plan(args.silver, args.snapshot, args.prompts or HERE / "scan_prompts")
+            else:
+                try:
+                    count = scanner.plan_catalog(
+                        args.silver, args.snapshot, args.run, rubric=args.rubric, paper=args.paper
+                    )
+                except (OSError, ValueError):
+                    parser.error("Could not plan the catalog run; check the Silver snapshot and any private paper TOML")
+            result = {"work_items": count}
         elif args.action == "dispatch":
             router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
             result = {"dispatched": scanner.dispatch(router, args.snapshot, args.ceiling_usd, args.max_items)}

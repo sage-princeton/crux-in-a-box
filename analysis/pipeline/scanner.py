@@ -11,7 +11,8 @@ from typing import Any
 
 import duckdb
 
-from .scanner_results import validate_response
+from .scan_catalog_config import RUBRICS, render_parts
+from .scanner_results import EVENT_FORMAT, LEGACY_FORMAT, RESULT_SCHEMAS, validate_response
 from .scanner_router import ROUTES, RouterError, request_body, transport_for
 from .window_inventory import SCHEMA as WINDOW_SCHEMA
 from .window_inventory import materialize_windows
@@ -100,10 +101,33 @@ class Scanner:
         questions = [(p.stem, p.read_text().strip()) for p in sorted(prompts.glob("*.md")) if p.name != "base.md"]
         if not base or not questions or any(not text for _, text in questions):
             raise ValueError("Supply a base prompt and at least one nonempty analysis prompt")
+        return self._plan_prompts(silver, snapshot, [(name, base, question) for name, question in questions])
+
+    def plan_catalog(
+        self, silver: Path, snapshot: str, run: str, *, rubric: str | None = None, paper: Path | None = None
+    ) -> int:
+        """Plan the selected catalog run for one rubric or the full rubric set.
+
+        :param silver: Immutable Silver database file.
+        :param snapshot: Stable snapshot identifier.
+        :param run: Catalog run identifier.
+        :param rubric: Optional catalog rubric identifier; omit to plan all rubrics.
+        :param paper: Optional private TOML file read by the catalog renderer.
+        :returns: Number of planned items in this snapshot.
+        """
+        prompts = [
+            (f"{run}/{name}", *render_parts(run, name, paper)) for name in (RUBRICS if rubric is None else (rubric,))
+        ]
+        return self._plan_prompts(silver, snapshot, prompts, result_format=EVENT_FORMAT)
+
+    def _plan_prompts(
+        self, silver: Path, snapshot: str, prompts: list[tuple[str, str, str]], *, result_format: str = LEGACY_FORMAT
+    ) -> int:
+        """Materialize the shared windows and plan the given rendered prompts atomically."""
         materialize_windows(self.db, silver, snapshot)
         with self.transaction():
-            for name, question in questions:
-                self._plan_prompt(snapshot, name, base, question)
+            for name, base, question in prompts:
+                self._plan_prompt(snapshot, name, base, question, result_format=result_format)
         count = self.db.execute(
             """
             select count(*) from int_scan_windows w join int_scan_runs r using (run_id) where r.snapshot_id=?
@@ -112,19 +136,26 @@ class Scanner:
         ).fetchall()
         return int(count[0][0])
 
-    def _plan_prompt(self, snapshot: str, name: str, base: str, question: str) -> None:
+    def _plan_prompt(self, snapshot: str, name: str, base: str, question: str, *, result_format: str) -> None:
         """Version a prompt and queue its three model runs.
 
         :param snapshot: Snapshot identifier.
         :param name: Prompt name.
         :param base: Common instructions.
         :param question: Prompt-specific instructions.
+        :param result_format: Pinned response format name.
         """
-        prompt_hash = identity(base, question)
+        prompt_hash = (
+            identity(base, question)
+            if result_format == LEGACY_FORMAT
+            else identity(result_format, RESULT_SCHEMAS[result_format], base, question)
+        )
         self.db.execute("insert or ignore into scan_prompts values (?, ?, ?)", [prompt_hash, base, question])
+        if result_format != LEGACY_FORMAT:
+            self.db.execute("insert or ignore into scan_prompt_formats values (?, ?)", [prompt_hash, result_format])
         for model in ROUTES:
             transport = transport_for(model)
-            config = request_body(model, "prefix", "question", batch=transport == "batch")
+            config = request_body(model, "prefix", "question", batch=transport == "batch", result_format=result_format)
             run_id = identity(snapshot, name, prompt_hash, model, transport, config)
             self.db.execute(
                 "insert or ignore into int_scan_runs values (?, ?, ?, ?, ?, ?)",
@@ -171,16 +202,17 @@ class Scanner:
             return 0
         work = self.db.execute(
             """
-            select w.work_id, r.model, r.transport, p.base, c.log_text, p.question, c.source_map
+            select w.work_id, r.model, r.transport, p.base, c.log_text, p.question, c.source_map, f.result_format
             from int_scan_windows w join int_scan_runs r using (run_id)
             join scan_chunks c using (chunk_key) join scan_prompts p using (prompt_hash)
+            left join scan_prompt_formats f on f.prompt_hash = p.prompt_hash
             where r.snapshot_id=? and w.state='queued'
             order by c.ordinal, r.model, p.base, r.prompt_name, w.work_id limit ?
         """,
             [snapshot, available],
         ).fetchall()
         batches: dict[str, list] = defaultdict(list)
-        for work_id, model, transport, base, text, question, source_map in work:
+        for work_id, model, transport, base, text, question, source_map, result_format in work:
             sources = "\n".join(
                 f"{span['source_id']}: {span['start']}–{span['end']}" for span in json.loads(source_map)
             )
@@ -189,6 +221,7 @@ class Scanner:
                 f"{base}\n\nPayload IDs and window byte ranges:\n{sources}\n\n<log_window>\n{text}\n</log_window>",
                 question,
                 batch=transport == "batch",
+                result_format=result_format or LEGACY_FORMAT,
             )
             if transport == "batch":
                 batches[model].append((work_id, body))
@@ -292,8 +325,10 @@ class Scanner:
         """
         item = self.db.execute(
             """
-            select a.state, c.log_text, c.source_map from int_scan_attempts a
-            join int_scan_windows w using (work_id) join scan_chunks c using (chunk_key) where a.attempt_id=?
+            select a.state, c.log_text, c.source_map, f.result_format from int_scan_attempts a
+            join int_scan_windows w using (work_id) join scan_chunks c using (chunk_key)
+            join int_scan_runs r using (run_id) left join scan_prompt_formats f using (prompt_hash)
+            where a.attempt_id=?
         """,
             [work_id],
         ).fetchone()
@@ -305,7 +340,9 @@ class Scanner:
         saturated = False
         if not error:
             try:
-                findings, saturated = validate_response(body, item[1], json.loads(item[2]))
+                findings, saturated = validate_response(
+                    body, item[1], json.loads(item[2]), result_format=item[3] or LEGACY_FORMAT
+                )
             except (KeyError, TypeError, ValueError):
                 error = "Invalid or incomplete scanner response"
         usage = body.get("usage") or {}
@@ -355,7 +392,7 @@ class Scanner:
                 [key, index, *(evidence[column] for column in columns)],
             )
         if finding["state"] == "validated":
-            for tag in sorted(set(row["tags"])):
+            for tag in sorted(set(row.get("tags", []))):
                 self.db.execute("insert into int_scan_tags values (?, ?)", [key, tag])
 
     def export(self, directory: Path) -> None:

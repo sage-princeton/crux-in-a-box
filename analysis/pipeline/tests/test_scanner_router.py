@@ -5,7 +5,8 @@ from unittest.mock import Mock
 
 import pytest
 import requests  # type: ignore[import, import-untyped]
-from analysis.pipeline.scanner_results import SCHEMA
+from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA
+from analysis.pipeline.scanner_results import EVENT_FORMAT, SCHEMA
 from analysis.pipeline.scanner_router import (
     NEON,
     SOL,
@@ -95,6 +96,22 @@ def test_complete_preserves_usage_on_decoded_error(router: tuple[OpenRouter, Moc
     completion = {"error": {"message": "Provider failed to finish"}, "usage": {"cost": 0.01}}
     send.return_value = Mock(status_code=200, **{"json.return_value": completion})
     assert client.complete(request_body(SONNET, "window", "question", batch=False)) == completion
+
+
+def test_router_accepts_only_pinned_event_schema(router: tuple[OpenRouter, Mock]) -> None:
+    """Accept the catalog schema, but reject schema edits before network dispatch.
+
+    :param router: Router and mocked HTTP request method.
+    """
+    client, send = router
+    send.return_value = Mock(status_code=200, **{"json.return_value": {"choices": []}})
+    body = request_body(SONNET, "window", "question", batch=False, result_format=EVENT_FORMAT)
+    assert body["response_format"]["json_schema"]["schema"] == EVENT_SCHEMA
+    assert client.complete(body) == {"choices": []}
+    body["response_format"]["json_schema"]["schema"]["additionalProperties"] = True
+    with pytest.raises(ValueError, match="pinned configuration"):
+        client.complete(body)
+    send.assert_called_once()
 
 
 @pytest.mark.parametrize(("model", "provider"), [(SOL, "OpenAI"), (NEON, "Google")])
