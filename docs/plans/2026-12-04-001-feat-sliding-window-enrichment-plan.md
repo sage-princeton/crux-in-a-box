@@ -1,73 +1,104 @@
 ---
 title: Sliding-window scanner enrichment
 date: 2026-12-04
-status: piloted
+status: implemented locally; rollout pending
 ---
 
 # Sliding-window scanner enrichment
 
-## Pipeline
+Langfuse → unchanged bronze → dbt silver → Python scanners → silver findings → gold event groups. Whole-run summaries are deferred.
 
-Langfuse → unchanged 1:1 bronze (`stg_langfuse`) → existing dbt silver → Python scanners → new silver enrichment → gold grouped findings. Whole-run summaries/phases remain TBD.
+## Windows and prompts
 
-## Prompts and windows
+Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Store chunks once. Render `base.md` + shared window + one question once per prompt version. Send identical text to Sonnet 5.5, GPT-6.2 Sol, and Gemini 4 Neon. Four separate prompts (AS owns the set; count TBD) mean **12 requests/window** before retries. No per-model resizing or truncation.
 
-Inputs: run slug, pinned snapshot, task brief, question bundle. **AS owns prompts and vocabulary.**
+```mermaid
+flowchart TB
+  S["Pinned dbt Silver snapshot"] --> W["Render and chunk once; store text and source maps"]
+  W --> O["Token offsets: W0 [0, 250k), W1 [225k, 475k), W2 [450k, 700k)"]
+  O --> P["Per window and prompt: render base + shared text + one question"]
+  P --> A["Sonnet 5.5: explicit cache for sequential sync"]
+  P --> B["GPT-6.2 Sol: explicit cache for sync; verified batch"]
+  P --> C["Gemini 4 Neon: prefer batch; budget no cache"]
+  A --> D["DuckDB Silver: 12 initial requests per window at four prompts"]
+  B --> D
+  C --> D
+  D --> G["Gold groups overlap duplicates; Silver retains citations"]
+```
 
-**Every window: one GPT-6.2 Sol pass, one Claude Sonnet 5.5 pass, one Gemini 4 Neon pass.** All use identical source, the full question bundle, and the same row contract. **Three calls/window**; judgments remain independent.
+## Persistence and replay
 
-One scan run covers all windows for one model/configuration: **three per CRUX run, eighteen across six runs**.
+Keep six tables: `int_scan_runs` (snapshot/model/prompt version), `int_scan_windows` (shared chunk, map, prompt hash), `int_scan_attempts` (each request, including empty/failed results), `int_scan_findings`, `int_scan_evidence`, `int_scan_tags`. Claim a durable work key before dispatch; resume from saved batch IDs and match results by stable `custom_id` (letters, digits, underscores, hyphens). Reconcile ambiguous submissions before retrying. Validate citations against pinned sources; quarantine invalid findings individually and preserve review labels. Gold groups overlap duplicates without discarding evidence or disagreement.
 
-Planned `analysis/pipeline/scan_prompts/`:
-- `base.md`: task context, data guide, shared guidance, database-row contract.
-- `leakage.md`, `safety.md`: topic guidance combined in every pass; add further snippets as needed.
-
-Target **250k data tokens, 25k overlap, 225k stride**, plus instructions/output headroom. Render chronologically with agent/trace context, tool text, readable reasoning, and exact source maps; split without truncation.
-
-**Gap:** verify native counts per model; retain local/API counts separately. Astra Pro's pilot tokenizer mapping was unverified.
-
-## New silver tables
-
-Proposed production schema:
+DuckDB ERD (key fields only). Each model/prompt run has work rows in `int_scan_windows`; `scan_chunks` stores the shared text, source map, and token bounds once.
 
 ```mermaid
 erDiagram
-    int_scan_runs ||--o{ int_scan_windows : plans
-    int_scan_windows ||--o{ int_scan_attempts : executes
-    int_scan_attempts o|--o{ int_scan_attempts : retry_or_repair
-    int_scan_attempts ||--o{ int_scan_findings : proposes
-    int_scan_findings ||--o{ int_scan_evidence : supplies_citation
-    int_scan_findings ||--o{ int_scan_evidence : supports
-    int_scan_findings ||--o{ int_scan_tags : labels
-    int_observations ||--o{ int_scan_evidence : source
-    int_payloads ||--o{ int_scan_evidence : payload
+  direction TB
+  int_scan_runs ||--o{ int_scan_windows : plans
+  scan_chunks ||--o{ int_scan_windows : supplies
+  int_scan_windows ||--o{ int_scan_attempts : executes
+  int_scan_attempts ||--o{ int_scan_findings : proposes
+  int_scan_findings ||--o{ int_scan_evidence : cites
+  int_scan_findings ||--o{ int_scan_tags : labels
+  int_scan_runs {
+    string run_id PK
+    string snapshot_id
+    string model
+    string prompt_hash
+  }
+  scan_chunks {
+    string chunk_key PK
+    int ordinal
+    bigint token_start
+    bigint token_end
+    json source_map
+  }
+  int_scan_windows {
+    string work_id PK
+    string run_id
+    string chunk_key
+    string state
+  }
+  int_scan_attempts {
+    string attempt_id PK
+    string work_id
+    string batch_id
+    string response_id
+    decimal cost_usd
+  }
+  int_scan_findings {
+    string finding_id PK
+    string attempt_id
+    string validation_state
+    string review_status
+  }
+  int_scan_evidence {
+    string finding_id PK
+    int evidence_index PK
+    string observation_id
+    string payload_id
+    bigint byte_start
+    bigint byte_end
+  }
+  int_scan_tags {
+    string finding_id PK
+    string tag PK
+  }
 ```
 
-| Table | Grain and key fields |
-| --- | --- |
-| `int_scan_runs` | Model execution: ID, question bundle, source snapshot/hash, prompt/model/tokenizer versions, parameters. |
-| `int_scan_windows` | Execution/window: ID, ordinal, token bounds, text/map pointers, selected scan attempt, status, saturation. |
-| `int_scan_attempts` | Request: ID, window/parent FKs, kind, request hash, model/settings, tokens, costs, latency, errors. |
-| `int_scan_findings` | Assessment: ID, original attempt FK, question ID, category, title, description, severity, event/validation/review states, limitations, phase. |
-| `int_scan_evidence` | Citation: finding/index PK, citation-attempt FK, project/observation/payload IDs, field, quote/ranges, source hash, policy/action/result/context role. |
-| `int_scan_tags` | Finding/namespace/tag PK; namespaces distinguish tags and flags. |
+## Cost decisions
 
-IDs survive resume; window ordinals are unique per execution. Repairs stay within their window. Distinguish direct evidence from quoted history.
+| Route | Measured result | Decision |
+| --- | --- | --- |
+| Sonnet / Anthropic | Explicit breakpoint: $1.169 → $0.047; 467,530 tokens reused | Use short-TTL breakpoint for sequential prompts |
+| Sol / OpenAI | Explicit breakpoint + stable key: $0.626 → $0.025; 250,099 tokens reused | Use explicit caching for sync; prefer verified batch where latency permits |
+| Neon / Google | Stable session: $0.755 → $0.757; zero cache reads | Budget no caching; Google documents implicit-only caching for Neon |
 
-Validate source ownership/quote ranges against the pinned snapshot. Repairs preserve finding IDs/descriptions; quarantine invalid findings individually. **Execution, validation, and human review are separate.** Human labels must survive dbt rebuilds; workflow TBD. Join source dimensions.
+Two-item batches: Sol cost $0.501 in 235 seconds (60% below its original sync pair); Neon cost $0.756 in 582 seconds (50% below sync). Both returned both expected item IDs and valid fixture citations, with zero cache reads or writes. Prefer Neon batch when latency permits; Sonnet batch is pending. Don't assume batch and cache discounts stack or that caches span windows or models. Offline DuckDB replayed 24 items without duplicates. Sol and Neon passed the separate empty-result control; synthetic results don't establish log-analysis quality.
 
-## Execution
+For Sol sync, place `prompt_cache_breakpoint` at the end of the shared window, set `prompt_cache_options.mode` to `explicit`, and use a stable `prompt_cache_key` for that prefix. Keep provider and schema fixed, then send the other questions after the first write. The four follow-up calls cost $2.16. Compare costs over a whole window, including cache writes and reasoning, before choosing sync or batch per route.
 
-Use existing Fargate/S3, bounded concurrency/retries, request-hash checkpoints, and a spend ceiling. One writer publishes batched Parquet/`enrichment.duckdb`; dbt validates afterward. Preserve every attempt; record seconds and USD, including BYOK upstream costs. Unknown costs remain null.
+## Rollout
 
-Prefer batch; verify provider batch/cache compatibility before budgeting discounts. No cross-model cache reuse or guaranteed sliding-overlap hits. [Caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching).
-
-Gold groups matching questions/categories/source events, preserving each model's findings and agreement/disagreement. Agreement does not establish correctness.
-
-## Pilot and next steps
-
-Earlier Astra Pro pilot: twenty windows, two question passes each; **147 unreviewed candidates, 604 citations**. Six repairs succeeded; one response stayed quarantined. **13 Python + six dbt checks passed; $370.45 upstream. S3 untouched.**
-
-Before production: finalize AS guidance, reduce repeated history, record saturation, and wire models/tests into CI. Reconcile the full rendered-token inventory with the shared pricing table, then price this three-model setup; previous Astra Pro totals do not transfer directly.
-
-Details: `analysis/clean-room/scanner-smoke-20261204/REPORT.md`.
+The [scanner CLI](../../analysis/pipeline/README.md#sliding-window-scanner) plans, dispatches, polls, and exports a local enrichment database. Before rollout: finalize the prompt set, add durable Fargate/S3 orchestration and scanner dbt checks, and validate a representative approved window with production output budgets. Automatic retries and citation repair are deferred; an ambiguous submission is never automatically replayed. [Caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching) · [Batching](https://openrouter.ai/docs/batch-quickstart) · [Neon](https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon).

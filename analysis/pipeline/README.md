@@ -171,3 +171,31 @@ HTTP/AWS requests retry transient errors. Scheduling, workflow retries,
 incremental snapshot merging, and semantic deduplication remain follow-up work.
 Bronze covers the public observations API; scores, datasets, and private Langfuse
 database tables are outside this export.
+
+## Sliding-window scanner
+
+Use a completed Silver DuckDB artifact as a read-only input. Keep the separate
+enrichment database on persistent storage: it owns the shared chunks, request
+journal, and review labels. Use one writer at a time.
+
+```sh
+python -m analysis.pipeline.scan --database enrichment.duckdb plan \
+  --silver analysis.duckdb --snapshot my-run-v3 --prompts analysis/pipeline/scan_prompts
+python -m analysis.pipeline.scan --database enrichment.duckdb dispatch \
+  --snapshot my-run-v3 --ceiling-usd 50 --max-items 12 --allow-log-egress
+python -m analysis.pipeline.scan --database enrichment.duckdb poll --snapshot my-run-v3
+python -m analysis.pipeline.scan --database enrichment.duckdb export --output scanner-parquet
+```
+
+`plan` is offline. The default prompts are examples; supply the approved prompt
+directory for a real scan. `dispatch` sends exact log text to OpenRouter. Review
+that text and obtain egress approval before setting `--allow-log-egress`. Both
+`dispatch` and `poll` require `OPENROUTER_API_KEY`. Keep the database and exports
+private; they may contain source text, quotes, and responses.
+
+The launch guard reserves $10 per item without known cost. It is not a provider
+billing cap. Repeat `poll` until submitted jobs are terminal. An attempt left
+in `dispatching` is ambiguous: reconcile it with the provider before any manual
+retry. Export to a new directory. Use `gold_scan_events` for exact citation-range
+grouping; Silver keeps every finding and its review state. Durable ECS task
+storage, scheduling, and production egress approval are rollout steps.

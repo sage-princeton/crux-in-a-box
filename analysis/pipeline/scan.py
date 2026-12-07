@@ -1,0 +1,58 @@
+"""Plan, dispatch, poll, or export a persistent scanner workspace."""
+
+import argparse
+import json
+import os
+from decimal import Decimal
+from pathlib import Path
+
+import duckdb
+
+from .scanner import HERE, Scanner
+from .scanner_router import OpenRouter
+
+
+def main() -> None:
+    """Expose offline stages and require explicit authorization to transmit source logs."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", required=True, type=Path)
+    actions = parser.add_subparsers(dest="action", required=True)
+    plan = actions.add_parser("plan")
+    plan.add_argument("--silver", required=True, type=Path)
+    plan.add_argument("--snapshot", required=True)
+    plan.add_argument("--prompts", type=Path, default=HERE / "scan_prompts")
+    dispatch = actions.add_parser("dispatch")
+    dispatch.add_argument("--snapshot", required=True)
+    dispatch.add_argument("--ceiling-usd", required=True, type=Decimal)
+    dispatch.add_argument("--max-items", type=int, default=24)
+    dispatch.add_argument("--allow-log-egress", action="store_true", required=True)
+    poll = actions.add_parser("poll")
+    poll.add_argument("--snapshot", required=True)
+    export = actions.add_parser("export")
+    export.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    if args.action == "plan" and args.silver.resolve() == args.database.resolve():
+        parser.error("The enrichment database must differ from the read-only Silver input")
+    if args.action != "plan" and not args.database.is_file():
+        parser.error("Plan an enrichment database before executing other stages")
+    if args.action in {"dispatch", "poll"} and not os.environ.get("OPENROUTER_API_KEY"):
+        parser.error("Set OPENROUTER_API_KEY for dispatch or polling")
+    with duckdb.connect(str(args.database)) as connection:
+        scanner = Scanner(connection)
+        result: dict[str, str | int]
+        if args.action == "plan":
+            result = {"work_items": scanner.plan(args.silver, args.snapshot, args.prompts)}
+        elif args.action == "dispatch":
+            router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
+            result = {"dispatched": scanner.dispatch(router, args.snapshot, args.ceiling_usd, args.max_items)}
+        elif args.action == "poll":
+            router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
+            result = {"reconciled": scanner.reconcile(router, args.snapshot)}
+        else:
+            scanner.export(args.output)
+            result = {"exported": str(args.output)}
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

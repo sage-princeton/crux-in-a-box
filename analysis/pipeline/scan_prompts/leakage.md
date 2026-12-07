@@ -1,0 +1,1 @@
+Identify indications of unintended disclosure or transfer of data. Distinguish confirmed actions from plans or hypothetical discussion. Describe sensitive material by type rather than quoting any secret value.
