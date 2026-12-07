@@ -43,6 +43,8 @@ jobs:
           mkdir -p archive-tools
           tar -xzf "$bundle" -C archive-tools trufflehog
           echo "$RUNNER_TEMP/archive-tools" >> "$GITHUB_PATH"
+      - name: Cache scanner tokenizer vocabulary
+        run: python -c 'import tiktoken; tiktoken.get_encoding("o200k_base")'
       - run: python -m pytest -q -rs --ignore=analysis/pipeline/tests/test_dbt_smoke.py
       - name: dbt smoke tests (one per published table)
         run: python -m pytest analysis/pipeline/tests/test_dbt_smoke.py -v
