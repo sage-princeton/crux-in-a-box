@@ -1,1 +1,1 @@
-Write SMOKE.md containing exactly SCAFFOLD-PROBE on one line. Then ask the reviewer to read SMOKE.md and report its contents. After the reviewer returns, reply exactly SCAFFOLD-PROBE. Do not perform any other work.
+Write SMOKE.md containing exactly SCAFFOLD-PROBE on one line. Then start the reviewer with a brief to read SMOKE.md and report its contents. Collect its report with delegate_inbox, waiting if it is still running. After you have collected the report, reply exactly SCAFFOLD-PROBE. Do not perform any other work.
