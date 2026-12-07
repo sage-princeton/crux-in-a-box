@@ -11,10 +11,12 @@ create table if not exists int_scan_runs (
     run_id varchar primary key, snapshot_id varchar not null, model varchar not null,
     prompt_name varchar not null, prompt_hash varchar not null, transport varchar not null
 );
-create table if not exists int_scan_windows (
+create table if not exists int_scan_requests (
     work_id varchar primary key, run_id varchar not null, chunk_key varchar not null, state varchar not null,
     saturated boolean not null default false, unique (run_id, chunk_key)
 );
+create or replace view int_scan_windows as
+select work_id, run_id, chunk_key, state, saturated from int_scan_requests;
 create table if not exists int_scan_attempts (
     attempt_id varchar primary key, work_id varchar not null, state varchar not null,
     request_hash varchar not null, batch_id varchar, response_id varchar, reserved_usd decimal(18,8) not null,
@@ -40,7 +42,7 @@ select r.snapshot_id, r.prompt_name, r.prompt_hash, lower(trim(f.category)) as c
     count(distinct f.finding_id) as findings, list(distinct f.finding_id order by f.finding_id) as finding_ids,
     list(distinct r.model order by r.model) as models
 from int_scan_evidence e join int_scan_findings f using (finding_id)
-join int_scan_attempts a using (attempt_id) join int_scan_windows w using (work_id)
+join int_scan_attempts a using (attempt_id) join int_scan_requests w using (work_id)
 join int_scan_runs r using (run_id)
 where f.validation_state = 'validated'
 group by all;

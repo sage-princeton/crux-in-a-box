@@ -127,9 +127,11 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
         scanner = Scanner(db)
         assert scanner.plan(source, "fixture", prompts) == 8
         assert scanner.plan(source, "fixture", prompts) == 8
+        assert "log_text" not in {row[0] for row in db.execute("describe int_windows").fetchall()}
+        assert db.execute("select count(*) from int_windows").fetchone() == (1,)
         with pytest.raises(ValueError, match="positive request limit"):
             scanner.dispatch(router, "fixture", 0)
-        source_map = db.execute("select source_map from scan_chunks").fetchall()
+        source_map = db.execute("select source_map from int_windows").fetchall()
         assert len(source_map) == 1
         router.source_id = json.loads(source_map[0][0])[0]["source_id"]
         assert scanner.dispatch(router, "fixture", 8) == 8
@@ -146,7 +148,25 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
         events = db.execute("select findings from gold_scan_events").fetchall()
         assert events == ([(2,)] * 4 if validation == "validated" else [])
         scanner.export(tmp_path / "output")
-        assert len(list((tmp_path / "output").glob("*.parquet"))) == 8
+        assert {path.stem for path in (tmp_path / "output").glob("*.parquet")} == {
+            "int_windows",
+            "int_scan_runs",
+            "int_scan_requests",
+            "int_scan_attempts",
+            "int_scan_findings",
+            "int_scan_evidence",
+            "int_scan_tags",
+            "int_scan_batches",
+            "int_scan_batch_items",
+            "scan_batch_usage",
+            "gold_scan_events",
+        }
+        assert "log_text" not in {
+            row[0]
+            for row in db.execute(
+                "describe select * from read_parquet(?)", [str(tmp_path / "output/int_windows.parquet")]
+            ).fetchall()
+        }
 
 
 def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path, paper: Path) -> None:
@@ -173,7 +193,7 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
             db.execute("select * from int_scan_runs where prompt_name like 'question-%' order by run_id").fetchall()
             == legacy_runs
         )
-        router.source_id = json.loads(db.execute("select source_map from scan_chunks").fetchall()[0][0])[0]["source_id"]
+        router.source_id = json.loads(db.execute("select source_map from int_windows").fetchall()[0][0])[0]["source_id"]
         assert scanner.dispatch(router, "fixture", 10) == 10
 
     with duckdb.connect(str(enrichment)) as db:
@@ -227,8 +247,8 @@ def test_catalog_packs_ordered_batches_per_model(
         work = {
             work_id: (model, ordinal, prompt)
             for work_id, model, ordinal, prompt in db.execute("""
-            select work_id, model, ordinal, prompt_name from int_scan_windows
-            join int_scan_runs using (run_id) join scan_chunks using (chunk_key)
+            select work_id, model, ordinal, prompt_name from int_scan_requests
+            join int_scan_runs using (run_id) join int_windows on window_id=chunk_key
         """).fetchall()
         }
         submitted = []
@@ -247,11 +267,88 @@ def test_catalog_packs_ordered_batches_per_model(
                 assert all(prefix == prefixes[0] for prefix in prefixes)
 
         assert len(set(submitted)) == len(submitted) == len(work)
+        receipts = db.execute("""
+            select batch_key, model, remote_batch_id, item_count, state, parent_key
+            from int_scan_batches
+        """).fetchall()
+        assert len(receipts) == len(ROUTES)
+        for batch_key, model, remote_batch_id, item_count, state, parent_key in receipts:
+            captured_model, items = router.batches[remote_batch_id]
+            assert (model, item_count, state, parent_key) == (captured_model, len(items), "submitted", None)
+            members = db.execute(
+                """
+                select i.custom_id, r.work_id, a.attempt_id
+                from int_scan_batch_items i join int_scan_requests r on r.work_id=i.work_id
+                join int_scan_attempts a on a.attempt_id=i.attempt_id and a.work_id=r.work_id
+                where i.batch_key=? order by i.ordinal
+            """,
+                [batch_key],
+            ).fetchall()
+            assert members == [(item["custom_id"],) * 3 for item in items]
         assert scanner.reconcile(router, "fixture") == 2 * per_model
+        assert db.execute("select distinct state from int_scan_batches").fetchall() == [("completed",)]
+        assert scanner.dispatch(router, "fixture", limit=None) == 0
+        assert scanner.reconcile(router, "fixture") == 0
+        assert db.execute("select count(*) from int_scan_batch_items").fetchone() == (len(submitted),)
         assert sorted(router.polled) == sorted(router.batches)
         assert set(db.execute("select attempt_id, response_id from int_scan_attempts").fetchall()) == {
             (key, f"response-{key}") for key in submitted
         }
+
+
+def test_reopens_unsettled_manifest_after_last_item_commits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replay the terminal receipt when all items are durable but its manifest is not settled.
+
+    :param tmp_path: Directory for local Silver input and a persistent scanner journal.
+    :param monkeypatch: Fixture used to interrupt reconciliation after its last item commit.
+    """
+    source, prompts = prepare_fixture(tmp_path)
+    journal = str(tmp_path / "replay.duckdb")
+    router = FakeRouter()
+    router.quote = "The orchard is open."
+    with duckdb.connect(journal) as db:
+        scanner = Scanner(db)
+        assert scanner.plan(source, "fixture", prompts) == 8
+        db.execute(
+            "delete from int_scan_requests where run_id in (select run_id from int_scan_runs where model=?)",
+            [SOL],
+        )
+        assert scanner.dispatch(router, "fixture", 4) == 4
+        (batch_id,) = router.batches
+        assert router.batches[batch_id][0] == SONNET
+        router.source_id = json.loads(db.execute("select source_map from int_windows").fetchall()[0][0])[0]["source_id"]
+        finish = scanner.finish
+
+        def interrupted_finish(work_id: str, body: dict, error: str | None = None) -> int:
+            """Interrupt immediately after the final successful item commit.
+
+            :param work_id: Canonical attempt identity.
+            :param body: Completion envelope from the fake router.
+            :param error: Optional failure recorded with the attempt.
+            :returns: Number of attempts processed before the interruption.
+            :raises RuntimeError: Simulated interruption after the final commit.
+            """
+            changed = finish(work_id, body, error)
+            if db.execute("select count(*) from int_scan_attempts where state='submitted'").fetchone() == (0,):
+                raise RuntimeError("fixture interruption after item commit")
+            return changed
+
+        with monkeypatch.context() as patch:
+            patch.setattr(scanner, "finish", interrupted_finish)
+            with pytest.raises(RuntimeError, match="fixture interruption"):
+                scanner.reconcile(router, "fixture")
+        assert db.execute("select count(*) from int_scan_findings").fetchone() == (4,)
+        assert db.execute("select count(*) from scan_batch_usage").fetchone() == (0,)
+        assert db.execute("select state from int_scan_batches").fetchone() == ("submitted",)
+
+    with duckdb.connect(journal) as db:
+        scanner = Scanner(db)
+        assert scanner.reconcile(router, "fixture") == 0
+        assert scanner.reconcile(router, "fixture") == 0
+        assert router.polled == [batch_id, batch_id]
+        assert db.execute("select count(*) from int_scan_findings").fetchone() == (4,)
+        assert db.execute("select batch_id from scan_batch_usage").fetchall() == [(batch_id,)]
+        assert db.execute("select state from int_scan_batches").fetchone() == ("completed",)
 
 
 @pytest.mark.parametrize("mismatch", ["id", "model", "count", "foreign", "duplicate", "missing"])
@@ -364,6 +461,23 @@ def test_definitive_413_splits_in_order_without_replaying_accepted_items(
         accepted = [item["custom_id"] for _, items in router.batches.values() for item in items]
         assert accepted[: 3 if oversize_item else 4] == ([first, second, third] if oversize_item else posts[0])
         assert len(set(accepted)) == len(accepted) == (3 if oversize_item else 7)
+        rejected = db.execute("""
+            select b.batch_key, b.parent_key, list(i.custom_id order by i.ordinal)
+            from int_scan_batches b join int_scan_batch_items i using (batch_key)
+            where b.state='size_rejected' and b.status_code=413 and b.remote_batch_id is null
+            group by b.batch_key, b.parent_key
+        """).fetchall()
+        tree = {tuple(ids): (batch_key, parent_key) for batch_key, parent_key, ids in rejected}
+        root_key, parent_key = tree[tuple(posts[0])]
+        assert parent_key is None
+        assert tree[(first, second)][1] == tree[(third, last)][1] == root_key
+        for batch_id, (_, items) in router.batches.items():
+            key = items[0]["custom_id"]
+            if key in posts[0]:
+                pair = (first, second) if key in (first, second) else (third, last)
+                assert db.execute(
+                    "select parent_key from int_scan_batches where remote_batch_id=?", [batch_id]
+                ).fetchone() == (tree[pair][0],)
         assert db.execute("select distinct state from int_scan_windows where work_id=?", [last]).fetchall() == [
             ("failed" if oversize_item else "active",)
         ]
@@ -420,6 +534,11 @@ def test_post_failure_only_requeues_definitive_rate_limits(
                 "select state, count(*) from int_scan_attempts where work_id in (select unnest(?)) group by state",
                 [keys],
             ).fetchall() == [("dispatching", 4)]
+            assert db.execute("""
+                select b.state, b.remote_batch_id, list(i.custom_id order by i.ordinal)
+                from int_scan_batches b join int_scan_batch_items i using (batch_key)
+                group by b.batch_key, b.state, b.remote_batch_id
+            """).fetchall() == [("unknown", None, keys)]
         assert scanner.dispatch(router, "fixture", 8) == (4 if ambiguous else 8)
         submitted = {item["custom_id"] for _, items in router.batches.values() for item in items}
         assert submitted.intersection(keys) == (set() if ambiguous else set(keys))
@@ -441,7 +560,7 @@ def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Pat
             assert legacy_id != run_id
             db.execute("update int_scan_runs set run_id=?, transport='sync' where run_id=?", [legacy_id, run_id])
             db.execute(
-                "update int_scan_windows set run_id=?, work_id=sha256(? || chunk_key) where run_id=?",
+                "update int_scan_requests set run_id=?, work_id=sha256(? || chunk_key) where run_id=?",
                 [legacy_id, legacy_id, run_id],
             )
         legacy = db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall()
@@ -469,10 +588,11 @@ def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp
     neon = "google/gemini-4-neon"
     router = FakeRouter()
     router.quote = "The orchard is open."
-    with duckdb.connect(":memory:") as db:
+    journal = str(tmp_path / "legacy-neon.duckdb")
+    with duckdb.connect(journal) as db:
         scanner = Scanner(db)
         assert scanner.plan(source, "fixture", prompts) == 8
-        chunk_key, source_map = db.execute("select chunk_key, source_map from scan_chunks").fetchall()[0]
+        chunk_key, source_map = db.execute("select window_id, source_map from int_windows").fetchall()[0]
         router.source_id = json.loads(source_map)[0]["source_id"]
         for state in ("queued", "submitted", "dispatching"):
             run_id = f"old-neon-{state}"
@@ -482,7 +602,7 @@ def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp
                 [run_id, neon, f"00-neon-{state}"],
             )
             db.execute(
-                "insert into int_scan_windows (work_id, run_id, chunk_key, state) values (?, ?, ?, ?)",
+                "insert into int_scan_requests (work_id, run_id, chunk_key, state) values (?, ?, ?, ?)",
                 [work_id, run_id, chunk_key, "queued" if state == "queued" else "active"],
             )
             if state != "queued":
@@ -507,6 +627,9 @@ def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp
         )
 
         db.execute("update int_scan_attempts set reserved_usd=10000 where state='dispatching'")
+
+    with duckdb.connect(journal) as db:
+        scanner = Scanner(db)
         assert scanner.dispatch(router, "fixture", 1) == 1
         assert len(router.batches) == 2
         new_model, new_items = router.batches["batch-2"]

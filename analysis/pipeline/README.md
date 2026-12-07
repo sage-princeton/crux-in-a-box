@@ -193,10 +193,12 @@ new tokens. Repeating the command reuses the saved windows; a different Silver
 file under the same snapshot name is rejected.
 
 Query `int_windows` for one row per shared window. `window_id`, `ordinal`,
-`token_start` (inclusive) and `token_end` (exclusive) locate it; `log_text` and
-`source_map` link visible UTF-8 bytes back to original payloads. The view reads
-`scan_chunks` without duplicating text. This database contains raw log content:
-keep it out of Git and use the input snapshot's access controls.
+`token_start` (inclusive) and `token_end` (exclusive) locate it. `source_map`
+links visible UTF-8 bytes back to the original payloads in Silver. A new
+inventory stores those pointers and render metadata, not a second copy of each
+window's log text. Keep the immutable Silver file available when submitting and
+when polling for citation checks. Old inventories with saved text remain readable.
+Treat both databases and exports as private.
 
 To choose a research run and rubric or preview the JSON output instructions without
 calling a model, see the [research scan prompt catalog](scan_catalog/README.md).
@@ -205,7 +207,8 @@ calling a model, see the [research scan prompt catalog](scan_catalog/README.md).
 
 Point the scanner at the same database and snapshot ID used by the offline stage.
 `plan` reuses `int_windows` (or builds it if needed), then creates one work row
-per window, model and prompt in `int_scan_windows`. Use one writer at a time.
+per window, model and prompt in `int_scan_requests`. `int_scan_windows` is the
+read-only legacy name for requests, not the window inventory. Use one writer at a time.
 
 ```sh
 python -m analysis.pipeline.scan --database windows.duckdb plan \
@@ -242,8 +245,10 @@ and submits smaller jobs. A rejected singleton fails without another attempt.
 the **whole invocation**, not each job. `dispatch` is an alias for `submit`.
 Provider execution is asynchronous. Run
 `poll` against the same database to fetch the saved receipts; it never submits work.
-Responses may be out of order: each must match an expected `custom_id` before it
-is used. A POST rejected with HTTP 429 can be retried by running `dispatch` again
+`int_scan_batches` tracks one POST, and `int_scan_batch_items` lists the request
+attempts it contains. Responses may be out of order: each must match an expected
+`custom_id` before it is used. Use `scan_batch_usage` for total batch charges;
+don't add those charges to item costs. A POST rejected with HTTP 429 can be retried by running `dispatch` again
 after backoff. A lost acknowledgement is **not** permission to resend. Old sync
 runs stay in their journals: replanning does not convert or duplicate them, and
 native dispatch leaves their queued sync items alone.

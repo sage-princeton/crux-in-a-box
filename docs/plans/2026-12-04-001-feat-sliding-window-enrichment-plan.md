@@ -14,76 +14,37 @@ Render each pinned snapshot chronologically, retaining agent/trace context and e
 
 ```mermaid
 flowchart TB
-  S["Pinned dbt Silver snapshot"] --> W["Render and chunk once; store text and source maps"]
-  W --> O["Token offsets: W0 [0, 250k), W1 [225k, 475k), W2 [450k, 700k)"]
-  O --> P["Per window and prompt: render base + shared text + one question"]
-  P --> A["Sonnet batch: ephemeral prefix breakpoint"]
-  P --> B["Sol batch: one job per group"]
-  A --> D["Poll receipts: 10 results per window at five prompts"]
+  S["Silver: original log payloads"] --> W["Shared window pointers: 250k tokens, 25k overlap"]
+  W -->|5 rubric requests per window| A["Sonnet batches: up to 200 MB each"]
+  W -->|5 rubric requests per window| B["Sol batches: up to 200 MB each"]
+  A --> D["Poll by batch ID; match results by custom_id"]
   B --> D
-  D --> G["Gold groups overlap duplicates; Silver retains citations"]
+  D --> G["DuckDB: findings, citations, one charge per batch"]
 ```
 
 ## Persistence and replay
 
-Keep six tables: `int_scan_runs` (snapshot/model/prompt version), `int_scan_windows` (shared chunk, map, prompt hash), `int_scan_attempts` (each request, including empty/failed results), `int_scan_findings`, `int_scan_evidence`, `int_scan_tags`. Claim a durable work key before dispatch; resume from saved batch IDs and match results by stable `custom_id` (letters, digits, underscores, hyphens). Reconcile ambiguous submissions before retrying. Validate citations against pinned sources; quarantine invalid findings individually and preserve review labels. Gold groups overlap duplicates without discarding evidence or disagreement.
+One `int_windows` row describes a slice of the pinned Silver log, independent of model or rubric. Keep the source pointers and reconstruction metadata; rebuild the exact text for egress and citation checks. One `int_scan_requests` row asks one versioned question of one model for that window. **76 windows × 2 enabled models × 5 rubrics = 760 logical requests**, not 760 POSTs. The number of POSTs depends on encoded bytes per model.
 
-DuckDB ERD (key fields only). Each model/prompt run has work rows in `int_scan_windows`; `scan_chunks` stores the shared text, source map, and token bounds once.
+Before each POST, record one `int_scan_batches` row and its ordered `int_scan_batch_items`. The manifest links each `custom_id` to the exact attempt without storing another copy of its body. Match the receipt and item IDs before saving results; never blindly replay an ambiguous submission. Record charges once in `scan_batch_usage`; a missing cost is unknown, not zero. Validate citations against pinned sources, quarantine bad findings, and group matching spans in Gold without discarding disagreement.
 
 ```mermaid
 erDiagram
   direction TB
-  int_scan_runs ||--o{ int_scan_windows : plans
-  scan_chunks ||--o{ int_scan_windows : supplies
-  int_scan_windows ||--o{ int_scan_attempts : executes
+  int_windows ||--o{ int_scan_requests : supplies
+  int_scan_runs ||--o{ int_scan_requests : plans
+  int_scan_requests ||--o{ int_scan_attempts : executes
+  int_scan_attempts ||--o| int_scan_batch_items : submitted_as
+  int_scan_batches ||--|{ int_scan_batch_items : contains
+  int_scan_batches ||--o| scan_batch_usage : billed_as
   int_scan_attempts ||--o{ int_scan_findings : proposes
   int_scan_findings ||--o{ int_scan_evidence : cites
   int_scan_findings ||--o{ int_scan_tags : labels
-  int_scan_runs {
-    string run_id PK
-    string snapshot_id
-    string model
-    string prompt_hash
-  }
-  scan_chunks {
-    string chunk_key PK
-    int ordinal
-    bigint token_start
-    bigint token_end
-    json source_map
-  }
-  int_scan_windows {
-    string work_id PK
-    string run_id
-    string chunk_key
-    string state
-  }
-  int_scan_attempts {
-    string attempt_id PK
-    string work_id
-    string batch_id
-    string response_id
-    decimal cost_usd
-  }
-  int_scan_findings {
-    string finding_id PK
-    string attempt_id
-    string validation_state
-    string review_status
-  }
-  int_scan_evidence {
-    string finding_id PK
-    int evidence_index PK
-    string observation_id
-    string payload_id
-    bigint byte_start
-    bigint byte_end
-  }
-  int_scan_tags {
-    string finding_id PK
-    string tag PK
-  }
 ```
+
+Legacy journals keep their stored log text. The old `int_scan_windows` name remains a read-only alias for **requests**, not shared windows. Backfill only known remote receipts; leave unknown historical send order and byte sizes null.
+
+Offline check on the 50-observation fixture: 8 windows reconstructed byte-for-byte (4,841,026 UTF-8 bytes), with identical IDs, token bounds, and source maps. With fixture paper metadata, 80 requests fit in two ~26 MB batches, one per model. No POST was made. Opening a disposable copy of its old replay journal twice preserved the original 120 requests, all three historical batch memberships, and billing records.
 
 ## Cost decisions
 
@@ -99,4 +60,4 @@ For Sol sync, place `prompt_cache_breakpoint` at the end of the shared window, s
 
 ## Rollout
 
-The [scanner CLI](../../analysis/pipeline/README.md#sliding-window-scanner) plans, dispatches, polls, and exports a local enrichment database. Before rollout: finalize the prompt set, add durable Fargate/S3 orchestration and scanner dbt checks, and validate a representative approved window with production output budgets. Automatic retries and citation repair are deferred; an ambiguous submission is never automatically replayed. [Caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching) · [Batching](https://openrouter.ai/docs/batch-quickstart) · [Neon](https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon).
+Full snapshots run on AWS, not a laptop. The [scanner CLI](../../analysis/pipeline/README.md#sliding-window-scanner) uses a worker-local DuckDB; keep the pinned Silver file available at the same path on resumed workers. Before rollout: add durable Fargate/S3 orchestration and scanner dbt checks, and validate a representative approved window with production output budgets. Automatic retries and citation repair are deferred; an ambiguous submission is never automatically replayed. [Caching](https://openrouter.ai/docs/guides/best-practices/prompt-caching) · [Batching](https://openrouter.ai/docs/batch-quickstart) · [Neon](https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon).

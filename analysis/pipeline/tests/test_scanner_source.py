@@ -1,13 +1,14 @@
 """Check source ordering, logical windows, and exact citations against synthetic Silver tables."""
 
 import hashlib
+import json
 from pathlib import Path
 
 import duckdb
 import pytest
 import tiktoken
 from analysis.pipeline import scanner_source
-from analysis.pipeline.window_inventory import materialize_windows
+from analysis.pipeline.window_inventory import initialize_windows, load_window, materialize_windows
 
 
 def _snapshot(path: Path, observations: list[tuple], payloads: dict[str, str]) -> Path:
@@ -146,6 +147,14 @@ def test_prepare_source_clips_utf8_at_both_window_edges(tmp_path: Path, monkeypa
     assert second.spans[0]["source_id"] == first.spans[0]["source_id"]
     for chunk in (first, second):
         _assert_mapped_bytes(chunk, payloads)
+    expected = list(scanner_source.prepare_source(path))
+    with duckdb.connect() as db:
+        assert materialize_windows(db, path, "overlap") == len(expected)
+        monkeypatch.setattr(tiktoken, "get_encoding", lambda _: pytest.fail("retokenized during load"))
+        keys = db.execute("select window_id from int_windows order by ordinal").fetchall()
+        for (key,), chunk in zip(keys, expected, strict=True):
+            text, source_map = load_window(db, key)
+            assert text == chunk.text and json.loads(source_map) == chunk.spans
 
 
 def test_prepare_source_omits_overlap_only_tail(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -189,19 +198,26 @@ def test_window_inventory_reopens_without_rerendering(tmp_path: Path, monkeypatc
     :param tmp_path: Temporary source and inventory directory.
     :param monkeypatch: Fixture to detect an unwanted second render.
     """
-    path = _snapshot(tmp_path / "silver.duckdb", [("one", None, "p", None)], {"p": "sample"})
+    path = _snapshot(tmp_path / "silver.duckdb", [("one", None, "p", "p")], {"p": "unpersisted 🧪 sample"})
+    (original,) = scanner_source.prepare_source(path)
     journal = tmp_path / "windows.duckdb"
     with duckdb.connect(str(journal)) as db:
         assert materialize_windows(db, path, "mini") == 1
-        row = db.sql("select window_id, token_start, token_end, log_text, source_map from int_windows").fetchall()[0]
-        assert len(row[0]) == 64 and row[1] == 0 < row[2] and "sample" in row[3] and "source_sha256" in row[4]
+        row = db.sql("select window_id, token_start, token_end, source_map from int_windows").fetchall()[0]
+        assert len(row[0]) == 64 and row[1] == 0 < row[2] and "source_sha256" in row[3]
+        assert "log_text" not in {column[0] for column in db.execute("describe scan_chunks").fetchall()}
+        gaps = db.execute("select literal_gaps from scan_chunks").fetchall()[0][0]
+        assert "unpersisted" not in gaps
     monkeypatch.setattr("analysis.pipeline.window_inventory.prepare_source", lambda _: pytest.fail("rendered twice"))
     with duckdb.connect(str(journal)) as db:
         assert materialize_windows(db, path, "mini") == 1
+        assert load_window(db, row[0]) == (original.text, row[3])
         with duckdb.connect(str(path)) as silver:
             silver.execute("update int_payloads set body='changed'")
         with pytest.raises(ValueError, match="different Silver file"):
             materialize_windows(db, path, "mini")
+        with pytest.raises(ValueError, match="no longer matches"):
+            load_window(db, row[0])
         assert db.sql("select window_id from int_windows").fetchall() == [(row[0],)]
 
 
@@ -217,3 +233,32 @@ def test_window_inventory_rolls_back_invalid_source(tmp_path: Path) -> None:
         with duckdb.connect(str(path)) as silver:
             silver.execute("insert into int_payloads values ('p', 'repaired')")
         assert materialize_windows(db, path, "mini") == 1
+
+
+def test_window_inventory_loads_legacy_text() -> None:
+    """Reuse old text and source map without requiring the old Silver file."""
+    with duckdb.connect() as db:
+        db.execute("""
+            create table scan_chunks (chunk_key varchar, snapshot_id varchar, ordinal integer,
+                token_start bigint, token_end bigint, log_text varchar, source_map json);
+            insert into scan_chunks values ('old', 'snapshot', 0, 0, 1, 'legacy 🧪', '[]');
+            create view int_windows as select *, chunk_key as window_id from scan_chunks;
+        """)
+        initialize_windows(db)
+        assert load_window(db, "old") == ("legacy 🧪", "[]")
+        assert db.execute("select * from int_windows").fetchall() == [("old", "snapshot", 0, 0, 1, "[]")]
+        assert db.execute("select log_text from scan_chunks").fetchall() == [("legacy 🧪",)]
+
+
+def test_window_inventory_rejects_tampered_framing(tmp_path: Path) -> None:
+    """Detect updated literal gaps even in a window with no payload spans.
+
+    :param tmp_path: Temporary Silver fixture directory.
+    """
+    path = _snapshot(tmp_path / "silver.duckdb", [("one", None, None, None)], {})
+    with duckdb.connect() as db:
+        assert materialize_windows(db, path, "snapshot") == 1
+        (key,) = db.execute("select window_id from int_windows").fetchall()[0]
+        db.execute("update scan_chunks set literal_gaps='[\"not original framing\"]'")
+        with pytest.raises(ValueError, match="inventory checksum"):
+            load_window(db, key)

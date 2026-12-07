@@ -11,13 +11,26 @@ from typing import Any
 import duckdb
 
 from .scan_catalog_config import RUBRICS, render_parts
+from .scanner_batches import BatchJournal
 from .scanner_results import EVENT_FORMAT, LEGACY_FORMAT, RESULT_SCHEMAS, validate_response
 from .scanner_router import ROUTES, RouterError, batch_parts, request_body, transport_for
-from .window_inventory import SCHEMA as WINDOW_SCHEMA
-from .window_inventory import materialize_windows
+from .window_inventory import initialize_windows, load_window, materialize_windows
 
 HERE = Path(__file__).parent
-TABLES = tuple(f"int_scan_{name}" for name in ("runs", "windows", "attempts", "findings", "evidence", "tags"))
+TABLES = (
+    "int_windows",
+    "int_scan_runs",
+    "int_scan_requests",
+    "int_scan_attempts",
+    "int_scan_batches",
+    "int_scan_batch_items",
+    "int_scan_findings",
+    "int_scan_evidence",
+    "int_scan_tags",
+    "scan_batch_usage",
+    "gold_scan_events",
+)
+TERMINAL_BATCH_STATES = ("completed", "failed", "expired", "cancelled")
 
 
 def encode(value: Any) -> str:
@@ -66,8 +79,36 @@ class Scanner:
         :param connection: Caller-owned writable DuckDB connection.
         """
         self.db = connection
-        self.db.execute(WINDOW_SCHEMA.read_text())
-        self.db.execute((HERE / "scanner_schema.sql").read_text())
+        initialize_windows(self.db)
+        with self.transaction():
+            self._migrate_requests()
+            self.db.execute((HERE / "scanner_schema.sql").read_text())
+        self.batches = BatchJournal(self.db)
+        self.batches.migrate()
+
+    def _migrate_requests(self) -> None:
+        """Rename the legacy request table in place, without losing constraints or IDs.
+
+        :raises ValueError: The current schema has conflicting scanner relations.
+        """
+        relations = dict(
+            self.db.execute("""
+            select lower(table_name), table_type from information_schema.tables
+            where table_catalog=current_database() and table_schema=current_schema()
+                and lower(table_name) in ('int_scan_windows', 'int_scan_requests')
+        """).fetchall()
+        )
+        legacy = relations.get("int_scan_windows")
+        canonical = relations.get("int_scan_requests")
+        if (legacy == "BASE TABLE" and canonical is not None) or canonical not in {None, "BASE TABLE"}:
+            raise ValueError("Conflicting scanner relations: int_scan_windows and int_scan_requests")
+        if legacy != "BASE TABLE":
+            return
+        catalog, schema = self.db.execute("select current_database(), current_schema()").fetchall()[0]
+        namespace = ".".join('"' + part.replace('"', '""') + '"' for part in (catalog, schema))
+        # The schema recreates this generated view against the renamed table.
+        self.db.execute(f"drop view if exists {namespace}.gold_scan_events")
+        self.db.execute(f"alter table {namespace}.int_scan_windows rename to int_scan_requests")
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
@@ -127,7 +168,7 @@ class Scanner:
                 self._plan_prompt(snapshot, name, base, question, result_format=result_format)
         count = self.db.execute(
             """
-            select count(*) from int_scan_windows w join int_scan_runs r using (run_id) where r.snapshot_id=?
+            select count(*) from int_scan_requests w join int_scan_runs r using (run_id) where r.snapshot_id=?
         """,
             [snapshot],
         ).fetchall()
@@ -167,7 +208,7 @@ class Scanner:
             )
             self.db.execute(
                 """
-                insert or ignore into int_scan_windows (work_id, run_id, chunk_key, state)
+                insert or ignore into int_scan_requests (work_id, run_id, chunk_key, state)
                 select sha256(? || window_id), ?, window_id, 'queued' from int_windows where snapshot_id=?
             """,
                 [run_id, run_id, snapshot],
@@ -187,9 +228,9 @@ class Scanner:
             raise ValueError("Require a positive request limit")
         work = self.db.execute(
             """
-            select w.work_id, r.model, c.chunk_key, p.prompt_hash
-            from int_scan_windows w join int_scan_runs r using (run_id)
-            join scan_chunks c using (chunk_key) join scan_prompts p using (prompt_hash)
+            select w.work_id, r.model, w.chunk_key, p.prompt_hash
+            from int_scan_requests w join int_scan_runs r using (run_id)
+            join int_windows c on c.window_id=w.chunk_key join scan_prompts p using (prompt_hash)
             where r.snapshot_id=? and r.transport='batch' and r.model in (select unnest(?)) and w.state='queued'
             order by c.ordinal, r.prompt_name, r.model, w.work_id limit ?
         """,
@@ -220,13 +261,11 @@ class Scanner:
                 ).fetchall()[0]
             base, question, result_format = prompts[prompt]
             if chunk != current_chunk:
+                text, source_map = load_window(self.db, chunk)
+                sources = "\n".join(f"{s['source_id']}: {s['start']}–{s['end']}" for s in json.loads(source_map))
                 prefixes.clear()
                 current_chunk = chunk
             if base not in prefixes:
-                text, source_map = self.db.execute(
-                    "select log_text,source_map from scan_chunks where chunk_key=?", [chunk]
-                ).fetchall()[0]
-                sources = "\n".join(f"{s['source_id']}: {s['start']}–{s['end']}" for s in json.loads(source_map))
                 prefixes[base] = (
                     f"{base}\n\nPayload IDs and window byte ranges:\n{sources}\n\n<log_window>\n{text}\n</log_window>"
                 )
@@ -235,67 +274,112 @@ class Scanner:
                 request_body(model, prefixes[base], question, batch=True, result_format=result_format or LEGACY_FORMAT),
             )
 
-    def _submit_batch(self, router: Any, model: str, batch: list[tuple[str, dict]]) -> None:
+    def _submit_batch(
+        self, router: Any, model: str, batch: list[tuple[str, dict]], *, parent_key: str | None = None
+    ) -> None:
         """Claim one model's items before POST; durably link all items to the acknowledgement.
 
         :param router: OpenRouter batch transport.
         :param model: Single model for all items.
         :param batch: Sized list of work IDs and rendered bodies.
+        :param parent_key: Rejected POST that was split to produce this batch.
         :raises RouterError: POST failed; ambiguous outcomes remain held, never blindly replayed.
         """
-        self._claim(batch)
+        batch_key = self._claim(model, batch, parent_key=parent_key)
         try:
             batch_id = router.submit(model, [{"custom_id": key, "body": body} for key, body in batch])
         except RouterError as error:
-            if not error.possibly_submitted and error.status_code == 413 and len(batch) > 1:
-                self._release_rejected(batch, 413, "size_rejected")
+            if error.possibly_submitted:
+                with self.transaction():
+                    self.batches.unknown(batch_key)
+            elif error.status_code == 413 and len(batch) > 1:
+                self._release_rejected(batch_key, 413, "size_rejected")
                 midpoint = len(batch) // 2
-                self._submit_batch(router, model, batch[:midpoint])
-                self._submit_batch(router, model, batch[midpoint:])
+                self._submit_batch(router, model, batch[:midpoint], parent_key=batch_key)
+                self._submit_batch(router, model, batch[midpoint:], parent_key=batch_key)
                 return
-            if not error.possibly_submitted and error.status_code == 429:
-                self._release_rejected(batch, 429, "rate_limited")
-            elif not error.possibly_submitted:
-                for key, _ in batch:
-                    self.finish(key, {}, f"Route rejected batch (HTTP {error.status_code})")
+            elif error.status_code == 429:
+                self._release_rejected(batch_key, 429, "rate_limited")
+            else:
+                self._fail_rejected(batch_key, error.status_code)
+            raise
+        except BaseException:
+            with self.transaction():
+                self.batches.unknown(batch_key)
             raise
         with self.transaction():
-            self.db.executemany(
-                "update int_scan_attempts set batch_id=?, state='submitted' where attempt_id=?",
-                [(batch_id, key) for key, _ in batch],
+            self.batches.acknowledge(batch_key, batch_id)
+            self.db.execute(
+                """update int_scan_attempts set batch_id=?, state='submitted' where attempt_id in
+                (select attempt_id from int_scan_batch_items where batch_key=?)""",
+                [batch_id, batch_key],
             )
 
-    def _release_rejected(self, batch: list[tuple[str, dict]], status: int, state: str) -> None:
+    def _release_rejected(self, batch_key: str, status: int, state: str) -> None:
         """Keep the declined POST in the journal and release its work IDs for a new claim.
 
-        :param batch: Items from a definitively rejected POST.
+        :param batch_key: Local batch manifest identity.
         :param status: HTTP code that established nonacceptance.
         :param state: Audit label for the declined attempt.
         """
         with self.transaction():
-            for key, _ in batch:
-                self.db.execute(
-                    """update int_scan_attempts set attempt_id=work_id||?||uuid()::varchar,
-                    state=?,cost_usd=0,reserved_usd=0,finished_at=current_timestamp where attempt_id=?""",
-                    [f":{status}:", state, key],
-                )
-                self.db.execute("update int_scan_windows set state='queued' where work_id=?", [key])
+            self.batches.reject(batch_key, state, status_code=status)
+            attempts = self.db.execute(
+                """update int_scan_attempts set attempt_id=work_id||?||uuid()::varchar,
+                state=?,cost_usd=0,reserved_usd=0,finished_at=current_timestamp where attempt_id in
+                (select attempt_id from int_scan_batch_items where batch_key=?) returning work_id, attempt_id""",
+                [f":{status}:", state, batch_key],
+            ).fetchall()
+            for work_id, attempt_id in attempts:
+                self.batches.retarget(batch_key, work_id, attempt_id)
+            self.db.execute(
+                """update int_scan_requests set state='queued' where work_id in
+                (select work_id from int_scan_batch_items where batch_key=?)""",
+                [batch_key],
+            )
 
-    def _claim(self, work: list[tuple[str, dict]]) -> None:
-        """Journal request identities before sending.
+    def _fail_rejected(self, batch_key: str, status: int | None) -> None:
+        """Record definitive nonretryable rejection of all members in one transaction.
 
-        :param work: Request bodies keyed by logical work identity.
+        :param batch_key: Local batch manifest identity.
+        :param status: HTTP rejection status, if known.
+        """
+        error = "Route rejected batch" if status is None else f"Route rejected batch (HTTP {status})"
+        with self.transaction():
+            self.batches.reject(batch_key, "rejected", status_code=status)
+            self.db.execute(
+                """update int_scan_attempts set state='failed',cost_usd=0,reserved_usd=0,error=?,
+                finished_at=current_timestamp where attempt_id in
+                (select attempt_id from int_scan_batch_items where batch_key=?)""",
+                [error, batch_key],
+            )
+            self.db.execute(
+                """update int_scan_requests set state='failed' where work_id in
+                (select work_id from int_scan_batch_items where batch_key=?)""",
+                [batch_key],
+            )
+
+    def _claim(self, model: str, batch: list[tuple[str, dict]], *, parent_key: str | None) -> str:
+        """Journal the batch manifest and attempt identities before sending.
+
+        :param model: Pinned model for the POST.
+        :param batch: Request bodies keyed by logical work identity.
+        :param parent_key: Rejected parent POST, if any.
+        :returns: Local batch manifest identity.
         """
         with self.transaction():
-            for work_id, body in work:
-                self.db.execute(
-                    """
-                    insert into int_scan_attempts (attempt_id, work_id, state, request_hash, reserved_usd)
-                    values (?, ?, 'dispatching', ?, 0)
-                """,
-                    [work_id, work_id, identity(body)],
-                )
-                self.db.execute("update int_scan_windows set state='active' where work_id=?", [work_id])
+            self.db.executemany(
+                """insert into int_scan_attempts (attempt_id, work_id, state, request_hash, reserved_usd)
+                values (?, ?, 'dispatching', ?, 0)""",
+                [(key, key, identity(body)) for key, body in batch],
+            )
+            batch_key = self.batches.claim(model, batch, parent_key=parent_key)
+            self.db.execute(
+                """update int_scan_requests set state='active' where work_id in
+                (select work_id from int_scan_batch_items where batch_key=?)""",
+                [batch_key],
+            )
+        return batch_key
 
     def reconcile(self, router: Any, snapshot: str) -> int:
         """Poll known batches and reconcile by item identity.
@@ -307,52 +391,95 @@ class Scanner:
         """
         batches = self.db.execute(
             """
-            select distinct a.batch_id,r.model from int_scan_attempts a join int_scan_windows w using (work_id)
-            join int_scan_runs r using (run_id) where r.snapshot_id=? and a.state='submitted'
+            select distinct b.remote_batch_id from int_scan_batches b join int_scan_batch_items i using (batch_key)
+            join int_scan_requests w using (work_id) join int_scan_runs r using (run_id)
+            where r.snapshot_id=? and b.remote_batch_id is not null
+                and b.state not in (select unnest(?))
         """,
-            [snapshot],
+            [snapshot, [*TERMINAL_BATCH_STATES, "reconciled"]],
         ).fetchall()
         count = 0
-        for batch_id, model in batches:
+        for (batch_id,) in batches:
             try:
                 batch = router.poll(batch_id)
             except RouterError as error:
                 if error.status_code in {404, 429}:
                     continue  # Receipt propagation and GET throttles never trigger POST.
                 raise
-            ids = {
-                row[0]
-                for row in self.db.execute(
-                    "select attempt_id from int_scan_attempts where batch_id=?", [batch_id]
-                ).fetchall()
-            }
-            actual_model = batch.get("model") or ""
-            if (
-                batch.get("id") != batch_id
-                or not (actual_model == model or actual_model.startswith(model + "-"))
-                or (batch.get("request_counts") or {}).get("total") != len(ids)
-            ):
-                raise ValueError("Batch receipt does not match expected model or membership count")
-            if batch["status"] not in {"completed", "failed", "expired", "cancelled"}:
-                continue
-            results = {}
-            for item in batch.get("results") or []:
-                key = item["custom_id"]
-                if key not in ids or key in results:
-                    raise ValueError("Unexpected or duplicate batch item ID")
-                results[key] = item
-            if batch["status"] == "completed" and set(results) != ids:
-                raise ValueError("Completed batch has missing results; do not resubmit")
+            count += self._ingest_batch(batch_id, batch)
+        return count
+
+    def _ingest_batch(self, batch_id: str, batch: dict) -> int:
+        """Verify membership, then finish attempts before closing the manifest.
+
+        :param batch_id: Remote ID the scanner requested.
+        :param batch: Provider receipt and any results.
+        :returns: Number of newly reconciled attempts.
+        :raises ValueError: The receipt or membership does not match the manifest.
+        """
+        status = batch.get("status")
+        if batch.get("id") != batch_id or not isinstance(status, str) or not status or status == "reconciled":
+            raise ValueError("Invalid batch receipt ID or status")
+        members = dict(
+            self.db.execute(
+                """
+                select i.custom_id, i.attempt_id from int_scan_batches b join int_scan_batch_items i using (batch_key)
+                join int_scan_attempts a on a.attempt_id=i.attempt_id and a.work_id=i.work_id
+                join int_scan_requests w on w.work_id=i.work_id
+                where b.remote_batch_id=?
+                """,
+                [batch_id],
+            ).fetchall()
+        )
+        results = self._verify_results(batch_id, batch, members)
+        if status not in TERMINAL_BATCH_STATES:
+            with self.transaction():
+                self.batches.record_polled(batch_id, status)
+            return 0
+
+        cost = observed_cost(batch.get("usage") or {})
+        usage = encode(batch.get("usage"))
+        count = 0
+        for key, attempt_id in sorted(members.items()):
+            reply = results.get(key, {}).get("response") or {}
+            error = None if reply.get("status_code") == 200 else "Batch item failed or unavailable"
+            count += self.finish(attempt_id, reply.get("body") or {}, error)
+        # A crash during ingest leaves the receipt open, even after the final attempt commits.
+        with self.transaction():
             self.db.execute(
                 "insert or replace into scan_batch_usage values (?, ?, ?)",
-                [batch_id, observed_cost(batch.get("usage") or {}), encode(batch.get("usage"))],
+                [batch_id, cost, usage],
             )
-            for key in sorted(ids):
-                item = results.get(key, {})
-                reply = item.get("response") or {}
-                error = None if reply.get("status_code") == 200 else "Batch item failed or unavailable"
-                count += self.finish(key, reply.get("body") or {}, error)
+            self.batches.record_polled(batch_id, status)
         return count
+
+    def _verify_results(self, batch_id: str, batch: dict, members: dict[str, str]) -> dict[str, dict]:
+        """Validate receipt metadata and all reported IDs, requiring every result on completion.
+
+        :param batch_id: Remote ID the scanner requested.
+        :param batch: Provider receipt and any results.
+        :param members: Immutable custom IDs mapped to their linked attempts.
+        :returns: Provider results keyed by custom ID.
+        :raises ValueError: Receipt metadata, a membership link or a custom ID is inconsistent.
+        """
+        counts = batch.get("request_counts")
+        total = counts.get("total") if isinstance(counts, dict) else None
+        model = batch.get("model")
+        if not isinstance(model, str) or type(total) is not int or total != len(members):
+            raise ValueError("Batch receipt does not match model or attempt membership count")
+        items = batch.get("results")
+        if items is not None and not isinstance(items, list):
+            raise ValueError("Invalid batch result list")
+        results = {}
+        for item in [] if items is None else items:
+            key = item.get("custom_id") if isinstance(item, dict) else None
+            if not isinstance(key, str) or key not in members or key in results:
+                raise ValueError("Unexpected or duplicate batch item ID")
+            results[key] = item
+        self.batches.verify_receipt(
+            batch_id, model, total, custom_ids=results if batch["status"] == "completed" else None
+        )
+        return results
 
     def finish(self, work_id: str, body: dict, error: str | None = None) -> int:
         """Atomically record one result, including rejected findings.
@@ -361,12 +488,12 @@ class Scanner:
         :param body: Completion envelope.
         :param error: Optional sanitized transport error.
         :returns: One if the attempt changed, zero on replay.
-        :raises ValueError: The attempt does not exist.
+        :raises ValueError: The attempt does not exist or its pinned source cannot be reconstructed.
         """
         item = self.db.execute(
             """
-            select a.state, c.log_text, c.source_map, f.result_format, r.prompt_name from int_scan_attempts a
-            join int_scan_windows w using (work_id) join scan_chunks c using (chunk_key)
+            select a.state, w.work_id, w.chunk_key, f.result_format, r.prompt_name from int_scan_attempts a
+            join int_scan_requests w using (work_id)
             join int_scan_runs r using (run_id) left join scan_prompt_formats f using (prompt_hash)
             where a.attempt_id=?
         """,
@@ -374,22 +501,25 @@ class Scanner:
         ).fetchone()
         if item is None:
             raise ValueError("Unknown attempt")
-        if item[0] not in {"dispatching", "submitted"}:
+        attempt_state, request_id, chunk_key, result_format, prompt_name = item
+        if attempt_state not in {"dispatching", "submitted"}:
             return 0
         findings: list[dict] = []
         saturated = False
         if not error:
+            text, source_map = load_window(self.db, chunk_key)
+            sources = json.loads(source_map)
             try:
                 findings, saturated = validate_response(
-                    body, item[1], json.loads(item[2]), result_format=item[3] or LEGACY_FORMAT
+                    body, text, sources, result_format=result_format or LEGACY_FORMAT
                 )
             except (KeyError, TypeError, ValueError):
                 error = "Invalid or incomplete scanner response"
         usage = body.get("usage") or {}
         state = "failed" if error else "partial" if any(f["state"] == "quarantined" for f in findings) else "complete"
         with self.transaction():
+            rubric = prompt_name.split("/", 1)[1] if result_format == EVENT_FORMAT else None
             for ordinal, finding in enumerate(findings):
-                rubric = item[4].split("/", 1)[1] if item[3] == EVENT_FORMAT else None
                 self._save_finding(work_id, ordinal, finding, rubric)
             self.db.execute(
                 """
@@ -399,7 +529,7 @@ class Scanner:
                 [state, body.get("id"), observed_cost(usage), encode(usage), encode(body), error, work_id],
             )
             self.db.execute(
-                "update int_scan_windows set state=?, saturated=? where work_id=?", [state, saturated, work_id]
+                "update int_scan_requests set state=?, saturated=? where work_id=?", [state, saturated, request_id]
             )
         return 1
 
@@ -443,7 +573,7 @@ class Scanner:
         :param directory: New output directory to create.
         """
         directory.mkdir(parents=True, exist_ok=False)
-        for table in (*TABLES, "scan_batch_usage", "gold_scan_events"):
+        for table in TABLES:
             self.db.execute(
                 f"copy {table} to ? (format parquet, compression zstd)", [str(directory / (table + ".parquet"))]
             )

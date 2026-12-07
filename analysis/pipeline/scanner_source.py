@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+import stat
 from array import array
 from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import TypedDict
 
@@ -73,6 +75,92 @@ def file_digest(path: Path) -> str:
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def silver_stamp(path: Path) -> tuple[int, ...]:
+    """Read the identity of a local, checkpointed Silver database.
+
+    :param path: Canonical absolute path recorded at planning time.
+    :returns: File signature for change detection and digest memoization.
+    :raises ValueError: The snapshot path is unavailable or unsafe to open.
+    """
+    try:
+        file = path.stat()
+        if path != path.resolve(strict=True) or not stat.S_ISREG(file.st_mode) or Path(f"{path}.wal").exists():
+            raise ValueError("Silver must be a pinned local file with no pending WAL")
+    except (OSError, RuntimeError) as error:
+        raise ValueError("Pinned Silver file is unavailable") from error
+    return (file.st_dev, file.st_ino, file.st_size, file.st_mtime_ns, file.st_ctime_ns)
+
+
+@lru_cache(maxsize=8)
+def verified_silver_digest(path: Path, stamp: tuple[int, ...]) -> str:
+    """Hash Silver once per process and file signature, rejecting concurrent changes.
+
+    :param path: Canonical local Silver path.
+    :param stamp: File identity and timestamps before verification.
+    :returns: SHA-256 of the checkpointed database.
+    :raises ValueError: The file changed during verification.
+    """
+    digest = file_digest(path)
+    if silver_stamp(path) != stamp:
+        raise ValueError("Pinned Silver file changed during verification")
+    return digest
+
+
+def literal_gaps(chunk: Chunk) -> list[str]:
+    """Extract only the framing bytes outside the mapped payloads.
+
+    :param chunk: Rendered window with UTF-8-clipped source spans.
+    :returns: One gap before each span and one trailing gap.
+    """
+    raw = chunk.text.encode("utf-8")
+    cursor = 0
+    gaps = []
+    for span in chunk.spans:
+        gaps.append(raw[cursor : span["start"]].decode("utf-8"))
+        cursor = span["end"]
+    gaps.append(raw[cursor:].decode("utf-8"))
+    return gaps
+
+
+def restore_window(path: Path, spans: list[SourceSpan], gaps: list[str]) -> bytes:
+    """Interleave literal framing and verbatim read-only Silver payload slices.
+
+    :param path: Verified Silver database path.
+    :param spans: Existing citation source map, in rendered order.
+    :param gaps: Literal framing interleaved with payload slices.
+    :returns: Original visible window as UTF-8 bytes.
+    :raises ValueError: A source reference, range, or checksum is invalid.
+    """
+    if len(gaps) != len(spans) + 1:
+        raise ValueError("Invalid window framing")
+    with duckdb.connect(str(path), read_only=True, config={"enable_external_access": "false"}) as silver:
+        ids = list(dict.fromkeys(span["payload_id"] for span in spans))
+        rows = (
+            silver.execute(
+                "select payload_id, body from int_payloads where payload_id in (select unnest(?::varchar[]))", [ids]
+            ).fetchall()
+            if ids
+            else []
+        )
+    bodies = {
+        key: (raw, hashlib.sha256(raw).hexdigest())
+        for key, body in rows
+        if body is not None
+        for raw in [body.encode("utf-8")]
+    }
+    rendered = bytearray()
+    for span, gap in zip(spans, gaps[:-1], strict=True):
+        rendered.extend(gap.encode("utf-8"))
+        raw, digest = bodies.get(span["payload_id"], (b"", ""))
+        start = span["source_offset"]
+        stop = start + span["end"] - span["start"]
+        if span["start"] != len(rendered) or not 0 <= start < stop <= len(raw) or digest != span["source_sha256"]:
+            raise ValueError("Invalid window payload reference")
+        rendered.extend(raw[start:stop])
+    rendered.extend(gaps[-1].encode("utf-8"))
+    return bytes(rendered)
 
 
 def _json(value: object) -> str:
@@ -217,7 +305,7 @@ def prepare_source(path: Path) -> Iterator[Chunk]:
     :param path: Pinned Silver database file.
     :yields: Rendered windows in chronological order.
     """
-    with duckdb.connect(str(path), read_only=True) as connection:
+    with duckdb.connect(str(path), read_only=True, config={"enable_external_access": "false"}) as connection:
         rows = connection.execute(_OBSERVATIONS)
         buffer = _WindowBuffer(tiktoken.get_encoding(ENCODING))
         while batch := rows.fetchmany(32):
