@@ -18,7 +18,6 @@ from .window_inventory import materialize_windows
 
 HERE = Path(__file__).parent
 TABLES = tuple(f"int_scan_{name}" for name in ("runs", "windows", "attempts", "findings", "evidence", "tags"))
-RESERVATION = Decimal(10)
 
 
 def encode(value: Any) -> str:
@@ -174,37 +173,18 @@ class Scanner:
                 [run_id, run_id, snapshot],
             )
 
-    def dispatch(self, router: Any, snapshot: str, ceiling: Decimal, limit: int) -> int:
+    def dispatch(self, router: Any, snapshot: str, limit: int) -> int:
         """Claim bounded work and submit it once.
 
         :param router: Native batch transport.
         :param snapshot: Snapshot whose queued items may run.
-        :param ceiling: Spend reservation ceiling in USD.
         :param limit: Maximum work items per dispatch.
         :returns: Number of submitted items.
-        :raises ValueError: Invalid spend ceiling or item limit.
+        :raises ValueError: Invalid item limit.
         :raises RouterError: The provider could not accept the request.
         """
-        if not ceiling.is_finite() or ceiling < 0 or limit < 1:
-            raise ValueError("Require a finite nonnegative spend ceiling and positive request limit")
-        spent = self.db.execute(
-            """
-            with scoped as (
-                select a.* from int_scan_attempts a join int_scan_windows w using (work_id)
-                join int_scan_runs r using (run_id) where r.snapshot_id=?
-            ), spend as (
-                select coalesce(a.cost_usd, a.reserved_usd) amount from scoped a
-                left join scan_batch_usage b using (batch_id) where b.cost_usd is null
-                union all
-                select b.cost_usd from scan_batch_usage b where b.cost_usd is not null
-                and exists (select 1 from scoped a where a.batch_id=b.batch_id)
-            ) select coalesce(sum(amount), 0) from spend
-        """,
-            [snapshot],
-        ).fetchall()[0][0]
-        available = min(limit, int(max(Decimal(0), ceiling - spent) // RESERVATION))
-        if not available:
-            return 0
+        if limit < 1:
+            raise ValueError("Require a positive request limit")
         work = self.db.execute(
             """
             select w.work_id, r.model, c.chunk_key, p.prompt_hash
@@ -213,7 +193,7 @@ class Scanner:
             where r.snapshot_id=? and r.transport='batch' and r.model in (select unnest(?)) and w.state='queued'
             order by c.ordinal, r.prompt_name, r.model, w.work_id limit ?
         """,
-            [snapshot, list(ROUTES), available],
+            [snapshot, list(ROUTES), limit],
         ).fetchall()
         for model in ROUTES:
             items = [(key, chunk, prompt) for key, route, chunk, prompt in work if route == model]
@@ -297,9 +277,9 @@ class Scanner:
                 self.db.execute(
                     """
                     insert into int_scan_attempts (attempt_id, work_id, state, request_hash, reserved_usd)
-                    values (?, ?, 'dispatching', ?, ?)
+                    values (?, ?, 'dispatching', ?, 0)
                 """,
-                    [work_id, work_id, identity(body), RESERVATION],
+                    [work_id, work_id, identity(body)],
                 )
                 self.db.execute("update int_scan_windows set state='active' where work_id=?", [work_id])
 

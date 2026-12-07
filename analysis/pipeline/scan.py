@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -28,7 +27,6 @@ def main() -> None:
     plan.add_argument("--paper", type=Path, help="Private TOML paper context for a catalog run")
     dispatch = actions.add_parser("submit", aliases=["dispatch"], help="Submit queued work to OpenRouter batches")
     dispatch.add_argument("--snapshot", required=True)
-    dispatch.add_argument("--ceiling-usd", required=True, type=Decimal)
     dispatch.add_argument(
         "--max-items",
         type=int,
@@ -65,7 +63,7 @@ def main() -> None:
             result = {"work_items": count}
         elif args.action in {"submit", "dispatch"}:
             router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
-            result = {"dispatched": scanner.dispatch(router, args.snapshot, args.ceiling_usd, args.max_items)}
+            result = {"dispatched": scanner.dispatch(router, args.snapshot, args.max_items)}
         elif args.action == "poll":
             router = OpenRouter(os.environ["OPENROUTER_API_KEY"])
             result = {"reconciled": scanner.reconcile(router, args.snapshot)}

@@ -2,7 +2,6 @@
 
 import json
 import sys
-from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -128,14 +127,16 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
         scanner = Scanner(db)
         assert scanner.plan(source, "fixture", prompts) == 8
         assert scanner.plan(source, "fixture", prompts) == 8
-        assert scanner.dispatch(router, "fixture", Decimal(9), 8) == 0
+        with pytest.raises(ValueError, match="positive request limit"):
+            scanner.dispatch(router, "fixture", 0)
         source_map = db.execute("select source_map from scan_chunks").fetchall()
         assert len(source_map) == 1
         router.source_id = json.loads(source_map[0][0])[0]["source_id"]
-        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 8
+        assert scanner.dispatch(router, "fixture", 8) == 8
+        assert db.execute("select sum(reserved_usd) from int_scan_attempts").fetchall() == [(0,)]
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 0
+        assert scanner.dispatch(router, "fixture", 8) == 0
         assert scanner.reconcile(router, "fixture") == 8
         assert scanner.reconcile(router, "fixture") == 0
         assert set(router.polled) == set(router.batches)
@@ -173,7 +174,7 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
             == legacy_runs
         )
         router.source_id = json.loads(db.execute("select source_map from scan_chunks").fetchall()[0][0])[0]["source_id"]
-        assert scanner.dispatch(router, "fixture", Decimal(100), 10) == 10
+        assert scanner.dispatch(router, "fixture", 10) == 10
 
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
@@ -213,7 +214,7 @@ def test_catalog_submits_one_ordered_batch_per_model(
         assert set(ROUTES) == {SONNET, SOL}
         assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 80
         assert db.execute("select distinct transport from int_scan_runs").fetchall() == [("batch",)]
-        assert scanner.dispatch(router, "fixture", Decimal(800), 80) == 80
+        assert scanner.dispatch(router, "fixture", 80) == 80
         assert sorted((model, len(items)) for model, items in router.batches.values()) == sorted(
             (model, 40) for model in ROUTES
         )
@@ -254,7 +255,7 @@ def test_poll_rejects_mismatched_batch_before_saving_results(
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
         scanner.plan(source, "fixture", prompts)
-        assert scanner.dispatch(router, "fixture", Decimal(40), 4) == 4
+        assert scanner.dispatch(router, "fixture", 4) == 4
         batch_id = next(iter(router.batches))
         bad = router.poll(batch_id)
         if mismatch == "id":
@@ -289,7 +290,7 @@ def test_poll_skips_only_the_temporarily_unavailable_receipt(
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
         scanner.plan(source, "fixture", prompts)
-        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 8
+        assert scanner.dispatch(router, "fixture", 8) == 8
         delayed = next(iter(router.batches))
         poll = router.poll
 
@@ -329,7 +330,7 @@ def test_post_failure_only_requeues_definitive_rate_limits(
         with monkeypatch.context() as patch:
             patch.setattr(router, "submit", fail_submit)
             with pytest.raises(RouterError, match="Fixture POST failed"):
-                scanner.dispatch(router, "fixture", Decimal(10), 1)
+                scanner.dispatch(router, "fixture", 1)
         assert len(failed) == 1
         assert db.execute("select state from int_scan_windows where work_id=?", failed).fetchone() == (
             "active" if ambiguous else "queued",
@@ -338,7 +339,7 @@ def test_post_failure_only_requeues_definitive_rate_limits(
             assert db.execute("select state from int_scan_attempts where work_id=?", failed).fetchone() == (
                 "dispatching",
             )
-        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == (7 if ambiguous else 8)
+        assert scanner.dispatch(router, "fixture", 8) == (7 if ambiguous else 8)
         submitted = {item["custom_id"] for _, items in router.batches.values() for item in items}
         assert (failed[0] in submitted) is not ambiguous
 
@@ -365,7 +366,7 @@ def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Pat
         legacy = db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall()
 
         assert scanner.plan(source, "fixture", prompts) == 8
-        assert scanner.dispatch(router, "fixture", Decimal(80), 8) == 4
+        assert scanner.dispatch(router, "fixture", 8) == 4
 
         assert db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall() == legacy
         assert db.execute(
@@ -424,7 +425,8 @@ def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp
             ],
         )
 
-        assert scanner.dispatch(router, "fixture", Decimal(200), 1) == 1
+        db.execute("update int_scan_attempts set reserved_usd=10000 where state='dispatching'")
+        assert scanner.dispatch(router, "fixture", 1) == 1
         assert len(router.batches) == 2
         new_model, new_items = router.batches["batch-2"]
         assert new_model in {SONNET, SOL} and len(new_items) == 1
@@ -432,10 +434,10 @@ def test_retired_neon_work_does_not_take_dispatch_slots_but_remains_pollable(tmp
         assert scanner.reconcile(router, "fixture") == 0
         assert router.polled.count("old-neon-batch") == 1
         assert len(router.batches) == 2
-        assert scanner.dispatch(router, "fixture", Decimal(200), 8) == 7
+        assert scanner.dispatch(router, "fixture", 8) == 7
         assert all(model in {SONNET, SOL} for key, (model, _) in router.batches.items() if key != "old-neon-batch")
         batch_count = len(router.batches)
-        assert scanner.dispatch(router, "fixture", Decimal(200), 8) == 0
+        assert scanner.dispatch(router, "fixture", 8) == 0
         assert len(router.batches) == batch_count
         assert db.execute("""
             select w.work_id, w.state, a.state, a.response_id
