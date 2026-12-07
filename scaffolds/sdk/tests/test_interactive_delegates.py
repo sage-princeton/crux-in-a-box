@@ -2,13 +2,40 @@
 
 import asyncio
 import json
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
+from crux_scaffold.delegate_mailboxes import DelegateMailboxes
 from crux_scaffold.delegate_message import DelegateMessage
+from crux_scaffold.delegate_tasks import DelegateTasks
+from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
+from crux_scaffold.scaffold import Scaffold
 
 from drop_ins import edit
 from scripted import ScriptedModel, call, say
+
+
+def mailboxes(runtime: OpenAIAgentsRuntime) -> DelegateMailboxes:
+    """Open a separate reader as a native mailbox client would.
+
+    :param runtime: The run whose durable state is inspected.
+    :returns: Persistent delegate store.
+    """
+    return DelegateMailboxes(runtime.context.state_dir / "delegates.sqlite")
+
+
+async def wait_finished(runtime: OpenAIAgentsRuntime, task_id: str) -> None:
+    """Wait for a terminal state without collecting a result.
+
+    :param runtime: Active run.
+    :param task_id: Assignment to observe.
+    """
+    boxes = mailboxes(runtime)
+    async with asyncio.timeout(2):
+        while boxes.get(task_id).status == "running":
+            await asyncio.sleep(0.001)
 
 
 # docstr-coverage:excused `TODO(AE-397): document interactive.`
@@ -46,10 +73,8 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
             public_task_fields = {"id", "name", "status", "started_at", "updated_at", "collected", "result"}
             assert set(started) == public_task_fields
             task_id = started["id"]
-            await runtime.delegates.tasks[task_id]
-            runtime.delegates.mailboxes.update(
-                task_id, conversation_id="private-native-id", usage={"input_tokens": 123}
-            )
+            await wait_finished(runtime, task_id)
+            mailboxes(runtime).update(task_id, conversation_id="private-native-id", usage={"input_tokens": 123})
             assert not any(
                 t.name in {"send_message", "interrupt_delegate", "request_progress"}
                 for t in runtime.inventory.agents["reviewer"].tools
@@ -70,7 +95,7 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
             )
             assert set(receipt) == set(DelegateMessage.model_fields)
             assert receipt["text"] == "Use dataset B" and receipt["reply_to"] == question["id"]
-            await runtime.delegates.tasks[task_id]
+            await wait_finished(runtime, task_id)
             result = (await invoke(runtime, "delegate_inbox", wait_seconds=1))["results"][0]
             assert result["result"] == "revised result"
             assert result["id"] == task_id
@@ -105,7 +130,6 @@ def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble)
             assert requested["kind"] == "request_progress"
             stopped = await invoke(runtime, "interrupt_delegate", task_id=task["id"])
             assert stopped["status"] == "interrupted"
-            assert runtime.delegates.tasks[task["id"]].done()
         researcher.get_response = original  # type: ignore[method-assign]  # TODO(AE-399)
         restarted = assemble(drop_in_dir, {"reviewer": researcher})
         async with restarted.runtime as runtime:
@@ -129,7 +153,8 @@ def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble)
 def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     pm = ScriptedModel(say("done"))
-    scaffold = assemble(drop_in_dir, {"pm": pm})
+    reviewer = ScriptedModel()
+    scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -146,14 +171,14 @@ def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_di
             pm.get_response = model  # type: ignore[method-assign]  # TODO(AE-399)
 
             # docstr-coverage:excused `TODO(AE-397): document delegate.`
-            async def delegate(task, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+            async def delegate(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 await asyncio.Future()
 
-            runtime.delegates.execute = delegate
+            reviewer.get_response = delegate  # type: ignore[method-assign]  # TODO(AE-399)
             task = await invoke(runtime, "reviewer", brief="Investigate")
             pi_turn = asyncio.create_task(runtime.run("Do work", workflow="test"))
             await entered.wait()
-            runtime.delegates.mailboxes.delegate(task["id"]).ask_pi("Which control?")
+            mailboxes(runtime).delegate(task["id"]).ask_pi("Which control?")
             await asyncio.sleep(0.02)
             assert not pi_turn.done() and pm.inputs == []
             result = await asyncio.wait_for(invoke(runtime, "delegate_inbox", wait_seconds=10), 0.5)
@@ -186,13 +211,13 @@ def test_pending_pi_message_is_in_every_active_delegate_call(drop_in_dir, assemb
                 reply_to=None,
                 interrupt=False,
             )
-            await runtime.delegates.tasks[task["id"]]
+            await wait_finished(runtime, task["id"])
             assert len(researcher.inputs) == 2
             assert all(json.dumps(items).count("Prioritize evidence") == 1 for items in researcher.inputs)
             assert json.dumps(researcher.inputs[-1]).index("Prioritize evidence") < json.dumps(
                 researcher.inputs[-1]
             ).index("PM standing context")
-            assert not runtime.delegates.mailboxes.pending("delegate", task["id"])
+            assert not mailboxes(runtime).pending("delegate", task["id"])
 
     asyncio.run(run())
 
@@ -212,7 +237,7 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
             async def respond(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 result = await original(*args, **kwargs)
                 if len(researcher.inputs) == 1:
-                    task = runtime.delegates.mailboxes.latest("reviewer")
+                    task = mailboxes(runtime).latest("reviewer")
                     assert task is not None
                     await invoke(
                         runtime,
@@ -226,7 +251,7 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
 
             researcher.get_response = respond  # type: ignore[method-assign]  # TODO(AE-399)
             task = await invoke(runtime, "reviewer", brief="Analyze")
-            await runtime.delegates.tasks[task["id"]]
+            await wait_finished(runtime, task["id"])
             result = (await invoke(runtime, "delegate_inbox", wait_seconds=0))["results"][0]
             assert result["result"] == "updated result"
             assert "Review the new evidence" in json.dumps(researcher.inputs[-1])
@@ -249,7 +274,7 @@ def test_coding_interrupt_before_start_retains_the_original_brief(drop_in_dir, a
             await invoke(
                 runtime, "send_message", task_id=task["id"], message="Proceed now", reply_to=None, interrupt=False
             )
-            await asyncio.wait_for(runtime.delegates.tasks[task["id"]], 1)
+            await asyncio.wait_for(wait_finished(runtime, task["id"]), 1)
             assert "ORIGINAL assignment" in scaffold.coding_agents["engineer"].briefs[0]
 
     asyncio.run(run())
@@ -286,9 +311,9 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                 if event == "failed":
                     raise RuntimeError("analysis failed")
                 if event == "progress":
-                    task = runtime.delegates.mailboxes.latest("reviewer")
+                    task = mailboxes(runtime).latest("reviewer")
                     assert task is not None
-                    runtime.delegates.mailboxes.delegate(task.id).report_progress("Important update")
+                    mailboxes(runtime).delegate(task.id).report_progress("Important update")
                     await asyncio.Future()
                 return await original_review(*args, **kwargs)
 
@@ -303,12 +328,12 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                         if event == "progress"
                         else "analysis " + ("finished" if event == "completed" else "failed")
                     ) in json.dumps(inputs)
-                    slow_task = runtime.delegates.mailboxes.latest("engineer")
+                    slow_task = mailboxes(runtime).latest("engineer")
                     assert slow_task is not None
-                    assert not runtime.delegates.tasks[slow_task.id].done()
+                    assert slow_task.status == "running"
                     stops = [call("interrupt_delegate", {"task_id": slow_task.id}, "stop-slow")]
                     if event == "progress":
-                        fast = runtime.delegates.mailboxes.latest("reviewer")
+                        fast = mailboxes(runtime).latest("reviewer")
                         assert fast is not None
                         stops.append(call("interrupt_delegate", {"task_id": fast.id}, "stop-fast"))
                     pm.turns.extend([stops, call("delegate_inbox", {"wait_seconds": 0}, "collect"), say("handled")])
@@ -322,7 +347,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
             outcome = await asyncio.wait_for(runtime.run("Coordinate", workflow="test"), 3)
             assert outcome.completed and outcome.final_output == "handled"
             assert all(t["collected"] for t in runtime.delegates.status())
-            assert not runtime.delegates.mailboxes.pending("pi")
+            assert not mailboxes(runtime).pending("pi")
             history = json.dumps(await runtime.session.get_items())
             assert "Important update" in history if event == "progress" else "analysis " in history
             instructions = pm.instructions[0]
@@ -333,7 +358,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 
 @pytest.mark.parametrize(("limit", "expected"), [("0.25", 0.25), ("1800", 1800), ('"unlimited"', 3600)])
 # docstr-coverage:excused `TODO(AE-397): document test_inbox_wait_uses_the_configured_bound.`
-def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expected):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expected, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
     edit(
         drop_in_dir,
@@ -347,11 +372,58 @@ def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expe
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         async with scaffold.runtime as runtime:
             # docstr-coverage:excused `TODO(AE-397): document inbox.`
-            async def inbox(seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+            async def inbox(_self, seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 assert seconds == expected
                 return {"tasks": [], "messages": [], "results": []}
 
-            runtime.delegates.inbox = inbox
+            monkeypatch.setattr(DelegateTasks, "inbox", inbox)
             assert (await invoke(runtime, "delegate_inbox", wait_seconds=3600))["results"] == []
+
+    asyncio.run(run())
+
+
+def test_delegate_report_needs_an_active_assignment(drop_in_dir: Path, assemble: Callable[..., Scaffold]) -> None:
+    """An unassigned SDK participant cannot send mail into another conversation.
+
+    :param drop_in_dir: Temporary run configuration.
+    :param assemble: Scaffold constructor using scripted models.
+    """
+    interactive(drop_in_dir)
+    runtime = assemble(drop_in_dir).runtime
+    runtime.build()
+    question = tool(runtime, "reviewer", "ask_pi")
+    result = asyncio.run(question.on_invoke_tool(None, '{"message":"Whose task?"}'))
+    assert json.loads(result) == {"error": "No active delegate conversation"}
+
+
+def test_concurrent_questions_reach_only_their_own_assignment(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """Run two custom agents concurrently and correlate their questions by task ID.
+
+    :param drop_in_dir: Temporary configuration.
+    :param assemble: Scaffold constructor with scripted models.
+    """
+    interactive(drop_in_dir)
+    edit(drop_in_dir, "scaffold.toml", 'delegates = ["reviewer"]', 'delegates = ["reviewer", "editor"]')
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
+        config.write(
+            '\n[agents.editor]\npersona="personas/reviewer.md"\ndescription="Edit text"\n[agents.observer]\npersona="personas/reviewer.md"\n'
+        )
+    names = ("reviewer", "editor")
+    models = {name: ScriptedModel(call("ask_pi", {"message": name}, name), say("finished")) for name in names}
+    scaffold = assemble(drop_in_dir, models)
+
+    async def run() -> None:
+        """Dispatch both tasks before yielding to either model."""
+        async with scaffold.runtime as runtime:
+            assert not runtime.inventory.agents["observer"].tools
+            first, second = await asyncio.gather(*(invoke(runtime, name, brief=name) for name in names))
+            await asyncio.gather(*(wait_finished(runtime, task["id"]) for task in (first, second)))
+            result = await invoke(runtime, "delegate_inbox", wait_seconds=0)
+            assert {m["task_id"]: m["text"] for m in result["messages"]} == {
+                first["id"]: "reviewer",
+                second["id"]: "editor",
+            }
 
     asyncio.run(run())

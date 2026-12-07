@@ -316,7 +316,7 @@ class BlindPanel:
             inventory = AgentInventory(
                 ScaffoldConnectionManager(self.drop, ctx, connection), tool_adapter, lambda _: self.rubric
             )
-            runtime = OpenAIAgentsRuntime(inventory, strategy, tasks, capacity, config, lambda _: "")
+            runtime = OpenAIAgentsRuntime(inventory, strategy, tasks, None, config, lambda _: "")
             judges = CachedJudges(runtime, self.models, cache)
             return await judge_panel(
                 judges,  # type: ignore[arg-type]  # TODO(AE-385)

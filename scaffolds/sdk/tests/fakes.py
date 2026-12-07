@@ -3,10 +3,10 @@ declared results."""
 
 from pydantic import BaseModel
 
+from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import Options
 from crux_scaffold.gates import GATES, Gate, GateContext, GateResult
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
-from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 
 
@@ -14,13 +14,13 @@ class FakeRuntime(OpenAIAgentsRuntime):
     """Replays scripted turn outcomes and verdicts; records the prompts and judge requests."""
 
     # docstr-coverage:excused `TODO(AE-397): document __init__.`
-    def __init__(self, outputs: list[TurnOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
+    def __init__(self, outputs: list[AgentOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
         self.outputs, self.verdicts = list(outputs), list(verdicts or [])
         self.prompts: list[str] = []
         self.judged: list[tuple[str, str, list[str], int, str | None]] = []
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
-    async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
+    async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
         self.prompts.append(prompt)
         return self.outputs.pop(0)
 
@@ -44,8 +44,8 @@ class FakeRuntime(OpenAIAgentsRuntime):
 
 
 # docstr-coverage:excused `TODO(AE-397): document done.`
-def done(text: str = "done") -> TurnOutcome:
-    return TurnOutcome(final_output=text, completed=True)
+def done(text: str = "done") -> AgentOutcome:
+    return AgentOutcome(final_output=text, completed=True)
 
 
 # docstr-coverage:excused `TODO(AE-397): document Scripted.`

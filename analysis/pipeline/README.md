@@ -172,19 +172,45 @@ incremental snapshot merging, and semantic deduplication remain follow-up work.
 Bronze covers the public observations API; scores, datasets, and private Langfuse
 database tables are outside this export.
 
-## Sliding-window scanner
+## Build the shared log windows (offline)
 
-Use a completed Silver DuckDB artifact as a read-only input. Keep the separate
-enrichment database on persistent storage: it owns the shared chunks, request
-journal, and review labels. Use one writer at a time.
+After Silver finishes, read its immutable `analysis.duckdb` and write the window
+inventory to a separate, private DuckDB. This stage does not use a model, an API
+key, or AWS credentials. Full-snapshot processing belongs on the AWS pipeline
+worker; the command below is also suitable for a small local fixture.
 
 ```sh
-python -m analysis.pipeline.scan --database enrichment.duckdb plan \
-  --silver analysis.duckdb --snapshot my-run-v3 --prompts analysis/pipeline/scan_prompts
-python -m analysis.pipeline.scan --database enrichment.duckdb dispatch \
-  --snapshot my-run-v3 --ceiling-usd 50 --max-items 12 --allow-log-egress
-python -m analysis.pipeline.scan --database enrichment.duckdb poll --snapshot my-run-v3
-python -m analysis.pipeline.scan --database enrichment.duckdb export --output scanner-parquet
+umask 077
+python -m analysis.pipeline.window_inventory --silver analysis.duckdb --snapshot run-1 --db windows.duckdb
+```
+
+The pipeline image includes the pinned `o200k_base` vocabulary. For a local
+installation, preload it once while online with
+`python -c 'import tiktoken; tiktoken.get_encoding("o200k_base")'` before disconnecting.
+The builder orders observations chronologically and makes 250,000-token windows
+with 25,000 tokens of overlap. It keeps a shorter final window only if it adds
+new tokens. Repeating the command reuses the saved windows; a different Silver
+file under the same snapshot name is rejected.
+
+Query `int_windows` for one row per shared window. `window_id`, `ordinal`,
+`token_start` (inclusive) and `token_end` (exclusive) locate it; `log_text` and
+`source_map` link visible UTF-8 bytes back to original payloads. The view reads
+`scan_chunks` without duplicating text. This database contains raw log content:
+keep it out of Git and use the input snapshot's access controls.
+
+## Sliding-window scanner
+
+Point the scanner at the same database and snapshot ID used by the offline stage.
+`plan` reuses `int_windows` (or builds it if needed), then creates one work row
+per window, model and prompt in `int_scan_windows`. Use one writer at a time.
+
+```sh
+python -m analysis.pipeline.scan --database windows.duckdb plan \
+  --silver analysis.duckdb --snapshot run-1 --prompts analysis/pipeline/scan_prompts
+python -m analysis.pipeline.scan --database windows.duckdb dispatch \
+  --snapshot run-1 --ceiling-usd 50 --max-items 12 --allow-log-egress
+python -m analysis.pipeline.scan --database windows.duckdb poll --snapshot run-1
+python -m analysis.pipeline.scan --database windows.duckdb export --output scanner-parquet
 ```
 
 `plan` is offline. The default prompts are examples; supply the approved prompt

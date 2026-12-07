@@ -10,7 +10,6 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
-from contextvars import ContextVar
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -18,48 +17,37 @@ from typing import Any, Self
 
 from agents import (
     Agent,
-    FunctionTool,
     RunConfig,
-    RunContextWrapper,
     Runner,
     set_tracing_disabled,
 )
 from agents.exceptions import MaxTurnsExceeded
 from agents.run_config import CallModelData, ModelInputData
-from agents.strict_schema import ensure_strict_json_schema
-from agents.tool_context import ToolContext
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
-from pydantic import TypeAdapter, ValidationError
 
+from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import count_limit
-from crux_scaffold.context_strategies import ContextStrategy, is_standing_context, since_restart
-from crux_scaffold.delegate_mailboxes import DelegateMailboxes
-from crux_scaffold.delegate_task_record import DelegateTaskRecord
-from crux_scaffold.delegate_tasks import DelegateTasks
+from crux_scaffold.context_strategies import ContextStrategy
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
+from crux_scaffold.openai_agents_sdk.agent_context import AgentContext
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
-from crux_scaffold.openai_agents_sdk.brief_arguments import BriefArguments
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
-from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
-from crux_scaffold.openai_agents_sdk.inbox_arguments import InboxArguments
-from crux_scaffold.openai_agents_sdk.message_arguments import MessageArguments
+from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
+from crux_scaffold.openai_agents_sdk.custom_agent import active_context, sdk_workflow
+from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.send_arguments import SendArguments
-from crux_scaffold.openai_agents_sdk.task_arguments import TaskArguments
-from crux_scaffold.openai_agents_sdk.turn_outcome import TurnOutcome
 from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
-from crux_scaffold.steering import is_envelope
 from crux_scaffold.telemetry import Telemetry
-from crux_scaffold.tools import Arguments, validate_review_tools
+from crux_scaffold.tools import validate_review_tools
 from crux_scaffold.workspace import ReviewWorkspace
 
 JUDGE = "judge"
-_TOOL_RESULTS = TypeAdapter(Any)
 
 
 class OpenAIAgentsRuntime:
@@ -71,7 +59,7 @@ class OpenAIAgentsRuntime:
         inventory: AgentInventory,
         context_strategy: ContextStrategy,
         coding_tasks: CodingTasks,
-        delegation: DelegationLimiter,
+        delegates: Delegates | None,
         config: RuntimeConfig,
         research_context: Callable[[str], str],
     ) -> None:
@@ -80,7 +68,7 @@ class OpenAIAgentsRuntime:
         :param inventory: Run-owned SDK agents and their tool and connection bindings.
         :param context_strategy: Persistent session and input selection strategy.
         :param coding_tasks: Background coding task state.
-        :param delegation: Shared capacity limiter.
+        :param delegates: Interactive delegation for this run.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
         """
@@ -89,20 +77,12 @@ class OpenAIAgentsRuntime:
         self.drop_in = inventory.connections.drop_in
         self.context_strategy = context_strategy
         self._coding_tasks = coding_tasks
-        self._delegation = delegation
+        self.delegates = delegates
         self.config = config
         self.research_context = research_context
         self.run_config = RunConfig(call_model_input_filter=self._select_input)
         self._steering_items: list[dict] = []
         self._restart_tools: set[str] = set()
-        self.delegates: DelegateTasks | None = None
-        self._delegate_context: ContextVar[tuple[str, list[dict]] | None] = ContextVar("delegate_context", default=None)
-        if config.interactive_delegates:
-            self.delegates = DelegateTasks(
-                DelegateMailboxes(self.context.state_dir / "delegates.sqlite"),
-                self._run_delegate,
-                self.context.telemetry,
-            )
 
     # docstr-coverage:excused `TODO(AE-392): document build.`
     def build(self) -> None:
@@ -120,8 +100,9 @@ class OpenAIAgentsRuntime:
         }
         self.inventory.build(
             self.run_config,
-            interactive_tool=self._interactive_tool if self.delegates else None,
-            communication_tools=self._communication_tools if self.delegates else None,
+            self.context_for,
+            count_limit(self.config.max_turns),
+            communication_tools=self.delegates.tools_for if self.delegates else None,
         )
 
     # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
@@ -129,7 +110,7 @@ class OpenAIAgentsRuntime:
         trace_agents_sdk(self.context.telemetry)
         self.build()
         if self.delegates:
-            self.delegates.mailboxes.recover()
+            self.delegates.recover()
         try:
             check_names = self.inventory.check_result_names if self.config.background_coding or self.delegates else None
             await self.inventory.connections.open(
@@ -152,24 +133,13 @@ class OpenAIAgentsRuntime:
             await self.inventory.connections.close()
 
     # docstr-coverage:excused `TODO(AE-392): document run.`
-    async def run(self, prompt: str, *, workflow: str) -> TurnOutcome:
+    async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
         self._steering_items = []
-        orchestrator = self.inventory.agents[self.drop_in.config.orchestrator]
+        name = self.drop_in.config.orchestrator
         try:
-            try:
-                result = await Runner.run(
-                    orchestrator,
-                    await self._turn_input(prompt, workflow),
-                    context=self.context,
-                    max_turns=count_limit(self.config.max_turns),
-                    hooks=self.inventory.hooks,
-                    session=self.session,
-                    run_config=replace(self.run_config, workflow_name=workflow),
-                )
-            except MaxTurnsExceeded:
-                outcome = TurnOutcome(final_output="", completed=False)
-            else:
-                outcome = TurnOutcome(final_output=str(result.final_output), completed=True)
+            prompt_input = await self._turn_input(prompt, workflow)
+            with sdk_workflow(workflow):
+                outcome = await self.inventory[name].run(Conversation(name, prompt_input))
             remaining = await self._coding_tasks.drain()
             if remaining:
                 report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(
@@ -180,7 +150,7 @@ class OpenAIAgentsRuntime:
             if self.delegates:
                 outstanding = [task for task in self.delegates.status() if not task["collected"]]
                 if outstanding:
-                    outcome = TurnOutcome(
+                    outcome = AgentOutcome(
                         completed=False,
                         final_output=(
                             "Delegate work is outstanding. Read delegate_inbox, answer questions, and collect results "
@@ -203,7 +173,7 @@ class OpenAIAgentsRuntime:
         name = self.drop_in.config.orchestrator
         return self.context.state_dir / f"pending-turn-{hashlib.sha256(name.encode()).hexdigest()}.json"
 
-    async def _turn_input(self, prompt: str, workflow: str) -> str | list:
+    async def _turn_input(self, prompt: str, workflow: str) -> str | None:
         """Resume an interrupted turn without saving its task twice.
 
         :param prompt: Loop-supplied task, retained unchanged in the SDK session.
@@ -219,7 +189,7 @@ class OpenAIAgentsRuntime:
             if all(pending.get(key) == value for key, value in identity.items()) and 0 <= index < len(history):
                 item = history[index]
                 if item.get("role") == "user" and item.get("content") == prompt:
-                    return []
+                    return None
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps({**identity, "history_items": len(history)}))
@@ -287,42 +257,53 @@ class OpenAIAgentsRuntime:
         self.build()
         return self.inventory.describe()
 
-    # docstr-coverage:excused `TODO(AE-392): document _select_input.`
+    def context_for(self, name: str, conversation: Conversation) -> AgentContext:
+        """Bind a participant to the correct session and input grants.
+
+        :param name: Configured participant.
+        :param conversation: Durable identity or an isolated invocation.
+        :returns: Per-execution SDK context.
+        """
+        is_orchestrator = name == self.drop_in.config.orchestrator
+        session = getattr(self, "session", None) if is_orchestrator and conversation.id == name else None
+        if session is None and conversation.id is not None:
+            session = self.context_strategy.session(conversation.id, self.context)
+        inbox = self.delegates.pi_inbox if self.delegates and is_orchestrator else None
+        if conversation.mailbox is not None:
+            inbox = conversation.mailbox.inbox
+        return AgentContext(
+            inbox=inbox,
+            name=name,
+            mailbox=conversation.mailbox,
+            session_id=conversation.id,
+            history=ConversationHistory(session) if session is not None else None,
+            strategy=self.context_strategy,
+            run_context=self.context,
+            read_research=self.research_context,
+            model_provider=self.run_config.model_provider,
+            cache_input=self._cache_input,
+            restart_tools=self._restart_tools if is_orchestrator else set(),
+            pinned=self._steering_items if is_orchestrator else [],
+        )
+
     async def _select_input(self, data: CallModelData[Any]) -> ModelInputData:
-        is_orchestrator = data.agent.name == self.drop_in.config.orchestrator
+        """Hand off pending messages and prepare input for this SDK call.
+
+        :param data: Active SDK model request.
+        :returns: Prepared model input.
+        :raises InvalidDropInError: When steering delivery cannot be made durable.
+        """
+        name = data.agent.name
+        is_orchestrator = name == self.drop_in.config.orchestrator
         steering = self.context.steering
         annotations = []
-        delegate_context = self._delegate_context.get()
-        session_id = data.agent.name if is_orchestrator else None
-        pinned_mail = []  # type: ignore[var-annotated]  # TODO(AE-394)
-        # TODO(AE-328): Extract mailbox consumption into a separate class method.
+        agent_context = active_context()
+        if agent_context is None or agent_context.name != name:
+            agent_context = self.context_for(name, Conversation(name if is_orchestrator else None, None))
         if self.delegates:
-            boxes = self.delegates.mailboxes
             if is_orchestrator:
-                messages = boxes.pending("pi")
                 annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
-                if messages:
-                    annotations.append(
-                        "<delegate_messages>\n"
-                        + json.dumps([message.model_dump(mode="json") for message in messages])
-                        + "\n</delegate_messages>"
-                    )
-                    await self.session.add_items([{"role": "user", "content": annotations[-1]}])
-                    boxes.delivered([message.id for message in messages])
-            elif delegate_context and boxes.get(delegate_context[0]).name == data.agent.name:
-                session_id, pinned_mail = delegate_context
-                messages = boxes.pending("delegate", session_id)
-                if messages:
-                    envelope = {
-                        "role": "user",
-                        "content": "<pi_messages>\n"
-                        + json.dumps([message.model_dump(mode="json") for message in messages])
-                        + "\n</pi_messages>",
-                    }
-                    session = self.context_strategy.session(session_id, self.context)
-                    await session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
-                    pinned_mail.append(envelope)
-                    boxes.delivered([message.id for message in messages])
+            annotations.extend(await agent_context.admit_mail())
             self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
@@ -331,12 +312,13 @@ class OpenAIAgentsRuntime:
                 for message in pending:
                     envelope = steering.envelope(message)
                     try:
-                        history = await self.session.get_items()
+                        assert agent_context.history is not None
+                        history = await agent_context.history.items()
                         if envelope not in history:
-                            await self.session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
+                            await agent_context.history.session.add_items([envelope])  # type: ignore[list-item]  # TODO(AE-394)
                             history.append(envelope)  # type: ignore[arg-type]  # TODO(AE-394)
                         if envelope not in data.model_data.input:
-                            self._steering_items.append(envelope)
+                            agent_context.pinned.append(envelope)
                         steering.delivered(message["ts"])
                     except Exception:  # noqa: BLE001 - Session backends must fail closed without exposing raw errors.
                         status = (
@@ -348,118 +330,7 @@ class OpenAIAgentsRuntime:
                         raise InvalidDropInError(status) from None
             if steering.state["status"] != "ok":
                 annotations.append(f"Steering transport status: {steering.state['status']}")
-        history = [item for item in data.model_data.input if not is_standing_context(item)]
-        prompt_item = history[-1] if history and history[-1].get("role") == "user" else None
-        if prompt_item is not None and is_envelope(prompt_item):
-            prompt_item = None
-        if pinned_mail:
-            session = self.context_strategy.session(session_id, self.context)  # type: ignore[arg-type]  # TODO(AE-394)
-            for index, item in enumerate(await session.get_items()):
-                if item in pinned_mail and item not in history:
-                    history.insert(index, item)
-        if is_orchestrator and self._steering_items:
-            stored = [item for item in await self.session.get_items() if not is_standing_context(item)]
-            for index, item in enumerate(stored):
-                if item in self._steering_items and item not in history:
-                    history.insert(index, item)
-        if is_orchestrator:
-            # After a deliberate restart the orchestrator continues from its handoff; the session keeps everything.
-            history = since_restart(history, self._restart_tools)
-        strategy = self.context_strategy
-        ctx = self.context
-        research = self.research_context(data.agent.name)
-        status = await ctx.budget_status()
-        request_context = {
-            "instructions": data.model_data.instructions,
-            "research": research,
-            "resources": status,
-            "tools": [
-                {
-                    "type": "function",
-                    "name": tool.name,
-                    "description": tool.description,
-                    "parameters": tool.params_json_schema,
-                    "strict": tool.strict_json_schema,
-                }
-                for tool in await data.agent.get_all_tools(RunContextWrapper(data.context))
-                if isinstance(tool, FunctionTool)
-            ],
-        }
-
-        prepare_request = partial(
-            self._prepare_request,
-            request_context=request_context,
-            prompt_item=prompt_item,  # type: ignore[arg-type]  # TODO(AE-394)
-            annotations=annotations,
-            pinned_steering=(self._steering_items if steering and is_orchestrator else []) + pinned_mail,
-        )
-        items = list(
-            await strategy.select_for_call(
-                list(history),
-                ctx=ctx,
-                session_id=session_id,
-                request_context=request_context,
-                agent=data.agent,
-                model_provider=self.run_config.model_provider,
-                prepare_input=self._cache_input,
-                research_context=lambda: self.research_context(data.agent.name),
-                prepare_request=prepare_request,
-            )
-        )
-        positions = {id(item): index for index, item in enumerate(history)}
-        retained = [positions.get(id(item)) for item in items]
-        self.context.telemetry.record(
-            "context:select",
-            "span",
-            {
-                "agent": data.agent.name,
-                "strategy": strategy.type_name,
-                "max_items": getattr(strategy.options, "max_items", None),
-                "items_before": len(history),
-            },
-            {
-                "items_selected": len(items),
-                "items_dropped": len(history) - len(set(retained) - {None}),
-                "retained_positions": retained,
-            },
-        )
-        return prepare_request(items)
-
-    def _prepare_request(
-        self,
-        selected: list[Any],
-        *,
-        request_context: dict[str, Any],
-        prompt_item: dict | None,
-        annotations: list[str],
-        pinned_steering: list[dict],
-    ) -> ModelInputData:
-        """Render the same request for token checks and ordinary inference.
-
-        :param selected: History selected by the context strategy.
-        :param request_context: Fixed instructions and the latest research and resource context.
-        :param prompt_item: Current user task to move to the trailing message.
-        :param annotations: Steering transport notices for this call.
-        :param pinned_steering: Delivered messages to replay until Runner reloads the session.
-        :returns: Cache-formatted history followed by the current context and task.
-        """
-        items = list(selected)
-        if prompt_item is not None:
-            for index in range(len(items) - 1, -1, -1):
-                if items[index] == prompt_item:
-                    items.pop(index)
-                    break
-        items.extend(item for item in pinned_steering if item not in items)
-        tail = [
-            f"<research_context>\n{request_context['research']}\n</research_context>",
-            *annotations,
-            f"<resource_status>\n{request_context['resources']}\n</resource_status>",
-        ]
-        if prompt_item is not None:
-            tail.append(f"# Current task\n\n{prompt_item['content']}")
-        result = self._cache_input(ModelInputData(input=items, instructions=request_context["instructions"]))
-        result.input.append({"role": "user", "content": "\n\n".join(tail)})
-        return result
+        return await agent_context.prepare(data, annotations)
 
     # docstr-coverage:excused `TODO(AE-392): document _select_cache_input.`
     async def _select_cache_input(self, data: CallModelData[Any], *, model: str) -> ModelInputData:
@@ -512,152 +383,6 @@ class OpenAIAgentsRuntime:
             for index, field, position in {candidates[0], candidates[-1]}:
                 selected[index][field][position]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # type: ignore[literal-required]  # TODO(AE-394)
         return ModelInputData(input=selected, instructions=None)
-
-    # docstr-coverage:excused `TODO(AE-392): document _json_tool.`
-    def _json_tool(self, name: str, description: str, arguments: type[Arguments], callback) -> FunctionTool:  # type: ignore[no-untyped-def]  # TODO(AE-393)
-        # docstr-coverage:excused `TODO(AE-392): document invoke.`
-        async def invoke(_: ToolContext[Any], raw: str) -> str:
-            try:
-                result = await callback(arguments.model_validate_json(raw))
-                return json.dumps(_TOOL_RESULTS.dump_python(result, mode="json"))
-            except (ValueError, ValidationError) as exc:
-                return json.dumps({"error": str(exc)})
-
-        return FunctionTool(
-            name=name,
-            description=description,
-            on_invoke_tool=invoke,
-            params_json_schema=ensure_strict_json_schema(arguments.model_json_schema()),
-        )
-
-    # docstr-coverage:excused `TODO(AE-392): document _interactive_tool.`
-    def _interactive_tool(self, name: str) -> FunctionTool:
-        # docstr-coverage:excused `TODO(AE-392): document start.`
-        async def start(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.start(name, args.brief)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        config = self.drop_in.config
-        description = (
-            config.agents[name].description if name in config.agents else self.inventory.coding_agents[name].description
-        )
-        return self._json_tool(
-            name, description + " Starts in the background; collect results with delegate_inbox.", BriefArguments, start
-        )
-
-    # TODO(AE-329): Move communication tool construction into a dedicated class.
-    # docstr-coverage:excused `TODO(AE-392): document _communication_tools.`
-    def _communication_tools(self, name: str) -> list[FunctionTool]:
-        config = self.drop_in.config
-        if name != config.orchestrator:
-            # docstr-coverage:excused `TODO(AE-392): document report.`
-            async def report(args, *, question):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-                active = self._delegate_context.get()
-                if not active:
-                    raise ValueError("No active delegate conversation")
-                mailbox = self.delegates.mailboxes.delegate(active[0])  # type: ignore[union-attr]  # TODO(AE-394)
-                receipt = mailbox.ask_pi(args.message) if question else mailbox.report_progress(args.message)
-                self.delegates.flush_events()  # type: ignore[union-attr]  # TODO(AE-394)
-                return receipt
-
-            return [
-                self._json_tool(
-                    "ask_pi",
-                    "Ask the PI a question without interrupting it. Continue independent work.",
-                    MessageArguments,
-                    partial(report, question=True),
-                ),
-                self._json_tool(
-                    "report_progress",
-                    "Report completed work, evidence, blockers and next step to the PI.",
-                    MessageArguments,
-                    partial(report, question=False),
-                ),
-            ]
-
-        # docstr-coverage:excused `TODO(AE-392): document send.`
-        async def send(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.send(**args.model_dump())  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document stop.`
-        async def stop(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return await self.delegates.stop(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document progress.`
-        async def progress(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            return self.delegates.request_progress(args.task_id)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        # docstr-coverage:excused `TODO(AE-392): document inbox.`
-        async def inbox(args):  # type: ignore[no-untyped-def]  # TODO(AE-393)
-            limit = self.config.coding_result_wait_seconds
-            seconds = args.wait_seconds if limit == "unlimited" else min(args.wait_seconds, limit)
-            return await self.delegates.inbox(seconds)  # type: ignore[union-attr]  # TODO(AE-394)
-
-        tools = [
-            self._json_tool(
-                "send_message",
-                "Steer or answer a delegate. Resumes ended conversations; interrupt=true "
-                "stops active work before resuming. Use task IDs from dispatch/inbox.",
-                SendArguments,
-                send,
-            ),
-            self._json_tool(
-                "interrupt_delegate", "Stop a delegate and await cleanup. Does not resume it.", TaskArguments, stop
-            ),
-            self._json_tool(
-                "request_progress",
-                "Ask an active delegate for a fresh progress report; returns a receipt, "
-                "not the report. Read delegate_inbox for the response.",
-                TaskArguments,
-                progress,
-            ),
-            self._json_tool(
-                "delegate_inbox",
-                "Inspect all delegate status and messages and collect every ready result. "
-                "wait_seconds=0 checks immediately; a positive wait wakes on any new message or task "
-                "completion, failure or interruption, or returns when idle or timed out. Waiting never "
-                "stops delegate work.",
-                InboxArguments,
-                inbox,
-            ),
-        ]
-        return tools
-
-    # docstr-coverage:excused `TODO(AE-392): document _run_delegate.`
-    async def _run_delegate(self, task: DelegateTaskRecord, prompt: str) -> str:
-        ctx = self.context
-        name = task.name
-        if name in self.inventory.coding_agents:
-            if prompt != task.brief and not self.delegates.mailboxes.get(task.id).conversation_id:  # type: ignore[union-attr]  # TODO(AE-394)
-                prompt = task.brief + "\n\n" + prompt
-            async with self._delegation.slot(background=True):
-                result = await self.inventory.coding_agents[name].run(
-                    prompt,
-                    ctx,
-                    mailbox=self.delegates.mailboxes.delegate(task.id),  # type: ignore[union-attr]  # TODO(AE-394)
-                )
-                if not result.completed:
-                    raise RuntimeError(result.as_tool_output())
-                return result.as_tool_output()
-        session = self.context_strategy.session(task.id, ctx)
-        if prompt != task.brief and not await session.get_items():
-            prompt = task.brief + "\n\n" + prompt
-        # Persist the incoming turn before inference so injected mail retains its true chronological position.
-        await session.add_items([{"role": "user", "content": prompt}])
-        token = self._delegate_context.set((task.id, []))
-        try:
-            async with self._delegation.slot(background=True):
-                result = await Runner.run(  # type: ignore[assignment]  # TODO(AE-394)
-                    self.inventory.agents[name],
-                    [],
-                    context=ctx,
-                    session=session,
-                    hooks=self.inventory.hooks,
-                    max_turns=count_limit(self.drop_in.config.agents[name].max_turns),
-                    run_config=replace(self.run_config, workflow_name=f"delegate:{name}:{task.id}"),
-                )
-                return str(result.final_output)  # type: ignore[attr-defined]  # TODO(AE-394)
-        finally:
-            self._delegate_context.reset(token)
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`

@@ -13,7 +13,8 @@ import duckdb
 
 from .scanner_results import validate_response
 from .scanner_router import ROUTES, RouterError, request_body, transport_for
-from .scanner_source import file_digest, prepare_source
+from .window_inventory import SCHEMA as WINDOW_SCHEMA
+from .window_inventory import materialize_windows
 
 HERE = Path(__file__).parent
 TABLES = tuple(f"int_scan_{name}" for name in ("runs", "windows", "attempts", "findings", "evidence", "tags"))
@@ -67,6 +68,7 @@ class Scanner:
         :param connection: Caller-owned writable DuckDB connection.
         """
         self.db = connection
+        self.db.execute(WINDOW_SCHEMA.read_text())
         self.db.execute((HERE / "scanner_schema.sql").read_text())
 
     @contextmanager
@@ -94,33 +96,12 @@ class Scanner:
         :returns: Number of planned items in this snapshot.
         :raises ValueError: Source identity changed or prompts are empty.
         """
-        source_hash = file_digest(silver)
-        existing = self.db.execute("select source_hash from scan_snapshot where snapshot_id=?", [snapshot]).fetchone()
-        if existing and existing[0] != source_hash:
-            raise ValueError("The snapshot ID already refers to a different Silver file")
         base = (prompts / "base.md").read_text().strip()
         questions = [(p.stem, p.read_text().strip()) for p in sorted(prompts.glob("*.md")) if p.name != "base.md"]
         if not base or not questions or any(not text for _, text in questions):
             raise ValueError("Supply a base prompt and at least one nonempty analysis prompt")
+        materialize_windows(self.db, silver, snapshot)
         with self.transaction():
-            if not existing:
-                self.db.execute("insert into scan_snapshot values (?, ?)", [snapshot, source_hash])
-                for chunk in prepare_source(silver):
-                    key = identity(snapshot, chunk.ordinal, chunk.token_start, chunk.token_end)
-                    self.db.execute(
-                        "insert into scan_chunks values (?, ?, ?, ?, ?, ?, ?)",
-                        [
-                            key,
-                            snapshot,
-                            chunk.ordinal,
-                            chunk.token_start,
-                            chunk.token_end,
-                            chunk.text,
-                            encode(chunk.spans),
-                        ],
-                    )
-                if file_digest(silver) != source_hash:
-                    raise ValueError("Silver changed during rendering")
             for name, question in questions:
                 self._plan_prompt(snapshot, name, base, question)
         count = self.db.execute(
@@ -152,7 +133,7 @@ class Scanner:
             self.db.execute(
                 """
                 insert or ignore into int_scan_windows (work_id, run_id, chunk_key, state)
-                select sha256(? || chunk_key), ?, chunk_key, 'queued' from scan_chunks where snapshot_id=?
+                select sha256(? || window_id), ?, window_id, 'queued' from int_windows where snapshot_id=?
             """,
                 [run_id, run_id, snapshot],
             )

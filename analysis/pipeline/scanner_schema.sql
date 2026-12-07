@@ -1,9 +1,3 @@
-create table if not exists scan_snapshot (snapshot_id varchar primary key, source_hash varchar not null);
-create table if not exists scan_chunks (
-    chunk_key varchar primary key, snapshot_id varchar not null, ordinal integer not null,
-    token_start bigint not null, token_end bigint not null, log_text varchar not null, source_map json not null,
-    unique (snapshot_id, ordinal)
-);
 create table if not exists scan_prompts (
     prompt_hash varchar primary key, base varchar not null, question varchar not null
 );

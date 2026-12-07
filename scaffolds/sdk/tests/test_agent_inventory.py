@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from crux_scaffold.configured_agent import CodingAgentConfig, CustomAgentConfig
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.scaffold import Scaffold
 
@@ -45,3 +46,28 @@ def test_create_agent_preserves_bindings_without_registering_it(
     assert agent.tools == [tool]
     assert agent.mcp_servers == [inventory.connections.servers["slack"]]
     assert inventory.agents == {}
+
+
+def test_configured_agent_permissions_share_read_only_tools(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """Expose immutable grants and retain each tool's run-wide identity.
+
+    :param drop_in_dir: Temporary run configuration and workspace.
+    :param assemble: Scaffold factory.
+    """
+    scaffold = assemble(drop_in_dir)
+    inventory = scaffold.runtime.inventory
+    pm = inventory.agent_configs["pm"]
+    reviewer = inventory.agent_configs["reviewer"]
+    engineer = inventory.agent_configs["engineer"]
+
+    assert isinstance(pm, CustomAgentConfig)
+    assert isinstance(reviewer, CustomAgentConfig)
+    assert pm.delegates == ("engineer", "reviewer")
+    assert isinstance(engineer, CodingAgentConfig)
+    assert engineer.delegates == ()
+    assert tuple(inventory.permitted_tools("pm")) == ("read_file", "write_file", "rest")
+    assert inventory.permitted_tools("reviewer")["read_file"] is scaffold.tools["read_file"]
+    assert not hasattr(inventory.tools, "__setitem__")
+    assert not hasattr(inventory.permitted_tools("pm"), "__setitem__")

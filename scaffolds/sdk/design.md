@@ -36,7 +36,7 @@ Agents run directly on the OpenAI Agents SDK. Pluggable components register them
 | Agent loop: phases and gating criteria | `Loop` (`LOOPS`), `Gate` (`GATES`) | `phased`; `command`, `llm_judge` (one judge or a majority-vote panel of models) |
 | Conversation retention and compaction | `ContextStrategy` (`CONTEXT_STRATEGIES`) | `persistent`, `trim_recent`, `compaction` |
 | Toolkit | `Tool` (`TOOLS`) | `read_file`, `write_file`, `list_files`, `read_pdf`, `run_shell`, `command`, `rest`, `budget_status`, `escalate`, `restart_context` |
-| Coding subagents | `CodingAgent` (`CODING_AGENTS`) | `codex` |
+| Coding subagents | `CodingAgentAdapter` (`CODING_AGENTS`) | `codex` |
 | Communication (steering) | MCP servers in `[mcp_servers]`; `[runtime.steering]` | Slack/MCP inbox accepting any person in the configured channel/thread, with durable delivery and per-server opt-in to the run’s proxy and trust settings; agents' Slack listings start at the run boundary; `escalate` outbox |
 | Observability | `Telemetry` | Langfuse, or off |
 | Resource management | `Budget`, `ResourceProvider` (`RESOURCE_PROVIDERS`), `budget_status`, `DelegationLimiter.slot` | token, model-dollar and time limits; `langfuse`, `aws-compute`, `runpod`, `openrouter-experiments`; delegation concurrency and depth limits |
@@ -54,6 +54,8 @@ are validated and encoded inside the client, never stored in usage receipts or
 telemetry. Multimodal sampling preserves the credential and accounting boundary.
 
 `scaffold.py` is the composition root: it is the only place components are built and wired together. `config.py`, `drop_in.py`, `loop.py`, `gates.py` and `tools/` never import an agent SDK. The OpenAI Agents SDK is confined to `openai_agents_sdk/` and `context_strategies.py`, and Codex to `coding_agents.py`.
+
+Each SDK conversation uses `AgentContext` to select history and prepare the next model request. `ConversationHistory` reads the original session and admits durable inbox messages. Native workers keep their own model context. The workflow and interactive task coordinator look up configured participants by name. `CustomAgent` and `CodingAgent` both accept `run(conversation)` and return an `AgentOutcome`. `Delegates` owns the interactive tasks, mailboxes and caller-specific communication tools. Each `CodingAgent` holds the registered backend adapter for its configuration.
 
 Within that integration, `AgentInventory` retains the assembled agents and exposes
 a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into

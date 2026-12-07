@@ -7,6 +7,7 @@ import duckdb
 import pytest
 import tiktoken
 from analysis.pipeline import scanner_source
+from analysis.pipeline.window_inventory import materialize_windows
 
 
 def _snapshot(path: Path, observations: list[tuple], payloads: dict[str, str]) -> Path:
@@ -180,3 +181,39 @@ def test_prepare_source_rejects_missing_payload(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="Silver observation references a missing payload"):
         list(scanner_source.prepare_source(path))
+
+
+def test_window_inventory_reopens_without_rerendering(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Persist one shared window, reuse it after restart and reject a changed source.
+
+    :param tmp_path: Temporary source and inventory directory.
+    :param monkeypatch: Fixture to detect an unwanted second render.
+    """
+    path = _snapshot(tmp_path / "silver.duckdb", [("one", None, "p", None)], {"p": "sample"})
+    journal = tmp_path / "windows.duckdb"
+    with duckdb.connect(str(journal)) as db:
+        assert materialize_windows(db, path, "mini") == 1
+        row = db.sql("select window_id, token_start, token_end, log_text, source_map from int_windows").fetchall()[0]
+        assert len(row[0]) == 64 and row[1] == 0 < row[2] and "sample" in row[3] and "source_sha256" in row[4]
+    monkeypatch.setattr("analysis.pipeline.window_inventory.prepare_source", lambda _: pytest.fail("rendered twice"))
+    with duckdb.connect(str(journal)) as db:
+        assert materialize_windows(db, path, "mini") == 1
+        with duckdb.connect(str(path)) as silver:
+            silver.execute("update int_payloads set body='changed'")
+        with pytest.raises(ValueError, match="different Silver file"):
+            materialize_windows(db, path, "mini")
+        assert db.sql("select window_id from int_windows").fetchall() == [(row[0],)]
+
+
+def test_window_inventory_rolls_back_invalid_source(tmp_path: Path) -> None:
+    """Allow a corrected source to be rendered after a failed first import.
+
+    :param tmp_path: Temporary fixture directory.
+    """
+    path = _snapshot(tmp_path / "silver.duckdb", [("one", None, "p", None)], {})
+    with duckdb.connect(":memory:") as db:
+        with pytest.raises(ValueError, match="missing payload"):
+            materialize_windows(db, path, "mini")
+        with duckdb.connect(str(path)) as silver:
+            silver.execute("insert into int_payloads values ('p', 'repaired')")
+        assert materialize_windows(db, path, "mini") == 1

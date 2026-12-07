@@ -8,11 +8,13 @@ from datetime import UTC
 from decimal import Decimal
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import crux_scaffold.experiment_api  # registers experiment-credit provider
 import crux_scaffold.external_resources  # noqa: F401  registers compute resource providers
-from crux_scaffold.coding_agents import CODING_AGENTS, CodingAgent
+from crux_scaffold.coding_agent_adapter import CodingAgentAdapter
+from crux_scaffold.coding_agents import CODING_AGENTS
 from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import InvalidDropInError
@@ -20,6 +22,7 @@ from crux_scaffold.gates import GATES, CommandGate, LlmJudgeGate
 from crux_scaffold.loop import LOOPS, LoopOutcome, PhasedLoop, StateFile
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
+from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
@@ -65,7 +68,7 @@ class Scaffold:
             "loop", config.loop, gates={name: GATES.create(name, table) for name, table in config.gates.items()}
         )
         self.coding_agents = self._coding_agents()
-        self.tools = self._tools()
+        self.tools = MappingProxyType(self._tools())
         for gate in self.loop.gates.values():
             gate.validate_tools(self.tools)
         others = {
@@ -106,7 +109,8 @@ class Scaffold:
         connection = ModelConnection(config.model_provider, self.context.env, **(overrides or {}))
         connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
         inventory = AgentInventory(connections, tool_adapter, self._instructions)
-        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegation, config, self._research_context)
+        delegates = Delegates(inventory, delegation, tasks.wait_seconds) if config.interactive_delegates else None
+        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegates, config, self._research_context)
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:
@@ -119,7 +123,7 @@ class Scaffold:
         return {name: TOOLS.create(name, config.tools.get(name, {})) for name in sorted(names)}
 
     # docstr-coverage:excused `TODO(AE-392): document _coding_agents.`
-    def _coding_agents(self) -> dict[str, CodingAgent]:
+    def _coding_agents(self) -> dict[str, CodingAgentAdapter]:
         agents = {}
         for name, table in self.drop_in.config.coding_agents.items():
             cls, options = CODING_AGENTS.resolve(name, table)
