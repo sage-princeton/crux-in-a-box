@@ -10,16 +10,16 @@ Langfuse → unchanged bronze → dbt silver → Python scanners → silver find
 
 ## Windows and prompts
 
-Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Store chunks once. Render `base.md` + shared window + one question once per prompt version. Send identical text to Sonnet 5.5, GPT-6.2 Sol, and Gemini 4 Neon. Four separate prompts (AS owns the set; count TBD) mean **12 requests/window** before retries. No per-model resizing or truncation.
+Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Send identical prompt text and window bytes to Sonnet, Sol, and Neon. The [five catalog rubrics](../../analysis/pipeline/scan_catalog/README.md) mean **15 requests/window**. Native OpenRouter batches take one model each; pack each model's adjacent window questions into jobs of at most 40 requests or 200 MB. Poll the saved receipts; never rebuild or replay a job because its GET is still pending.
 
 ```mermaid
 flowchart TB
   S["Pinned dbt Silver snapshot"] --> W["Render and chunk once; store text and source maps"]
   W --> O["Token offsets: W0 [0, 250k), W1 [225k, 475k), W2 [450k, 700k)"]
   O --> P["Per window and prompt: render base + shared text + one question"]
-  P --> A["Sonnet 5.5: explicit cache for sequential sync"]
-  P --> B["GPT-6.2 Sol: explicit cache for sync; verified batch"]
-  P --> C["Gemini 4 Neon: prefer batch; budget no cache"]
+  P --> A["Sonnet batch: ephemeral prefix breakpoint"]
+  P --> B["Sol batch: one job per group"]
+  P --> C["Neon batch: one job per group"]
   A --> D["DuckDB Silver: 12 initial requests per window at four prompts"]
   B --> D
   C --> D
@@ -91,11 +91,11 @@ erDiagram
 
 | Route | Measured result | Decision |
 | --- | --- | --- |
-| Sonnet / Anthropic | Explicit breakpoint: $1.169 → $0.047; 467,530 tokens reused | Use short-TTL breakpoint for sequential prompts |
-| Sol / OpenAI | Explicit breakpoint + stable key: $0.626 → $0.025; 250,099 tokens reused | Use explicit caching for sync; prefer verified batch where latency permits |
+| Sonnet / Anthropic | Historical sync breakpoint: $1.169 → $0.047; 467,530 tokens reused | Keep the prefix marker in native batch items; measure hits on receipts |
+| Sol / OpenAI | Historical sync breakpoint + stable key: $0.626 → $0.025; 250,099 tokens reused | Use native batch; don't project sync cache savings onto batch |
 | Neon / Google | Stable session: $0.755 → $0.757; zero cache reads | Budget no caching; Google documents implicit-only caching for Neon |
 
-Two-item batches: Sol cost $0.501 in 235 seconds (60% below its original sync pair); Neon cost $0.756 in 582 seconds (50% below sync). Both returned both expected item IDs and valid fixture citations, with zero cache reads or writes. Prefer Neon batch when latency permits; Sonnet batch is pending. Don't assume batch and cache discounts stack or that caches span windows or models. Offline DuckDB replayed 24 items without duplicates. Sol and Neon passed the separate empty-result control; synthetic results don't establish log-analysis quality.
+Two-item smoke batches: Sol cost $0.501 in 235 seconds; Neon cost $0.756 in 582 seconds. Both returned the expected item IDs with no reported cache reads or writes. Sonnet's two-item batch cost $0.608 with one cache hit. Don't assume that caches span windows or models, or that fixture results establish log-analysis quality. Report charges from each batch receipt once.
 
 For Sol sync, place `prompt_cache_breakpoint` at the end of the shared window, set `prompt_cache_options.mode` to `explicit`, and use a stable `prompt_cache_key` for that prefix. Keep provider and schema fixed, then send the other questions after the first write. The four follow-up calls cost $2.16. Compare costs over a whole window, including cache writes and reasoning, before choosing sync or batch per route.
 

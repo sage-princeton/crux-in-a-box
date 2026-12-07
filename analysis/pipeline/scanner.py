@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
@@ -13,13 +12,12 @@ import duckdb
 
 from .scan_catalog_config import RUBRICS, render_parts
 from .scanner_results import EVENT_FORMAT, LEGACY_FORMAT, RESULT_SCHEMAS, validate_response
-from .scanner_router import ROUTES, RouterError, request_body, transport_for
+from .scanner_router import BATCH_MAX_ITEMS, ROUTES, RouterError, batch_parts, request_body, transport_for
 from .window_inventory import SCHEMA as WINDOW_SCHEMA
 from .window_inventory import materialize_windows
 
 HERE = Path(__file__).parent
 TABLES = tuple(f"int_scan_{name}" for name in ("runs", "windows", "attempts", "findings", "evidence", "tags"))
-BATCH_SIZE = 8
 RESERVATION = Decimal(10)
 
 
@@ -154,6 +152,13 @@ class Scanner:
         if result_format != LEGACY_FORMAT:
             self.db.execute("insert or ignore into scan_prompt_formats values (?, ?)", [prompt_hash, result_format])
         for model in ROUTES:
+            # A transport change must not silently requeue an already-planned sync question.
+            if self.db.execute(
+                """select 1 from int_scan_runs where snapshot_id=? and prompt_name=? and prompt_hash=?
+                and model=? and transport='sync' limit 1""",
+                [snapshot, name, prompt_hash, model],
+            ).fetchall():
+                continue
             transport = transport_for(model)
             config = request_body(model, "prefix", "question", batch=transport == "batch", result_format=result_format)
             run_id = identity(snapshot, name, prompt_hash, model, transport, config)
@@ -172,7 +177,7 @@ class Scanner:
     def dispatch(self, router: Any, snapshot: str, ceiling: Decimal, limit: int) -> int:
         """Claim bounded work and submit it once.
 
-        :param router: Synchronous and batch transport.
+        :param router: Native batch transport.
         :param snapshot: Snapshot whose queued items may run.
         :param ceiling: Spend reservation ceiling in USD.
         :param limit: Maximum work items per dispatch.
@@ -202,56 +207,85 @@ class Scanner:
             return 0
         work = self.db.execute(
             """
-            select w.work_id, r.model, r.transport, p.base, c.log_text, p.question, c.source_map, f.result_format
+            select w.work_id, r.model, c.chunk_key, p.prompt_hash
             from int_scan_windows w join int_scan_runs r using (run_id)
             join scan_chunks c using (chunk_key) join scan_prompts p using (prompt_hash)
-            left join scan_prompt_formats f on f.prompt_hash = p.prompt_hash
-            where r.snapshot_id=? and w.state='queued'
-            order by c.ordinal, r.model, p.base, r.prompt_name, w.work_id limit ?
+            where r.snapshot_id=? and r.transport='batch' and w.state='queued'
+            order by c.ordinal, r.prompt_name, r.model, w.work_id limit ?
         """,
             [snapshot, available],
         ).fetchall()
-        batches: dict[str, list] = defaultdict(list)
-        for work_id, model, transport, base, text, question, source_map, result_format in work:
-            sources = "\n".join(
-                f"{span['source_id']}: {span['start']}–{span['end']}" for span in json.loads(source_map)
-            )
-            body = request_body(
-                model,
-                f"{base}\n\nPayload IDs and window byte ranges:\n{sources}\n\n<log_window>\n{text}\n</log_window>",
-                question,
-                batch=transport == "batch",
-                result_format=result_format or LEGACY_FORMAT,
-            )
-            if transport == "batch":
-                batches[model].append((work_id, body))
-            else:
-                self._claim([(work_id, body)])
-                try:
-                    response = router.complete(body)
-                except RouterError as error:
-                    if not error.possibly_submitted:
-                        self.finish(work_id, {}, f"Route rejected request (HTTP {error.status_code})")
-                    raise
-                self.finish(work_id, response)
-        for model, items in batches.items():
-            for offset in range(0, len(items), BATCH_SIZE):
-                batch = items[offset : offset + BATCH_SIZE]
-                self._claim(batch)
-                try:
-                    batch_id = router.submit(model, [{"custom_id": key, "body": body} for key, body in batch])
-                except RouterError as error:
-                    if not error.possibly_submitted:
-                        for key, _ in batch:
-                            self.finish(key, {}, f"Route rejected batch (HTTP {error.status_code})")
-                    raise
-                with self.transaction():
-                    for work_id, _ in batch:
-                        self.db.execute(
-                            "update int_scan_attempts set batch_id=?, state='submitted' where attempt_id=?",
-                            [batch_id, work_id],
-                        )
+        for model in ROUTES:
+            items = [(key, chunk, prompt) for key, route, chunk, prompt in work if route == model]
+            for offset in range(0, len(items), BATCH_MAX_ITEMS):
+                rendered = self._render_batch(model, items[offset : offset + BATCH_MAX_ITEMS])
+                for batch in batch_parts(model, rendered):
+                    self._submit_batch(router, model, batch)
         return len(work)
+
+    def _render_batch(self, model: str, items: list[tuple[str, str, str]]) -> list[tuple[str, dict]]:
+        """Render at most one job, sharing each window prefix across its questions.
+
+        :param model: Pinned batch model.
+        :param items: Ordered work, chunk and prompt keys.
+        :returns: Stable custom IDs and native batch bodies.
+        """
+        prompts: dict[str, tuple] = {}
+        prefixes: dict[tuple[str, str], str] = {}
+        result = []
+        for key, chunk, prompt in items:
+            if prompt not in prompts:
+                prompts[prompt] = self.db.execute(
+                    """select base,question,result_format from scan_prompts left join scan_prompt_formats
+                    using(prompt_hash) where prompt_hash=?""",
+                    [prompt],
+                ).fetchall()[0]
+            base, question, result_format = prompts[prompt]
+            if (chunk, base) not in prefixes:
+                text, source_map = self.db.execute(
+                    "select log_text,source_map from scan_chunks where chunk_key=?", [chunk]
+                ).fetchall()[0]
+                sources = "\n".join(f"{s['source_id']}: {s['start']}–{s['end']}" for s in json.loads(source_map))
+                prefixes[chunk, base] = (
+                    f"{base}\n\nPayload IDs and window byte ranges:\n{sources}\n\n<log_window>\n{text}\n</log_window>"
+                )
+            body = request_body(
+                model, prefixes[chunk, base], question, batch=True, result_format=result_format or LEGACY_FORMAT
+            )
+            result.append((key, body))
+        return result
+
+    def _submit_batch(self, router: Any, model: str, batch: list[tuple[str, dict]]) -> None:
+        """Claim one model's items before POST; durably link all items to the acknowledgement.
+
+        :param router: OpenRouter batch transport.
+        :param model: Single model for all items.
+        :param batch: Sized list of work IDs and rendered bodies.
+        :raises RouterError: POST failed; ambiguous outcomes remain held, never blindly replayed.
+        """
+        self._claim(batch)
+        try:
+            batch_id = router.submit(model, [{"custom_id": key, "body": body} for key, body in batch])
+        except RouterError as error:
+            if not error.possibly_submitted and error.status_code == 429:
+                with self.transaction():
+                    for key, _ in batch:
+                        self.db.execute(
+                            """update int_scan_attempts set attempt_id=work_id||':429:'||uuid()::varchar,
+                            state='rate_limited',cost_usd=0,reserved_usd=0,finished_at=current_timestamp
+                            where attempt_id=?""",
+                            [key],
+                        )
+                        self.db.execute("update int_scan_windows set state='queued' where work_id=?", [key])
+            elif not error.possibly_submitted:
+                for key, _ in batch:
+                    self.finish(key, {}, f"Route rejected batch (HTTP {error.status_code})")
+            raise
+        with self.transaction():
+            self.db.executemany(
+                "update int_scan_attempts set batch_id=?, state='submitted' where attempt_id=?",
+                [(batch_id, key) for key, _ in batch],
+            )
 
     def _claim(self, work: list[tuple[str, dict]]) -> None:
         """Journal request identities before sending.
@@ -279,22 +313,34 @@ class Scanner:
         """
         batches = self.db.execute(
             """
-            select distinct a.batch_id from int_scan_attempts a join int_scan_windows w using (work_id)
+            select distinct a.batch_id,r.model from int_scan_attempts a join int_scan_windows w using (work_id)
             join int_scan_runs r using (run_id) where r.snapshot_id=? and a.state='submitted'
         """,
             [snapshot],
         ).fetchall()
         count = 0
-        for (batch_id,) in batches:
-            batch = router.poll(batch_id)
-            if batch["status"] not in {"completed", "failed", "expired", "cancelled"}:
-                continue
+        for batch_id, model in batches:
+            try:
+                batch = router.poll(batch_id)
+            except RouterError as error:
+                if error.status_code in {404, 429}:
+                    continue  # Receipt propagation and GET throttles never trigger POST.
+                raise
             ids = {
                 row[0]
                 for row in self.db.execute(
                     "select attempt_id from int_scan_attempts where batch_id=?", [batch_id]
                 ).fetchall()
             }
+            actual_model = batch.get("model") or ""
+            if (
+                batch.get("id") != batch_id
+                or not (actual_model == model or actual_model.startswith(model + "-"))
+                or (batch.get("request_counts") or {}).get("total") != len(ids)
+            ):
+                raise ValueError("Batch receipt does not match expected model or membership count")
+            if batch["status"] not in {"completed", "failed", "expired", "cancelled"}:
+                continue
             results = {}
             for item in batch.get("results") or []:
                 key = item["custom_id"]

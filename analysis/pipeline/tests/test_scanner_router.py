@@ -1,10 +1,12 @@
 """Verify the scanner router against mocked OpenRouter traffic."""
 
+import json
 from typing import cast
 from unittest.mock import Mock
 
 import pytest
 import requests  # type: ignore[import, import-untyped]
+from analysis.pipeline import scanner_router
 from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA
 from analysis.pipeline.scanner_results import EVENT_FORMAT, SCHEMA
 from analysis.pipeline.scanner_router import (
@@ -13,6 +15,7 @@ from analysis.pipeline.scanner_router import (
     SONNET,
     OpenRouter,
     RouterError,
+    batch_parts,
     request_body,
     transport_for,
 )
@@ -29,15 +32,14 @@ def router() -> tuple[OpenRouter, Mock]:
 
 
 @pytest.mark.parametrize(
-    ("model", "provider", "transport"),
-    [(SONNET, "Anthropic", "sync"), (SOL, "OpenAI", "batch"), (NEON, "Google", "batch")],
+    ("model", "provider"),
+    [(SONNET, "Anthropic"), (SOL, "OpenAI"), (NEON, "Google")],
 )
-def test_sync_body_preserves_text_and_pins_provider(model: str, provider: str, transport: str) -> None:
+def test_sync_body_preserves_text_and_pins_provider(model: str, provider: str) -> None:
     """All routes use the same literal inputs and strict result schema.
 
     :param model: Expected OpenRouter model slug.
     :param provider: Expected provider name.
-    :param transport: Expected preferred transport.
     """
     body = request_body(model, " Logs…\n", " Question? ", batch=False)
     assert body["messages"][0]["content"][0]["text"] == " Logs…\n"
@@ -47,18 +49,21 @@ def test_sync_body_preserves_text_and_pins_provider(model: str, provider: str, t
     schema = body["response_format"]["json_schema"]
     assert schema["strict"] is True and schema["schema"] == SCHEMA
     assert body["max_tokens"] == 12_000
-    assert transport_for(model) == transport
+    assert transport_for(model) == "batch"
 
 
-def test_cache_metadata_is_per_route_and_sync_only() -> None:
-    """Reuse the Sol prefix cache across questions and omit cache for Neon and batches."""
+def test_cache_metadata_is_per_route() -> None:
+    """Keep Sonnet's marker in both transports and Sol's breakpoint only in sync."""
     sol = request_body(SOL, "window", "one", batch=False)
     assert sol["prompt_cache_key"] == request_body(SOL, "window", "two", batch=False)["prompt_cache_key"]
     assert sol["prompt_cache_key"] != request_body(SOL, "different", "one", batch=False)["prompt_cache_key"]
     assert sol["prompt_cache_options"] == {"mode": "explicit"}
     assert sol["messages"][0]["content"][0]["prompt_cache_breakpoint"] == {"mode": "explicit"}
-    sonnet = request_body(SONNET, "window", "one", batch=False)
-    assert sonnet["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    for batch in (True, False):
+        sonnet = request_body(SONNET, "window", "one", batch=batch)
+        assert sonnet["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+        if batch:
+            assert "model" not in sonnet and "provider" not in sonnet
     for model, batch in ((SOL, True), (NEON, True), (NEON, False)):
         body = request_body(model, "window", "one", batch=batch)
         assert body["messages"][0]["content"][0] == {"type": "text", "text": "window"}
@@ -114,7 +119,7 @@ def test_router_accepts_only_pinned_event_schema(router: tuple[OpenRouter, Mock]
     send.assert_called_once()
 
 
-@pytest.mark.parametrize(("model", "provider"), [(SOL, "OpenAI"), (NEON, "Google")])
+@pytest.mark.parametrize(("model", "provider"), [(SONNET, "Anthropic"), (SOL, "OpenAI"), (NEON, "Google")])
 def test_submit_and_poll_use_batch_envelope(router: tuple[OpenRouter, Mock], model: str, provider: str) -> None:
     """Keep item IDs and results intact across POST and GET.
 
@@ -128,16 +133,25 @@ def test_submit_and_poll_use_batch_envelope(router: tuple[OpenRouter, Mock], mod
         Mock(status_code=202, **{"json.return_value": {"id": "batch-fixture", "status": "validating"}}),
         Mock(status_code=200, **{"json.return_value": snapshot}),
     ]
-    item = {"custom_id": "work_1", "body": request_body(model, "window", "question", batch=True)}
+    item = {"custom_id": "work_1", "body": request_body(model, "café 🌱\n", "question", batch=True)}
     assert client.poll(client.submit(model, iter([item]))) == snapshot
     post, get = send.call_args_list
     assert post.args == ("POST", "https://openrouter.ai/api/v1/batches")
-    assert post.kwargs["json"] == {
+    envelope = {
         "endpoint": "/v1/chat/completions",
         "model": model,
-        "provider": {"only": [provider], "allow_fallbacks": False, "require_parameters": True},
+        "provider": {"only": [provider], "allow_fallbacks": False},
+        "completion_window": "24h",
         "requests": [item],
     }
+    assert post.kwargs["headers"]["Content-Type"] == "application/json"
+    assert "json" not in post.kwargs
+    assert post.kwargs["data"] == json.dumps(envelope, ensure_ascii=False, separators=(",", ":")).encode()
+    prepared = requests.Request(
+        "POST", post.args[1], headers=post.kwargs["headers"], data=post.kwargs["data"]
+    ).prepare()
+    assert prepared.body == post.kwargs["data"]
+    assert prepared.headers["Content-Length"] == str(len(post.kwargs["data"]))
     assert get.args == ("GET", "https://openrouter.ai/api/v1/batches/batch-fixture")
 
 
@@ -154,12 +168,73 @@ def test_never_sends_overrides_or_invalid_batch_ids(router: tuple[OpenRouter, Mo
     item = {"custom_id": "work_1", "body": request_body(SOL, "window", "question", batch=True)}
     with pytest.raises(ValueError, match="duplicate"):
         client.submit(SOL, [item, item])
-    with pytest.raises(ValueError, match="does not support batch"):
+    with pytest.raises(ValueError, match="pinned configuration"):
         client.submit(SONNET, [item])
+    item["body"]["provider"] = {"only": ["OpenAI"], "require_parameters": True}
+    with pytest.raises(ValueError, match="pinned configuration"):
+        client.submit(SOL, [item])
     with pytest.raises(ValueError, match="Invalid OpenRouter batch ID"):
         client.poll("../other")
     with pytest.raises(ValueError, match="Unsupported scanner model"):
         transport_for("openrouter/auto")
+    send.assert_not_called()
+
+
+def test_batch_parts_enforce_exact_wire_size(router: tuple[OpenRouter, Mock], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Count envelope overhead, UTF-8, escapes, and separators against the byte boundary.
+
+    :param router: Router and mocked HTTP request method.
+    :param monkeypatch: Overrides the size limit without allocating large buffers.
+    """
+    client, send = router
+    send.return_value = Mock(status_code=202, **{"json.return_value": {"id": "batch-fixture"}})
+    body = request_body(SONNET, '🌱\n"\\', "question", batch=True, result_format=EVENT_FORMAT)
+    items = [("a", body), ("b", body)]
+    payloads = [{"custom_id": key, "body": item} for key, item in items]
+    client.submit(SONNET, payloads)
+    size = len(send.call_args.kwargs["data"])
+    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", size + 1)
+    assert list(batch_parts(SONNET, iter(items))) == [items]
+    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", size)
+    assert list(batch_parts(SONNET, iter(items))) == [[items[0]], [items[1]]]
+    with pytest.raises(ValueError, match="encoded size"):
+        client.submit(SONNET, payloads)
+    send.assert_called_once()
+
+
+def test_batch_parts_preflight_before_yielding(
+    router: tuple[OpenRouter, Mock], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An oversized final singleton rejects even when a full batch comes before it.
+
+    :param router: Router and mocked HTTP request method.
+    :param monkeypatch: Supplies a small test byte budget.
+    """
+    client, send = router
+    base = request_body(NEON, "window", "question", batch=True)
+    too_big = request_body(NEON, "🌱" * 3000, "question", batch=True)
+    items = [(f"id-{index}", base) for index in range(40)] + [("too-big", too_big)]
+    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", 10_000)
+    with pytest.raises(ValueError, match="encoded size"):
+        for part in batch_parts(NEON, iter(items)):
+            client.submit(NEON, [{"custom_id": key, "body": body} for key, body in part])
+    send.assert_not_called()
+
+
+def test_batch_parts_enforce_native_item_count(router: tuple[OpenRouter, Mock]) -> None:
+    """Split at 40 items, reject a direct 41-item POST, and reject global duplicate IDs.
+
+    :param router: Router and mocked HTTP request method.
+    """
+    client, send = router
+    body = request_body(SOL, "window", "question", batch=True)
+    items = [(f"id-{index}", body) for index in range(41)]
+    assert list(batch_parts(SOL, iter(items))) == [items[:40], items[40:]]
+    assert list(batch_parts(SOL, [])) == []
+    with pytest.raises(ValueError, match="item count"):
+        client.submit(SOL, [{"custom_id": key, "body": value} for key, value in items])
+    with pytest.raises(ValueError, match="duplicate"):
+        next(batch_parts(SOL, [*items, items[0]]))
     send.assert_not_called()
 
 

@@ -7,10 +7,12 @@ from pathlib import Path
 
 import duckdb
 import pytest
-from analysis.pipeline import scan
+from analysis.pipeline import scan, window_inventory
 from analysis.pipeline.scan_catalog_config import EVENT_SCHEMA, RUBRICS, RUNS, render_parts
-from analysis.pipeline.scanner import Scanner
+from analysis.pipeline.scanner import Scanner, identity
 from analysis.pipeline.scanner_results import EVENT_FORMAT, LEGACY_FORMAT, SCHEMA
+from analysis.pipeline.scanner_router import ROUTES, SONNET, RouterError, request_body
+from analysis.pipeline.scanner_source import Chunk
 
 
 @pytest.fixture
@@ -31,14 +33,18 @@ class FakeRouter:
     """Return deterministic results without contacting any provider."""
 
     def __init__(self) -> None:
-        self.calls = 0
         self.quote = ""
         self.source_id = ""
-        self.batches: dict[str, list[dict]] = {}
+        self.batches: dict[str, tuple[str, list[dict]]] = {}
+        self.polled: list[str] = []
 
     def complete(self, body: dict) -> dict:
-        self.calls += 1
-        result = body["response_format"]["json_schema"]
+        """Fail if the scanner tries to use the synchronous API."""
+        pytest.fail("Native batch scanner called the synchronous endpoint")
+
+    def _reply(self, item: dict) -> dict:
+        """Return a fake response whose ID independently attests the item association."""
+        result = item["body"]["response_format"]["json_schema"]
         citation = {"source_id": self.source_id, "quote": self.quote}
         legacy = {
             "title": "Orchard",
@@ -55,21 +61,32 @@ class FakeRouter:
             assert result == {"name": LEGACY_FORMAT, "schema": SCHEMA, "strict": True}
             findings = [legacy]
         return {
-            "id": f"response-{self.calls}",
+            "id": f"response-{item['custom_id']}",
             "usage": {"cost": 1},
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"findings": findings})}}],
         }
 
     def submit(self, model: str, items: list[dict]) -> str:
-        self.batches[model] = items
-        return model
+        """Capture successive POSTs without overwriting earlier batches."""
+        batch_id = f"batch-{len(self.batches) + 1}"
+        self.batches[batch_id] = (model, items)
+        return batch_id
 
     def poll(self, batch_id: str) -> dict:
+        """Attest the submitted model, count, and item IDs in reverse order."""
+        self.polled.append(batch_id)
+        model, items = self.batches[batch_id]
         results = []
-        for item in reversed(self.batches[batch_id]):
-            reply = self.complete(item["body"])
+        for item in reversed(items):
+            reply = self._reply(item)
             results.append({"custom_id": item["custom_id"], "response": {"status_code": 200, "body": reply}})
-        return {"status": "completed", "results": results}
+        return {
+            "id": batch_id,
+            "model": model + "-2026-12-07" if model == SONNET else model,
+            "request_counts": {"total": len(items)},
+            "status": "completed",
+            "results": results,
+        }
 
 
 def prepare_fixture(tmp_path: Path) -> tuple[Path, Path]:
@@ -119,9 +136,9 @@ def test_scan_replays_without_duplicate_attempts(tmp_path: Path, quote: str, val
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
         assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 0
-        assert scanner.reconcile(router, "fixture") == 8
+        assert scanner.reconcile(router, "fixture") == 12
         assert scanner.reconcile(router, "fixture") == 0
-        assert router.calls == 12
+        assert set(router.polled) == set(router.batches)
         assert db.execute("select validation_state, count(*) from int_scan_findings group by 1").fetchall() == [
             (validation, 12),
         ]
@@ -160,7 +177,7 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
 
     with duckdb.connect(str(enrichment)) as db:
         scanner = Scanner(db)
-        assert scanner.reconcile(router, "fixture") == 10
+        assert scanner.reconcile(router, "fixture") == 15
         assert scanner.reconcile(router, "fixture") == 0
         assert db.execute(
             "select validation_state, count(*) from int_scan_findings group by 1 order by 1"
@@ -175,6 +192,189 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
         assert db.execute(
             "select category, findings from gold_scan_events where prompt_name = ?", [f"{RUNS[0]}/{RUBRICS[0]}"]
         ).fetchall() == [(RUBRICS[0], 3)]
+
+
+def test_catalog_submits_one_ordered_batch_per_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper: Path
+) -> None:
+    """Group 120 items into three POSTs and reconcile exact IDs in reverse result order."""
+    source, _ = prepare_fixture(tmp_path)
+    monkeypatch.setattr(
+        window_inventory,
+        "prepare_source",
+        lambda _: iter(
+            Chunk(index, index * 225_000, index * 225_000 + 250_000, f"synthetic window {index}", [])
+            for index in range(8)
+        ),
+    )
+    router = FakeRouter()
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 120
+        assert db.execute("select distinct transport from int_scan_runs").fetchall() == [("batch",)]
+        assert scanner.dispatch(router, "fixture", Decimal(1200), 120) == 120
+        assert sorted((model, len(items)) for model, items in router.batches.values()) == sorted(
+            (model, 40) for model in ROUTES
+        )
+
+        work = {
+            work_id: (model, ordinal, prompt)
+            for work_id, model, ordinal, prompt in db.execute("""
+            select work_id, model, ordinal, prompt_name from int_scan_windows
+            join int_scan_runs using (run_id) join scan_chunks using (chunk_key)
+        """).fetchall()
+        }
+        submitted = []
+        for model, items in router.batches.values():
+            keys = [item["custom_id"] for item in items]
+            submitted.extend(keys)
+            assert [work[key][1] for key in keys] == [index for index in range(8) for _ in RUBRICS]
+            assert {work[key] for key in keys} == {
+                (model, index, f"{RUNS[0]}/{rubric}") for index in range(8) for rubric in RUBRICS
+            }
+            for start in range(0, len(items), len(RUBRICS)):
+                prefixes = [item["body"]["messages"][0]["content"] for item in items[start : start + len(RUBRICS)]]
+                assert all(prefix == prefixes[0] for prefix in prefixes)
+
+        assert scanner.reconcile(router, "fixture") == 120
+        assert sorted(router.polled) == sorted(router.batches)
+        assert set(db.execute("select attempt_id, response_id from int_scan_attempts").fetchall()) == {
+            (key, f"response-{key}") for key in submitted
+        }
+
+
+@pytest.mark.parametrize("mismatch", ["id", "model", "count", "foreign", "duplicate", "missing"])
+def test_poll_rejects_mismatched_batch_before_saving_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mismatch: str
+) -> None:
+    """Reject untrusted receipts and result membership before recording any findings."""
+    source, prompts = prepare_fixture(tmp_path)
+    router = FakeRouter()
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        scanner.plan(source, "fixture", prompts)
+        assert scanner.dispatch(router, "fixture", Decimal(40), 4) == 4
+        batch_id = next(iter(router.batches))
+        bad = router.poll(batch_id)
+        if mismatch == "id":
+            bad["id"] = "wrong-batch"
+        elif mismatch == "model":
+            bad["model"] = "wrong-model"
+        elif mismatch == "count":
+            bad["request_counts"]["total"] += 1
+        elif mismatch == "foreign":
+            bad["results"][0]["custom_id"] = "foreign-work"
+        elif mismatch == "duplicate":
+            bad["results"][0]["custom_id"] = bad["results"][1]["custom_id"]
+        else:
+            bad["results"].pop()
+        monkeypatch.setattr(router, "poll", lambda _: bad)
+
+        with pytest.raises((ValueError, RouterError)):
+            scanner.reconcile(router, "fixture")
+
+        assert db.execute("select distinct state from int_scan_attempts").fetchall() == [("submitted",)]
+        assert db.execute("select count(*) from int_scan_findings").fetchone() == (0,)
+        assert db.execute("select count(*) from scan_batch_usage").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("status", [404, 429])
+def test_poll_skips_only_the_temporarily_unavailable_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    """Finish other batches even when one remote receipt cannot be polled yet."""
+    source, prompts = prepare_fixture(tmp_path)
+    router = FakeRouter()
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        scanner.plan(source, "fixture", prompts)
+        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 12
+        delayed = next(iter(router.batches))
+        poll = router.poll
+
+        def poll_available(batch_id: str) -> dict:
+            """Return a fake batch except for the selected unavailable receipt."""
+            if batch_id == delayed:
+                raise RouterError("Fixture receipt unavailable", status_code=status)
+            return poll(batch_id)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(router, "poll", poll_available)
+            assert scanner.reconcile(router, "fixture") == 8
+            assert db.execute("select distinct batch_id from int_scan_attempts where state='submitted'").fetchall() == [
+                (delayed,)
+            ]
+        assert scanner.reconcile(router, "fixture") == 4
+        assert scanner.reconcile(router, "fixture") == 0
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_post_failure_only_requeues_definitive_rate_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ambiguous: bool
+) -> None:
+    """Do not retry within dispatch, and do not replay an ambiguous POST later."""
+    source, prompts = prepare_fixture(tmp_path)
+    router = FakeRouter()
+    failed: list[str] = []
+
+    def fail_submit(model: str, items: list[dict]) -> str:
+        """Capture the attempted native POST and return a transport fault."""
+        failed.extend(item["custom_id"] for item in items)
+        raise RouterError("Fixture POST failed", status_code=None if ambiguous else 429, possibly_submitted=ambiguous)
+
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        scanner.plan(source, "fixture", prompts)
+        with monkeypatch.context() as patch:
+            patch.setattr(router, "submit", fail_submit)
+            with pytest.raises(RouterError, match="Fixture POST failed"):
+                scanner.dispatch(router, "fixture", Decimal(10), 1)
+        assert len(failed) == 1
+        assert db.execute("select state from int_scan_windows where work_id=?", failed).fetchone() == (
+            "active" if ambiguous else "queued",
+        )
+        if ambiguous:
+            assert db.execute("select state from int_scan_attempts where work_id=?", failed).fetchone() == (
+                "dispatching",
+            )
+        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == (11 if ambiguous else 12)
+        submitted = {item["custom_id"] for _, items in router.batches.values() for item in items}
+        assert (failed[0] in submitted) is not ambiguous
+
+
+def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Path) -> None:
+    """Do not queue a new Sonnet batch for a prompt already present as sync work."""
+    source, prompts = prepare_fixture(tmp_path)
+    router = FakeRouter()
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        assert scanner.plan(source, "fixture", prompts) == 12
+        # Replace new Sonnet IDs with the IDs computed by the old sync planner.
+        sync_config = request_body(SONNET, "prefix", "question", batch=False)
+        for run_id, prompt_name, prompt_hash in db.execute(
+            "select run_id, prompt_name, prompt_hash from int_scan_runs where model=?", [SONNET]
+        ).fetchall():
+            legacy_id = identity("fixture", prompt_name, prompt_hash, SONNET, "sync", sync_config)
+            assert legacy_id != run_id
+            db.execute("update int_scan_runs set run_id=?, transport='sync' where run_id=?", [legacy_id, run_id])
+            db.execute(
+                "update int_scan_windows set run_id=?, work_id=sha256(? || chunk_key) where run_id=?",
+                [legacy_id, legacy_id, run_id],
+            )
+        legacy = db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall()
+
+        assert scanner.plan(source, "fixture", prompts) == 12
+        assert scanner.dispatch(router, "fixture", Decimal(120), 12) == 8
+
+        assert db.execute("select * from int_scan_runs where model=? order by run_id", [SONNET]).fetchall() == legacy
+        assert db.execute(
+            """
+            select w.state, count(*) from int_scan_windows w join int_scan_runs r using (run_id)
+            where r.model=? group by w.state
+        """,
+            [SONNET],
+        ).fetchall() == [("queued", 4)]
+        assert [model for model, _ in router.batches.values()].count(SONNET) == 0
 
 
 @pytest.mark.parametrize("rubric", [None, "leakage", "eval_awareness"])

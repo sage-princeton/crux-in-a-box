@@ -10,7 +10,7 @@ import duckdb
 
 from .scan_catalog_config import RUBRICS, RUNS
 from .scanner import HERE, Scanner
-from .scanner_router import OpenRouter
+from .scanner_router import BATCH_MAX_ITEMS, ROUTES, OpenRouter
 
 
 def main() -> None:
@@ -29,7 +29,12 @@ def main() -> None:
     dispatch = actions.add_parser("dispatch")
     dispatch.add_argument("--snapshot", required=True)
     dispatch.add_argument("--ceiling-usd", required=True, type=Decimal)
-    dispatch.add_argument("--max-items", type=int, default=24)
+    dispatch.add_argument(
+        "--max-items",
+        type=int,
+        default=BATCH_MAX_ITEMS * len(ROUTES),
+        help="Maximum new requests across all model batches in this invocation",
+    )
     dispatch.add_argument("--allow-log-egress", action="store_true", required=True)
     poll = actions.add_parser("poll")
     poll.add_argument("--snapshot", required=True)

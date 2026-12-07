@@ -230,6 +230,17 @@ that text and obtain egress approval before setting `--allow-log-egress`. Both
 `dispatch` and `poll` require `OPENROUTER_API_KEY`. Keep the database and exports
 private; they may contain source text, quotes, and responses.
 
+All three models now use the [native Batch API](https://openrouter.ai/docs/batch-quickstart).
+With eight windows and five rubrics, `dispatch --max-items 120` sends three
+40-request jobs (one per model) when the ceiling permits. Larger selections split
+at 40 items or the 200 MB wire limit. Provider execution is asynchronous. Run
+`poll` against the same database to fetch the saved receipts; it never submits work.
+Responses may be out of order: each must match an expected `custom_id` before it
+is used. A POST rejected with HTTP 429 can be retried by running `dispatch` again
+after backoff. A lost acknowledgement is **not** permission to resend. Old sync
+runs stay in their journals: replanning does not convert or duplicate them, and
+native dispatch leaves their queued sync items alone.
+
 The launch guard reserves $10 per item without known cost. It is not a provider
 billing cap. Repeat `poll` until submitted jobs are terminal. An attempt left
 in `dispatching` is ambiguous: reconcile it with the provider before any manual

@@ -1,8 +1,9 @@
 """Build and send pinned OpenRouter requests for structured scanner findings."""
 
 import hashlib
+import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from types import MappingProxyType
 from typing import Any, Literal, TypeGuard
@@ -20,19 +21,23 @@ MAX_OUTPUT_TOKENS = 12_000
 TIMEOUT = (10, 300)
 API_BASE = "https://openrouter.ai/api/v1"
 BATCH_ENDPOINT = "/v1/chat/completions"
+BATCH_COMPLETION_WINDOW = "24h"
+BATCH_MAX_BYTES = 200_000_000
+BATCH_MAX_ITEMS = 40
+BATCH_SUFFIX = b"]}"
 SAFE_ID = re.compile(r"[A-Za-z0-9_-]+")
 
 
-def transport_for(model: str) -> Literal["sync", "batch"]:
+def transport_for(model: str) -> Literal["batch"]:
     """Return the preferred transport for a supported model.
 
     :param model: Exact OpenRouter scanner model slug.
-    :returns: The preferred transport, ``sync`` or ``batch``.
+    :returns: Native batch transport for new plans.
     :raises ValueError: The model slug is not supported.
     """
     if not isinstance(model, str) or model not in PROVIDERS:
         raise ValueError("Unsupported scanner model")
-    return "sync" if model == SONNET else "batch"
+    return "batch"
 
 
 def _provider(model: str) -> dict[str, Any]:
@@ -52,14 +57,12 @@ def request_body(
     :param model: Exact OpenRouter scanner model slug.
     :param prefix: Rendered base prompt and shared log window.
     :param question: Rendered question to append as a separate message.
-    :param batch: Omit per-item routing and caching for native batches.
+    :param batch: Put routing on the batch envelope and retain only native cache metadata.
     :param result_format: Pinned response format name.
     :returns: A fresh structured-output request body.
     :raises ValueError: The route or prompt inputs are invalid.
     """
-    transport = transport_for(model)
-    if batch and transport != "batch":
-        raise ValueError("Scanner model does not support batch dispatch")
+    transport_for(model)
     if not isinstance(prefix, str) or not prefix or not isinstance(question, str) or not question:
         raise ValueError("Scanner prefix and question must be nonempty strings")
     if result_format not in RESULT_SCHEMAS:
@@ -74,11 +77,11 @@ def request_body(
             "json_schema": {"name": result_format, "strict": True, "schema": deepcopy(RESULT_SCHEMAS[result_format])},
         },
     }
+    if model == SONNET:
+        block["cache_control"] = {"type": "ephemeral"}
     if not batch:
         body.update(model=model, provider=_provider(model))
-        if model == SONNET:
-            block["cache_control"] = {"type": "ephemeral"}
-        elif model == SOL:
+        if model == SOL:
             block["prompt_cache_breakpoint"] = {"mode": "explicit"}
             body["prompt_cache_options"] = {"mode": "explicit"}
             body["prompt_cache_key"] = hashlib.sha256(prefix.encode("utf-8")).hexdigest()[:32]
@@ -112,6 +115,87 @@ def _is_safe_id(value: object) -> TypeGuard[str]:
     :returns: Whether the value is a nonempty path-safe string.
     """
     return isinstance(value, str) and SAFE_ID.fullmatch(value) is not None
+
+
+def _json_bytes(value: dict) -> bytes:
+    """Encode one object as compact UTF-8 JSON without exposing malformed content.
+
+    :param value: Batch envelope or item.
+    :returns: Exact UTF-8 JSON bytes.
+    :raises ValueError: The object cannot be encoded.
+    """
+    try:
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    except (TypeError, ValueError):
+        raise ValueError("Invalid scanner batch JSON") from None
+
+
+def _batch_prefix(model: str) -> bytes:
+    """Encode the fixed portion of a batch, ending at the opening request bracket.
+
+    :param model: Supported model slug.
+    :returns: Bytes common to every batch of this model.
+    :raises ValueError: The model is unsupported.
+    """
+    transport_for(model)
+    envelope = {
+        "endpoint": BATCH_ENDPOINT,
+        "model": model,
+        "provider": {"only": [PROVIDERS[model]], "allow_fallbacks": False},
+        "completion_window": BATCH_COMPLETION_WINDOW,
+        "requests": [],
+    }
+    return _json_bytes(envelope)[: -len(BATCH_SUFFIX)]
+
+
+def _batch_item(model: str, item: dict, seen: set[str]) -> bytes:
+    """Validate and encode one item, recording its identity in the supplied set.
+
+    :param model: Supported model slug.
+    :param item: Batch item with a custom ID and pinned request body.
+    :param seen: IDs already encountered.
+    :returns: Exact bytes of the encoded item.
+    :raises ValueError: The item is invalid or its ID repeats.
+    """
+    if not isinstance(item, dict) or item.keys() != {"custom_id", "body"}:
+        raise ValueError("Invalid scanner batch item")
+    custom_id = item["custom_id"]
+    if not _is_safe_id(custom_id) or custom_id in seen:
+        raise ValueError("Invalid or duplicate scanner batch item ID")
+    _validate_body(model, item["body"], batch=True)
+    seen.add(custom_id)
+    return _json_bytes(item)
+
+
+def batch_parts(model: str, items: Iterable[tuple[str, dict]]) -> Iterator[list[tuple[str, dict]]]:
+    """Pack items in order under the exact native batch wire-size and count limits.
+
+    All items are checked before the first partition is yielded, so a late
+    oversized singleton cannot cause partial submission by a streaming caller.
+
+    :param model: Supported model slug.
+    :param items: Stable logical item IDs and pinned request bodies.
+    :yields: Nonempty partitions ready for submission.
+    :raises ValueError: The route or any item is invalid or cannot fit on its own.
+    """
+    overhead = len(_batch_prefix(model)) + len(BATCH_SUFFIX)
+    seen: set[str] = set()
+    parts: list[list[tuple[str, dict]]] = []
+    part: list[tuple[str, dict]] = []
+    size = overhead
+    for key, body in items:
+        item_size = len(_batch_item(model, {"custom_id": key, "body": body}, seen))
+        if overhead + item_size >= BATCH_MAX_BYTES:
+            raise ValueError("Scanner batch item exceeds encoded size limit")
+        if len(part) == BATCH_MAX_ITEMS or size + bool(part) + item_size >= BATCH_MAX_BYTES:
+            parts.append(part)
+            part = []
+            size = overhead
+        size += bool(part) + item_size
+        part.append((key, body))
+    if part:
+        parts.append(part)
+    yield from parts
 
 
 class RouterError(RuntimeError):
@@ -168,25 +252,24 @@ class OpenRouter:
         :raises ValueError: The model or batch items are invalid.
         :raises RouterError: OpenRouter did not return a usable batch ID.
         """
-        if transport_for(model) != "batch":
-            raise ValueError("Scanner model does not support batch dispatch")
-        requests_by_id: dict[str, dict[str, Any]] = {}
+        prefix = _batch_prefix(model)
+        encoded: list[bytes] = []
+        seen: set[str] = set()
+        size = len(prefix) + len(BATCH_SUFFIX)
         for item in items:
-            if not isinstance(item, dict) or item.keys() != {"custom_id", "body"}:
-                raise ValueError("Invalid scanner batch item")
-            custom_id = item["custom_id"]
-            if not _is_safe_id(custom_id) or custom_id in requests_by_id:
-                raise ValueError("Invalid or duplicate scanner batch item ID")
-            _validate_body(model, item["body"], batch=True)
-            requests_by_id[custom_id] = item
-        if not requests_by_id:
+            if len(encoded) == BATCH_MAX_ITEMS:
+                raise ValueError("Scanner batch exceeds item count limit")
+            payload = _batch_item(model, item, seen)
+            size += bool(encoded) + len(payload)
+            if size >= BATCH_MAX_BYTES:
+                raise ValueError("Scanner batch exceeds encoded size limit")
+            encoded.append(payload)
+        if not encoded:
             raise ValueError("Scanner batch must not be empty")
-        batch = {
-            "endpoint": BATCH_ENDPOINT,
-            "model": model,
-            "provider": _provider(model),
-            "requests": list(requests_by_id.values()),
-        }
+        segments = [prefix, encoded[0]]
+        for payload in encoded[1:]:
+            segments.extend((b",", payload))
+        batch = b"".join((*segments, BATCH_SUFFIX))
         response = self._request("POST", "/batches", batch)
         batch_id = response.get("id")
         if not _is_safe_id(batch_id):
@@ -208,19 +291,24 @@ class OpenRouter:
             raise RouterError("OpenRouter did not return the requested batch")
         return response
 
-    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _request(self, method: str, path: str, body: dict[str, Any] | bytes | None = None) -> dict[str, Any]:
         """Perform one bounded request and sanitize transport and decode errors.
 
         :param method: HTTP method.
         :param path: API path relative to the fixed OpenRouter base URL.
-        :param body: Optional JSON request object.
+        :param body: Optional JSON request object or pre-encoded batch bytes.
         :returns: The decoded JSON response object.
         :raises RouterError: OpenRouter did not return a successful JSON object.
         """
         submitting = method == "POST"
+        headers = self._headers
+        payload: dict[str, Any] = {"json": body}
+        if isinstance(body, bytes):
+            headers = {**headers, "Content-Type": "application/json"}
+            payload = {"data": body}
         try:
             response = self._session.request(
-                method, API_BASE + path, headers=self._headers, json=body, timeout=TIMEOUT, allow_redirects=False
+                method, API_BASE + path, headers=headers, timeout=TIMEOUT, allow_redirects=False, **payload
             )
         except requests.RequestException:
             raise RouterError("OpenRouter transport failed", possibly_submitted=submitting) from None
