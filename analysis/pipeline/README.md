@@ -31,6 +31,14 @@ analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests/test_dbt_sm
 The fixture enables `CRUX_DBT_SMOKE_TESTS` temporarily. These fixture-specific
 checks are disabled for ordinary jobs, where optional tables can be empty.
 
+The Terraform tests check the bucket access policies against a simulated AWS
+provider, so they also need no credentials:
+
+```sh
+terraform -chdir=analysis/terraform init -backend=false
+terraform -chdir=analysis/terraform test
+```
+
 ## Run a job on AWS
 
 Authenticate to account `881004720495` in `us-east-1`. The launcher reads the
@@ -153,6 +161,25 @@ terraform -chdir=analysis/terraform apply release.tfplan
 
 Keep supplying that digest in later plans, or save it in the ignored
 `analysis/terraform/release.tfvars.json` and use `-var-file=release.tfvars.json`.
+Leaving the digest out removes the job definition.
+
+### Sharing silver datasets with another AWS account
+
+People in other AWS accounts can read silver datasets through an IAM role in
+their own account. List each role's ARN in `silver_reader_role_arns` in
+`analysis/terraform/variables.tf`, then run the release `plan` and `apply` above.
+The list starts empty, which grants no one access.
+
+Each listed role can:
+
+- list file names under `runs/`, including bronze file names; and
+- download files under `runs/RUN/SNAPSHOT/silver/`, but not bronze files.
+
+The role must already exist when you apply, or AWS rejects the policy. Its own
+account must also allow it `s3:ListBucket` on the bucket and `s3:GetObject` on
+the silver files, since cross-account access needs permission on both sides.
+Silver files use standard S3 encryption, so readers need no key permissions.
+Downloads leaving `us-east-1` add transfer charges to this account.
 
 ## Memory and recovery
 

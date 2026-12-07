@@ -15,6 +15,15 @@ variable "subnet_id" {
   type    = string
   default = "subnet-0cfb9169132222d06"
 }
+variable "silver_reader_role_arns" {
+  description = "IAM roles, usually in other AWS accounts, that may list runs and read silver datasets."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = alltrue([for arn in var.silver_reader_role_arns : can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", arn))])
+    error_message = "Use IAM role ARNs such as arn:aws:iam::111122223333:role/silver-reader."
+  }
+}
 variable "image_digest" {
   type     = string
   default  = null

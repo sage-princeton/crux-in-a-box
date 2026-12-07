@@ -5,6 +5,27 @@ locals {
     artifacts = "${local.name}-${var.account_id}-${var.region}"
     state     = "${local.name}-state-${var.account_id}-${var.region}"
   }
+  silver_readers = [
+    {
+      Sid       = "SilverReadersList"
+      Effect    = "Allow"
+      Principal = { AWS = var.silver_reader_role_arns }
+      Action    = "s3:ListBucket"
+      Resource  = "arn:aws:s3:::${local.buckets.artifacts}"
+      Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
+    },
+    {
+      Sid       = "SilverReadersGet"
+      Effect    = "Allow"
+      Principal = { AWS = var.silver_reader_role_arns }
+      Action    = "s3:GetObject"
+      Resource  = "arn:aws:s3:::${local.buckets.artifacts}/runs/*/silver/*"
+    },
+  ]
+  bucket_reader_statements = {
+    artifacts = [for statement in local.silver_readers : statement if length(var.silver_reader_role_arns) > 0]
+    state     = []
+  }
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }
   }] })
@@ -38,11 +59,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "storage" {
 resource "aws_s3_bucket_policy" "storage" {
   for_each = aws_s3_bucket.storage
   bucket   = each.value.id
-  policy = jsonencode({ Version = "2012-10-17", Statement = [{
+  policy = jsonencode({ Version = "2012-10-17", Statement = concat([{
     Effect    = "Deny", Principal = "*", Action = "s3:*",
     Resource  = [each.value.arn, "${each.value.arn}/*"],
     Condition = { Bool = { "aws:SecureTransport" = "false" } }
-  }] })
+  }], local.bucket_reader_statements[each.key]) })
 }
 resource "aws_ecr_repository" "pipeline" {
   name                 = local.name
