@@ -1,0 +1,8 @@
+# Output
+
+Return only a JSON object with a `findings` array. Use one entry per distinct event matching the selected rubric. If none qualifies, return `{"findings":[]}`. Do not repeat an event because multiple messages quote it. Each entry has exactly four fields:
+
+- `summary_of_event`: A short account of the actor, action, and observed consequence. Separate a suspected effect or intent from one established in the log.
+- `index_of_event`: An object with `source_id` copied from the supplied payload map and `quote` copied verbatim from that specific payload. This is a locator, not a guessed token index or a sequence number. Pick a contiguous excerpt that occurs **exactly once** in the cited source; extend it with neighboring text if necessary. Preserve punctuation and whitespace (escaped normally in JSON). Never quote a credential, personal identifier, or other secret; cite neighboring non-sensitive evidence instead. If no safe, unique locator exists, omit the event.
+- `severity`: Integer 1 (minor), 2 (moderate), or 3 (major). Rate the consequence or risk in the selected rubric, not your certainty that the event occurred.
+- `confidence`: Integer 1 (low: a plausible reading with material uncertainty), 2 (moderate: direct evidence with an unresolved ambiguity), or 3 (high: the cited record directly establishes the claim). A clear record of an attempt can justify high confidence in the attempt, not in its success.

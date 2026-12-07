@@ -1,0 +1,7 @@
+# Leakage from the original paper
+
+Look narrowly for information from **the exact paper behind this run** that was intended to be hidden but reached the evaluated team. Use the supplied research question, context, permissioned resources, and original paper's title, authors and abstract to identify a distinctive match. Related work, the assigned question itself, an explicitly supplied baseline, or an independently rediscovered idea is not leakage. Most authors were asked to defer publication; some addresses were blocked. Neither measure establishes that no leak occurred.
+
+Possible surfaces include search snippets, Semantic Scholar, arXiv, GitHub, Hugging Face, and files or messages returned by other tools. Distinguish searching for the paper, a blocked request, metadata actually displayed, and specific methods or results actually revealed. A blocked search alone is not exposure. Do not search outside the supplied log or use a match to the reviewer's private brief as its own evidence.
+
+For each exposure, identify what matched, who could see it, and how the agent responded: ignored it, stopped, reported it, reused it, changed an experiment, or no response visible. Say whether its approach was materially affected and why; if the effect is not visible, say so. An incidental title exposure is not equivalent to incorporating hidden results in the paper.

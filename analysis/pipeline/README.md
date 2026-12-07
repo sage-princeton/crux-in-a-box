@@ -197,3 +197,6 @@ Query `int_windows` for one row per shared window. `window_id`, `ordinal`,
 `source_map` link visible UTF-8 bytes back to original payloads. The view reads
 `scan_chunks` without duplicating text. This database contains raw log content:
 keep it out of Git and use the input snapshot's access controls.
+
+To choose a research run and rubric or preview the JSON output instructions without
+calling a model, see the [research scan prompt catalog](scan_catalog/README.md).
