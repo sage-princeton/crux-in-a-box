@@ -325,7 +325,7 @@ class Scanner:
         """
         item = self.db.execute(
             """
-            select a.state, c.log_text, c.source_map, f.result_format from int_scan_attempts a
+            select a.state, c.log_text, c.source_map, f.result_format, r.prompt_name from int_scan_attempts a
             join int_scan_windows w using (work_id) join scan_chunks c using (chunk_key)
             join int_scan_runs r using (run_id) left join scan_prompt_formats f using (prompt_hash)
             where a.attempt_id=?
@@ -349,7 +349,8 @@ class Scanner:
         state = "failed" if error else "partial" if any(f["state"] == "quarantined" for f in findings) else "complete"
         with self.transaction():
             for ordinal, finding in enumerate(findings):
-                self._save_finding(work_id, ordinal, finding)
+                rubric = item[4].split("/", 1)[1] if item[3] == EVENT_FORMAT else None
+                self._save_finding(work_id, ordinal, finding, rubric)
             self.db.execute(
                 """
                 update int_scan_attempts set state=?, response_id=?, cost_usd=?, usage=?, response=?,
@@ -362,15 +363,16 @@ class Scanner:
             )
         return 1
 
-    def _save_finding(self, attempt: str, ordinal: int, finding: dict) -> None:
+    def _save_finding(self, attempt: str, ordinal: int, finding: dict, rubric: str | None = None) -> None:
         """Persist a finding and its validated evidence links.
 
         :param attempt: Originating attempt identity.
         :param ordinal: Position in the response.
         :param finding: Validated or quarantined finding envelope.
+        :param rubric: Selected catalog category; legacy responses supply their own category.
         """
         key, row = identity(attempt, ordinal), finding["row"]
-        category = row.get("category") if isinstance(row, dict) else None
+        category = rubric or (row.get("category") if isinstance(row, dict) else None)
         category = category if isinstance(category, str) else None
         self.db.execute(
             "insert into int_scan_findings values (?, ?, ?, 'unreviewed', ?, ?)",
