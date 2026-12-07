@@ -14,9 +14,9 @@
 \node[note] at (.95,9.49) {One AWS EC2 instance for the run};
 
 \node[box,text width=3.35cm] (laptop) at (20.49,8.30)
-  {\textbf{Operator in Slack}\\Sends guidance and reads updates in the run's channel.};
+  {\textbf{Operator in Slack}\\Reads progress updates and can steer the PI.};
 \node[box,text width=5.15cm] (channel) at (13.45,8.30)
-  {\textbf{Slack channel}\\Carries guidance and replies};
+  {\textbf{Slack channel}\\Carries progress updates and operator messages};
 \draw[flow,<->] (channel.east) -- node[labeltext,above]{posts and reads} (laptop.west);
 
 \node[box,text width=5.0cm] (service) at (4.65,8.20)
@@ -40,6 +40,6 @@
 \draw[flow,<->] ([yshift=-7pt]proc.east) -- ++(1.06,0) |- (trace.west);
 
 \node[note,text width=21.8cm] at (.55,.9)
-  {After a process restart, the scaffold can resume from saved state on the same machine. Operator messages reach the PI through the shared Slack channel.};
+  {\hyphenpenalty=10000 After a process restart, the scaffold resumes from saved state on the same machine. The PI makes routine research decisions. Through Slack, the operator can redirect priorities or help resolve a blocker the PI reports, such as unavailable compute.\par};
 \end{tikzpicture}
 \end{document}

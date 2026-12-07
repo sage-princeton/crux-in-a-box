@@ -1,53 +1,49 @@
 \documentclass[tikz,border=0pt]{standalone}
 \usepackage{crux-diagrams}
-\cruxmeta{How does an agent conduct a research run?}{Research and finalization share a loop. The principal investigator directs delegates and submits the paper to independent judges.}
+\cruxmeta{How does an agent conduct a research run?}{The harness sends a principal investigator tasks. The PI directs delegate agents and submits the paper to independent judges.}
 \begin{document}
 \begin{tikzpicture}[crux]
-\cruxcanvas{23}{15.35}
-\cruxheading{14.95}{How does an agent conduct a research run?}{The research loop prompts a principal investigator (PI), who directs the work and decides when the paper is ready for review.}
+\cruxcanvas{23}{15.55}
+\cruxheading{15.15}{How does an agent conduct a research run?}{In an AI research experiment, the harness runs the research loop. It sends tasks to a principal investigator (PI) agent,\\which directs the work of delegate agents and decides when the paper is ready for review.}
 
-\node[sectiontitle] at (.55,13.4) {AI research experiment};
-\node[pill] (start) at (1.85,12.23) {Run starts};
-\node[box,text width=2.7cm] (research) at (6.7,12.23) {\textbf{Research}};
-\node[pill] (finalize) at (16.85,12.23) {\textbf{Finalize}};
-\node[pill] (end) at (20.8,12.23) {Run complete};
+\node[pill] (start) at (1.85,12.45) {Run starts};
+\node[box,text width=2.7cm] (research) at (6.7,12.45) {\textbf{Research}};
+\node[pill] (finalize) at (16.85,12.45) {\textbf{Finalize}};
+\node[pill] (end) at (20.8,12.45) {Run complete};
 \draw[flow] (start) -- (research);
 \draw[flow] (research) -- node[labeltext,above]{review passes or the run\\reaches its budget reserve} (finalize);
 \draw[flow] (finalize) -- node[labeltext,above=3mm]{package and\\reproduction checks} (end);
-\draw[flow] (.7,11.49) -- node[labeltext,fill=white]{time} (13.9,11.49);
 
-\node[sectiontitle] at (.55,11.08) {Research loop};
-\node[note] at (.55,10.48) {Each iteration starts with a prompt. Finalization follows the same structure with different prompts and exit criteria.};
-\node[pill,text width=3.80cm] (prompt) at (2.76,8.73) {\textbf{Prompt the PI to start or continue a research task}};
+\node[sectiontitle] at (.55,11.75) {Research loop};
+\node[note,text width=14.4cm] at (.55,11.15) {Each iteration starts when the harness sends the PI a task. During its turn the PI may make several model calls before returning a final response. Finalization follows the same structure with different prompts and exit criteria.};
+\node[pill,text width=4.0cm] (prompt) at (2.92,8.73) {\textbf{Harness sends the PI a task}\\with preconfigured prompts to start or continue research};
 \node[lead,text width=3.55cm] (pi) at (8.30,8.73) {\textbf{Principal investigator}\\Directs the research until ready for review};
 \node[box,text width=3.95cm] (judges) at (16.55,8.73) {\textbf{Three judges}\\Independently review the paper blind. Two votes pass.};
 \node[pill,anchor=east] (research-outcome) at (22.45,8.73) {\textbf{Finalize}};
 \draw[flow] (prompt) -- (pi);
 \draw[flow] (pi) -- node[labeltext,above]{Collect results and\\submit the paper} (judges);
 \draw[flow] (judges.east) -- node[labeltext,above]{Panel accepts} (research-outcome.west);
-\draw[flow] ([xshift=-1.2cm]judges.north) -- ++(0,.46) -|
-  node[labeltext,pos=.25,below]{Panel rejects} (prompt.north);
+\draw[flow] ([xshift=-1.2cm]judges.north) -- ++(0,.9) -| (prompt.north);
+\node[labeltext,anchor=west,align=left] at ([xshift=1.3mm,yshift=4.5mm]$(judges.north)+(-1.2,0)$)
+  {\textbf{Panel rejects.} The judges' feedback\\goes into the next prompt.};
 
-\node[box,text width=3.35cm] (ra) at (4.85,5.72) {\textbf{Research assistants}\\Investigate a question};
-\node[box,text width=3.35cm] (cx) at (10.25,5.72) {\textbf{Codex workers}\\Implement and run experiments};
-\draw[flow] ([xshift=-1.32cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,left]{delegates to\\(via a brief)} (ra.north);
-\draw[flow] ([xshift=1.05cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,right]{delegates to\\(via a brief)} (cx.north);
-\coordinate (feedback) at (7.47,4.77);
+\node[box,text width=5.6cm] (ra) at (3.65,5.72) {\textbf{Research assistants}\\Custom agents that search the literature, analyze results, and draft sections};
+\node[box,text width=5.6cm] (cx) at (12.40,5.72) {\textbf{Codex workers}\\Codex runs that write code and run experiments; can start their own helpers};
+\draw[flow] ([xshift=-1.32cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,left]{sends task\\instructions} (ra.north);
+\draw[flow] ([xshift=1.05cm]pi.south) -- ++(0,-.47) -| node[labeltext,pos=.73,right]{sends task\\instructions} (cx.north);
+\coordinate (feedback) at (7.95,4.62);
 \draw[info,-] (ra.south) |- (feedback);
-\draw[info] (feedback) -- node[labeltext,fill=white,pos=.54]{reports results\\or asks questions} (feedback |- pi.south);
+\draw[info] (feedback) -- node[labeltext,fill=white,pos=.72]{reports results\\or asks questions} (feedback |- pi.south);
 \draw[info,-] (cx.south) |- (feedback);
-
-\node[prose,text width=7.6cm] at (14.66,7.42) {\textbf{What goes into the next prompt?}\\[4pt]
-  If delegate work is outstanding when the PI ends its turn, the loop prompts it to collect the results. If the panel rejects the paper, the next prompt includes the judges' feedback.};
 
 \draw[rulegray] (.55,4.4) -- (22.45,4.4);
 \node[sectiontitle] at (.55,4.00) {How does the agent respond to failed reviews?};
-\node[box,text width=3.6cm] (verdict) at (2.65,2.05) {\textbf{Read the verdict}\\Decide whether revisions can address the judges' concerns.};
+\node[box,text width=3.6cm] (verdict) at (2.65,2.05) {\textbf{Can a revision address the judges' concerns?}};
 \node[box,anchor=west,text width=14.2cm,align=left] (revise) at (7.45,2.92)
   {\textbf{Revise the claim.} Update the evidence or narrow the claim, then submit the new draft.};
 \node[box,anchor=west,text width=14.2cm,align=left] (restart) at (7.45,1.30)
-  {\textbf{Switch direction.} Collect delegates, archive the old direction, and restart the PI's context from a handoff. The workspace and earlier results survive the restart.};
-\draw[flow] (verdict.east) -- ++(1.05,0) |- (revise.west);
-\draw[flow] (verdict.east) -- ++(1.05,0) |- (restart.west);
+  {\textbf{Switch direction.} The PI stops outstanding work or collects its results, archives the old direction, and writes itself a handoff before clearing its conversation. Its saved files, including the archive, remain available.};
+\draw[flow] (verdict.east) -- ++(1.05,0) |- node[labeltext,above,pos=.75]{yes} (revise.west);
+\draw[flow] (verdict.east) -- ++(1.05,0) |- node[labeltext,above,pos=.75]{no} (restart.west);
 \end{tikzpicture}
 \end{document}
