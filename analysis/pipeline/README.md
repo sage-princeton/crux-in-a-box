@@ -233,10 +233,14 @@ private; they may contain source text, quotes, and responses.
 `submit` uses the [native Batch API](https://openrouter.ai/docs/batch-quickstart)
 for Sonnet and Sol. Neon is paused: no new Neon submissions, including queued
 items in older journals. `poll` can still finish already acknowledged Neon jobs.
-With eight windows and five rubrics, `submit --max-items 80` sends two
-40-request jobs (one per model). `dispatch` remains an
-alias for `submit`; neither command uses synchronous inference. Larger selections split
-at 40 items or the 200 MB wire limit. Provider execution is asynchronous. Run
+Each job packs consecutive requests for one model up to OpenRouter's **200 MB**
+limit, measured from the exact UTF-8 JSON sent, including the envelope. There is
+no fixed 40-request cap. OpenRouter's request-count limits vary by provider and
+account: if a POST is definitively rejected with HTTP 413, the scanner halves it
+and submits smaller jobs. A rejected singleton fails without another attempt.
+`submit` selects all eligible queued work by default; pass `--max-items` to limit
+the **whole invocation**, not each job. `dispatch` is an alias for `submit`.
+Provider execution is asynchronous. Run
 `poll` against the same database to fetch the saved receipts; it never submits work.
 Responses may be out of order: each must match an expected `custom_id` before it
 is used. A POST rejected with HTTP 429 can be retried by running `dispatch` again

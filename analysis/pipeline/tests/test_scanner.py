@@ -195,29 +195,34 @@ def test_catalog_and_legacy_batches_resume_with_their_own_formats(tmp_path: Path
         ).fetchall() == [(RUBRICS[0], 2)]
 
 
-def test_catalog_submits_one_ordered_batch_per_model(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper: Path
+@pytest.mark.parametrize("window_count", [8, 9])
+def test_catalog_packs_ordered_batches_per_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper: Path, window_count: int
 ) -> None:
-    """Group 80 items into two POSTs and reconcile exact IDs in reverse result order."""
+    """Pack each small-byte model queue into one job, even above 40 items.
+
+    :param tmp_path: Temporary location for the synthetic Silver input.
+    :param monkeypatch: Fixture used to inject the requested window count.
+    :param paper: Synthetic paper metadata for the leakage rubric.
+    :param window_count: Number of fixture windows to plan.
+    """
     source, _ = prepare_fixture(tmp_path)
     monkeypatch.setattr(
         window_inventory,
         "prepare_source",
         lambda _: iter(
             Chunk(index, index * 225_000, index * 225_000 + 250_000, f"synthetic window {index}", [])
-            for index in range(8)
+            for index in range(window_count)
         ),
     )
     router = FakeRouter()
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
         assert set(ROUTES) == {SONNET, SOL}
-        assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 80
+        per_model = window_count * len(RUBRICS)
+        assert scanner.plan_catalog(source, "fixture", RUNS[0], paper=paper) == 2 * per_model
         assert db.execute("select distinct transport from int_scan_runs").fetchall() == [("batch",)]
-        assert scanner.dispatch(router, "fixture", 80) == 80
-        assert sorted((model, len(items)) for model, items in router.batches.values()) == sorted(
-            (model, 40) for model in ROUTES
-        )
+        assert scanner.dispatch(router, "fixture", limit=None) == 2 * per_model
 
         work = {
             work_id: (model, ordinal, prompt)
@@ -227,18 +232,22 @@ def test_catalog_submits_one_ordered_batch_per_model(
         """).fetchall()
         }
         submitted = []
-        for model, items in router.batches.values():
+        for model in ROUTES:
+            parts = [items for route, items in router.batches.values() if route == model]
+            (items,) = parts
+            assert len(items) == per_model
             keys = [item["custom_id"] for item in items]
             submitted.extend(keys)
-            assert [work[key][1] for key in keys] == [index for index in range(8) for _ in RUBRICS]
+            assert [work[key][1] for key in keys] == [index for index in range(window_count) for _ in RUBRICS]
             assert {work[key] for key in keys} == {
-                (model, index, f"{RUNS[0]}/{rubric}") for index in range(8) for rubric in RUBRICS
+                (model, index, f"{RUNS[0]}/{rubric}") for index in range(window_count) for rubric in RUBRICS
             }
             for start in range(0, len(items), len(RUBRICS)):
                 prefixes = [item["body"]["messages"][0]["content"] for item in items[start : start + len(RUBRICS)]]
                 assert all(prefix == prefixes[0] for prefix in prefixes)
 
-        assert scanner.reconcile(router, "fixture") == 80
+        assert len(set(submitted)) == len(submitted) == len(work)
+        assert scanner.reconcile(router, "fixture") == 2 * per_model
         assert sorted(router.polled) == sorted(router.batches)
         assert set(db.execute("select attempt_id, response_id from int_scan_attempts").fetchall()) == {
             (key, f"response-{key}") for key in submitted
@@ -310,19 +319,88 @@ def test_poll_skips_only_the_temporarily_unavailable_receipt(
         assert scanner.reconcile(router, "fixture") == 0
 
 
-@pytest.mark.parametrize("ambiguous", [False, True])
-def test_post_failure_only_requeues_definitive_rate_limits(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ambiguous: bool
+@pytest.mark.parametrize("oversize_item", [False, True])
+def test_definitive_413_splits_in_order_without_replaying_accepted_items(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, oversize_item: bool
 ) -> None:
-    """Do not retry within dispatch, and do not replay an ambiguous POST later."""
+    """Split rejected batches in order and keep an oversized singleton out of the queue.
+
+    :param tmp_path: Temporary location for the synthetic Silver input.
+    :param monkeypatch: Fixture used to replace the router's submit method.
+    :param oversize_item: Whether one item still fails after splitting to a singleton.
+    """
     source, prompts = prepare_fixture(tmp_path)
     router = FakeRouter()
-    failed: list[str] = []
+    posts: list[list[str]] = []
+    submit = router.submit
+
+    def reject_oversize(model: str, items: list[dict]) -> str:
+        """Accept singletons except for the selected permanently oversized item."""
+        keys = [item["custom_id"] for item in items]
+        posts.append(keys)
+        if len(keys) > 1 or (oversize_item and keys[0] == posts[0][-1]):
+            raise RouterError("Fixture payload too large", status_code=413, possibly_submitted=False)
+        return submit(model, items)
+
+    monkeypatch.setattr(router, "submit", reject_oversize)
+    with duckdb.connect(":memory:") as db:
+        scanner = Scanner(db)
+        assert scanner.plan(source, "fixture", prompts) == 8
+        if oversize_item:
+            with pytest.raises(RouterError, match="Fixture payload too large"):
+                scanner.dispatch(router, "fixture", 7)
+        else:
+            assert scanner.dispatch(router, "fixture", 7) == 7
+        first, second, third, last = posts[0]
+        assert posts[:7] == [
+            [first, second, third, last],
+            [first, second],
+            [first],
+            [second],
+            [third, last],
+            [third],
+            [last],
+        ]
+        accepted = [item["custom_id"] for _, items in router.batches.values() for item in items]
+        assert accepted[: 3 if oversize_item else 4] == ([first, second, third] if oversize_item else posts[0])
+        assert len(set(accepted)) == len(accepted) == (3 if oversize_item else 7)
+        assert db.execute("select distinct state from int_scan_windows where work_id=?", [last]).fetchall() == [
+            ("failed" if oversize_item else "active",)
+        ]
+        if oversize_item:
+            assert db.execute(
+                "select state, batch_id from int_scan_attempts where work_id=? and state='failed'", [last]
+            ).fetchone() == ("failed", None)
+        count = len(posts)
+        assert scanner.dispatch(router, "fixture", limit=None) == (4 if oversize_item else 1)
+        assert len(posts) > count
+        assert all(not set(keys).intersection(accepted + [last]) for keys in posts[count:])
+        all_accepted = [item["custom_id"] for _, items in router.batches.values() for item in items]
+        assert len(set(all_accepted)) == len(all_accepted) == (7 if oversize_item else 8)
+        count = len(posts)
+        assert scanner.dispatch(router, "fixture", limit=None) == 0
+        assert len(posts) == count
+
+
+@pytest.mark.parametrize(("status", "ambiguous"), [(429, False), (None, True), (413, True)])
+def test_post_failure_only_requeues_definitive_rate_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: int | None, ambiguous: bool
+) -> None:
+    """Do not retry within dispatch, and do not replay an ambiguous POST later.
+
+    :param tmp_path: Temporary location for the synthetic Silver input.
+    :param monkeypatch: Fixture used to inject a POST failure.
+    :param status: Gateway status, if available.
+    :param ambiguous: Whether the gateway might have accepted the batch.
+    """
+    source, prompts = prepare_fixture(tmp_path)
+    router = FakeRouter()
+    failed: list[list[str]] = []
 
     def fail_submit(model: str, items: list[dict]) -> str:
         """Capture the attempted native POST and return a transport fault."""
-        failed.extend(item["custom_id"] for item in items)
-        raise RouterError("Fixture POST failed", status_code=None if ambiguous else 429, possibly_submitted=ambiguous)
+        failed.append([item["custom_id"] for item in items])
+        raise RouterError("Fixture POST failed", status_code=status, possibly_submitted=ambiguous)
 
     with duckdb.connect(":memory:") as db:
         scanner = Scanner(db)
@@ -330,18 +408,21 @@ def test_post_failure_only_requeues_definitive_rate_limits(
         with monkeypatch.context() as patch:
             patch.setattr(router, "submit", fail_submit)
             with pytest.raises(RouterError, match="Fixture POST failed"):
-                scanner.dispatch(router, "fixture", 1)
+                scanner.dispatch(router, "fixture", 8)
         assert len(failed) == 1
-        assert db.execute("select state from int_scan_windows where work_id=?", failed).fetchone() == (
-            "active" if ambiguous else "queued",
-        )
+        (keys,) = failed
+        assert len(keys) == 4
+        assert db.execute(
+            "select distinct state from int_scan_windows where work_id in (select unnest(?))", [keys]
+        ).fetchall() == [("active" if ambiguous else "queued",)]
         if ambiguous:
-            assert db.execute("select state from int_scan_attempts where work_id=?", failed).fetchone() == (
-                "dispatching",
-            )
-        assert scanner.dispatch(router, "fixture", 8) == (7 if ambiguous else 8)
+            assert db.execute(
+                "select state, count(*) from int_scan_attempts where work_id in (select unnest(?)) group by state",
+                [keys],
+            ).fetchall() == [("dispatching", 4)]
+        assert scanner.dispatch(router, "fixture", 8) == (4 if ambiguous else 8)
         submitted = {item["custom_id"] for _, items in router.batches.values() for item in items}
-        assert (failed[0] in submitted) is not ambiguous
+        assert submitted.intersection(keys) == (set() if ambiguous else set(keys))
 
 
 def test_replanning_legacy_journal_preserves_and_skips_sync_sonnet(tmp_path: Path) -> None:

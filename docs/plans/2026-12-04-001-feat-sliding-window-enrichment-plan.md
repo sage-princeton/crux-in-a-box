@@ -10,7 +10,7 @@ Langfuse → unchanged bronze → dbt silver → Python scanners → silver find
 
 ## Windows and prompts
 
-Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Send identical prompt text and window bytes to Sonnet and Sol. The [five catalog rubrics](../../analysis/pipeline/scan_catalog/README.md) mean **10 requests/window**. Submit native OpenRouter batches by model, with at most 40 requests and under 200 MB per job. Poll saved receipts. Neon is paused for new submissions; a previously accepted Neon receipt can still be reconciled.
+Render each pinned snapshot chronologically, retaining agent/trace context and exact source maps. Chunk once with pinned `o200k_base`: **250k data tokens, 25k overlap, 225k stride**; keep any shorter tail. Send identical prompt text and window bytes to Sonnet and Sol. The [five catalog rubrics](../../analysis/pipeline/scan_catalog/README.md) mean **10 requests/window**. Submit native OpenRouter batches by model up to 200 MB of serialized JSON; adapt to lower account/provider limits by splitting only definitively rejected (HTTP 413) submissions. Poll saved receipts. Neon is paused for new submissions; a previously accepted Neon receipt can still be reconciled.
 
 ```mermaid
 flowchart TB

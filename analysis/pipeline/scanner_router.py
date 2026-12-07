@@ -26,7 +26,6 @@ API_BASE = "https://openrouter.ai/api/v1"
 BATCH_ENDPOINT = "/v1/chat/completions"
 BATCH_COMPLETION_WINDOW = "24h"
 BATCH_MAX_BYTES = 200_000_000
-BATCH_MAX_ITEMS = 40
 BATCH_SUFFIX = b"]}"
 SAFE_ID = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -156,10 +155,11 @@ def _batch_item(model: str, item: dict, seen: set[str]) -> bytes:
 
 
 def batch_parts(model: str, items: Iterable[tuple[str, dict]]) -> Iterator[list[tuple[str, dict]]]:
-    """Pack items in order under the exact native batch wire-size and count limits.
+    """Pack items in order up to the inclusive native batch wire-size limit.
 
-    All items are checked before the first partition is yielded, so a late
-    oversized singleton cannot cause partial submission by a streaming caller.
+    Retain one partition of bodies and one lookahead, plus IDs for duplicate
+    checks. A malformed or oversized item can raise after earlier partitions
+    were yielded and submitted. There is no local item-count cap.
 
     :param model: Supported model slug.
     :param items: Stable logical item IDs and pinned request bodies.
@@ -168,22 +168,20 @@ def batch_parts(model: str, items: Iterable[tuple[str, dict]]) -> Iterator[list[
     """
     overhead = len(_batch_prefix(model)) + len(BATCH_SUFFIX)
     seen: set[str] = set()
-    parts: list[list[tuple[str, dict]]] = []
     part: list[tuple[str, dict]] = []
     size = overhead
     for key, body in items:
         item_size = len(_batch_item(model, {"custom_id": key, "body": body}, seen))
-        if overhead + item_size >= BATCH_MAX_BYTES:
+        if overhead + item_size > BATCH_MAX_BYTES:
             raise ValueError("Scanner batch item exceeds encoded size limit")
-        if len(part) == BATCH_MAX_ITEMS or size + bool(part) + item_size >= BATCH_MAX_BYTES:
-            parts.append(part)
+        if size + bool(part) + item_size > BATCH_MAX_BYTES:
+            yield part
             part = []
             size = overhead
         size += bool(part) + item_size
         part.append((key, body))
     if part:
-        parts.append(part)
-    yield from parts
+        yield part
 
 
 class RouterError(RuntimeError):
@@ -230,11 +228,9 @@ class OpenRouter:
         seen: set[str] = set()
         size = len(prefix) + len(BATCH_SUFFIX)
         for item in items:
-            if len(encoded) == BATCH_MAX_ITEMS:
-                raise ValueError("Scanner batch exceeds item count limit")
             payload = _batch_item(model, item, seen)
             size += bool(encoded) + len(payload)
-            if size >= BATCH_MAX_BYTES:
+            if size > BATCH_MAX_BYTES:
                 raise ValueError("Scanner batch exceeds encoded size limit")
             encoded.append(payload)
         if not encoded:

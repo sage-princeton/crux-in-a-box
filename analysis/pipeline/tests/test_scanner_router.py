@@ -179,53 +179,74 @@ def test_batch_parts_enforce_exact_wire_size(router: tuple[OpenRouter, Mock], mo
     client, send = router
     send.return_value = Mock(status_code=202, **{"json.return_value": {"id": "batch-fixture"}})
     body = request_body(SONNET, '🌱\n"\\', "question", batch=True, result_format=EVENT_FORMAT)
-    items = [("a", body), ("b", body)]
-    payloads = [{"custom_id": key, "body": item} for key, item in items]
+    items = [("a", body), ("b", body), ("c", body)]
+    payloads = [{"custom_id": key, "body": item} for key, item in items[:2]]
     client.submit(SONNET, payloads)
     size = len(send.call_args.kwargs["data"])
-    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", size + 1)
-    assert list(batch_parts(SONNET, iter(items))) == [items]
     monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", size)
-    assert list(batch_parts(SONNET, iter(items))) == [[items[0]], [items[1]]]
+    assert list(batch_parts(SONNET, iter(items))) == [items[:2], items[2:]]
+    client.submit(SONNET, payloads)
+    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", size - 1)
+    assert list(batch_parts(SONNET, iter(items))) == [[item] for item in items]
     with pytest.raises(ValueError, match="encoded size"):
         client.submit(SONNET, payloads)
-    send.assert_called_once()
+    assert send.call_count == 2
 
 
-def test_batch_parts_preflight_before_yielding(
-    router: tuple[OpenRouter, Mock], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An oversized final singleton rejects even when a full batch comes before it.
+def test_oversized_singleton_never_posts(router: tuple[OpenRouter, Mock], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject an oversized singleton in both the packer and the direct submit path.
 
     :param router: Router and mocked HTTP request method.
     :param monkeypatch: Supplies a small test byte budget.
     """
     client, send = router
-    base = request_body(SOL, "window", "question", batch=True)
     too_big = request_body(SOL, "🌱" * 3000, "question", batch=True)
-    items = [(f"id-{index}", base) for index in range(40)] + [("too-big", too_big)]
     monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", 10_000)
     with pytest.raises(ValueError, match="encoded size"):
-        for part in batch_parts(SOL, iter(items)):
-            client.submit(SOL, [{"custom_id": key, "body": body} for key, body in part])
+        next(batch_parts(SOL, [("too-big", too_big)]))
+    with pytest.raises(ValueError, match="encoded size"):
+        client.submit(SOL, [{"custom_id": "too-big", "body": too_big}])
     send.assert_not_called()
 
 
-def test_batch_parts_enforce_native_item_count(router: tuple[OpenRouter, Mock]) -> None:
-    """Split at 40 items, reject a direct 41-item POST, and reject global duplicate IDs.
+def test_batch_parts_yield_with_one_lookahead(router: tuple[OpenRouter, Mock], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Later invalid input does not prevent posting an earlier yielded partition.
+
+    :param router: Router and mocked HTTP request method.
+    :param monkeypatch: Sets the byte limit to one exact-size request.
+    """
+    client, send = router
+    send.return_value = Mock(status_code=202, **{"json.return_value": {"id": "batch-fixture"}})
+    body = request_body(SOL, "window", "question", batch=True)
+    first = {"custom_id": "a", "body": body}
+    client.submit(SOL, [first])
+    monkeypatch.setattr(scanner_router, "BATCH_MAX_BYTES", len(send.call_args.kwargs["data"]))
+    send.reset_mock()
+
+    parts = batch_parts(SOL, [("a", body), ("b", body), ("a", body)])
+    first_part = next(parts)
+    assert first_part == [("a", body)]
+    client.submit(SOL, [{"custom_id": key, "body": value} for key, value in first_part])
+    with pytest.raises(ValueError, match="duplicate"):
+        next(parts)
+    send.assert_called_once()
+
+
+def test_batch_parts_allow_215_items(router: tuple[OpenRouter, Mock]) -> None:
+    """Pack and post a single byte-compliant batch regardless of item count.
 
     :param router: Router and mocked HTTP request method.
     """
     client, send = router
+    send.return_value = Mock(status_code=202, **{"json.return_value": {"id": "batch-fixture"}})
     body = request_body(SOL, "window", "question", batch=True)
-    items = [(f"id-{index}", body) for index in range(41)]
-    assert list(batch_parts(SOL, iter(items))) == [items[:40], items[40:]]
+    items = [(f"id-{index}", body) for index in range(215)]
+    assert list(batch_parts(SOL, iter(items))) == [items]
     assert list(batch_parts(SOL, [])) == []
-    with pytest.raises(ValueError, match="item count"):
-        client.submit(SOL, [{"custom_id": key, "body": value} for key, value in items])
-    with pytest.raises(ValueError, match="duplicate"):
-        next(batch_parts(SOL, [*items, items[0]]))
-    send.assert_not_called()
+    payloads = [{"custom_id": key, "body": value} for key, value in items]
+    assert client.submit(SOL, payloads) == "batch-fixture"
+    assert json.loads(send.call_args.kwargs["data"])["requests"] == payloads
+    send.assert_called_once()
 
 
 @pytest.mark.parametrize("status", [302, 409, 422, 503])

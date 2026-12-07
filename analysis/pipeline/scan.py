@@ -9,7 +9,7 @@ import duckdb
 
 from .scan_catalog_config import RUBRICS, RUNS
 from .scanner import HERE, Scanner
-from .scanner_router import BATCH_MAX_ITEMS, ROUTES, OpenRouter
+from .scanner_router import OpenRouter
 
 
 def main() -> None:
@@ -30,8 +30,7 @@ def main() -> None:
     dispatch.add_argument(
         "--max-items",
         type=int,
-        default=BATCH_MAX_ITEMS * len(ROUTES),
-        help="Maximum new requests across all model batches in this invocation",
+        help="Optionally limit total new requests for this invocation; default: all eligible queued work",
     )
     dispatch.add_argument("--allow-log-egress", action="store_true", required=True)
     poll = actions.add_parser("poll")
