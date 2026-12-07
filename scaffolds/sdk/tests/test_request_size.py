@@ -75,7 +75,7 @@ def wire(monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
 
 # docstr-coverage:excused `TODO(AE-397): document configure.`
 def configure(root, limit, *, direct=False):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    config = PROVIDER_CONFIG.replace("[runtime]", "[runtime]\ninteractive_delegates = true")
+    config = PROVIDER_CONFIG
     if direct:
         config = (
             config[: config.index("[runtime.model_provider]")]

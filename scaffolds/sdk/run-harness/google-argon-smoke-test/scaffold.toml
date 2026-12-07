@@ -1,7 +1,6 @@
 orchestrator = "researcher"
 
 [runtime]
-interactive_delegates = true
 max_turns = 8
 
 [runtime.model_provider]

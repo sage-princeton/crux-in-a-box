@@ -28,7 +28,10 @@ def test_check_prints_the_assembly_without_calling_a_model(drop_in_dir, tmp_path
     assert run_cli(drop_in_dir, tmp_path, models, "check") == 0
     out = capsys.readouterr().out
     assert "runtime openai-agents; orchestrator pm" in out
-    assert "pm: tools [read_file, write_file, rest, engineer, reviewer] mcp []" in out
+    assert (
+        "pm: tools [read_file, write_file, rest, engineer, reviewer, send_message, interrupt_delegate, request_progress, delegate_inbox] mcp []"
+        in out
+    )
     assert "engineer: coding agent scripted" in out
     assert "phase main: gates [] max_iterations 1" in out
     assert models["pm"].inputs == []

@@ -12,7 +12,11 @@ from scripted import ScriptedModel, call, current_task, say, tool_outputs
 
 # docstr-coverage:excused `TODO(AE-397): document test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context.`
 def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    pm = ScriptedModel(call("engineer", {"brief": "TASK: write NOTE.md"}, "p1"), say("Engineer finished."))
+    pm = ScriptedModel(
+        call("engineer", {"brief": "TASK: write NOTE.md"}, "p1"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p2"),
+        say("Engineer finished."),
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm})
     outcome = asyncio.run(scaffold.run())
     engineer = scaffold.coding_agents["engineer"]
@@ -22,13 +26,19 @@ def test_coding_agent_delegate_gets_only_the_brief_and_its_standing_context(drop
         "# Standing context: workspace/ENGINEERING.md\n\nEngineering standing context."
     )
     assert (scaffold.drop_in.workspace / "site/NOTE.md").read_text() == "done"
-    assert tool_outputs(pm.inputs[-1]) == ["[coding agent completed]\nwrote site/NOTE.md"]
+    assert json.loads(tool_outputs(pm.inputs[-1])[-1])["results"][0]["result"] == (
+        "[coding agent completed]\nwrote site/NOTE.md"
+    )
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context.`
 def test_agent_delegate_sees_its_persona_and_brief_but_not_the_callers_context(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     reviewer = ScriptedModel(say("looks fine"))
-    pm = ScriptedModel(call("reviewer", {"input": "Review NOTE.md"}, "p1"), say("Reviewed."))
+    pm = ScriptedModel(
+        call("reviewer", {"brief": "Review NOTE.md"}, "p1"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p2"),
+        say("Reviewed."),
+    )
     asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}).run())
     assert len(reviewer.instructions) == 1
     assert reviewer.instructions[0].startswith("You are the reviewer.")
@@ -52,10 +62,13 @@ def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, a
     )
     reviewer = ScriptedModel(say("first review"), say("second review"))
     pm = ScriptedModel(
-        call("reviewer", {"input": "review"}, "p1"),
+        call("reviewer", {"brief": "review"}, "p1"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p1c"),
         call("write_file", {"path": "REQUEST.md", "content": "New acceptance criteria."}, "p2"),
-        call("reviewer", {"input": "review again"}, "p3"),
+        call("reviewer", {"brief": "review again"}, "p3"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p3c"),
         call("engineer", {"brief": "implement"}, "p4"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p4c"),
         say("done"),
     )
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
@@ -70,10 +83,15 @@ def test_each_delegate_invocation_reads_current_workspace_context(drop_in_dir, a
 # docstr-coverage:excused `TODO(AE-397): document test_subagent_out_of_turns_reports_an_error_to_its_caller.`
 def test_subagent_out_of_turns_reports_an_error_to_its_caller(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     reviewer = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"r{i}") for i in range(6)])
-    pm = ScriptedModel(call("reviewer", {"input": "loop"}, "p1"), say("recovered"))
+    pm = ScriptedModel(
+        call("reviewer", {"brief": "loop"}, "p1"),
+        call("delegate_inbox", {"wait_seconds": 5}, "p2"),
+        say("recovered"),
+    )
     outcome = asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}).run())
     assert outcome.final_output == "recovered"
-    assert "Max turns (4) exceeded" in tool_outputs(pm.inputs[-1])[0]
+    result = json.loads(tool_outputs(pm.inputs[-1])[-1])["results"][0]
+    assert (result["status"], result["result"]) == ("failed", "Delegate reached its maximum number of turns.")
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_tool_errors_are_returned_to_the_model.`

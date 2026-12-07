@@ -127,7 +127,8 @@ def test_argon_tools_delegates_billing_and_session_state(router, drop_in_dir, as
             response(
                 reasoning,
                 call("write_file", {"path": "NOTE.md", "content": "hello"}),
-                call("reviewer", {"input": "Review NOTE.md"}, "review-call"),
+                call("reviewer", {"brief": "Review NOTE.md"}, "review-call"),
+                call("delegate_inbox", {"wait_seconds": 5}, "collect-call"),
             ),
             response(say("looks fine")),
             response(say("done")),
@@ -225,7 +226,10 @@ def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router
     env = {**ENV, "CRUX_MODEL": model}
     pending.extend(
         [
-            response(call("reviewer", {"input": "Review the evidence."})),
+            response(
+                call("reviewer", {"brief": "Review the evidence."}, "review-call"),
+                call("delegate_inbox", {"wait_seconds": 5}, "collect-call"),
+            ),
             response(say("Checked.")),
             response(say("done")),
             response(say(json.dumps({"passed": True, "feedback": "Checked.", "next_prompt": None}))),

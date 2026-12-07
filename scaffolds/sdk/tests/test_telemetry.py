@@ -148,7 +148,11 @@ def test_sdk_roles_export_each_model_call_before_their_task_finishes(langfuse, d
     models = {role: target}
     if role != "pm":
         models["pm"] = (
-            ScriptedModel(call("reviewer", {"input": "review"}, "delegate"), say("done"))
+            ScriptedModel(
+                call("reviewer", {"brief": "review"}, "delegate"),
+                call("delegate_inbox", {"wait_seconds": 5}, "collect"),
+                say("done"),
+            )
             if role == "reviewer"
             else ScriptedModel(say("author"))
         )

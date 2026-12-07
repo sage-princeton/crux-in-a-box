@@ -23,6 +23,10 @@ from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
 from crux_scaffold.tools import Tool
 from crux_scaffold.workspace import RunContext
 
+COMMUNICATION_TOOLS = frozenset(
+    {"send_message", "interrupt_delegate", "request_progress", "delegate_inbox", "ask_pi", "report_progress"}
+)
+
 
 class AgentInventory:
     """Own the declared SDK agents, constructed in delegate dependency order."""
@@ -83,15 +87,14 @@ class AgentInventory:
         run_config: RunConfig,
         context_for: Callable[[str, Conversation], AgentContext],
         orchestrator_turns: int | None,
-        *,
-        communication_tools: Callable[[str], list[FunctionTool]] | None = None,
+        communication_tools: Callable[[str], list[FunctionTool]],
     ) -> None:
         """Construct the declared agents once in delegate dependency order.
 
         :param run_config: SDK configuration shared by agent runs.
         :param context_for: Bind a fresh or resumed SDK conversation.
         :param orchestrator_turns: Workflow execution limit.
-        :param communication_tools: Optional factory for the interactive mailbox tools.
+        :param communication_tools: Factory for each caller's dispatch and mailbox tools.
         """
         if self.agents:
             return
@@ -109,27 +112,14 @@ class AgentInventory:
         """
         return self._tool_adapter.function(self.tools[name], context)
 
-    def check_result_names(self, names: set[str]) -> None:
-        """Reject collisions between declared names and generated delegate tools.
+    def check_tool_names(self, names: set[str]) -> None:
+        """Reject collisions between declared names and generated delegate communication tools.
 
         :param names: Names to check against generated tool names.
-        :raises InvalidDropInError: If the run configuration cannot satisfy this operation.
+        :raises InvalidDropInError: If a declared name shadows a communication tool.
         """
-        if self._communication_tools:
-            generated = {
-                "send_message",
-                "interrupt_delegate",
-                "request_progress",
-                "delegate_inbox",
-                "ask_pi",
-                "report_progress",
-            }
-            if collisions := sorted(generated & names):
-                raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
-            return
-        delegates = (name for spec in self.connections.drop_in.config.agents.values() for name in spec.delegates)
-        if collisions := sorted(self._tool_adapter.result_names(delegates) & names):
-            raise InvalidDropInError(f"Background coding result tool name collision: {', '.join(collisions)}")
+        if collisions := sorted(COMMUNICATION_TOOLS & names):
+            raise InvalidDropInError(f"Delegate communication tool name collision: {', '.join(collisions)}")
 
     def describe(self) -> list[str]:
         """List the provider, tools and MCP servers available to each agent.
@@ -148,8 +138,7 @@ class AgentInventory:
         :param orchestrator_turns: Workflow execution limit.
         """
         config = self.connections.drop_in.config
-        if self._communication_tools or self._tool_adapter.starts_in_background:
-            self.check_result_names(set(self.tools) | set(config.agents) | set(config.coding_agents))
+        self.check_tool_names(set(self.tools) | set(config.agents) | set(config.coding_agents))
         for name in delegation_order(config.agents):
             sdk_agent = self.create_agent(name, self.connections, self._agent_tools(name), self._instructions)
             self.agents[name] = sdk_agent
@@ -185,39 +174,15 @@ class AgentInventory:
         )
 
     def _agent_tools(self, name: str) -> list[FunctionTool]:
-        """Assemble scaffold tools, delegates and result tools in declaration order.
+        """Assemble scaffold tools, then delegate dispatch and communication tools, in declaration order.
 
         :param name: Configured agent, worker or server name.
         :returns: SDK tools available to the agent.
         """
-        spec = self._spec(name)
         tools = [
             self._tool_adapter.function(tool, self.connections.context) for tool in self.permitted_tools(name).values()
         ]
-        if self._communication_tools:
-            return tools + self._communication_tools(name)
-        tools.extend(self._delegate(delegate) for delegate in spec.delegates)
-        return tools + self._tool_adapter.results(spec.delegates)
-
-    def _delegate(self, name: str) -> FunctionTool:
-        """Select the appropriate tool for an SDK delegate or coding worker.
-
-        :param name: Configured agent, worker or server name.
-        :returns: Configured SDK tool.
-        """
-        if self.agent_configs[name].kind == "coding":
-            return self._tool_adapter.coding(name)
-        return self._tool_adapter.limit(self._agent_delegate(name))
-
-    def _agent_delegate(self, name: str) -> FunctionTool:
-        """Expose a previously assembled agent as a delegate tool.
-
-        :param name: Configured agent, worker or server name.
-        :returns: Configured SDK tool.
-        """
-        participant = self[name]
-        assert isinstance(participant, CustomAgent)
-        return participant.as_tool(self.agent_configs[name].description)
+        return tools + self._communication_tools(name)
 
     def _instructions(self, _context: RunContextWrapper, agent: Agent) -> str:
         """Load the assembled instructions for the active agent.

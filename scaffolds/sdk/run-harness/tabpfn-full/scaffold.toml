@@ -3,7 +3,6 @@ extensions = ["tabpfn_extensions.py"]
 
 [runtime]
 max_turns = "unlimited"
-interactive_delegates = true
 
 [runtime.model_provider]
 type = "openai-compatible"

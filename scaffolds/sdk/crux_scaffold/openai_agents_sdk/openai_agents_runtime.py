@@ -25,14 +25,12 @@ from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 
-from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import count_limit
 from crux_scaffold.context_strategies import ContextStrategy
 from crux_scaffold.conversation import Conversation
 from crux_scaffold.errors import InvalidDropInError, ModelRequestError
 from crux_scaffold.openai_agents_sdk.agent_context import AgentContext
 from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
-from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
 from crux_scaffold.openai_agents_sdk.custom_agent import active_context, sdk_workflow
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
@@ -50,8 +48,7 @@ class OpenAIAgentsRuntime:
         self,
         inventory: AgentInventory,
         context_strategy: ContextStrategy,
-        coding_tasks: CodingTasks,
-        delegates: Delegates | None,
+        delegates: Delegates,
         config: RuntimeConfig,
         research_context: Callable[[str], str],
     ) -> None:
@@ -59,8 +56,7 @@ class OpenAIAgentsRuntime:
 
         :param inventory: Run-owned SDK agents and their tool and connection bindings.
         :param context_strategy: Persistent session and input selection strategy.
-        :param coding_tasks: Background coding task state.
-        :param delegates: Interactive delegation for this run.
+        :param delegates: Durable delegate tasks and mailboxes for this run.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
         """
@@ -69,7 +65,6 @@ class OpenAIAgentsRuntime:
         self.context = inventory.connections.context
         self.drop_in = inventory.connections.drop_in
         self.context_strategy = context_strategy
-        self._coding_tasks = coding_tasks
         self.delegates = delegates
         self.config = config
         self.research_context = research_context
@@ -82,10 +77,8 @@ class OpenAIAgentsRuntime:
         if self.inventory.agents:
             return
         config = self.drop_in.config
-        if self.delegates and any(
-            spec.delegates for name, spec in config.agents.items() if name != config.orchestrator
-        ):
-            raise InvalidDropInError("interactive_delegates supports direct PI delegates only")
+        if any(spec.delegates for name, spec in config.agents.items() if name != config.orchestrator):
+            raise InvalidDropInError("delegation supports direct orchestrator delegates only")
         self._restart_tools = {
             name
             for name in config.agents[config.orchestrator].tools
@@ -95,7 +88,7 @@ class OpenAIAgentsRuntime:
             self.run_config,
             self.context_for,
             count_limit(self.config.max_turns),
-            communication_tools=self.delegates.tools_for if self.delegates else None,
+            self.delegates.tools_for,
         )
 
     @asynccontextmanager
@@ -117,19 +110,6 @@ class OpenAIAgentsRuntime:
             # Compaction has already had its chance to shrink an oversized request.
             raise ModelRequestError from None
         self._pending_turn_path().unlink(missing_ok=True)
-
-    async def finish_background(self, outcome: AgentOutcome) -> AgentOutcome:
-        """Admit any legacy background coding reports before the next orchestrator turn.
-
-        :param outcome: Orchestrator's final output.
-        :returns: Outcome including uncollected legacy coding reports.
-        """
-        remaining = await self._coding_tasks.drain()
-        if remaining:
-            report = "Scaffold coding completion report (uncollected delegate outputs):\n\n" + "\n\n".join(remaining)
-            await self.session.add_items([{"role": "user", "content": report}])
-            outcome.final_output = "\n\n".join(part for part in [outcome.final_output, *remaining] if part)
-        return outcome
 
     def _pending_turn_path(self) -> Path:  # noqa: DOC201  # TODO(AE-392)
         """Locate the orchestrator's durable input-admission marker outside its workspace."""
@@ -159,13 +139,6 @@ class OpenAIAgentsRuntime:
         temporary.replace(path)
         return prompt
 
-    def coding_status(self) -> str:
-        """Report coding briefs that are still visible to the orchestrator.
-
-        :returns: Current coding status for the research context.
-        """
-        return self._coding_tasks.status()
-
     def describe(self) -> list[str]:
         """Describe the effective SDK configuration.
 
@@ -185,7 +158,7 @@ class OpenAIAgentsRuntime:
         session = getattr(self, "session", None) if is_orchestrator and conversation.id == name else None
         if session is None and conversation.id is not None:
             session = self.context_strategy.session(conversation.id, self.context)
-        inbox = self.delegates.pi_inbox if self.delegates and is_orchestrator else None
+        inbox = self.delegates.pi_inbox if is_orchestrator else None
         if conversation.mailbox is not None:
             inbox = conversation.mailbox.inbox
         return AgentContext(
@@ -217,11 +190,10 @@ class OpenAIAgentsRuntime:
         agent_context = active_context()
         if agent_context is None or agent_context.name != name:
             agent_context = self.context_for(name, Conversation(name if is_orchestrator else None, None))
-        if self.delegates:
-            if is_orchestrator:
-                annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
-            annotations.extend(await agent_context.admit_mail())
-            self.delegates.flush_events()
+        if is_orchestrator:
+            annotations.append("<delegate_status>\n" + json.dumps(self.delegates.status()) + "\n</delegate_status>")
+        annotations.extend(await agent_context.admit_mail())
+        self.delegates.flush_events()
         if steering and is_orchestrator:
             await steering.poll()
             pending = steering.pending()
