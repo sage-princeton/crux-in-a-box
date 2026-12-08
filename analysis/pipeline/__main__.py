@@ -4,7 +4,6 @@ import argparse
 import json
 import logging
 import os
-import re
 import shutil
 import tempfile
 from datetime import datetime
@@ -14,35 +13,17 @@ import boto3
 
 from .bronze_export import BronzeExport
 from .langfuse_source import LangfuseSource
+from .phase_cli import phase_arguments
 from .s3_store import S3Store
 from .silver_dataset import SilverDataset
 from .silver_enrichment import SilverEnrichment
 
 
-def identifier(value: str) -> str:
-    """Reject unsafe run/snapshot names before constructing storage paths.
-
-    :param value: Caller-supplied run slug or snapshot identifier.
-    :returns: The validated original value.
-    :raises argparse.ArgumentTypeError: Value contains unsafe path characters.
-    """
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", value):
-        raise argparse.ArgumentTypeError("Use 1–80 letters, digits, underscores, dots, or hyphens")
-    return value
-
-
 def main() -> None:
     """Execute selected stages, reading credentials from SSM only when required."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["export", "dedupe", "all", "enrich"])
-    parser.add_argument("--run-slug", required=True, type=identifier)
-    parser.add_argument("--snapshot", required=True, type=identifier)
-    parser.add_argument("--from-time", default="2020-01-01T00:00:00Z")
-    parser.add_argument("--to-time")
-    args = parser.parse_args()
+    args = phase_arguments(parser)
     if args.stage != "enrich":
-        if not args.to_time:
-            parser.error("--to-time is required unless running enrich")
         start, end = (datetime.fromisoformat(value) for value in (args.from_time, args.to_time))
         if start.tzinfo is None or end.tzinfo is None or start >= end:
             parser.error("Source interval must have timezone-aware increasing endpoints")

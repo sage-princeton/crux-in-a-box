@@ -2,9 +2,9 @@
 
 Export a CRUX run from Langfuse, then build tables for analysis:
 
-- **Bronze:** original observations and HTTP responses, preserved 1:1.
-- **Silver:** deduplicated observations and related tables, built with dbt and DuckDB.
-- **Silver v2 bucket:** a copy of a completed Silver snapshot with thread and PI turn tables added.
+1. **Bronze export:** original observations and HTTP responses, preserved 1:1.
+2. **Silver dedupe:** dbt builds the Silver v3 tables from verified Bronze.
+3. **Silver v2 enrichment:** dbt builds and validates the enriched tables, then the job publishes them to the separate v2 bucket.
 
 Jobs run on AWS Fargate and write to private S3 storage. All commands below run
 from the repository root.
@@ -19,9 +19,10 @@ analysis/pipeline/.venv/bin/pip install -r analysis/pipeline/requirements-dev.tx
 analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests -q
 ```
 
-CI also runs an explicit smoke-test step: one dbt SQL check for each of the nine
-published tables. It builds a three-row synthetic bronze fixture once, then
-checks revision selection, dimensions, payloads, and tag assignments.
+CI also runs a phase 2 smoke-test step: one dbt SQL check for each of the nine
+published relations. It builds a three-row synthetic Bronze fixture once, then
+checks revision selection, dimensions, payloads, and tag assignments. Phase 3
+enrichment tests run its dbt project against a synthetic Silver snapshot.
 
 To run only those checks:
 
@@ -46,15 +47,15 @@ analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline all \
   --from-time 2020-01-01T00:00:00Z --to-time 2026-12-03T17:00:00Z
 ```
 
-| Stage | Action |
-| --- | --- |
-| `export` | Export and verify bronze |
-| `dedupe` | Build silver from an existing completed bronze snapshot |
-| `all` | Run both stages |
-| `enrich` | Read completed Silver and publish threads and turns to the v2 bucket |
+| Phase | Alias | Action |
+| --- | --- | --- |
+| `1` | `export` | Export and verify Bronze |
+| `2` | `dedupe` | Build Silver v3 from an existing completed Bronze snapshot |
+| `3` | `enrich` | Read completed Silver v3 and publish threads and turns to the v2 bucket |
+| — | `all` | Run phases 1 and 2; launch phase 3 separately under its own task role |
 
 Times are UTC; the start is inclusive and the end is exclusive. `--from-time`
-defaults to `2020-01-01T00:00:00Z`; `--to-time` is required except for `enrich`.
+defaults to `2020-01-01T00:00:00Z`; `--to-time` is required except for phase 3.
 A run matches its Langfuse environment **or** session ID, including environment
 matches with empty session IDs.
 
@@ -112,14 +113,14 @@ for compatibility with older clients.
 Silver publication waits for a successful dbt build and all production data
 tests. Follow the current manifest; earlier artifact versions may remain in S3.
 
-## Add threads and turns to an existing Silver snapshot
+## Phase 3: add threads and turns to an existing Silver snapshot
 
 After deploying the new image and Terraform configuration, use the same run slug
 and snapshot ID as the completed Silver v3 job. No Langfuse access or time range
 is needed:
 
 ```sh
-analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline enrich \
+analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline 3 \
   --run-slug RUN --snapshot EXISTING-SNAPSHOT
 ```
 
@@ -133,7 +134,14 @@ database and Parquet files. It is written last, so a failed build or upload
 does not replace a previous completion manifest. Artifact paths include the
 source database hash and the output file's hash. The manifest records the
 original bucket, manifest key and canonical JSON hash, and the original database
-checksum.
+checksum. It also points to the phase 3 dbt manifest and run results.
+
+Phase 2 models are tagged `phase_2` in [the existing dbt project](dbt/).
+[The phase 3 dbt project](dbt/phase_3_silver_v2/) projects the v2 dimensions,
+builds the thread/turn tables and ordered message view, and checks observation
+coverage and turn references before publication. Python stages the thread
+ownership facts and duplicate-aware turn deltas, which depend on walking
+ancestry and comparing requests in order. It also handles S3 transfers.
 
 The new DuckDB retains the original relations, including `stg_langfuse`, and
 adds the tables below. In v2, `int_traces` and `int_sessions` keep their original
@@ -141,7 +149,8 @@ rows, IDs, and metadata (including `coverage_scope`), but drop derived counts
 and time bounds. Those summaries can be computed from `int_observations`, using
 `int_thread_observations` for thread membership. The eight original Silver
 tables and the five new tables are exported to Parquet with their v2 schemas.
-Bronze exports and dbt artifacts stay in the source bucket and are not copied.
+Bronze exports and phase 2 dbt artifacts stay in the source bucket and are not
+copied.
 
 | Relation | Contents |
 | --- | --- |

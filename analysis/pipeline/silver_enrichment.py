@@ -2,11 +2,12 @@
 
 from hashlib import file_digest
 from pathlib import Path
+from shutil import copytree, ignore_patterns
 
 import duckdb
 from pyarrow import parquet
 
-from .dbt_runner import DUCKDB_MEMORY_LIMIT, TABLES, export_tables
+from .dbt_runner import DBT_PROJECTS, DUCKDB_MEMORY_LIMIT, TABLES, build_dbt, export_tables
 from .records import Record, fingerprint
 from .s3_store import S3Store
 from .threads import THREAD_TABLES, add_threads
@@ -15,16 +16,7 @@ from .turns import TURN_TABLES, add_turns
 SOURCE_SCHEMA_VERSION = 3
 SCHEMA_VERSION = 2
 MANIFEST = "silver/manifest.json"
-_V3_ROLLUPS = {
-    "int_traces": (
-        "selected_start_time",
-        "selected_end_time",
-        "observation_count",
-        "tool_call_count",
-        "selected_root_count",
-    ),
-    "int_sessions": ("selected_start_time", "selected_end_time", "observation_count", "trace_count"),
-}
+_PHASE_3_INPUTS = ("int_traces", "int_sessions", *THREAD_TABLES, *TURN_TABLES)
 
 
 def artifact(path: Path) -> Record:
@@ -89,6 +81,29 @@ class SilverEnrichment:
         )
         return {**entry, "key": key}
 
+    def _build(self, database: Path, tables: tuple[str, ...]) -> Path:
+        """Stage the stateful facts, run phase 3 dbt, then export the tested models.
+
+        :param database: Verified, private copy of the phase 2 database.
+        :param tables: Final relation names to export to Parquet.
+        :returns: Directory containing the dbt manifest and run results.
+        """
+        with duckdb.connect(str(database), config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4}) as db:
+            add_threads(db)
+            db.begin()
+            add_turns(db)
+            for table in _PHASE_3_INPUTS:
+                db.execute(f"alter table {table} rename to phase_3_input_{table}")
+            db.commit()
+        project = self.scratch / "dbt"
+        copytree(DBT_PROJECTS / "phase_3_silver_v2", project, ignore=ignore_patterns("target", "logs"))
+        build_dbt(project, database)
+        with duckdb.connect(str(database), config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4}) as db:
+            for table in _PHASE_3_INPUTS:
+                db.execute(f"drop table phase_3_input_{table}")
+            export_tables(db, self.scratch, tables)
+        return project / "target"
+
     def run(self) -> Record:
         """Build all artifacts locally, then publish the completion manifest last.
 
@@ -97,17 +112,7 @@ class SilverEnrichment:
         original = self.source.get_json(MANIFEST)
         database = self._stage_database(original)
         tables = TABLES + THREAD_TABLES + TURN_TABLES
-        with duckdb.connect(
-            str(database),
-            config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4, "storage_compatibility_version": "v1.1.0"},
-        ) as db:
-            for table, columns in _V3_ROLLUPS.items():
-                db.execute(f"create or replace table {table} as select * exclude ({', '.join(columns)}) from {table}")
-            add_threads(db)
-            db.begin()
-            add_turns(db)
-            db.commit()
-            export_tables(db, self.scratch, tables)
+        dbt_artifacts = self._build(database, tables)
         source_digest = original["database"]["sha256"]
         report = {
             "status": "complete",
@@ -122,6 +127,7 @@ class SilverEnrichment:
             },
             "database": self._upload(database, source_digest),
             "tables": {},
+            "dbt": {"artifacts": {}},
         }
         for name in tables:
             path = self.scratch / f"{name}.parquet"
@@ -129,5 +135,10 @@ class SilverEnrichment:
                 **self._upload(path, source_digest),
                 "records": parquet.ParquetFile(path).metadata.num_rows,
             }
+        for name in ("manifest", "run_results"):
+            path = dbt_artifacts / f"{name}.json"
+            target = self.scratch / f"dbt_{name}.json"
+            path.rename(target)
+            report["dbt"]["artifacts"][name] = self._upload(target, source_digest)
         self.destination.put_json(MANIFEST, report)
         return report

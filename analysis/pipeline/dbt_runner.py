@@ -16,6 +16,7 @@ from pyarrow import parquet
 from .records import Record, multiset_digest
 
 DUCKDB_MEMORY_LIMIT = "8GB"
+DBT_PROJECTS = Path(__file__).with_name("dbt")
 
 TABLES = tuple(
     "int_" + name
@@ -38,6 +39,43 @@ def export_tables(connection: duckdb.DuckDBPyConnection, output: Path, tables: t
         )
 
 
+def build_dbt(project: Path, database: Path, variables: dict[str, str] | None = None) -> None:
+    """Run and test a local dbt project before publishing any artifacts.
+
+    :param project: Task-local project containing models and the DuckDB profile.
+    :param database: Task-local database the project builds into.
+    :param variables: Additional project-specific environment values.
+    :raises RuntimeError: Any dbt model or data test fails.
+    """
+    environment = dict(os.environ)
+    environment.update(
+        CRUX_DBT_DATABASE=str(database.resolve()),
+        CRUX_DUCKDB_MEMORY_LIMIT=DUCKDB_MEMORY_LIMIT,
+        DBT_SEND_ANONYMOUS_USAGE_STATS="false",
+        DO_NOT_TRACK="true",
+    )
+    environment.update(variables or {})
+    environment["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(Path(__file__).resolve().parents[2]), environment.get("PYTHONPATH")])
+    )
+    command = [
+        str(Path(sys.executable).with_name("dbt")),
+        "build",
+        "--project-dir",
+        str(project),
+        "--profiles-dir",
+        str(project),
+        "--no-partial-parse",
+        "--no-use-colors",
+    ]
+    log = project.parent / "dbt-output.log"
+    with log.open("w") as stream:
+        result = subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT, check=False)
+    if result.returncode:
+        detail = log.read_text()[-4000:]
+        raise RuntimeError(f"dbt build failed: {detail}")
+
+
 class DbtRunner:
     """Own one isolated dbt build and its portable output artifacts."""
 
@@ -53,12 +91,14 @@ class DbtRunner:
         self.database = self.directory / "work.duckdb"
 
     def _prepare(self) -> dict[str, str]:
-        """Copy dbt models and write their source inventory without credentials.
+        """Copy phase 2 dbt models and write their local source inventory.
 
-        :returns: Child environment restricted to local database/source settings.
+        :returns: Additional dbt environment values for the Bronze file list.
         """
-        source = Path(__file__).with_name("dbt")
-        shutil.copytree(source, self.project, ignore=shutil.ignore_patterns("target", "logs", "__pycache__"))
+        source = DBT_PROJECTS
+        shutil.copytree(
+            source, self.project, ignore=shutil.ignore_patterns("phase_3_silver_v2", "target", "logs", "__pycache__")
+        )
         seeds = self.project / "seeds"
         seeds.mkdir(exist_ok=True)
         with (seeds / "bronze_inventory.csv").open("w", newline="") as stream:
@@ -66,41 +106,7 @@ class DbtRunner:
             writer.writerow(["local_path", "bronze_object_key"])
             writer.writerows(self.bronze_keys.items())
         files = "[" + ",".join("'" + path.replace("'", "''") + "'" for path in self.bronze_keys) + "]"
-        environment = dict(os.environ)
-        environment.update(
-            CRUX_DBT_DATABASE=str(self.database),
-            CRUX_DUCKDB_MEMORY_LIMIT=DUCKDB_MEMORY_LIMIT,
-            CRUX_BRONZE_FILES_SQL=files,
-            DBT_SEND_ANONYMOUS_USAGE_STATS="false",
-            DO_NOT_TRACK="true",
-        )
-        environment["PYTHONPATH"] = os.pathsep.join(
-            filter(None, [str(Path(__file__).resolve().parents[2]), environment.get("PYTHONPATH")])
-        )
-        return environment
-
-    def _run(self, environment: dict[str, str]) -> None:
-        """Build and test the entire dbt graph before any artifact publication.
-
-        :param environment: Local dbt settings plus inherited runtime credentials.
-        :raises RuntimeError: Any model or dbt data test fails.
-        """
-        command = [
-            str(Path(sys.executable).with_name("dbt")),
-            "build",
-            "--project-dir",
-            str(self.project),
-            "--profiles-dir",
-            str(self.project),
-            "--no-partial-parse",
-            "--no-use-colors",
-        ]
-        log = self.directory / "dbt-output.log"
-        with log.open("w") as stream:
-            result = subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT, check=False)
-        if result.returncode:
-            detail = log.read_text()[-4000:]
-            raise RuntimeError(f"dbt build failed: {detail}")
+        return {"CRUX_BRONZE_FILES_SQL": files}
 
     def _export(self) -> Record:
         """Export the final dbt tables and a standalone compatible database.
@@ -155,5 +161,5 @@ class DbtRunner:
         :returns: Final table inventory, source checksum, and build result count.
         """
         self.directory.mkdir(parents=True, exist_ok=True)
-        self._run(self._prepare())
+        build_dbt(self.project, self.database, self._prepare())
         return self._export()

@@ -13,6 +13,7 @@ data_tests:
       +tags: [smoke]
 models:
   crux_silver:
+    +tags: [phase_2]
     +materialized: table
     intermediate:
       +materialized: view

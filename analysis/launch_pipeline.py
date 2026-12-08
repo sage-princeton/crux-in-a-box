@@ -8,7 +8,7 @@ from pathlib import Path
 
 import boto3
 
-from analysis.pipeline.__main__ import identifier
+from analysis.pipeline.phase_cli import phase_arguments
 
 
 def main() -> None:
@@ -17,14 +17,7 @@ def main() -> None:
     :raises RuntimeError: ECS rejects the task launch.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["export", "dedupe", "all", "enrich"])
-    parser.add_argument("--run-slug", required=True, type=identifier)
-    parser.add_argument("--snapshot", required=True, type=identifier)
-    parser.add_argument("--from-time", default="2020-01-01T00:00:00Z")
-    parser.add_argument("--to-time")
-    args = parser.parse_args()
-    if args.stage != "enrich" and not args.to_time:
-        parser.error("--to-time is required unless running enrich")
+    args = phase_arguments(parser)
     directory = Path(__file__).parent / "terraform"
     output = subprocess.run(
         ["terraform", f"-chdir={directory}", "output", "-json"], check=True, capture_output=True, text=True

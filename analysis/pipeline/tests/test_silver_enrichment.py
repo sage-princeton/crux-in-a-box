@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import duckdb
 import pytest
 from analysis.pipeline import __main__ as pipeline
+from analysis.pipeline import silver_enrichment
 from analysis.pipeline.dbt_runner import TABLES
 from analysis.pipeline.s3_store import S3Store
 from analysis.pipeline.silver_enrichment import MANIFEST, SilverEnrichment, artifact
@@ -188,7 +189,8 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
     assert report["source_silver"]["manifest_key"] == f"{PREFIX}/{MANIFEST}"
     assert report["source_silver"]["database"]["key"] == DATABASE
     assert set(report["tables"]) == set(TABLES + THREAD_TABLES + TURN_TABLES)
-    for entry in [report["database"], *report["tables"].values()]:
+    assert set(report["dbt"]["artifacts"]) == {"manifest", "run_results"}
+    for entry in [report["database"], *report["tables"].values(), *report["dbt"]["artifacts"].values()]:
         assert entry["key"].startswith(f"{PREFIX}/silver/v2/{report['source_silver']['database']['sha256']}/")
         file = tmp_path / Path(entry["key"]).name
         file.write_bytes(s3.objects["v2", entry["key"]])
@@ -197,13 +199,26 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
             assert parquet.ParquetFile(file).metadata.num_rows == entry["records"]
     original = tmp_path / "original.duckdb"
     assert original.read_bytes() == s3.objects["current", DATABASE]
+    results = json.loads((tmp_path / "dbt_run_results.json").read_text())["results"]
+    assert {r["unique_id"]: r["status"] for r in results if r["unique_id"].startswith("test.")} == {
+        "test.crux_silver_v2.thread_membership": "pass",
+        "test.crux_silver_v2.turn_references": "pass",
+    }
     dimension_columns = {
         "int_traces": ["project_id", "trace_id", "trace_name", "release", "coverage_scope"],
         "int_sessions": ["project_id", "session_id", "coverage_scope"],
         "int_threads": ["project_id", "thread_kind", "source_id", "thread_id"],
     }
-    with duckdb.connect(str(tmp_path / "analysis.duckdb"), read_only=True) as db:
+    published = tmp_path / "analysis.duckdb"
+    relocated = published.rename(tmp_path / "renamed.duckdb")
+    with duckdb.connect(str(relocated), read_only=True) as db:
         db.execute(f"attach '{str(original).replace("'", "''")}' as original_snapshot (read_only)")
+        assert (
+            db.sql(
+                "select table_name from information_schema.tables where table_name like 'phase_3_input_%'"
+            ).fetchall()
+            == []
+        )
         for name, columns in dimension_columns.items():
             assert db.table(name).columns == columns
             parquet_file = tmp_path / f"{name}.parquet"
@@ -278,6 +293,29 @@ def test_reject_invalid_source(s3: MemoryS3, tmp_path: Path, bad_input: str) -> 
     assert not s3.writes
 
 
+def test_dbt_failure_blocks_publication(s3: MemoryS3, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject inconsistent turn references before uploading any v2 artifacts.
+
+    :param s3: Synthetic source snapshot.
+    :param tmp_path: Local scratch directory.
+    :param monkeypatch: Test override for the turn stager.
+    """
+    stage_turns = silver_enrichment.add_turns
+
+    def corrupt_turn_reference(db: duckdb.DuckDBPyConnection) -> None:
+        """Stage a turn with a body reference missing from its dictionary.
+
+        :param db: Private database in the synthetic phase 3 job.
+        """
+        stage_turns(db)
+        db.execute("delete from int_turn_tools")
+
+    monkeypatch.setattr(silver_enrichment, "add_turns", corrupt_turn_reference)
+    with pytest.raises(RuntimeError, match=r"(?s)dbt build failed:.*turn_references"):
+        enrichment(s3, tmp_path / "stage").run()
+    assert not s3.writes
+
+
 def test_failed_upload_keeps_previous_manifest(s3: MemoryS3, tmp_path: Path) -> None:
     """Retain the last completion pointer until a retry uploads every artifact.
 
@@ -325,14 +363,18 @@ def test_reject_same_bucket(tmp_path: Path) -> None:
         SilverEnrichment(store, store, tmp_path)
 
 
-def test_enrich_command(s3: MemoryS3, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize("stage", ["3", "enrich"])
+def test_enrich_command(
+    s3: MemoryS3, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], stage: str
+) -> None:
     """Run the container entrypoint without source dates or a Langfuse credential request.
 
     :param s3: Synthetic source snapshot.
     :param monkeypatch: Temporary replacement for AWS and process settings.
     :param capsys: Captured command output.
+    :param stage: Numbered phase or legacy alias.
     """
-    monkeypatch.setattr(sys, "argv", ["pipeline", "enrich", "--run-slug", "run", "--snapshot", "snapshot"])
+    monkeypatch.setattr(sys, "argv", ["pipeline", stage, "--run-slug", "run", "--snapshot", "snapshot"])
     monkeypatch.setenv("ARTIFACT_BUCKET", "current")
     monkeypatch.setenv("SILVER_V2_BUCKET", "v2")
     client = Mock(return_value=s3)

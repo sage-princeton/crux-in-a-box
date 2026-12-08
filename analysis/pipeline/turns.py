@@ -38,13 +38,6 @@ _SCHEMA = """
     );
     create table int_turn_items (item_id varchar primary key, body json not null);
     create table int_turn_tools (tool_id varchar primary key, body json not null);
-    create view int_turn_messages as
-        select project_id, observation_id, thread_id, item_position, item_id, item_class, body
-        from (
-            select project_id, observation_id, thread_id, generate_subscripts(item_ids, 1) as item_position,
-                   unnest(item_ids) as item_id, unnest(item_classes) as item_class
-            from int_turns
-        ) join int_turn_items using (item_id);
 """
 
 
@@ -280,7 +273,7 @@ def read_compactions(source: duckdb.DuckDBPyConnection) -> dict[str, list[Genera
 
 
 def add_turns(destination: duckdb.DuckDBPyConnection) -> None:
-    """Append turn tables and the message view without changing original relations.
+    """Stage the ordered turn facts and content dictionaries for phase 3 dbt.
 
     :param destination: Writable connection to a private, staged Silver DB.
     """
