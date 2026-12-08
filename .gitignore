@@ -59,6 +59,7 @@ monitoring/service/node_modules/
 !**/placeholders*.txt.example
 **/*secrets*.json
 !**/*secrets*.json.example
+devops/ec2-workspaces/archival/archive_readers.json
 **/node_modules/
 **/.venv/
 **/.terraform/

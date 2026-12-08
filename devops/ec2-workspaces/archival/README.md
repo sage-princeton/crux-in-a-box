@@ -72,6 +72,7 @@ ip=$(aws ec2 describe-instances --instance-ids "$id" --query 'Reservations[0].In
 # From the checkout with the desired archive plan, send the code and private inputs.
 git -C "$(git rev-parse --show-toplevel)" archive HEAD | ssh "ubuntu@$ip" 'umask 077; mkdir -p ~/crux ~/inputs; tar -xf - -C ~/crux'
 scp "../placeholders-$slug.txt" "../run-secrets-$slug.json" "ubuntu@$ip:inputs/"
+scp archive_readers.json "ubuntu@$ip:crux/devops/ec2-workspaces/archival/"  # private, so git archive leaves it out
 ssh -A "ubuntu@$ip"  # use a dedicated SSH agent with the Run key for this session
 ```
 
@@ -138,7 +139,7 @@ python archive_workspace.py upload "$config" "$stage"
 
 Upload and redaction run TruffleHog offline with its built-in detectors, shared patterns and literal values from the run and system secrets. Add shared patterns to [detectors.yml](detectors.yml).
 
-S3 retains bundles and receipts in a private, encrypted, versioned, HTTPS-only bucket named `crux-run-archives-<ACCOUNT>-<REGION>`. Only the bucket's own account and the roles listed in [archive_readers.json](archive_readers.json) can read it. Repeating upload on the same content reuses the stored version and receipt.
+S3 retains bundles and receipts in a private, encrypted, versioned, HTTPS-only bucket named `crux-run-archives-<ACCOUNT>-<REGION>`. Only the bucket's own account and the roles listed in your private `archive_readers.json` can read it. Repeating upload on the same content reuses the stored version and receipt.
 
 ## Steps to Verify an Archive
 
@@ -152,12 +153,18 @@ python archive_workspace.py verify "$config" "$receipt"
 
 ## Share Archives with Other AWS Accounts
 
-[archive_readers.json](archive_readers.json) lists the IAM roles, usually in other AWS accounts, that may read archived runs. Each entry must be an exact role ARN such as `arn:aws:iam::123456789012:role/archive-reader`. Account roots, users and wildcards are rejected. Listed roles can list and download anything under `runs/`, including older versions, but cannot change or delete it.
-
-Every `upload` and `ensure_bucket` command replaces the bucket policy using this file, so a grant added by hand in the AWS console is removed the next time either runs. Change access only through this file.
+`archive_readers.json` in this directory lists the IAM roles, usually in other AWS accounts, that may read archived runs. Role ARNs name people and accounts, so the file stays out of git, like the run secrets files. Create it once from the tracked example, then copy it to every checkout or host that runs `upload` or `ensure_bucket`. Without it, both commands stop before changing anything rather than removing existing readers.
 
 ```sh
-# After the change to archive_readers.json is merged, apply it without uploading anything.
+cp archive_readers.json.example archive_readers.json
+```
+
+Each entry must be an exact role ARN such as `arn:aws:iam::123456789012:role/archive-reader`. Account roots, users and wildcards are rejected. Listed roles can list and download anything under `runs/`, including older versions, but cannot change or delete it.
+
+Every `upload` and `ensure_bucket` command replaces the bucket policy using this file, so a grant added by hand in the AWS console, or a role missing from an out-of-date copy of the file, is removed the next time either runs. Change access only through this file and keep every copy the same.
+
+```sh
+# After editing archive_readers.json, apply it without uploading anything.
 # Each listed role must already exist, or S3 rejects the policy.
 python archive_workspace.py ensure_bucket "$config"
 ```
