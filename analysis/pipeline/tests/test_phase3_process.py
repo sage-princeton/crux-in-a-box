@@ -10,10 +10,10 @@ from analysis.pipeline.phases.phase3_process.consume import Consumer
 from analysis.pipeline.phases.phase3_process.export import publish
 from analysis.pipeline.phases.phase3_process.storage import LocalStorage, S3Storage
 from analysis.pipeline.scanner import TABLES, Scanner
-from analysis.pipeline.scanner_router import SOL
+from analysis.pipeline.scanner_router import SOL, SONNET
 
 
-def _journal(path: Path) -> Path:
+def _journal(path: Path, model: str = SOL) -> Path:
     """Write an acknowledged manifest and its two open attempts to a fixture database."""
     with duckdb.connect(str(path)) as db:
         Scanner(db)
@@ -22,15 +22,18 @@ def _journal(path: Path) -> Path:
             insert into scan_snapshot values ('mine','sha');
             insert into scan_prompts values ('hash','base','question');
             insert into scan_chunks values ('w','mine',0,0,1,'[]','[]','sha'), ('x','mine',1,1,2,'[]','[]','sha');
-            insert into int_scan_runs values ('run','mine',?,'rubric','hash','batch');
             insert into int_scan_requests (work_id,run_id,chunk_key,state) values
                 ('a','run','w','active'),('b','run','x','active');
             insert into int_scan_attempts (attempt_id,work_id,state,request_hash,batch_id,reserved_usd) values
                 ('a','a','submitted','hash','receipt',10),('b','b','submitted','hash','receipt',10);
-            insert into int_scan_batches (batch_key,model,remote_batch_id,wire_bytes,item_count,state)
-                values ('batch',?,'receipt',100,2,'submitted');
             insert into int_scan_batch_items values ('batch',0,'a','a','a'), ('batch',1,'b','b','b');
-        """.replace("?", f"'{SOL}'")
+        """
+        )
+        db.execute("insert into int_scan_runs values ('run','mine',?,'rubric','hash','batch')", [model])
+        db.execute(
+            "insert into int_scan_batches (batch_key,model,remote_batch_id,wire_bytes,item_count,state) "
+            "values ('batch',?,'receipt',100,2,'submitted')",
+            [model],
         )
     return path
 
@@ -56,15 +59,19 @@ def _receipt() -> dict:
     }
 
 
-def test_consume_dedupes_delivery_and_replays_cached_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("requested,reported", [(SOL, SOL), (SONNET, f"{SONNET}-20260928"), (SOL, f"{SOL}-20261117")])
+def test_consume_dedupes_delivery_and_replays_cached_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requested: str, reported: str
+) -> None:
     """Persist before ingest, resume offline after interruption, and ignore duplicate hints."""
-    journal = _journal(tmp_path / "journal.duckdb")
+    journal = _journal(tmp_path / "journal.duckdb", requested)
     root = tmp_path / "spool"
     for event, receipt in [("first", "receipt"), ("repeat", "receipt"), ("other", "unowned")]:
         _event(root, event, receipt)
     storage = LocalStorage(root)
     poller = Mock(spec=["poll"])
-    poller.poll.return_value = _receipt()
+    receipt_payload = _receipt() | {"model": reported}
+    poller.poll.return_value = receipt_payload
     with duckdb.connect(str(journal)) as db:
         scanner = Scanner(db)
         with monkeypatch.context() as patch:
@@ -72,7 +79,7 @@ def test_consume_dedupes_delivery_and_replays_cached_receipt(tmp_path: Path, mon
             with pytest.raises(RuntimeError, match="interrupted"):
                 Consumer(scanner, "mine", storage, poller).run()
         poller.poll.assert_called_once_with("receipt")
-        assert json.loads((root / "receipts/receipt.json").read_text()) == _receipt()
+        assert json.loads((root / "receipts/receipt.json").read_text()) == receipt_payload
     with duckdb.connect(str(journal)) as db:
         consumer = Consumer(Scanner(db), "mine", storage, None)
         assert consumer.run() == {
@@ -85,6 +92,7 @@ def test_consume_dedupes_delivery_and_replays_cached_receipt(tmp_path: Path, mon
             "ingested": 2,
         }
         assert consumer.run()["ingested"] == 0
+        assert db.execute("select count(*),sum(cost_usd) from scan_batch_usage").fetchone() == (1, 3)
 
 
 @pytest.mark.parametrize(
@@ -92,6 +100,9 @@ def test_consume_dedupes_delivery_and_replays_cached_receipt(tmp_path: Path, mon
     [
         {"id": "different"},
         {"model": f"{SOL}-other"},
+        {"model": f"{SOL}-20260230"},
+        {"model": f"{SOL}-other-20261117"},
+        {"model": "some-vendor/gpt-6.2-sol-20261117"},
         {"request_counts": {"total": 1}},
         {"status": "completed"},
         {"results": [{"custom_id": "foreign"}]},

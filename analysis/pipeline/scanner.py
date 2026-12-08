@@ -493,7 +493,7 @@ class Scanner:
                 [batch_id],
             ).fetchall()
         )
-        results = self._verify_results(batch_id, batch, members)
+        results = self.verify_results(batch_id, batch, members)
         if status not in TERMINAL_BATCH_STATES:
             with self.transaction():
                 self.batches.record_polled(batch_id, status)
@@ -516,7 +516,7 @@ class Scanner:
         self._save_checkpoint()
         return count
 
-    def _verify_results(self, batch_id: str, batch: dict, members: dict[str, str]) -> dict[str, dict]:
+    def verify_results(self, batch_id: str, batch: dict, members: dict[str, str]) -> dict[str, dict]:
         """Validate receipt metadata and all reported IDs, requiring every result on completion.
 
         :param batch_id: Remote ID the scanner requested.
@@ -525,6 +525,8 @@ class Scanner:
         :returns: Provider results keyed by custom ID.
         :raises ValueError: Receipt metadata, a membership link or a custom ID is inconsistent.
         """
+        if batch.get("id") != batch_id:
+            raise ValueError("Batch receipt does not match acknowledged ID")
         counts = batch.get("request_counts")
         total = counts.get("total") if isinstance(counts, dict) else None
         model = batch.get("model")

@@ -109,12 +109,30 @@ def test_receipts_are_unique_and_results_must_match(db: duckdb.DuckDBPyConnectio
         journal.acknowledge(second, "receipt")
     for model, count, ids in (
         (SOL, 2, None),
+        (f"{SONNET}-latest", 2, None),
+        (f"{SONNET}-2026-02-30", 2, None),
+        (f"{SONNET}-20260928-preview", 2, None),
         (SONNET, 1, None),
         (SONNET, 2, ["z", "z"]),
         (SONNET, 2, ["a", "s"]),
     ):
         with pytest.raises(ValueError, match="does not match"):
             journal.verify_receipt("receipt", model, count, custom_ids=ids)
+
+
+def test_pinned_model_version_must_match_exactly(db: duckdb.DuckDBPyConnection) -> None:
+    """A request for a specific dated model may not be fulfilled by another release or alias."""
+    pinned = f"{SONNET}-20260928"
+    journal = BatchJournal(db)
+    journal.migrate()
+    db.execute(
+        "insert into int_scan_batches (batch_key,model,remote_batch_id,item_count,state) values ('b',?,'r',1,'submitted')",
+        [pinned],
+    )
+    journal.verify_receipt("r", pinned, 1)
+    for other in (SONNET, f"{SONNET}-20260929", f"{pinned}-20261208"):
+        with pytest.raises(ValueError, match="does not match"):
+            journal.verify_receipt("r", other, 1)
 
 
 def test_migrate_backfills_only_known_receipts_without_guessing_order(db: duckdb.DuckDBPyConnection) -> None:

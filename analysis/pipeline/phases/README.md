@@ -118,6 +118,12 @@ inference. `--recover-missed` explicitly checks known receipts when callbacks
 are unavailable. Use `--offline` when all required receipts are already in the
 private storage directory and no provider connection is desired.
 
+Webhook processing, polling, and offline replay use the same receipt checks. For
+an undated model slug, OpenRouter may report the exact slug or that slug with a
+`-YYYYMMDD` or `-YYYY-MM-DD` release date. A version-pinned request requires an
+exact match. The archived receipt retains the provider's original model ID;
+batch identity, counts, and result IDs are checked before it is saved.
+
 ```bash
 scanner_compose run --rm --no-deps phase3_process consume \
   --database /scanner/journal/scanner.duckdb --snapshot pilot --storage /scanner/events

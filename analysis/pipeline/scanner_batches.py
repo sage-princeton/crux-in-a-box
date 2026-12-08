@@ -1,6 +1,8 @@
 """Journal native batch submissions and membership without retaining request bodies."""
 
+import re
 from collections.abc import Iterable
+from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,6 +11,26 @@ import duckdb
 from .scanner_router import BATCH_MAX_BYTES, BATCH_SUFFIX, ROUTES, _batch_item, _batch_prefix
 
 SCHEMA = Path(__file__).with_suffix(".sql")
+_DATED_MODEL = re.compile(r"(?P<slug>.+)-(?P<date>[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})")
+
+
+def _is_receipt_model(requested: str, reported: str) -> bool:
+    """Match an exact slug or its dated release; an explicitly dated request must match exactly.
+
+    :param requested: Full model slug stored in the acknowledged manifest.
+    :param reported: Full model slug from the provider receipt.
+    :returns: Whether this receipt is for the requested provider and model family.
+    """
+    if reported == requested:
+        return True
+    release = _DATED_MODEL.fullmatch(reported)
+    if not release or release["slug"] != requested or _DATED_MODEL.fullmatch(requested):
+        return False
+    try:
+        date.fromisoformat(release["date"])
+    except ValueError:
+        return False
+    return True
 
 
 def _wire_size(model: str, batch: list[tuple[str, dict]], *, models: tuple[str, ...], callback_url: str | None) -> int:
@@ -222,7 +244,7 @@ class BatchJournal:
         if expected is None or not isinstance(model, str) or type(item_count) is not int:
             raise ValueError("Batch receipt does not match the scanner journal")
         batch_key, expected_model, expected_count = expected
-        if item_count != expected_count or not (model == expected_model or model.startswith(expected_model + "-")):
+        if item_count != expected_count or not _is_receipt_model(expected_model, model):
             raise ValueError("Batch receipt does not match the scanner journal")
         if custom_ids is not None:
             ids = list(custom_ids)

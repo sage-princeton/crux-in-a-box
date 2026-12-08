@@ -41,11 +41,11 @@ class Consumer:
         """Bind a journal, snapshot, private spool and optional GET capability."""
         self.scanner, self.snapshot, self.storage, self.poller = scanner, snapshot, storage, poller
 
-    def _open(self) -> dict[str, tuple[str, dict[str, str]]]:
+    def _open(self) -> dict[str, dict[str, str]]:
         """Load open acknowledged manifests whose entire membership belongs to this snapshot."""
         rows = self.scanner.db.execute(
             """
-            select b.remote_batch_id, b.model, b.item_count, i.custom_id, a.attempt_id, r.snapshot_id
+            select b.remote_batch_id, b.item_count, i.custom_id, a.attempt_id, r.snapshot_id
             from int_scan_batches b join int_scan_batch_items i using (batch_key)
             left join int_scan_attempts a on a.attempt_id=i.attempt_id and a.work_id=i.work_id
                 and a.batch_id=b.remote_batch_id
@@ -60,17 +60,17 @@ class Consumer:
             """,
             [[*TERMINAL_BATCH_STATES, "reconciled"], self.snapshot],
         ).fetchall()
-        manifests: dict[str, tuple[str, dict[str, str]]] = {}
+        manifests: dict[str, dict[str, str]] = {}
         counts = {}
-        for remote, model, count, custom_id, attempt, snapshot in rows:
+        for remote, count, custom_id, attempt, snapshot in rows:
             if snapshot != self.snapshot or attempt is None or not SAFE_ID.fullmatch(remote):
                 raise ValueError("Acknowledged batch has inconsistent journal membership")
-            _, members = manifests.setdefault(remote, (model, {}))
+            members = manifests.setdefault(remote, {})
             if custom_id in members:
                 raise ValueError("Acknowledged batch has inconsistent journal membership")
             members[custom_id] = attempt
             counts[remote] = count
-        if any(len(members) != counts[remote] for remote, (_, members) in manifests.items()):
+        if any(len(members) != counts[remote] for remote, members in manifests.items()):
             raise ValueError("Acknowledged batch has inconsistent journal membership")
         return manifests
 
@@ -94,12 +94,9 @@ class Consumer:
                     ids.add(batch_id)
         return ids
 
-    def _validate(self, remote: str, manifest: tuple[str, dict[str, str]], receipt: dict) -> int:
+    def _validate(self, remote: str, members: dict[str, str], receipt: dict) -> int:
         """Validate identity and every returned member before the receipt can be cached."""
-        model, members = manifest
-        if receipt.get("id") != remote or receipt.get("model") != model:
-            raise ValueError("Batch receipt does not match acknowledged ID or model")
-        results = self.scanner._verify_results(remote, receipt, members)
+        results = self.scanner.verify_results(remote, receipt, members)
         usage = receipt.get("usage") or {}
         if not isinstance(usage, dict):
             raise TypeError("Invalid batch usage")
@@ -113,9 +110,7 @@ class Consumer:
                 raise ValueError("Invalid batch item response")
         return len(results)
 
-    def _receipt(
-        self, remote: str, manifest: tuple[str, dict[str, str]], *, fetch: bool
-    ) -> tuple[dict, int, bool] | None:
+    def _receipt(self, remote: str, members: dict[str, str], *, fetch: bool) -> tuple[dict, int, bool] | None:
         """Load cached bytes or GET, verify, and conditionally persist an immutable receipt."""
         key = f"receipts/{remote}.json"
         cached = self.storage.read(key, RECEIPT_LIMIT)
@@ -134,7 +129,7 @@ class Consumer:
                 return None
         else:
             return None
-        results = self._validate(remote, manifest, receipt)
+        results = self._validate(remote, members, receipt)
         if cached is None:
             wire = encode(receipt).encode()
             if len(wire) > RECEIPT_LIMIT:
@@ -150,9 +145,9 @@ class Consumer:
         """Process notified or cached batches, optionally GET-polling other known open manifests."""
         notified = self._notifications()
         counts: Counter[str] = Counter(delivered=0, recovery=0, cached=0, pending=0, complete=0, partial=0, ingested=0)
-        for remote, manifest in self._open().items():
+        for remote, members in self._open().items():
             delivered = remote in notified
-            receipt = self._receipt(remote, manifest, fetch=delivered or recover_missed)
+            receipt = self._receipt(remote, members, fetch=delivered or recover_missed)
             if receipt is None:
                 counts["pending"] += 1
                 continue
@@ -162,6 +157,6 @@ class Consumer:
             elif not from_cache:
                 counts["recovery"] += 1
             counts["cached"] += from_cache
-            counts["complete" if result_count == len(manifest[1]) else "partial"] += 1
+            counts["complete" if result_count == len(members) else "partial"] += 1
             counts["ingested"] += self.scanner._ingest_batch(remote, payload)
         return dict(counts)
