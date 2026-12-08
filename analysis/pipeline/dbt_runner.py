@@ -23,14 +23,15 @@ TABLES = tuple(
 )
 
 
-def export_tables(connection: duckdb.DuckDBPyConnection, output: Path) -> None:
+def export_tables(connection: duckdb.DuckDBPyConnection, output: Path, tables: tuple[str, ...] = TABLES) -> None:
     """Write final models as bounded Parquet row groups without changing values.
 
     :param connection: Built and tested dbt database connection.
     :param output: Existing task-local output directory.
+    :param tables: Trusted SQL identifiers of the physical tables to export.
     """
     connection.execute("SET preserve_insertion_order = false")
-    for name in TABLES:
+    for name in tables:
         connection.execute(
             f"COPY {name} TO ? (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE_BYTES '64MB')",
             [str(output / f"{name}.parquet")],

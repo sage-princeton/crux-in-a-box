@@ -4,6 +4,7 @@ Export a CRUX run from Langfuse, then build tables for analysis:
 
 - **Bronze:** original observations and HTTP responses, preserved 1:1.
 - **Silver:** deduplicated observations and related tables, built with dbt and DuckDB.
+- **Silver v2 bucket:** a copy of a completed Silver snapshot with PI turn tables added.
 
 Jobs run on AWS Fargate and write to private S3 storage. All commands below run
 from the repository root.
@@ -50,11 +51,12 @@ analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline all \
 | `export` | Export and verify bronze |
 | `dedupe` | Build silver from an existing completed bronze snapshot |
 | `all` | Run both stages |
+| `enrich` | Read completed Silver and publish turn-enriched Silver to the v2 bucket |
 
 Times are UTC; the start is inclusive and the end is exclusive. `--from-time`
-defaults to `2020-01-01T00:00:00Z`; `--to-time` is required. A run matches its
-Langfuse environment **or** session ID, including environment matches with empty
-session IDs.
+defaults to `2020-01-01T00:00:00Z`; `--to-time` is required except for `enrich`.
+A run matches its Langfuse environment **or** session ID, including environment
+matches with empty session IDs.
 
 The launcher prints the task ARN, cluster, log group, and S3 location. Inspect the
 task with `aws ecs describe-tasks` and follow logs with
@@ -110,12 +112,56 @@ for compatibility with older clients.
 Silver publication waits for a successful dbt build and all production data
 tests. Follow the current manifest; earlier artifact versions may remain in S3.
 
+## Add turns to an existing Silver snapshot
+
+After deploying the new image and Terraform configuration, use the same run slug
+and snapshot ID as the completed Silver v3 job. No Langfuse access or time range
+is needed:
+
+```sh
+analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline enrich \
+  --run-slug RUN --snapshot EXISTING-SNAPSHOT
+```
+
+`enrich` reads the current bucket's `runs/RUN/SNAPSHOT/silver/manifest.json` and
+verifies the referenced v3 DuckDB file against its size and SHA-256. It writes
+only to `crux-analysis-silver-v2-ACCOUNT-REGION`. The v2 bucket name and output
+version are independent of the source Silver schema version (v3).
+
+Use `runs/RUN/SNAPSHOT/silver/manifest.json` in the v2 bucket to locate the
+database and Parquet files. It is written last, so a failed build or upload
+does not replace a previous completion manifest. Artifact paths include the
+source database hash and the output file's hash. The manifest records the
+original bucket, manifest key and canonical JSON hash, and the original database
+checksum.
+
+The new DuckDB retains all original relations, including `stg_langfuse`, and
+adds the tables below. The eight original Silver Parquet tables are re-exported
+from the verified database; the three new tables also get Parquet files. Bronze
+exports and dbt artifacts stay in the source bucket and are not copied.
+
+| Relation | Contents |
+| --- | --- |
+| `int_turns` | One row per ordinary PI `response` generation, including retries and missing requests |
+| `int_turn_items` | Message bodies keyed by a hash of their canonical JSON |
+| `int_turn_tools` | Tool bodies keyed the same way |
+| `int_turn_messages` | DuckDB view expanding each turn into its original message order |
+
+Turns compare against the last usable request in the same project and session,
+or in the same project and trace when the session is missing. The first usable
+request is the baseline. Later deltas count retained, new, and removed message
+occurrences without discarding duplicates or request order. They flag skipped
+snapshots, summary and fresh-context messages, and observed PI compactions.
+Non-PI responses and compaction generations are not themselves turns.
+
 ## Deployment
 
 Terraform >=1.10 and Docker are required. Terraform provisions S3, ECR, ECS,
-IAM, and CloudWatch, reusing the CRUX public subnet. Tasks have no inbound access
-and read Langfuse credentials from SSM at `/crux/system/env`. Secret values stay
-out of Terraform state.
+IAM, and CloudWatch, reusing the CRUX public subnet. Tasks have no inbound access.
+Bronze export reads Langfuse credentials from SSM at `/crux/system/env`. The
+separate `enrich` task role can only read the source Silver manifest and database
+and upload v2 artifacts; it has no SSM access. Secret values stay out of Terraform
+state.
 
 For the first deployment, create storage and migrate state to encrypted,
 versioned S3 with locking:
