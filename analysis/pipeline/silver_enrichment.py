@@ -5,9 +5,8 @@ from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 import duckdb
-from pyarrow import parquet
 
-from .dbt_runner import DBT_PROJECTS, DUCKDB_MEMORY_LIMIT, TABLES, build_dbt, export_tables
+from .dbt_runner import DBT_PROJECTS, DUCKDB_MEMORY_LIMIT, build_dbt
 from .records import Record, fingerprint
 from .s3_store import S3Store
 from .threads import THREAD_TABLES, add_threads
@@ -17,6 +16,16 @@ SOURCE_SCHEMA_VERSION = 3
 SCHEMA_VERSION = 2
 MANIFEST = "silver/manifest.json"
 _PHASE_3_INPUTS = ("int_traces", "int_sessions", *THREAD_TABLES, *TURN_TABLES)
+
+
+def enriched_database_key(prefix: str) -> str:
+    """Return the single publication key for a validated runs/RUN/SNAPSHOT prefix.
+
+    :param prefix: Run and snapshot namespace shared with the source.
+    :returns: Exact key of the published DuckDB file.
+    """
+    run_slug = prefix.split("/")[1]
+    return f"{prefix}/silver/v{SCHEMA_VERSION}/{run_slug}.duckdb"
 
 
 def artifact(path: Path) -> Record:
@@ -67,26 +76,10 @@ class SilverEnrichment:
             raise ValueError("Source Silver database does not match its manifest")
         return stage
 
-    def _upload(self, path: Path, source_digest: str) -> Record:
-        """Upload a closed artifact at a content-addressed v2 key.
-
-        :param path: Staged output file.
-        :param source_digest: Verified SHA-256 of the original Silver database.
-        :returns: Catalog entry with the file size, hash, and destination key.
-        """
-        entry = artifact(path)
-        key = f"{self.destination.prefix}/silver/v{SCHEMA_VERSION}/{source_digest}/{entry['sha256']}/{path.name}"
-        self.destination.client.upload_file(
-            str(path), self.destination.bucket, key, ExtraArgs={"ServerSideEncryption": "AES256"}
-        )
-        return {**entry, "key": key}
-
-    def _build(self, database: Path, tables: tuple[str, ...]) -> Path:
-        """Stage the stateful facts, run phase 3 dbt, then export the tested models.
+    def _build(self, database: Path) -> None:
+        """Stage the stateful facts, validate with dbt, and close a standalone database.
 
         :param database: Verified, private copy of the phase 2 database.
-        :param tables: Final relation names to export to Parquet.
-        :returns: Directory containing the dbt manifest and run results.
         """
         with duckdb.connect(str(database), config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4}) as db:
             add_threads(db)
@@ -101,44 +94,30 @@ class SilverEnrichment:
         with duckdb.connect(str(database), config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4}) as db:
             for table in _PHASE_3_INPUTS:
                 db.execute(f"drop table phase_3_input_{table}")
-            export_tables(db, self.scratch, tables)
-        return project / "target"
+            db.execute("checkpoint")
 
-    def run(self) -> Record:
-        """Build all artifacts locally, then publish the completion manifest last.
+    def run(self) -> str:
+        """Build and validate locally, then publish one database with source lineage in S3 metadata.
 
-        :returns: V2 manifest with a local artifact inventory and source lineage.
+        :returns: S3 key of the successfully uploaded database.
         """
         original = self.source.get_json(MANIFEST)
         database = self._stage_database(original)
-        tables = TABLES + THREAD_TABLES + TURN_TABLES
-        dbt_artifacts = self._build(database, tables)
-        source_digest = original["database"]["sha256"]
-        report = {
-            "status": "complete",
-            "schema_version": SCHEMA_VERSION,
-            "run_slug": original["run_slug"],
-            "source_silver": {
-                "bucket": self.source.bucket,
-                "manifest_key": f"{self.source.prefix}/{MANIFEST}",
-                "manifest_sha256": fingerprint(original),
-                "schema_version": SOURCE_SCHEMA_VERSION,
-                "database": original["database"],
+        self._build(database)
+        key = enriched_database_key(self.destination.prefix)
+        self.destination.client.upload_file(
+            str(database),
+            self.destination.bucket,
+            key,
+            ExtraArgs={
+                "ServerSideEncryption": "AES256",
+                "Metadata": {
+                    "source-bucket": self.source.bucket,
+                    "source-manifest-key": f"{self.source.prefix}/{MANIFEST}",
+                    "source-manifest-sha256": fingerprint(original),
+                    "source-database-key": original["database"]["key"],
+                    "source-database-sha256": original["database"]["sha256"],
+                },
             },
-            "database": self._upload(database, source_digest),
-            "tables": {},
-            "dbt": {"artifacts": {}},
-        }
-        for name in tables:
-            path = self.scratch / f"{name}.parquet"
-            report["tables"][name] = {
-                **self._upload(path, source_digest),
-                "records": parquet.ParquetFile(path).metadata.num_rows,
-            }
-        for name in ("manifest", "run_results"):
-            path = dbt_artifacts / f"{name}.json"
-            target = self.scratch / f"dbt_{name}.json"
-            path.rename(target)
-            report["dbt"]["artifacts"][name] = self._upload(target, source_digest)
-        self.destination.put_json(MANIFEST, report)
-        return report
+        )
+        return key

@@ -9,6 +9,7 @@ from pathlib import Path
 import boto3
 
 from analysis.pipeline.phase_cli import phase_arguments
+from analysis.pipeline.silver_enrichment import enriched_database_key
 
 
 def main() -> None:
@@ -30,14 +31,15 @@ def main() -> None:
         "--snapshot",
         args.snapshot,
     ]
+    prefix = f"runs/{args.run_slug}/{args.snapshot}"
     if args.stage == "enrich":
         task_definition = config.get("enrichment_task_definition")
         if not task_definition:
             raise RuntimeError("Deploy the Silver v2 task definition before launching enrich")
-        bucket = config["silver_v2_bucket"]
+        artifacts = f"s3://{config['silver_v2_bucket']}/{enriched_database_key(prefix)}"
     else:
         task_definition = config["task_definition"]
-        bucket = config["bucket"]
+        artifacts = f"s3://{config['bucket']}/{prefix}/"
         command += ["--from-time", args.from_time, "--to-time", args.to_time]
     token = hashlib.sha256(json.dumps([task_definition, command]).encode()).hexdigest()
     result = boto3.client("ecs", region_name=config["region"]).run_task(
@@ -63,7 +65,7 @@ def main() -> None:
                 "task_arn": result["tasks"][0]["taskArn"],
                 "cluster": config["cluster"],
                 "log_group": config["log_group"],
-                "artifacts": f"s3://{bucket}/runs/{args.run_slug}/{args.snapshot}/",
+                "artifacts": artifacts,
             }
         )
     )

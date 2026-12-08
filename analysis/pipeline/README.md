@@ -4,7 +4,7 @@ Export a CRUX run from Langfuse, then build tables for analysis:
 
 1. **Bronze export:** original observations and HTTP responses, preserved 1:1.
 2. **Silver dedupe:** dbt builds the Silver v3 tables from verified Bronze.
-3. **Silver v2 enrichment:** dbt builds and validates the enriched tables, then the job publishes them to the separate v2 bucket.
+3. **Silver v2 enrichment:** dbt builds and validates the enriched relations, then the job publishes one DuckDB file to the separate v2 bucket.
 
 Jobs run on AWS Fargate and write to private S3 storage. All commands below run
 from the repository root.
@@ -62,7 +62,8 @@ matches with empty session IDs.
 The launcher prints the task ARN, cluster, log group, and S3 location. Inspect the
 task with `aws ecs describe-tasks` and follow logs with
 `aws logs tail /ecs/crux-analysis --follow`. A stage succeeds only when its task
-exits zero and its completion manifest is present.
+exits zero and its output is present: a completion manifest for phases 1 and 2,
+or the DuckDB file for phase 3.
 
 ## Outputs
 
@@ -129,12 +130,20 @@ verifies the referenced v3 DuckDB file against its size and SHA-256. It writes
 only to `crux-analysis-silver-v2-ACCOUNT-REGION`. The v2 bucket name and output
 version are independent of the source Silver schema version (v3).
 
-Use `runs/RUN/SNAPSHOT/silver/manifest.json` in the v2 bucket to locate the
-database and Parquet files. It is written last, so a failed build or upload
-does not replace a previous completion manifest. Artifact paths include the
-source database hash and the output file's hash. The manifest records the
-original bucket, manifest key and canonical JSON hash, and the original database
-checksum. It also points to the phase 3 dbt manifest and run results.
+Phase 3 publishes one standalone file at `runs/RUN/SNAPSHOT/silver/v2/RUN.duckdb`
+in the v2 bucket. For example, the file for `mllm-misuse-full-v3` is:
+
+```text
+s3://crux-analysis-silver-v2-881004720495-us-east-1/runs/mllm-misuse-full-v3/full-20261203-a/silver/v2/mllm-misuse-full-v3.duckdb
+```
+
+The launcher prints the expected file URI, and the task uploads the file only
+after dbt validation. A successful rerun replaces the object at the same key;
+a failed build or incomplete upload leaves any previous object in place. S3
+object metadata records the source bucket, manifest and database keys, and
+their SHA-256 hashes. Phase 3 does not upload a separate manifest, Parquet
+files, or dbt artifacts. Existing outputs from the older v2 layout are not
+removed automatically.
 
 Phase 2 models are tagged `phase_2` in [the existing dbt project](dbt/).
 [The phase 3 dbt project](dbt/phase_3_silver_v2/) projects the v2 dimensions,
@@ -147,10 +156,8 @@ The new DuckDB retains the original relations, including `stg_langfuse`, and
 adds the tables below. In v2, `int_traces` and `int_sessions` keep their original
 rows, IDs, and metadata (including `coverage_scope`), but drop derived counts
 and time bounds. Those summaries can be computed from `int_observations`, using
-`int_thread_observations` for thread membership. The eight original Silver
-tables and the five new tables are exported to Parquet with their v2 schemas.
-Bronze exports and phase 2 dbt artifacts stay in the source bucket and are not
-copied.
+`int_thread_observations` for thread membership. Bronze exports and phase 2 dbt
+artifacts stay in the source bucket and are not copied.
 
 | Relation | Contents |
 | --- | --- |
@@ -188,7 +195,7 @@ Terraform >=1.10 and Docker are required. Terraform provisions S3, ECR, ECS,
 IAM, and CloudWatch, reusing the CRUX public subnet. Tasks have no inbound access.
 Bronze export reads Langfuse credentials from SSM at `/crux/system/env`. The
 separate `enrich` task role can only read the source Silver manifest and database
-and upload v2 artifacts; it has no SSM access. Secret values stay out of Terraform
+and upload v2 DuckDB files; it has no SSM access. Secret values stay out of Terraform
 state.
 
 For the first deployment, create storage and migrate state to encrypted,
