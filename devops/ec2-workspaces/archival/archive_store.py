@@ -10,6 +10,60 @@ from typing import Any, NotRequired, TypedDict
 
 from local_archive_utils import ArchiveError, command, digest, restore
 
+READERS = Path(__file__).with_name("archive_readers.json")
+ROLE_ARN = re.compile(r"arn:aws:iam::\d{12}:role/(?:[\w+=,.@-]+/)*[\w+=,.@-]{1,64}", re.ASCII)
+
+
+def reader_role_arns() -> list[str]:
+    """Read the committed IAM roles that may list and download run archives.
+
+    File access errors propagate as ``OSError``.
+
+    :returns: Distinct role ARNs in file order, possibly empty.
+    :raises ArchiveError: The file is not JSON or lacks a list of distinct, exact IAM role ARNs.
+    """
+    try:
+        readers = json.loads(READERS.read_text())
+    except json.JSONDecodeError as exc:
+        raise ArchiveError(f"{READERS.name} is not valid JSON.") from exc
+    arns = readers.get("reader_role_arns") if isinstance(readers, dict) else None
+    if (
+        not isinstance(arns, list)
+        or not all(isinstance(arn, str) and ROLE_ARN.fullmatch(arn) for arn in arns)
+        or len(set(arns)) != len(arns)
+    ):
+        raise ArchiveError(f"{READERS.name} must list distinct IAM role ARNs under reader_role_arns.")
+    return arns
+
+
+def reader_statements(bucket: str, arns: list[str]) -> list[dict[str, object]]:
+    """Build bucket policy statements that let the listed roles read run archives only.
+
+    :param bucket: Archive bucket name.
+    :param arns: IAM roles granted access, usually in other accounts.
+    :returns: A prefix-limited listing grant and an object read grant, or nothing when no roles are listed.
+    """
+    if not arns:
+        return []
+    principal = {"AWS": arns}
+    return [
+        {
+            "Sid": "ArchiveReadersList",
+            "Effect": "Allow",
+            "Principal": principal,
+            "Action": "s3:ListBucket",
+            "Resource": f"arn:aws:s3:::{bucket}",
+            "Condition": {"StringLike": {"s3:prefix": ["runs/*"]}},
+        },
+        {
+            "Sid": "ArchiveReadersGet",
+            "Effect": "Allow",
+            "Principal": principal,
+            "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+            "Resource": f"arn:aws:s3:::{bucket}/runs/*",
+        },
+    ]
+
 
 class BundleVersion(TypedDict):
     """Describe the object and checksum needed to verify a downloaded S3 version."""
@@ -67,8 +121,11 @@ class Store:
     def ensure_bucket(self) -> None:
         """Create or harden the private, versioned, encrypted archive bucket.
 
-        :raises ArchiveError: An AWS operation fails or versioning is not enabled after configuration.
+        Replaces the bucket policy with the TLS requirement and read access for the committed reader roles.
+
+        :raises ArchiveError: The reader list is invalid, an AWS operation fails, or versioning is not enabled.
         """
+        readers = reader_role_arns()
         owned = {item["Name"] for item in self.aws("s3api", "list-buckets")["Buckets"]}
         if self.bucket not in owned:
             options = (
@@ -113,7 +170,8 @@ class Store:
                     "Action": "s3:*",
                     "Resource": [f"arn:aws:s3:::{self.bucket}", f"arn:aws:s3:::{self.bucket}/*"],
                     "Condition": {"Bool": {"aws:SecureTransport": "false"}},
-                }
+                },
+                *reader_statements(self.bucket, readers),
             ],
         }
         self.aws("s3api", "put-bucket-policy", "--bucket", self.bucket, "--policy", json.dumps(policy))
