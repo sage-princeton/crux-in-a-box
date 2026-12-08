@@ -154,15 +154,15 @@ python archive_workspace.py verify "$config" "$receipt"
 
 [archive_readers.json](archive_readers.json) lists the IAM roles, usually in other AWS accounts, that may read archived runs. Each entry must be an exact role ARN such as `arn:aws:iam::123456789012:role/archive-reader`. Account roots, users and wildcards are rejected. Listed roles can list and download anything under `runs/`, including older versions, but cannot change or delete it.
 
-Every `upload` and `bucket` command replaces the bucket policy using this file, so a grant added by hand in the AWS console is removed the next time either runs. Change access only through this file.
+Every `upload` and `ensure_bucket` command replaces the bucket policy using this file, so a grant added by hand in the AWS console is removed the next time either runs. Change access only through this file.
 
 ```sh
 # After the change to archive_readers.json is merged, apply it without uploading anything.
 # Each listed role must already exist, or S3 rejects the policy.
-python archive_workspace.py bucket "$config"
+python archive_workspace.py ensure_bucket "$config"
 ```
 
-To remove access, delete the ARN from the file and run `bucket` again. If a listed role is deleted and recreated, run `bucket` again to restore its access.
+To remove access, delete the ARN from the file and run `ensure_bucket` again. If a listed role is deleted and recreated, run `ensure_bucket` again to restore its access.
 
 The reader's account must also allow its role to read the bucket. An administrator there attaches a policy like this one to the role:
 

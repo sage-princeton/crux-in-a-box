@@ -8,7 +8,7 @@ Usage from this directory::
     python archive_workspace.py redact CONFIG STAGE  # if upload requests redaction
     python archive_workspace.py upload CONFIG STAGE
     python archive_workspace.py verify CONFIG RECEIPT_URI
-    python archive_workspace.py bucket CONFIG  # apply archive_readers.json without an upload
+    python archive_workspace.py ensure_bucket CONFIG  # apply archive_readers.json without an upload
 
 See ``README.md`` for redaction and retry instructions.
 """
@@ -54,7 +54,7 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    for name in ("copy", "redact", "upload", "verify", "bucket"):
+    for name in ("copy", "redact", "upload", "verify", "ensure_bucket"):
         action = actions.add_parser(name)
         action.add_argument("config", type=Path)
         if name in ("redact", "upload"):
@@ -86,7 +86,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.action == "redact":
             ArchiveStage(args.stage, config, args.config.parent).redact()
             return 0
-        if args.action == "bucket":
+        if args.action == "ensure_bucket":
             store = Store(config)
             store.ensure_bucket()
             print(store.bucket)

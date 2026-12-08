@@ -337,13 +337,13 @@ class StoreTests(unittest.TestCase):
         """The repository's reader list parses and contains only exact role ARNs."""
         self.assertIsInstance(storage.reader_role_arns(), list)
 
-    def test_bucket_action_applies_policy_without_an_upload(self) -> None:
-        """The bucket action configures the bucket and its readers without a stage."""
+    def test_ensure_bucket_action_applies_policy_without_an_upload(self) -> None:
+        """The ensure_bucket action configures the bucket and its readers without a stage."""
         with tempfile.TemporaryDirectory() as temp:
             config = Path(temp) / "workspace.conf"
             config.write_text("AWS_PROFILE=main\nAWS_REGION=us-east-1\nRUN_SLUG=test\n")
             with patch.object(controller, "Store") as store, redirect_stdout(io.StringIO()):
-                self.assertEqual(controller.main(["bucket", str(config)]), 0)
+                self.assertEqual(controller.main(["ensure_bucket", str(config)]), 0)
         store.assert_called_once_with({"AWS_PROFILE": "main", "AWS_REGION": "us-east-1", "RUN_SLUG": "test"})
         store.return_value.ensure_bucket.assert_called_once_with()
 
