@@ -9,8 +9,8 @@ run "no_readers_keeps_transport_only_policies" {
     error_message = "Artifacts bucket must only deny insecure transport when no readers are configured."
   }
   assert {
-    condition     = length(jsondecode(aws_s3_bucket_policy.storage["state"].policy).Statement) == 1
-    error_message = "State bucket must only deny insecure transport."
+    condition     = alltrue([for name, policy in aws_s3_bucket_policy.storage : length(jsondecode(policy.policy).Statement) == 1 if name != "artifacts"])
+    error_message = "Other buckets must only deny insecure transport."
   }
 }
 
@@ -46,8 +46,12 @@ run "readers_get_listing_and_silver_objects_only" {
     error_message = "Artifacts bucket must add exactly the list and read statements."
   }
   assert {
-    condition     = length(jsondecode(aws_s3_bucket_policy.storage["state"].policy).Statement) == 1
-    error_message = "State bucket must never grant readers access."
+    condition     = alltrue([for name, policy in aws_s3_bucket_policy.storage : length(jsondecode(policy.policy).Statement) == 1 if name != "artifacts"])
+    error_message = "Other buckets must never grant readers access."
+  }
+  assert {
+    condition     = keys(aws_s3_bucket_policy.storage) == ["artifacts", "silver_v2", "state"]
+    error_message = "Reader checks must cover every bucket."
   }
 }
 

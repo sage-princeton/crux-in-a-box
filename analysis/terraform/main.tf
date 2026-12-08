@@ -24,8 +24,10 @@ locals {
     },
   ]
   bucket_reader_statements = {
-    artifacts = [for statement in local.silver_readers : statement if length(var.silver_reader_role_arns) > 0]
-    state     = []
+    for bucket in keys(local.buckets) : bucket => [
+      for statement in local.silver_readers : statement
+      if bucket == "artifacts" && length(var.silver_reader_role_arns) > 0
+    ]
   }
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }

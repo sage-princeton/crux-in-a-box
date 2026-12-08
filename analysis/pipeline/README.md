@@ -235,7 +235,7 @@ terraform -chdir=analysis/terraform apply release.tfplan
 
 Keep supplying that digest in later plans, or save it in the ignored
 `analysis/terraform/release.tfvars.json` and use `-var-file=release.tfvars.json`.
-Leaving the digest out removes the job definition.
+Leaving the digest out removes the job definitions.
 
 ### Sharing silver datasets with another AWS account
 
