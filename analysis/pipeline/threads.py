@@ -211,13 +211,6 @@ def add_threads(db: duckdb.DuckDBPyConnection) -> None:
     db.register("thread_membership_rows", memberships)
     db.register("thread_identity_rows", threads)
     db.execute("create table int_thread_observations as select * from thread_membership_rows")
-    db.execute("""
-        create table int_threads as
-        select t.*, count(*) as observation_count, count(distinct o.trace_id) as trace_count,
-               min(o.start_time) as first_start_time, max(o.end_time) as last_end_time
-        from thread_identity_rows t join int_thread_observations m using (project_id, thread_id)
-        join int_observations o using (project_id, observation_id)
-        group by all
-    """)
+    db.execute("create table int_threads as select * from thread_identity_rows")
     db.unregister("thread_membership_rows")
     db.unregister("thread_identity_rows")

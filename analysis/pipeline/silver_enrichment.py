@@ -15,6 +15,16 @@ from .turns import TURN_TABLES, add_turns
 SOURCE_SCHEMA_VERSION = 3
 SCHEMA_VERSION = 2
 MANIFEST = "silver/manifest.json"
+_V3_ROLLUPS = {
+    "int_traces": (
+        "selected_start_time",
+        "selected_end_time",
+        "observation_count",
+        "tool_call_count",
+        "selected_root_count",
+    ),
+    "int_sessions": ("selected_start_time", "selected_end_time", "observation_count", "trace_count"),
+}
 
 
 def artifact(path: Path) -> Record:
@@ -91,6 +101,8 @@ class SilverEnrichment:
             str(database),
             config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4, "storage_compatibility_version": "v1.1.0"},
         ) as db:
+            for table, columns in _V3_ROLLUPS.items():
+                db.execute(f"create or replace table {table} as select * exclude ({', '.join(columns)}) from {table}")
             add_threads(db)
             db.begin()
             add_turns(db)

@@ -135,14 +135,17 @@ source database hash and the output file's hash. The manifest records the
 original bucket, manifest key and canonical JSON hash, and the original database
 checksum.
 
-The new DuckDB retains all original relations, including `stg_langfuse`, and
-adds the tables below. The eight original Silver Parquet tables are re-exported
-from the verified database; the five new tables also get Parquet files. Bronze
-exports and dbt artifacts stay in the source bucket and are not copied.
+The new DuckDB retains the original relations, including `stg_langfuse`, and
+adds the tables below. In v2, `int_traces` and `int_sessions` keep their original
+rows, IDs, and metadata (including `coverage_scope`), but drop derived counts
+and time bounds. Those summaries can be computed from `int_observations`, using
+`int_thread_observations` for thread membership. The eight original Silver
+tables and the five new tables are exported to Parquet with their v2 schemas.
+Bronze exports and dbt artifacts stay in the source bucket and are not copied.
 
 | Relation | Contents |
 | --- | --- |
-| `int_threads` | One row per identified thread, with source identity, time bounds, and observation/trace counts |
+| `int_threads` | One row per identified thread, with project, thread ID, kind, and source ID |
 | `int_thread_observations` | One row per observation, with thread ID, evidence anchor, and assignment reason; unresolved rows have a null thread ID |
 | `int_turns` | One row per ordinary PI `response` generation, including retries and missing requests, linked by `thread_id` |
 | `int_turn_items` | Message bodies keyed by a hash of their canonical JSON |

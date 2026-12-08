@@ -52,8 +52,10 @@ def test_sdk_resume_does_not_merge_by_role(db: duckdb.DuckDBPyConnection) -> Non
     """)
     add_threads(db)
     assert db.sql("""
-        select thread_kind, trace_count, observation_count from int_threads
-        order by thread_kind desc, trace_count desc
+        select t.thread_kind, count(distinct o.trace_id), count(*) from int_threads t
+        join int_thread_observations m using (project_id, thread_id)
+        join int_observations o using (project_id, observation_id)
+        group by t.thread_id, t.thread_kind order by t.thread_kind desc, count(distinct o.trace_id) desc
     """).fetchall() == [("sdk_delegate_task", 2, 10), ("sdk_delegate_task", 1, 5), ("sdk_agent_execution", 1, 4)]
     assert db.execute("""
         select anchor_observation_id, assignment_evidence from int_thread_observations where observation_id = 'w2tool'
@@ -94,18 +96,18 @@ def test_codex_native_identity_and_dispatch_ownership(db: duckdb.DuckDBPyConnect
     """)
     add_threads(db)
     assert db.sql("""
-        select m.observation_id, t.thread_kind, t.trace_count, m.assignment_evidence
+        select m.observation_id, t.thread_kind, t.source_id, m.assignment_evidence
         from int_thread_observations m left join int_threads t using (project_id, thread_id)
         where m.observation_id in ('dispatch', 'first', 'resumed', 'native', 'event', 'conflict_u1', 'fallback')
         order by m.observation_id
     """).fetchall() == [
         ("conflict_u1", None, None, "ambiguous_native_thread"),
-        ("dispatch", "pi_session", 1, "pi_agent_session"),
-        ("event", "codex", 3, "codex_native_id"),
-        ("fallback", "coding_execution", 1, "coding_child"),
-        ("first", "codex", 3, "codex_native_id"),
-        ("native", "codex", 3, "codex_native_id"),
-        ("resumed", "codex", 3, "codex_native_id"),
+        ("dispatch", "pi_session", "same", "pi_agent_session"),
+        ("event", "codex", "native-thread", "codex_native_id"),
+        ("fallback", "coding_execution", "fallback", "coding_child"),
+        ("first", "codex", "native-thread", "codex_native_id"),
+        ("native", "codex", "native-thread", "codex_native_id"),
+        ("resumed", "codex", "native-thread", "codex_native_id"),
     ]
 
 

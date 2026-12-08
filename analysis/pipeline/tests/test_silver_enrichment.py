@@ -111,8 +111,21 @@ def s3(tmp_path: Path) -> MemoryS3:
             create table int_tags (tag_id varchar, namespace varchar, name varchar, value_type varchar, value_json varchar);
             create table int_tag_assignments (project_id varchar, entity_type varchar, entity_id varchar,
                                               tag_id varchar, origin varchar);
+            create table int_traces (project_id varchar, trace_id varchar, trace_name varchar, release varchar,
+                                     selected_start_time timestamptz, selected_end_time timestamptz,
+                                     observation_count bigint, tool_call_count bigint, selected_root_count bigint,
+                                     coverage_scope varchar);
+            insert into int_traces values
+                ('p', 'a', 'main', 'release1', to_timestamp(1), to_timestamp(4), 6, 2, 1, 'selected_observations'),
+                ('p', 'b', null, null, to_timestamp(5), to_timestamp(8), 6, 1, 1, 'selected_observations');
+            create table int_sessions (project_id varchar, session_id varchar, selected_start_time timestamptz,
+                                       selected_end_time timestamptz, observation_count bigint, trace_count bigint,
+                                       coverage_scope varchar);
+            insert into int_sessions values
+                ('p', 'same', to_timestamp(1), to_timestamp(8), 12, 2, 'selected_observations'),
+                ('q', 'same', null, null, 1, 1, 'selected_observations');
         """)
-        for name in set(TABLES) - {"int_observations", "int_payloads", "int_tags", "int_tag_assignments"}:
+        for name in ("int_models", "int_tools"):
             db.execute(f"create table {name} as select 1 as original_row")
         db.executemany(
             "insert into int_payloads values (?, ?)",
@@ -161,7 +174,7 @@ def enrichment(s3: MemoryS3, scratch: Path) -> SilverEnrichment:
 
 
 def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
-    """Publish the original relations and turn deltas, with the manifest written last.
+    """Publish Silver v2 relations, with the manifest written last.
 
     :param s3: Synthetic source snapshot.
     :param tmp_path: Local scratch directory.
@@ -184,17 +197,32 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
             assert parquet.ParquetFile(file).metadata.num_rows == entry["records"]
     original = tmp_path / "original.duckdb"
     assert original.read_bytes() == s3.objects["current", DATABASE]
+    dimension_columns = {
+        "int_traces": ["project_id", "trace_id", "trace_name", "release", "coverage_scope"],
+        "int_sessions": ["project_id", "session_id", "coverage_scope"],
+        "int_threads": ["project_id", "thread_kind", "source_id", "thread_id"],
+    }
     with duckdb.connect(str(tmp_path / "analysis.duckdb"), read_only=True) as db:
         db.execute(f"attach '{str(original).replace("'", "''")}' as original_snapshot (read_only)")
+        for name, columns in dimension_columns.items():
+            assert db.table(name).columns == columns
+            parquet_file = tmp_path / f"{name}.parquet"
+            assert parquet.read_schema(parquet_file).names == columns
+            assert (
+                db.table(name).order(", ".join(columns)).fetchall()
+                == db.read_parquet(str(parquet_file)).order(", ".join(columns)).fetchall()
+            )
         for name in ("stg_langfuse", *TABLES):
-            assert db.sql(f"(from {name}) except all (from original_snapshot.{name})").fetchall() == []
-            assert db.sql(f"(from original_snapshot.{name}) except all (from {name})").fetchall() == []
+            columns_sql = ", ".join(dimension_columns[name]) if name in dimension_columns else "*"
+            source = f"select {columns_sql} from original_snapshot.{name}"
+            assert db.sql(f"(from {name}) except all ({source})").fetchall() == []
+            assert db.sql(f"({source}) except all (from {name})").fetchall() == []
         assert db.sql("""
-            select t.observation_id, s.thread_kind, s.trace_count
+            select t.observation_id, s.thread_kind, s.source_id
             from int_turns t join int_thread_observations m using (project_id, observation_id, thread_id)
             join int_threads s using (project_id, thread_id) order by t.start_time
-        """).fetchall() == [(name, "pi_session", 2) for name in ("r1", "gap", "r2", "r3")] + [
-            ("separate", "pi_trace", 1)
+        """).fetchall() == [(name, "pi_session", "same") for name in ("r1", "gap", "r2", "r3")] + [
+            ("separate", "pi_trace", "c")
         ]
         assert db.sql("""
             select observation_id, usable_turn_number, snapshot_status, previous_observation_id,
