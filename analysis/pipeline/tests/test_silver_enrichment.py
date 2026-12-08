@@ -24,7 +24,7 @@ from analysis.pipeline.turns import TURN_TABLES, parse_snapshot
 RUN = "mllm-misuse-full-v3"
 PREFIX = f"runs/{RUN}/snapshot"
 DATABASE = f"{PREFIX}/silver/v3/analysis.duckdb"
-PUBLISHED = f"{PREFIX}/silver/v2/{RUN}.duckdb"
+PUBLISHED = f"{RUN}.duckdb"
 
 
 class MemoryS3:
@@ -176,7 +176,7 @@ def enrichment(s3: MemoryS3, scratch: Path) -> SilverEnrichment:
     :param scratch: Work directory for staged artifacts.
     :returns: The job configured to read and write through the fixture store.
     """
-    return SilverEnrichment(S3Store(s3, "current", PREFIX), S3Store(s3, "v2", PREFIX), scratch)
+    return SilverEnrichment(S3Store(s3, "current", PREFIX), "v2", scratch)
 
 
 def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
@@ -318,16 +318,20 @@ def test_failed_upload_keeps_previous_database(s3: MemoryS3, tmp_path: Path) -> 
     """
     key = ("v2", PUBLISHED)
     previous = s3.objects["current", DATABASE]
+    previous_metadata = {"source-manifest-key": f"runs/{RUN}/previous-snapshot/{MANIFEST}"}
     s3.objects[key] = previous
+    s3.metadata[key] = previous_metadata
     s3.fail_on = f"{RUN}.duckdb"
     with pytest.raises(RuntimeError, match="simulated upload failure"):
         enrichment(s3, tmp_path / "failed").run()
     assert s3.writes == []
     assert s3.objects[key] == previous
+    assert s3.metadata[key] == previous_metadata
     s3.fail_on = ""
     enrichment(s3, tmp_path / "retry").run()
     assert s3.writes == [key]
     assert s3.objects[key] != previous
+    assert s3.metadata[key]["source-manifest-key"] == f"{PREFIX}/{MANIFEST}"
 
 
 def test_enrich_empty_turn_tables(s3: MemoryS3, tmp_path: Path) -> None:
@@ -359,7 +363,7 @@ def test_reject_same_bucket(tmp_path: Path) -> None:
     """
     store = S3Store(MemoryS3(), "current", PREFIX)
     with pytest.raises(ValueError, match="distinct buckets"):
-        SilverEnrichment(store, store, tmp_path)
+        SilverEnrichment(store, store.bucket, tmp_path)
 
 
 @pytest.mark.parametrize("stage", ["3", "enrich"])

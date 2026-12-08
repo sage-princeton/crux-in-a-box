@@ -13,19 +13,17 @@ from .threads import THREAD_TABLES, add_threads
 from .turns import TURN_TABLES, add_turns
 
 SOURCE_SCHEMA_VERSION = 3
-SCHEMA_VERSION = 2
 MANIFEST = "silver/manifest.json"
 _PHASE_3_INPUTS = ("int_traces", "int_sessions", *THREAD_TABLES, *TURN_TABLES)
 
 
-def enriched_database_key(prefix: str) -> str:
-    """Return the single publication key for a validated runs/RUN/SNAPSHOT prefix.
+def enriched_database_key(run_slug: str) -> str:
+    """Return the single publication key for a validated run slug.
 
-    :param prefix: Run and snapshot namespace shared with the source.
-    :returns: Exact key of the published DuckDB file.
+    :param run_slug: Run identifier without path separators.
+    :returns: Exact key at the root of the output bucket.
     """
-    run_slug = prefix.split("/")[1]
-    return f"{prefix}/silver/v{SCHEMA_VERSION}/{run_slug}.duckdb"
+    return f"{run_slug}.duckdb"
 
 
 def artifact(path: Path) -> Record:
@@ -41,17 +39,17 @@ def artifact(path: Path) -> Record:
 class SilverEnrichment:
     """Read one verified Silver database and publish a self-contained v2 snapshot."""
 
-    def __init__(self, source: S3Store, destination: S3Store, scratch: Path) -> None:
-        """Bind the read-only input and isolated publishing namespace.
+    def __init__(self, source: S3Store, destination_bucket: str, scratch: Path) -> None:
+        """Bind the read-only input and separate publishing bucket.
 
         :param source: Current analysis artifact bucket and snapshot prefix.
-        :param destination: V2 artifact bucket with the same snapshot prefix.
+        :param destination_bucket: V2 bucket where run files are published at the root.
         :param scratch: Private task-local staging directory.
-        :raises ValueError: Source and destination do not identify separate buckets for the same snapshot.
+        :raises ValueError: Source and destination are the same bucket.
         """
-        if source.bucket == destination.bucket or source.prefix != destination.prefix:
-            raise ValueError("Enrich requires distinct buckets for the same snapshot")
-        self.source, self.destination, self.scratch = source, destination, scratch
+        if source.bucket == destination_bucket:
+            raise ValueError("Enrich requires distinct buckets")
+        self.source, self.destination_bucket, self.scratch = source, destination_bucket, scratch
 
     def _stage_database(self, manifest: Record) -> Path:
         """Download the manifest's exact database and verify its bytes before opening it.
@@ -104,10 +102,10 @@ class SilverEnrichment:
         original = self.source.get_json(MANIFEST)
         database = self._stage_database(original)
         self._build(database)
-        key = enriched_database_key(self.destination.prefix)
-        self.destination.client.upload_file(
+        key = enriched_database_key(original["run_slug"])
+        self.source.client.upload_file(
             str(database),
-            self.destination.bucket,
+            self.destination_bucket,
             key,
             ExtraArgs={
                 "ServerSideEncryption": "AES256",

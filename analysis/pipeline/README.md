@@ -130,18 +130,20 @@ verifies the referenced v3 DuckDB file against its size and SHA-256. It writes
 only to `crux-analysis-silver-v2-ACCOUNT-REGION`. The v2 bucket name and output
 version are independent of the source Silver schema version (v3).
 
-Phase 3 publishes one standalone file at `runs/RUN/SNAPSHOT/silver/v2/RUN.duckdb`
-in the v2 bucket. For example, the file for `mllm-misuse-full-v3` is:
+Phase 3 publishes one standalone file named `RUN.duckdb` at the root of the v2
+bucket. The snapshot ID selects the input, but is not part of the output key.
+For example, the file for `mllm-misuse-full-v3` is:
 
 ```text
-s3://crux-analysis-silver-v2-881004720495-us-east-1/runs/mllm-misuse-full-v3/full-20261203-a/silver/v2/mllm-misuse-full-v3.duckdb
+s3://crux-analysis-silver-v2-881004720495-us-east-1/mllm-misuse-full-v3.duckdb
 ```
 
 The launcher prints the expected file URI, and the task uploads the file only
-after dbt validation. A successful rerun replaces the object at the same key;
-a failed build or incomplete upload leaves any previous object in place. S3
-object metadata records the source bucket, manifest and database keys, and
-their SHA-256 hashes. Phase 3 does not upload a separate manifest, Parquet
+after dbt validation. Any successful publication for the same run replaces the
+current object, even if it uses a different source snapshot. S3 versioning keeps
+prior versions. A failed build or incomplete upload leaves the current object
+in place. S3 object metadata records the source bucket, manifest and database
+keys, and their SHA-256 hashes. Phase 3 does not upload a separate manifest, Parquet
 files, or dbt artifacts. Existing outputs from the older v2 layout are not
 removed automatically.
 

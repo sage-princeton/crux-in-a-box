@@ -36,7 +36,7 @@ def main() -> None:
         task_definition = config.get("enrichment_task_definition")
         if not task_definition:
             raise RuntimeError("Deploy the Silver v2 task definition before launching enrich")
-        artifacts = f"s3://{config['silver_v2_bucket']}/{enriched_database_key(prefix)}"
+        artifacts = f"s3://{config['silver_v2_bucket']}/{enriched_database_key(args.run_slug)}"
     else:
         task_definition = config["task_definition"]
         artifacts = f"s3://{config['bucket']}/{prefix}/"

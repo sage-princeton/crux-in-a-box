@@ -44,9 +44,9 @@ def main() -> None:
         if args.stage in {"dedupe", "all"}:
             SilverDataset(store, scratch / "dedupe").run()
         if args.stage == "enrich":
-            output = S3Store(client, os.environ["SILVER_V2_BUCKET"], store.prefix)
-            key = SilverEnrichment(store, output, scratch / "enrich").run()
-            artifacts = f"s3://{output.bucket}/{key}"
+            output_bucket = os.environ["SILVER_V2_BUCKET"]
+            key = SilverEnrichment(store, output_bucket, scratch / "enrich").run()
+            artifacts = f"s3://{output_bucket}/{key}"
     print(json.dumps({"status": "complete", "stage": args.stage, "artifacts": artifacts}))
 
 
