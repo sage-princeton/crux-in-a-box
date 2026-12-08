@@ -138,7 +138,7 @@ python archive_workspace.py upload "$config" "$stage"
 
 Upload and redaction run TruffleHog offline with its built-in detectors, shared patterns and literal values from the run and system secrets. Add shared patterns to [detectors.yml](detectors.yml).
 
-S3 retains bundles and receipts in a private, encrypted, versioned, HTTPS-only bucket named `crux-run-archives-<ACCOUNT>-<REGION>`. Repeating upload on the same content reuses the stored version and receipt.
+S3 retains bundles and receipts in a private, encrypted, versioned, HTTPS-only bucket named `crux-run-archives-<ACCOUNT>-<REGION>`. Only the bucket's own account and the roles listed in [archive_readers.json](archive_readers.json) can read it. Repeating upload on the same content reuses the stored version and receipt.
 
 ## Steps to Verify an Archive
 
@@ -149,3 +149,51 @@ receipt='s3://crux-run-archives-<ACCOUNT>-<REGION>/runs/<RUN-SLUG>/<DIGEST>/rece
 # Download the recorded S3 version and check its SHA-256, file manifest and required paths.
 python archive_workspace.py verify "$config" "$receipt"
 ```
+
+## Share Archives with Other AWS Accounts
+
+[archive_readers.json](archive_readers.json) lists the IAM roles, usually in other AWS accounts, that may read archived runs. Each entry must be an exact role ARN such as `arn:aws:iam::123456789012:role/archive-reader`. Account roots, users and wildcards are rejected. Listed roles can list and download anything under `runs/`, including older versions, but cannot change or delete it.
+
+Every `upload` and `ensure_bucket` command replaces the bucket policy using this file, so a grant added by hand in the AWS console is removed the next time either runs. Change access only through this file.
+
+```sh
+# After the change to archive_readers.json is merged, apply it without uploading anything.
+# Each listed role must already exist, or S3 rejects the policy.
+python archive_workspace.py ensure_bucket "$config"
+```
+
+To remove access, delete the ARN from the file and run `ensure_bucket` again. If a listed role is deleted and recreated, run `ensure_bucket` again to restore its access.
+
+The reader's account must also allow its role to read the bucket. An administrator there attaches a policy like this one to the role:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::crux-run-archives-<ACCOUNT>-<REGION>",
+      "Condition": {"StringLike": {"s3:prefix": ["runs/*"]}}
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "arn:aws:s3:::crux-run-archives-<ACCOUNT>-<REGION>/runs/*"
+    }
+  ]
+}
+```
+
+The bucket uses S3-managed encryption, so readers need no KMS key permissions. The bucket's account pays for downloads that leave its region, including downloads to a laptop.
+
+`verify` only works from the bucket's own account. A reader in another account downloads the exact version named in a receipt, checks it, and unpacks it:
+
+```sh
+# Values come from the receipt. Unpacked runs need two to six times the archive's size.
+aws s3api get-object --bucket "$bucket" --key "$key" --version-id "$version_id" bundle.tar.gz
+shasum -a 256 bundle.tar.gz # must equal the receipt's sha256
+mkdir restored && tar -xzf bundle.tar.gz -C restored
+```
+
+The unpacked directory contains `manifest.json`, which lists every file and its checksum, and `run/`, the archived workspace.

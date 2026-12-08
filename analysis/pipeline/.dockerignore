@@ -5,4 +5,6 @@ __pycache__
 .pytest_cache
 dbt/target
 dbt/logs
+dbt/phase_3_silver_v2/target
+dbt/phase_3_silver_v2/logs
 dbt/seeds/bronze_inventory.csv

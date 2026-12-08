@@ -3,6 +3,7 @@ locals {
   name = "crux-analysis"
   buckets = {
     artifacts = "${local.name}-${var.account_id}-${var.region}"
+    silver_v2 = "${local.name}-silver-v2-${var.account_id}-${var.region}"
     state     = "${local.name}-state-${var.account_id}-${var.region}"
   }
   silver_readers = [
@@ -29,6 +30,24 @@ locals {
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }
   }] })
+  pipeline_environment = [
+    { name = "ARTIFACT_BUCKET", value = aws_s3_bucket.storage["artifacts"].id },
+    { name = "AWS_DEFAULT_REGION", value = var.region }
+  ]
+  pipeline_container = {
+    name      = "pipeline"
+    image     = "${aws_ecr_repository.pipeline.repository_url}@${var.image_digest == null ? "" : var.image_digest}"
+    essential = true
+    command   = ["--help"]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.pipeline.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "pipeline"
+      }
+    }
+  }
 }
 
 resource "aws_s3_bucket" "storage" {
@@ -112,6 +131,21 @@ resource "aws_iam_role_policy" "task" {
     { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.region}:${var.account_id}:parameter/crux/system/env" }
   ] })
 }
+resource "aws_iam_role" "enrichment" {
+  name               = "${local.name}-silver-v2-task"
+  assume_role_policy = local.task_trust
+}
+resource "aws_iam_role_policy" "enrichment" {
+  role = aws_iam_role.enrichment.id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = ["s3:GetObject"], Resource = [
+      "${aws_s3_bucket.storage["artifacts"].arn}/runs/*/silver/manifest.json",
+      "${aws_s3_bucket.storage["artifacts"].arn}/runs/*/silver/v3/analysis.duckdb"
+    ] },
+    { Effect = "Allow", Action = ["s3:PutObject"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/runs/*/silver/manifest.json" },
+    { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/runs/*/silver/v2/*" }
+  ] })
+}
 resource "aws_ecs_task_definition" "pipeline" {
   count                    = var.image_digest == null ? 0 : 1
   family                   = local.name
@@ -126,22 +160,25 @@ resource "aws_ecs_task_definition" "pipeline" {
     cpu_architecture        = "ARM64"
   }
   ephemeral_storage { size_in_gib = 200 }
-  container_definitions = jsonencode([{
-    name      = "pipeline"
-    image     = "${aws_ecr_repository.pipeline.repository_url}@${var.image_digest}"
-    essential = true
-    command   = ["--help"]
-    environment = [
-      { name = "ARTIFACT_BUCKET", value = aws_s3_bucket.storage["artifacts"].id },
-      { name = "AWS_DEFAULT_REGION", value = var.region }
-    ]
-    logConfiguration = {
-      logDriver = "awslogs"
-      options = {
-        awslogs-group         = aws_cloudwatch_log_group.pipeline.name
-        awslogs-region        = var.region
-        awslogs-stream-prefix = "pipeline"
-      }
-    }
-  }])
+  container_definitions = jsonencode([merge(local.pipeline_container, { environment = local.pipeline_environment })])
+}
+resource "aws_ecs_task_definition" "enrichment" {
+  count                    = var.image_digest == null ? 0 : 1
+  family                   = "${local.name}-silver-v2"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = "4096"
+  memory                   = "16384"
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.enrichment.arn
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "ARM64"
+  }
+  ephemeral_storage { size_in_gib = 200 }
+  container_definitions = jsonencode([merge(local.pipeline_container, {
+    environment = concat(local.pipeline_environment, [
+      { name = "SILVER_V2_BUCKET", value = aws_s3_bucket.storage["silver_v2"].id }
+    ])
+  })])
 }
