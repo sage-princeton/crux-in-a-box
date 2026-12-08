@@ -238,6 +238,115 @@ class StoreTests(unittest.TestCase):
         for item in ("BucketOwnerEnforced", "BlockPublicAcls=true", "Status=Enabled", "AES256", "aws:SecureTransport"):
             self.assertIn(item, calls)
 
+    def applied_policy(self, readers: object) -> dict[str, object]:
+        """Run bucket setup with a reader list and return the bucket policy it applies.
+
+        :param readers: Content written to the reader list file.
+        :returns: Decoded bucket policy.
+        """
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "archive_readers.json"
+            path.write_text(json.dumps(readers))
+            with patch.object(storage.Store, "aws", return_value={"Account": "111111111111"}):
+                store = storage.Store(self.config)
+            responses = [{"Buckets": []}, {}, {}, {}, {}, {}, {}, {"Status": "Enabled"}]
+            with patch.object(storage, "READERS", path), patch.object(store, "aws", side_effect=responses) as run:
+                store.ensure_bucket()
+        args = next(call.args for call in run.call_args_list if "put-bucket-policy" in call.args)
+        policy: dict[str, object] = json.loads(args[args.index("--policy") + 1])
+        return policy
+
+    def test_no_reader_roles_keep_the_transport_only_policy(self) -> None:
+        """An empty reader list leaves only the deny for requests without TLS."""
+        policy = self.applied_policy({"reader_role_arns": []})
+        self.assertEqual(
+            policy["Statement"],
+            [
+                {
+                    "Effect": "Deny",
+                    "Principal": "*",
+                    "Action": "s3:*",
+                    "Resource": [
+                        "arn:aws:s3:::crux-run-archives-111111111111-us-east-1",
+                        "arn:aws:s3:::crux-run-archives-111111111111-us-east-1/*",
+                    ],
+                    "Condition": {"Bool": {"aws:SecureTransport": "false"}},
+                }
+            ],
+        )
+
+    def test_reader_roles_can_only_list_and_read_run_archives(self) -> None:
+        """Listed roles in other accounts get read-only access limited to the runs prefix."""
+        readers = ["arn:aws:iam::222222222222:role/archive-reader", "arn:aws:iam::333333333333:role/team/reviewer"]
+        statements = self.applied_policy({"reader_role_arns": readers})["Statement"]
+        assert isinstance(statements, list)
+        self.assertEqual(statements[0]["Condition"], {"Bool": {"aws:SecureTransport": "false"}})
+        bucket = "arn:aws:s3:::crux-run-archives-111111111111-us-east-1"
+        self.assertEqual(
+            statements[1:],
+            [
+                {
+                    "Sid": "ArchiveReadersList",
+                    "Effect": "Allow",
+                    "Principal": {"AWS": readers},
+                    "Action": "s3:ListBucket",
+                    "Resource": bucket,
+                    "Condition": {"StringLike": {"s3:prefix": ["runs/*"]}},
+                },
+                {
+                    "Sid": "ArchiveReadersGet",
+                    "Effect": "Allow",
+                    "Principal": {"AWS": readers},
+                    "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+                    "Resource": bucket + "/runs/*",
+                },
+            ],
+        )
+
+    def test_invalid_reader_list_fails_before_changing_the_bucket(self) -> None:
+        """Reject anything other than distinct, exact IAM role ARNs before any AWS request."""
+        reader = "arn:aws:iam::222222222222:role/reader"
+        invalid = (
+            '{"reader_role_arns": ["arn:aws:iam::222222222222:root"]}',
+            '{"reader_role_arns": ["arn:aws:iam::222222222222:user/alice"]}',
+            '{"reader_role_arns": ["arn:aws:iam::222222222222:role/*"]}',
+            '{"reader_role_arns": ["arn:aws:iam::22222222222:role/short-account"]}',
+            '{"reader_role_arns": ["*"]}',
+            json.dumps({"reader_role_arns": [reader, reader]}),
+            '{"reader_role_arns": [7]}',
+            json.dumps({"reader_role_arns": reader}),
+            '{"readers": []}',
+            "[]",
+            "{not json",
+        )
+        for content in invalid:
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / "archive_readers.json"
+                path.write_text(content)
+                with patch.object(storage.Store, "aws", return_value={"Account": "111111111111"}):
+                    store = storage.Store(self.config)
+                with (
+                    patch.object(storage, "READERS", path),
+                    patch.object(store, "aws") as run,
+                    self.assertRaisesRegex(archive.ArchiveError, "archive_readers.json"),
+                ):
+                    store.ensure_bucket()
+                run.assert_not_called()
+
+    def test_committed_reader_list_is_valid(self) -> None:
+        """The repository's reader list parses and contains only exact role ARNs."""
+        self.assertIsInstance(storage.reader_role_arns(), list)
+
+    def test_bucket_action_applies_policy_without_an_upload(self) -> None:
+        """The bucket action configures the bucket and its readers without a stage."""
+        with tempfile.TemporaryDirectory() as temp:
+            config = Path(temp) / "workspace.conf"
+            config.write_text("AWS_PROFILE=main\nAWS_REGION=us-east-1\nRUN_SLUG=test\n")
+            with patch.object(controller, "Store") as store, redirect_stdout(io.StringIO()):
+                self.assertEqual(controller.main(["bucket", str(config)]), 0)
+        store.assert_called_once_with({"AWS_PROFILE": "main", "AWS_REGION": "us-east-1", "RUN_SLUG": "test"})
+        store.return_value.ensure_bucket.assert_called_once_with()
+
     def test_publish_retry_preserves_existing_version(self) -> None:
         """Replay the publication after an interrupted verification."""
         from unittest.mock import Mock
