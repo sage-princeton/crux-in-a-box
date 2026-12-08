@@ -10,20 +10,22 @@ import duckdb
 
 TURN_TABLES = ("int_turns", "int_turn_items", "int_turn_tools")
 _PI_GENERATIONS = """
-    select o.project_id, o.observation_id, o.trace_id, o.session_id,
+    select o.project_id, o.observation_id, o.trace_id, o.session_id, m.thread_id,
            o.name, o.start_time, o.end_time, o.level, o.model_key,
            o.input_usage, o.output_usage, o.input_payload_id, o.output_payload_id
     from int_observations o
+    join int_thread_observations m using (project_id, observation_id)
+    join int_threads s using (project_id, thread_id)
     join int_observations t
-      on t.project_id = o.project_id and t.observation_id = o.parent_observation_id
+      on t.project_id = o.project_id and t.trace_id = o.trace_id and t.observation_id = o.parent_observation_id
     join int_observations a
-      on a.project_id = t.project_id and a.observation_id = t.parent_observation_id
+      on a.project_id = t.project_id and a.trace_id = t.trace_id and a.observation_id = t.parent_observation_id
     where o.type = 'GENERATION' and o.name in ('response', 'compaction:pi')
-      and t.name = 'turn' and a.name = 'pi'
+      and t.name = 'turn' and a.name = 'pi' and s.thread_kind in ('pi_session', 'pi_trace')
 """
 _SCHEMA = """
     create table int_turns (
-        project_id varchar, observation_id varchar, trace_id varchar, session_id varchar,
+        project_id varchar, observation_id varchar, trace_id varchar, session_id varchar, thread_id varchar not null,
         start_time timestamptz, end_time timestamptz, level varchar, model_key varchar,
         input_usage bigint, output_usage bigint, input_payload_id varchar, output_payload_id varchar,
         turn_number bigint, usable_turn_number bigint, snapshot_status varchar,
@@ -37,9 +39,9 @@ _SCHEMA = """
     create table int_turn_items (item_id varchar primary key, body json not null);
     create table int_turn_tools (tool_id varchar primary key, body json not null);
     create view int_turn_messages as
-        select project_id, observation_id, item_position, item_id, item_class, body
+        select project_id, observation_id, thread_id, item_position, item_id, item_class, body
         from (
-            select project_id, observation_id, generate_subscripts(item_ids, 1) as item_position,
+            select project_id, observation_id, thread_id, generate_subscripts(item_ids, 1) as item_position,
                    unnest(item_ids) as item_id, unnest(item_classes) as item_class
             from int_turns
         ) join int_turn_items using (item_id);
@@ -53,6 +55,7 @@ class Generation(NamedTuple):
     observation_id: str
     trace_id: str
     session_id: str | None
+    thread_id: str
     name: str
     start_time: datetime | None
     end_time: datetime | None
@@ -63,19 +66,12 @@ class Generation(NamedTuple):
     input_payload_id: str | None
     output_payload_id: str | None
 
-    @property
-    def conversation(self) -> tuple[str, str, str]:
-        """Return a scope key that crosses traces only for a known session."""
-        if self.session_id:
-            return self.project_id, "session", self.session_id
-        return self.project_id, "trace", self.trace_id
-
     def turn_metadata(self) -> tuple:
         """Select source metadata for a turn.
 
         :returns: Generation metadata without the constant generation name.
         """
-        return (*self[:4], *self[5:])
+        return (*self[:5], *self[6:])
 
 
 class Bodies:
@@ -265,7 +261,7 @@ class Conversation:
         return classes
 
 
-def read_compactions(source: duckdb.DuckDBPyConnection) -> dict[tuple[str, str, str], list[Generation]]:
+def read_compactions(source: duckdb.DuckDBPyConnection) -> dict[str, list[Generation]]:
     """Index PI compactions with positive usage, no error, and a known completion time.
 
     :param source: Cursor holding the selected PI generations.
@@ -279,7 +275,7 @@ def read_compactions(source: duckdb.DuckDBPyConnection) -> dict[tuple[str, str, 
     """).fetchall()
     for row in rows:
         event = Generation(*row)
-        result[event.conversation].append(event)
+        result[event.thread_id].append(event)
     return result
 
 
@@ -291,7 +287,7 @@ def add_turns(destination: duckdb.DuckDBPyConnection) -> None:
     with destination.cursor() as source:
         source.execute(f"create temp table pi_generations as {_PI_GENERATIONS}")
         compactions = read_compactions(source)
-        conversations: dict[tuple[str, str, str], Conversation] = {}
+        conversations: dict[str, Conversation] = {}
         destination.execute(_SCHEMA)
         bodies = Bodies()
         rows = source.execute("""
@@ -304,7 +300,7 @@ def add_turns(destination: duckdb.DuckDBPyConnection) -> None:
             turns = []
             for *metadata, body in batch:
                 response = Generation(*metadata)
-                key = response.conversation
+                key = response.thread_id
                 if key not in conversations:
                     conversations[key] = Conversation(compactions.get(key, []))
                 turns.append(conversations[key].turn(response, body, bodies))

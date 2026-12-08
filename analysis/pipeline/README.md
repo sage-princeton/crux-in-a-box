@@ -4,7 +4,7 @@ Export a CRUX run from Langfuse, then build tables for analysis:
 
 - **Bronze:** original observations and HTTP responses, preserved 1:1.
 - **Silver:** deduplicated observations and related tables, built with dbt and DuckDB.
-- **Silver v2 bucket:** a copy of a completed Silver snapshot with PI turn tables added.
+- **Silver v2 bucket:** a copy of a completed Silver snapshot with thread and PI turn tables added.
 
 Jobs run on AWS Fargate and write to private S3 storage. All commands below run
 from the repository root.
@@ -51,7 +51,7 @@ analysis/pipeline/.venv/bin/python -m analysis.launch_pipeline all \
 | `export` | Export and verify bronze |
 | `dedupe` | Build silver from an existing completed bronze snapshot |
 | `all` | Run both stages |
-| `enrich` | Read completed Silver and publish turn-enriched Silver to the v2 bucket |
+| `enrich` | Read completed Silver and publish threads and turns to the v2 bucket |
 
 Times are UTC; the start is inclusive and the end is exclusive. `--from-time`
 defaults to `2020-01-01T00:00:00Z`; `--to-time` is required except for `enrich`.
@@ -112,7 +112,7 @@ for compatibility with older clients.
 Silver publication waits for a successful dbt build and all production data
 tests. Follow the current manifest; earlier artifact versions may remain in S3.
 
-## Add turns to an existing Silver snapshot
+## Add threads and turns to an existing Silver snapshot
 
 After deploying the new image and Terraform configuration, use the same run slug
 and snapshot ID as the completed Silver v3 job. No Langfuse access or time range
@@ -137,12 +137,14 @@ checksum.
 
 The new DuckDB retains all original relations, including `stg_langfuse`, and
 adds the tables below. The eight original Silver Parquet tables are re-exported
-from the verified database; the three new tables also get Parquet files. Bronze
+from the verified database; the five new tables also get Parquet files. Bronze
 exports and dbt artifacts stay in the source bucket and are not copied.
 
 | Relation | Contents |
 | --- | --- |
-| `int_turns` | One row per ordinary PI `response` generation, including retries and missing requests |
+| `int_threads` | One row per identified thread, with source identity, time bounds, and observation/trace counts |
+| `int_thread_observations` | One row per observation, with thread ID, evidence anchor, and assignment reason; unresolved rows have a null thread ID |
+| `int_turns` | One row per ordinary PI `response` generation, including retries and missing requests, linked by `thread_id` |
 | `int_turn_items` | Message bodies keyed by a hash of their canonical JSON |
 | `int_turn_tools` | Tool bodies keyed the same way |
 | `int_turn_messages` | DuckDB view expanding each turn into its original message order |
@@ -153,6 +155,20 @@ request is the baseline. Later deltas count retained, new, and removed message
 occurrences without discarding duplicates or request order. They flag skipped
 snapshots, summary and fresh-context messages, and observed PI compactions.
 Non-PI responses and compaction generations are not themselves turns.
+
+PI threads use the project and run session, falling back to the trace. SDK
+delegates use the task ID when their workflow span proves ownership; without a
+task ID they stay local to the agent span. Codex threads use native IDs from
+observation metadata or worker usage. A coding invocation with adapter telemetry
+but no native ID stays local to that invocation. Descendants use the nearest
+recognized owner in the same trace: a dispatch tool remains in the caller's
+thread while the worker generation and its descendants belong to the worker.
+
+Silver cannot recover continuity across invocations without a durable ID. It
+does not guess when ancestry is missing, an agent boundary is unrecognized, or
+native IDs conflict. Thread membership is broader than `int_turns`: request
+deltas are still PI-only, and Silver does not reconcile duplicated telemetry
+or reconstruct a unified transcript.
 
 ## Deployment
 

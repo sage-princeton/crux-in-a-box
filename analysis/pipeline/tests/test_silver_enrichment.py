@@ -15,6 +15,7 @@ from analysis.pipeline import __main__ as pipeline
 from analysis.pipeline.dbt_runner import TABLES
 from analysis.pipeline.s3_store import S3Store
 from analysis.pipeline.silver_enrichment import MANIFEST, SilverEnrichment, artifact
+from analysis.pipeline.threads import THREAD_TABLES
 from analysis.pipeline.turns import TURN_TABLES, parse_snapshot
 from pyarrow import parquet
 
@@ -99,12 +100,19 @@ def s3(tmp_path: Path) -> MemoryS3:
                 output_usage bigint, input_payload_id varchar, output_payload_id varchar
             );
             create table int_payloads (payload_id varchar, body varchar);
-            insert into int_observations (project_id, observation_id, name, parent_observation_id)
-            values ('p', 'pi', 'pi', null), ('p', 'turn', 'turn', 'pi'),
-                   ('p', 'delegate', 'delegate', null), ('p', 'other_turn', 'turn', 'delegate');
+            insert into int_observations
+                (project_id, observation_id, trace_id, session_id, name, type, parent_observation_id)
+            values ('p', 'pi_a', 'a', 'same', 'pi', 'AGENT', null), ('p', 'turn_a', 'a', 'same', 'turn', 'SPAN', 'pi_a'),
+                   ('p', 'pi_b', 'b', 'same', 'pi', 'AGENT', null), ('p', 'turn_b', 'b', 'same', 'turn', 'SPAN', 'pi_b'),
+                   ('p', 'pi_c', 'c', null, 'pi', 'AGENT', null), ('p', 'turn_c', 'c', null, 'turn', 'SPAN', 'pi_c'),
+                   ('p', 'delegate', 'b', 'same', 'delegate', 'AGENT', null),
+                   ('p', 'other_turn', 'b', 'same', 'turn', 'SPAN', 'delegate');
             create table stg_langfuse as select 1 as original_row;
+            create table int_tags (tag_id varchar, namespace varchar, name varchar, value_type varchar, value_json varchar);
+            create table int_tag_assignments (project_id varchar, entity_type varchar, entity_id varchar,
+                                              tag_id varchar, origin varchar);
         """)
-        for name in set(TABLES) - {"int_observations", "int_payloads"}:
+        for name in set(TABLES) - {"int_observations", "int_payloads", "int_tags", "int_tag_assignments"}:
             db.execute(f"create table {name} as select 1 as original_row")
         db.executemany(
             "insert into int_payloads values (?, ?)",
@@ -120,13 +128,13 @@ def s3(tmp_path: Path) -> MemoryS3:
             select 'p', id, trace, session, name, 'GENERATION', parent,
                    to_timestamp(n), to_timestamp(n + 0.5), level, null, usage, null, payload, 'out'
             from (values
-                ('r1', 'a', 'same', 'response', 'turn', 1, 'DEFAULT', 30, 'r1'),
-                ('gap', 'a', 'same', 'response', 'turn', 2, 'ERROR', 0, 'gap'),
-                ('c1', 'a', 'same', 'compaction:pi', 'turn', 3, 'DEFAULT', 20, null),
-                ('c2', 'a', 'same', 'compaction:pi', 'turn', 4, 'ERROR', 20, null),
-                ('r2', 'b', 'same', 'response', 'turn', 5, 'DEFAULT', 30, 'r2'),
-                ('r3', 'b', 'same', 'response', 'turn', 6, 'DEFAULT', 30, 'r3'),
-                ('separate', 'c', null, 'response', 'turn', 7, 'DEFAULT', 30, 'r3'),
+                ('r1', 'a', 'same', 'response', 'turn_a', 1, 'DEFAULT', 30, 'r1'),
+                ('gap', 'a', 'same', 'response', 'turn_a', 2, 'ERROR', 0, 'gap'),
+                ('c1', 'a', 'same', 'compaction:pi', 'turn_a', 3, 'DEFAULT', 20, null),
+                ('c2', 'a', 'same', 'compaction:pi', 'turn_a', 4, 'ERROR', 20, null),
+                ('r2', 'b', 'same', 'response', 'turn_b', 5, 'DEFAULT', 30, 'r2'),
+                ('r3', 'b', 'same', 'response', 'turn_b', 6, 'DEFAULT', 30, 'r3'),
+                ('separate', 'c', null, 'response', 'turn_c', 7, 'DEFAULT', 30, 'r3'),
                 ('unrelated', 'b', 'same', 'response', 'other_turn', 8, 'DEFAULT', 30, 'r3')
             ) as fixture(id, trace, session, name, parent, n, level, usage, payload);
         """)
@@ -166,7 +174,7 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
     assert report["source_silver"]["bucket"] == "current"
     assert report["source_silver"]["manifest_key"] == f"{PREFIX}/{MANIFEST}"
     assert report["source_silver"]["database"]["key"] == DATABASE
-    assert set(report["tables"]) == set(TABLES + TURN_TABLES)
+    assert set(report["tables"]) == set(TABLES + THREAD_TABLES + TURN_TABLES)
     for entry in [report["database"], *report["tables"].values()]:
         assert entry["key"].startswith(f"{PREFIX}/silver/v2/{report['source_silver']['database']['sha256']}/")
         file = tmp_path / Path(entry["key"]).name
@@ -181,6 +189,13 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
         for name in ("stg_langfuse", *TABLES):
             assert db.sql(f"(from {name}) except all (from original_snapshot.{name})").fetchall() == []
             assert db.sql(f"(from original_snapshot.{name}) except all (from {name})").fetchall() == []
+        assert db.sql("""
+            select t.observation_id, s.thread_kind, s.trace_count
+            from int_turns t join int_thread_observations m using (project_id, observation_id, thread_id)
+            join int_threads s using (project_id, thread_id) order by t.start_time
+        """).fetchall() == [(name, "pi_session", 2) for name in ("r1", "gap", "r2", "r3")] + [
+            ("separate", "pi_trace", 1)
+        ]
         assert db.sql("""
             select observation_id, usable_turn_number, snapshot_status, previous_observation_id,
                    compared_observation_id, skipped_snapshots, compaction_observation_ids,

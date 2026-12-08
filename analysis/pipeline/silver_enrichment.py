@@ -1,4 +1,4 @@
-"""Publish a turn-enriched copy of a completed Silver snapshot to a separate bucket."""
+"""Publish a completed Silver snapshot with threads and turns to a separate bucket."""
 
 from hashlib import file_digest
 from pathlib import Path
@@ -9,6 +9,7 @@ from pyarrow import parquet
 from .dbt_runner import DUCKDB_MEMORY_LIMIT, TABLES, export_tables
 from .records import Record, fingerprint
 from .s3_store import S3Store
+from .threads import THREAD_TABLES, add_threads
 from .turns import TURN_TABLES, add_turns
 
 SOURCE_SCHEMA_VERSION = 3
@@ -85,11 +86,12 @@ class SilverEnrichment:
         """
         original = self.source.get_json(MANIFEST)
         database = self._stage_database(original)
-        tables = TABLES + TURN_TABLES
+        tables = TABLES + THREAD_TABLES + TURN_TABLES
         with duckdb.connect(
             str(database),
             config={"memory_limit": DUCKDB_MEMORY_LIMIT, "threads": 4, "storage_compatibility_version": "v1.1.0"},
         ) as db:
+            add_threads(db)
             db.begin()
             add_turns(db)
             db.commit()
