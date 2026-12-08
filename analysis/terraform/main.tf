@@ -6,27 +6,27 @@ locals {
     silver_v2 = "${local.name}-silver-v2-${var.account_id}-${var.region}"
     state     = "${local.name}-state-${var.account_id}-${var.region}"
   }
-  silver_readers = [
-    {
-      Sid       = "SilverReadersList"
-      Effect    = "Allow"
-      Principal = { AWS = var.silver_reader_role_arns }
-      Action    = "s3:ListBucket"
-      Resource  = "arn:aws:s3:::${local.buckets.artifacts}"
-      Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
-    },
-    {
-      Sid       = "SilverReadersGet"
-      Effect    = "Allow"
-      Principal = { AWS = var.silver_reader_role_arns }
-      Action    = "s3:GetObject"
-      Resource  = "arn:aws:s3:::${local.buckets.artifacts}/runs/*/silver/*"
-    },
-  ]
+  silver_buckets = ["artifacts", "silver_v2"]
   bucket_reader_statements = {
-    for bucket in keys(local.buckets) : bucket => [
-      for statement in local.silver_readers : statement
-      if bucket == "artifacts" && length(var.silver_reader_role_arns) > 0
+    for bucket, name in local.buckets : bucket => [
+      for statement in [
+        {
+          Sid       = "SilverReadersList"
+          Effect    = "Allow"
+          Principal = { AWS = var.silver_reader_role_arns }
+          Action    = "s3:ListBucket"
+          Resource  = "arn:aws:s3:::${name}"
+          Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
+        },
+        {
+          Sid       = "SilverReadersGet"
+          Effect    = "Allow"
+          Principal = { AWS = var.silver_reader_role_arns }
+          Action    = "s3:GetObject"
+          Resource  = "arn:aws:s3:::${name}/runs/*/silver/*"
+        },
+      ] : statement
+      if contains(local.silver_buckets, bucket) && nonsensitive(length(var.silver_reader_role_arns)) > 0
     ]
   }
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{

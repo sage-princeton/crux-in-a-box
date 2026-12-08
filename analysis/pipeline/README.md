@@ -239,18 +239,28 @@ Leaving the digest out removes the job definitions.
 
 ### Sharing silver datasets with another AWS account
 
-People in other AWS accounts can read silver datasets through an IAM role in
-their own account. List each role's ARN in `silver_reader_role_arns` in
-`analysis/terraform/variables.tf`, then run the release `plan` and `apply` above.
-The list starts empty, which grants no one access.
+People in other AWS accounts can read Silver v3 and Silver v2 datasets through
+an IAM role in their own account. Role ARNs stay out of the repository: list them
+in a local file that git ignores, then run the release `plan` and `apply` above.
 
-Each listed role can:
+```sh
+cp analysis/terraform/silver_readers.auto.tfvars.json.example \
+  analysis/terraform/silver_readers.auto.tfvars.json
+```
 
-- list file names under `runs/`, including bronze file names; and
+Replace the example ARN with the real ones. Terraform loads this file
+automatically. Without it, no one has access, and a plan run without it shows the
+reader statements being removed. Keep the file wherever you run releases. Plan
+output hides the bucket policies so the ARNs aren't printed.
+
+In the Silver v3 bucket (`crux-analysis-ACCOUNT-REGION`) and the Silver v2
+bucket (`crux-analysis-silver-v2-ACCOUNT-REGION`), each listed role can:
+
+- list file names under `runs/`, including bronze file names in the v3 bucket; and
 - download files under `runs/RUN/SNAPSHOT/silver/`, but not bronze files.
 
 The role must already exist when you apply, or AWS rejects the policy. Its own
-account must also allow it `s3:ListBucket` on the bucket and `s3:GetObject` on
+account must also allow it `s3:ListBucket` on each bucket and `s3:GetObject` on
 the silver files, since cross-account access needs permission on both sides.
 Silver files use standard S3 encryption, so readers need no key permissions.
 Downloads leaving `us-east-1` add transfer charges to this account.

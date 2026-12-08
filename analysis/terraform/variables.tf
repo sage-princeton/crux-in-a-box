@@ -16,9 +16,10 @@ variable "subnet_id" {
   default = "subnet-0cfb9169132222d06"
 }
 variable "silver_reader_role_arns" {
-  description = "IAM roles, usually in other AWS accounts, that may list runs and read silver datasets."
+  description = "IAM roles, usually in other AWS accounts, that may list runs and read silver datasets. Set only in the gitignored silver_readers.auto.tfvars.json."
   type        = list(string)
   default     = []
+  sensitive   = true
   validation {
     condition     = alltrue([for arn in var.silver_reader_role_arns : can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", arn))])
     error_message = "Use IAM role ARNs such as arn:aws:iam::111122223333:role/silver-reader."
