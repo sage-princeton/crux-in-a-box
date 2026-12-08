@@ -1,0 +1,8 @@
+name: crux_silver_v2
+version: '2.0'
+config-version: 2
+profile: crux_silver_v2
+models:
+  crux_silver_v2:
+    +tags: [phase_3]
+    +materialized: table
