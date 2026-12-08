@@ -6,25 +6,27 @@ from uuid import uuid4
 
 import duckdb
 
-from .scanner_router import BATCH_MAX_BYTES, BATCH_SUFFIX, _batch_item, _batch_prefix
+from .scanner_router import BATCH_MAX_BYTES, BATCH_SUFFIX, ROUTES, _batch_item, _batch_prefix
 
 SCHEMA = Path(__file__).with_suffix(".sql")
 
 
-def _wire_size(model: str, batch: list[tuple[str, dict]]) -> int:
+def _wire_size(model: str, batch: list[tuple[str, dict]], *, models: tuple[str, ...], callback_url: str | None) -> int:
     """Measure exactly the router's compact UTF-8 envelope, including item separators.
 
     :param model: Model for the entire native batch.
     :param batch: Ordered custom IDs and validated request bodies.
+    :param models: Models enabled for this scanner run.
+    :param callback_url: Optional webhook registered on this POST.
     :returns: Size in bytes of the payload sent to the router.
     :raises ValueError: The batch is empty, invalid, or above the wire cap.
     """
     if not batch:
         raise ValueError("Cannot journal an empty scanner batch")
-    size = len(_batch_prefix(model)) + len(BATCH_SUFFIX) + len(batch) - 1
+    size = len(_batch_prefix(model, models=models, callback_url=callback_url)) + len(BATCH_SUFFIX) + len(batch) - 1
     seen: set[str] = set()
     for key, body in batch:
-        size += len(_batch_item(model, {"custom_id": key, "body": body}, seen))
+        size += len(_batch_item(model, {"custom_id": key, "body": body}, seen, models=models))
         if size > BATCH_MAX_BYTES:
             raise ValueError("Scanner batch exceeds encoded size limit")
     return size
@@ -45,6 +47,8 @@ class BatchJournal:
 
         Historical rows record the earliest known attempt time, but do not invent
         wire sizes, item positions, or groupings for attempts without a receipt.
+
+        :raises BaseException: A migration failure is propagated after rollback.
         """
         self.db.begin()
         try:
@@ -82,16 +86,26 @@ class BatchJournal:
             )
         """)
 
-    def claim(self, model: str, batch: list[tuple[str, dict]], *, parent_key: str | None = None) -> str:
+    def claim(
+        self,
+        model: str,
+        batch: list[tuple[str, dict]],
+        *,
+        parent_key: str | None = None,
+        models: tuple[str, ...] = ROUTES,
+        callback_url: str | None = None,
+    ) -> str:
         """Record the exact batch and ordered member IDs before issuing a POST.
 
         :param model: Pinned model for all members.
         :param batch: Ordered work/custom IDs (also the initial attempt IDs) and bodies.
         :param parent_key: Local key of a rejected parent request, if this is a split.
+        :param models: Models enabled for this scanner run.
+        :param callback_url: Optional webhook included in the submitted wire envelope.
         :returns: An immutable, unique local key for this POST.
         :raises ValueError: The encoded batch is invalid or its parent has another model.
         """
-        size = _wire_size(model, batch)
+        size = _wire_size(model, batch, models=models, callback_url=callback_url)
         (matched,) = self.db.execute(
             """
             select count(*) from int_scan_requests q join int_scan_runs r using (run_id)

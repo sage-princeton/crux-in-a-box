@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
@@ -70,15 +70,41 @@ def observed_cost(usage: dict) -> Decimal | None:
     return amount if amount.is_finite() and amount >= 0 else None
 
 
+def export_scanner(connection: duckdb.DuckDBPyConnection, directory: Path) -> None:
+    """Export initialized scanner relations to Parquet without modifying the database.
+
+    :param connection: Caller-owned connection to a scanner journal; may be read-only.
+    :param directory: New output directory to create.
+    """
+    directory.mkdir(parents=True, exist_ok=False)
+    for table in TABLES:
+        connection.execute(
+            f"copy {table} to ? (format parquet, compression zstd)", [str(directory / (table + ".parquet"))]
+        )
+
+
 class Scanner:
     """Single-writer DuckDB scanner and resumable request journal."""
 
-    def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
+    def __init__(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+        *,
+        checkpoint: Callable[[], None] | None = None,
+        models: tuple[str, ...] = ROUTES,
+        callback_url: str | None = None,
+    ) -> None:
         """Initialize the enrichment schema.
 
         :param connection: Caller-owned writable DuckDB connection.
+        :param checkpoint: Optional callback that durably saves the committed journal before each POST,
+            after its outcome, and after each terminal batch is ingested. Raise on any save failure.
+        :param models: Models enabled for this run; defaults to the production routes.
+        :param callback_url: Optional webhook included in native batch wire sizing.
         """
         self.db = connection
+        self._checkpoint = checkpoint
+        self._models, self._callback_url = models, callback_url
         initialize_windows(self.db)
         with self.transaction():
             self._migrate_requests()
@@ -161,7 +187,14 @@ class Scanner:
     def _plan_prompts(
         self, silver: Path, snapshot: str, prompts: list[tuple[str, str, str]], *, result_format: str = LEGACY_FORMAT
     ) -> int:
-        """Materialize the shared windows and plan the given rendered prompts atomically."""
+        """Materialize the shared windows and plan the given rendered prompts atomically.
+
+        :param silver: Immutable Silver database file.
+        :param snapshot: Stable snapshot identifier.
+        :param prompts: Names, prefixes and questions for the prompts to plan.
+        :param result_format: Pinned response format name.
+        :returns: Number of planned items in the snapshot.
+        """
         materialize_windows(self.db, silver, snapshot)
         with self.transaction():
             for name, base, question in prompts:
@@ -191,7 +224,7 @@ class Scanner:
         self.db.execute("insert or ignore into scan_prompts values (?, ?, ?)", [prompt_hash, base, question])
         if result_format != LEGACY_FORMAT:
             self.db.execute("insert or ignore into scan_prompt_formats values (?, ?)", [prompt_hash, result_format])
-        for model in ROUTES:
+        for model in self._models:
             # A transport change must not silently requeue an already-planned sync question.
             if self.db.execute(
                 """select 1 from int_scan_runs where snapshot_id=? and prompt_name=? and prompt_hash=?
@@ -199,8 +232,10 @@ class Scanner:
                 [snapshot, name, prompt_hash, model],
             ).fetchall():
                 continue
-            transport = transport_for(model)
-            config = request_body(model, "prefix", "question", batch=True, result_format=result_format)
+            transport = transport_for(model, models=self._models)
+            config = request_body(
+                model, "prefix", "question", batch=True, result_format=result_format, models=self._models
+            )
             run_id = identity(snapshot, name, prompt_hash, model, transport, config)
             self.db.execute(
                 "insert or ignore into int_scan_runs values (?, ?, ?, ?, ?, ?)",
@@ -217,12 +252,13 @@ class Scanner:
     def dispatch(self, router: Any, snapshot: str, limit: int | None = None) -> int:
         """Claim bounded work and submit it once.
 
+        Provider and checkpoint failures propagate to the caller.
+
         :param router: Native batch transport.
         :param snapshot: Snapshot whose queued items may run.
         :param limit: Optional total item limit for this invocation, independent of native batch sizing.
         :returns: Number of submitted items.
         :raises ValueError: Invalid item limit.
-        :raises RouterError: The provider could not accept the request.
         """
         if limit is not None and limit < 1:
             raise ValueError("Require a positive request limit")
@@ -234,11 +270,13 @@ class Scanner:
             where r.snapshot_id=? and r.transport='batch' and r.model in (select unnest(?)) and w.state='queued'
             order by c.ordinal, r.prompt_name, r.model, w.work_id limit ?
         """,
-            [snapshot, list(ROUTES), limit],
+            [snapshot, list(self._models), limit],
         ).fetchall()
-        for model in ROUTES:
+        for model in self._models:
             items = ((key, chunk, prompt) for key, route, chunk, prompt in work if route == model)
-            for batch in batch_parts(model, self._render_batch(model, items)):
+            for batch in batch_parts(
+                model, self._render_batch(model, items), models=self._models, callback_url=self._callback_url
+            ):
                 self._submit_batch(router, model, batch)
         return len(work)
 
@@ -271,7 +309,14 @@ class Scanner:
                 )
             yield (
                 key,
-                request_body(model, prefixes[base], question, batch=True, result_format=result_format or LEGACY_FORMAT),
+                request_body(
+                    model,
+                    prefixes[base],
+                    question,
+                    batch=True,
+                    result_format=result_format or LEGACY_FORMAT,
+                    models=self._models,
+                ),
             )
 
     def _submit_batch(
@@ -284,28 +329,35 @@ class Scanner:
         :param batch: Sized list of work IDs and rendered bodies.
         :param parent_key: Rejected POST that was split to produce this batch.
         :raises RouterError: POST failed; ambiguous outcomes remain held, never blindly replayed.
+        :raises BaseException: An unexpected interruption or failure occurred while submitting.
         """
         batch_key = self._claim(model, batch, parent_key=parent_key)
+        # The restored journal must hold these attempts even if this runner dies during POST.
+        self._save_checkpoint()
         try:
             batch_id = router.submit(model, [{"custom_id": key, "body": body} for key, body in batch])
         except RouterError as error:
+            split = not error.possibly_submitted and error.status_code == 413 and len(batch) > 1
             if error.possibly_submitted:
                 with self.transaction():
                     self.batches.unknown(batch_key)
-            elif error.status_code == 413 and len(batch) > 1:
+            elif split:
                 self._release_rejected(batch_key, 413, "size_rejected")
-                midpoint = len(batch) // 2
-                self._submit_batch(router, model, batch[:midpoint], parent_key=batch_key)
-                self._submit_batch(router, model, batch[midpoint:], parent_key=batch_key)
-                return
             elif error.status_code == 429:
                 self._release_rejected(batch_key, 429, "rate_limited")
             else:
                 self._fail_rejected(batch_key, error.status_code)
-            raise
+            self._save_checkpoint()
+            if not split:
+                raise
+            midpoint = len(batch) // 2
+            self._submit_batch(router, model, batch[:midpoint], parent_key=batch_key)
+            self._submit_batch(router, model, batch[midpoint:], parent_key=batch_key)
+            return
         except BaseException:
             with self.transaction():
                 self.batches.unknown(batch_key)
+            self._save_checkpoint()
             raise
         with self.transaction():
             self.batches.acknowledge(batch_key, batch_id)
@@ -314,6 +366,12 @@ class Scanner:
                 (select attempt_id from int_scan_batch_items where batch_key=?)""",
                 [batch_id, batch_key],
             )
+        self._save_checkpoint()
+
+    def _save_checkpoint(self) -> None:
+        """Publish a committed batch transition, propagating any save failure to the caller."""
+        if self._checkpoint is not None:
+            self._checkpoint()
 
     def _release_rejected(self, batch_key: str, status: int, state: str) -> None:
         """Keep the declined POST in the journal and release its work IDs for a new claim.
@@ -373,7 +431,9 @@ class Scanner:
                 values (?, ?, 'dispatching', ?, 0)""",
                 [(key, key, identity(body)) for key, body in batch],
             )
-            batch_key = self.batches.claim(model, batch, parent_key=parent_key)
+            batch_key = self.batches.claim(
+                model, batch, parent_key=parent_key, models=self._models, callback_url=self._callback_url
+            )
             self.db.execute(
                 """update int_scan_requests set state='active' where work_id in
                 (select work_id from int_scan_batch_items where batch_key=?)""",
@@ -384,10 +444,12 @@ class Scanner:
     def reconcile(self, router: Any, snapshot: str) -> int:
         """Poll known batches and reconcile by item identity.
 
+        A mismatched receipt, inconsistent membership or failed checkpoint save aborts reconciliation.
+
         :param router: Batch transport.
         :param snapshot: Snapshot whose batches are eligible.
         :returns: Number of newly reconciled attempts.
-        :raises ValueError: A terminal batch has inconsistent item IDs.
+        :raises RouterError: The provider rejected a poll with a nontemporary error.
         """
         batches = self.db.execute(
             """
@@ -451,6 +513,7 @@ class Scanner:
                 [batch_id, cost, usage],
             )
             self.batches.record_polled(batch_id, status)
+        self._save_checkpoint()
         return count
 
     def _verify_results(self, batch_id: str, batch: dict, members: dict[str, str]) -> dict[str, dict]:
@@ -572,8 +635,4 @@ class Scanner:
 
         :param directory: New output directory to create.
         """
-        directory.mkdir(parents=True, exist_ok=False)
-        for table in TABLES:
-            self.db.execute(
-                f"copy {table} to ? (format parquet, compression zstd)", [str(directory / (table + ".parquet"))]
-            )
+        export_scanner(self.db, directory)

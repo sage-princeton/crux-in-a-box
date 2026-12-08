@@ -205,6 +205,10 @@ calling a model, see the [research scan prompt catalog](scan_catalog/README.md).
 
 ## Sliding-window scanner
 
+For the 50-observation test using separate submission, webhook, and processing jobs, see the
+[three-phase local pilot](phases/README.md). It uses one portable container image and ngrok
+for signed batch notifications. Only submission starts paid inference.
+
 Point the scanner at the same database and snapshot ID used by the offline stage.
 `plan` reuses `int_windows` (or builds it if needed), then creates one work row
 per window, model and prompt in `int_scan_requests`. `int_scan_windows` is the
@@ -258,5 +262,42 @@ not the bill. Actual costs are recorded from receipts; historical reservations a
 not charges and do not block submissions. Repeat `poll` until submitted jobs are terminal. An attempt left
 in `dispatching` is ambiguous: reconcile it with the provider before any manual
 retry. Export to a new directory. Use `gold_scan_events` for exact citation-range
-grouping; Silver keeps every finding and its review state. Durable ECS task
-storage, scheduling, and production egress approval are rollout steps.
+grouping; Silver keeps every finding and its review state.
+
+### Full-snapshot scanner on AWS
+
+Use the dedicated Fargate task for full snapshots. `analysis.launch_pipeline all`
+still stops after Silver; it never authorizes inference. Deploy the pipeline image
+and scanner task definition first. Supply a completed Silver snapshot, the
+[private paper TOML](scan_catalog/README.md) at `runs/RUN/SNAPSHOT/scanner/input/paper.toml`,
+and a raw OpenRouter key in the SSM SecureString `/crux/analysis/openrouter`.
+Only submit and poll read the key. Don't pass secrets or paper text on the command line.
+
+```sh
+python -m analysis.launch_scanner plan --launch-id plan-1 --run-slug RUN --snapshot SNAPSHOT --catalog-run vftts
+# Only after reviewing and approving egress of the window and prompt text:
+python -m analysis.launch_scanner submit --launch-id canary-1 --run-slug RUN --snapshot SNAPSHOT --allow-log-egress --max-items 10
+python -m analysis.launch_scanner poll --launch-id poll-1 --run-slug RUN --snapshot SNAPSHOT
+python -m analysis.launch_scanner export --launch-id export-1 --run-slug RUN --snapshot SNAPSHOT
+```
+
+Wait for each ECS task to exit before launching another stage. Reuse a launch ID
+to retry the **same ECS launch**; use a fresh one for a new poll or tranche. Plan
+seals the source and prompt versions without submitting anything. The worker
+checkpoints before every provider POST and after receiving the outcome. A lost
+receipt holds those requests; another submit handles only queued requests.
+Polling is GET-only. There is no always-on scheduler.
+
+The export task runs scanner-specific dbt checks and prints the immutable
+`runs/RUN/SNAPSHOT/scanner/v1/exports/ID/manifest.json` key. Its `checkpoint.key`
+points to the private DuckDB; `tables` points to the Parquet files. Inspect
+`coverage` even for a terminal run: failed or quarantined results are not clean
+findings. Keep the snapshot objects referenced by exports. Checkpoint uploads
+and retained versions consume storage; plan retention before a full run.
+
+The writer lock in `scanner/v1/writer.json` has no automatic expiry. If held
+after an interruption, stop other launches, **prove the old task is stopped**,
+and inspect the latest checkpoint and ambiguous submissions. Only an operator
+may then conditionally replace that exact lock with `{"state":"idle","nonce":"<fresh UUID hex>"}`
+using its current ETag as `If-Match` and AES256 encryption. Stop on a conflict
+or uncertain response. Never delete, expire, or overwrite the lock unconditionally.

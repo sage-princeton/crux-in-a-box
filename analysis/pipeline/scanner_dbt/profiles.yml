@@ -1,0 +1,14 @@
+scanner_integrity:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: ':memory:'
+      threads: 1
+      attach:
+        - path: "{{ env_var('SCANNER_CHECK_DATABASE') }}"
+          alias: journal
+          read_only: true
+      settings:
+        autoinstall_known_extensions: false
+        autoload_known_extensions: false

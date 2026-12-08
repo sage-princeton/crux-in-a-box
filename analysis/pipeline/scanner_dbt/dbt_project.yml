@@ -1,0 +1,8 @@
+name: scanner_integrity
+version: '1.0.0'
+config-version: 2
+profile: scanner_integrity
+test-paths: [tests]
+data_tests:
+  +store_failures: false
+  +severity: error

@@ -1,37 +1,30 @@
-"""Run the bronze export, silver deduplication, or both inside an AWS task."""
+"""Run Bronze, Silver, or an explicitly selected scanner stage inside an AWS task."""
 
 import argparse
 import json
 import logging
 import os
-import re
 import shutil
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
-import boto3
+import boto3  # type: ignore[import-untyped]
 
 from .bronze_export import BronzeExport
 from .langfuse_source import LangfuseSource
 from .s3_store import S3Store
+from .scanner_aws import identifier
+from .scanner_aws import main as scanner_main
 from .silver_dataset import SilverDataset
-
-
-def identifier(value: str) -> str:
-    """Reject unsafe run/snapshot names before constructing storage paths.
-
-    :param value: Caller-supplied run slug or snapshot identifier.
-    :returns: The validated original value.
-    :raises argparse.ArgumentTypeError: Value contains unsafe path characters.
-    """
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", value):
-        raise argparse.ArgumentTypeError("Use 1–80 letters, digits, underscores, dots, or hyphens")
-    return value
 
 
 def main() -> None:
     """Execute selected stages, reading credentials from SSM only when required."""
+    if sys.argv[1:2] == ["scanner"]:
+        scanner_main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["export", "dedupe", "all"])
     parser.add_argument("--run-slug", required=True, type=identifier)

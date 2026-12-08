@@ -1,0 +1,70 @@
+# One prebuilt OCI image, with no credentials or workspace data in its build context.
+x-scanner: &scanner
+  image: ${SCANNER_IMAGE:-crux-scanner:local}
+  user: "${SCANNER_UID:-1000}:${SCANNER_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:mode=1777]
+  environment: &runtime
+    DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    DO_NOT_TRACK: "true"
+    PYTHONDONTWRITEBYTECODE: "1"
+
+services:
+  phase1_submit:
+    <<: *scanner
+    profiles: [submit]
+    entrypoint: [python, -m, analysis.pipeline.phases.phase1_submit]
+    command: [--help]
+    environment:
+      <<: *runtime
+      OPENROUTER_PHASE1_API_KEY: ${OPENROUTER_PHASE1_API_KEY:-}
+    volumes:
+      - &input
+        type: bind
+        source: ${SCANNER_INPUT_DIR:?set a private scanner input directory}
+        target: /scanner/input
+        read_only: true
+        bind: {create_host_path: false}
+      - &journal
+        type: bind
+        source: ${SCANNER_JOURNAL_DIR:?set a private scanner journal directory}
+        target: /scanner/journal
+        bind: {create_host_path: false}
+
+  phase2_webhook:
+    <<: *scanner
+    profiles: [webhook]
+    entrypoint: [python, -m, analysis.pipeline.phases.phase2_webhook]
+    environment:
+      <<: *runtime
+      OPENROUTER_WEBHOOK_SECRET: ${OPENROUTER_WEBHOOK_SECRET:-}
+      SCANNER_WEBHOOK_HOST: 0.0.0.0
+      SCANNER_WEBHOOK_PORT: "8080"
+      SCANNER_EVENT_DIR: /scanner/events
+    volumes:
+      - &events
+        type: bind
+        source: ${SCANNER_EVENTS_DIR:?set a private scanner events directory}
+        target: /scanner/events
+        bind: {create_host_path: false}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  phase3_process:
+    <<: *scanner
+    profiles: [process]
+    entrypoint: [python, -m, analysis.pipeline.phases.phase3_process]
+    command: [--help]
+    environment:
+      <<: *runtime
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - *input
+      - *journal
+      - *events
+      - type: bind
+        source: ${SCANNER_EXPORT_DIR:?set a private scanner export directory}
+        target: /scanner/export
+        bind: {create_host_path: false}

@@ -4,8 +4,10 @@ import json
 import re
 from collections.abc import Iterable, Iterator
 from copy import deepcopy
+from ipaddress import ip_address
 from types import MappingProxyType
 from typing import Any, Literal, TypeGuard
+from urllib.parse import urlsplit
 
 import requests  # type: ignore[import, import-untyped]
 
@@ -20,6 +22,8 @@ ROUTES = (
     # NEON,
 )
 PROVIDERS = MappingProxyType({SONNET: "Anthropic", SOL: "OpenAI", NEON: "Google"})
+PILOT_ROUTES = (*ROUTES, NEON)
+CALLBACK_PATH = "/webhooks/openrouter-batch"
 MAX_OUTPUT_TOKENS = 12_000
 TIMEOUT = (10, 300)
 API_BASE = "https://openrouter.ai/api/v1"
@@ -30,20 +34,27 @@ BATCH_SUFFIX = b"]}"
 SAFE_ID = re.compile(r"[A-Za-z0-9_-]+")
 
 
-def transport_for(model: str) -> Literal["batch"]:
+def transport_for(model: str, *, models: tuple[str, ...] = ROUTES) -> Literal["batch"]:
     """Return the preferred transport for a supported model.
 
     :param model: Exact OpenRouter scanner model slug.
+    :param models: Models enabled for this scanner run.
     :returns: Native batch transport for new plans.
     :raises ValueError: The model slug is not supported.
     """
-    if not isinstance(model, str) or model not in ROUTES:
+    if not isinstance(model, str) or model not in PROVIDERS or model not in models:
         raise ValueError("Unsupported scanner model")
     return "batch"
 
 
 def request_body(
-    model: str, prefix: str, question: str, *, batch: bool, result_format: str = LEGACY_FORMAT
+    model: str,
+    prefix: str,
+    question: str,
+    *,
+    batch: bool,
+    result_format: str = LEGACY_FORMAT,
+    models: tuple[str, ...] = ROUTES,
 ) -> dict[str, Any]:
     """Build a native batch item body without altering prompt text.
 
@@ -52,10 +63,11 @@ def request_body(
     :param question: Rendered question to append as a separate message.
     :param batch: Must be True; synchronous scanner requests are unsupported.
     :param result_format: Pinned response format name.
+    :param models: Models enabled for this scanner run.
     :returns: A fresh structured-output request body.
     :raises ValueError: The route or prompt inputs are invalid.
     """
-    transport_for(model)
+    transport_for(model, models=models)
     if batch is not True:
         raise ValueError("Scanner requests require native batching")
     if not isinstance(prefix, str) or not prefix or not isinstance(question, str) or not question:
@@ -76,11 +88,12 @@ def request_body(
     }
 
 
-def _validate_body(model: str, body: dict[str, Any]) -> None:
+def _validate_body(model: str, body: dict[str, Any], models: tuple[str, ...]) -> None:
     """Reject hand-edited request options, including routing overrides or tools.
 
     :param model: Exact OpenRouter scanner model slug.
     :param body: Request body to validate without mutation.
+    :param models: Models enabled for this scanner run.
     :raises ValueError: The request does not match the pinned configuration.
     """
     try:
@@ -90,7 +103,7 @@ def _validate_body(model: str, body: dict[str, Any]) -> None:
     except (IndexError, KeyError, TypeError):
         raise ValueError("Invalid scanner request body") from None
     if not isinstance(result_format, str) or body != request_body(
-        model, prefix, question, batch=True, result_format=result_format
+        model, prefix, question, batch=True, result_format=result_format, models=models
     ):
         raise ValueError("Scanner request body does not match the pinned configuration")
 
@@ -117,30 +130,60 @@ def _json_bytes(value: dict) -> bytes:
         raise ValueError("Invalid scanner batch JSON") from None
 
 
-def _batch_prefix(model: str) -> bytes:
+def callback_host(url: str) -> str:
+    """Validate an exact HTTPS callback URL and return its host for DNS verification.
+
+    :param url: Callback URL without credentials, query, fragment or custom port.
+    :returns: Host to resolve before submission.
+    :raises ValueError: Callback is not in the supported public form.
+    """
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        raise ValueError("Invalid scanner HTTPS callback URL") from None
+    if not host or url != f"https://{host}{CALLBACK_PATH}" or len(host) > 253:
+        raise ValueError("Invalid scanner HTTPS callback URL")
+    try:
+        address = ip_address(host)
+    except ValueError:
+        if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}", host):
+            raise ValueError("Invalid scanner HTTPS callback host") from None
+    else:
+        if not address.is_global or address.is_multicast:
+            raise ValueError("Scanner callback must use a public HTTPS host")
+    return host
+
+
+def _batch_prefix(model: str, *, models: tuple[str, ...] = ROUTES, callback_url: str | None = None) -> bytes:
     """Encode the fixed portion of a batch, ending at the opening request bracket.
 
     :param model: Supported model slug.
+    :param models: Models enabled for this scanner run.
+    :param callback_url: Optional HTTPS webhook destination.
     :returns: Bytes common to every batch of this model.
-    :raises ValueError: The model is unsupported.
+    Unsupported models and malformed callback URLs are rejected before encoding.
     """
-    transport_for(model)
-    envelope = {
+    transport_for(model, models=models)
+    envelope: dict[str, Any] = {
         "endpoint": BATCH_ENDPOINT,
         "model": model,
         "provider": {"only": [PROVIDERS[model]], "allow_fallbacks": False},
         "completion_window": BATCH_COMPLETION_WINDOW,
-        "requests": [],
     }
+    if callback_url is not None:
+        callback_host(callback_url)
+        envelope["callback_url"] = callback_url
+    envelope["requests"] = []
     return _json_bytes(envelope)[: -len(BATCH_SUFFIX)]
 
 
-def _batch_item(model: str, item: dict, seen: set[str]) -> bytes:
+def _batch_item(model: str, item: dict, seen: set[str], *, models: tuple[str, ...] = ROUTES) -> bytes:
     """Validate and encode one item, recording its identity in the supplied set.
 
     :param model: Supported model slug.
     :param item: Batch item with a custom ID and pinned request body.
     :param seen: IDs already encountered.
+    :param models: Models enabled for this scanner run.
     :returns: Exact bytes of the encoded item.
     :raises ValueError: The item is invalid or its ID repeats.
     """
@@ -149,12 +192,14 @@ def _batch_item(model: str, item: dict, seen: set[str]) -> bytes:
     custom_id = item["custom_id"]
     if not _is_safe_id(custom_id) or custom_id in seen:
         raise ValueError("Invalid or duplicate scanner batch item ID")
-    _validate_body(model, item["body"])
+    _validate_body(model, item["body"], models)
     seen.add(custom_id)
     return _json_bytes(item)
 
 
-def batch_parts(model: str, items: Iterable[tuple[str, dict]]) -> Iterator[list[tuple[str, dict]]]:
+def batch_parts(
+    model: str, items: Iterable[tuple[str, dict]], *, models: tuple[str, ...] = ROUTES, callback_url: str | None = None
+) -> Iterator[list[tuple[str, dict]]]:
     """Pack items in order up to the inclusive native batch wire-size limit.
 
     Retain one partition of bodies and one lookahead, plus IDs for duplicate
@@ -163,15 +208,17 @@ def batch_parts(model: str, items: Iterable[tuple[str, dict]]) -> Iterator[list[
 
     :param model: Supported model slug.
     :param items: Stable logical item IDs and pinned request bodies.
+    :param models: Models enabled for this scanner run.
+    :param callback_url: Optional webhook included in the wire-size calculation.
     :yields: Nonempty partitions ready for submission.
     :raises ValueError: The route or any item is invalid or cannot fit on its own.
     """
-    overhead = len(_batch_prefix(model)) + len(BATCH_SUFFIX)
+    overhead = len(_batch_prefix(model, models=models, callback_url=callback_url)) + len(BATCH_SUFFIX)
     seen: set[str] = set()
     part: list[tuple[str, dict]] = []
     size = overhead
     for key, body in items:
-        item_size = len(_batch_item(model, {"custom_id": key, "body": body}, seen))
+        item_size = len(_batch_item(model, {"custom_id": key, "body": body}, seen, models=models))
         if overhead + item_size > BATCH_MAX_BYTES:
             raise ValueError("Scanner batch item exceeds encoded size limit")
         if size + bool(part) + item_size > BATCH_MAX_BYTES:
@@ -202,17 +249,29 @@ class RouterError(RuntimeError):
 class OpenRouter:
     """Send requests to the fixed OpenRouter origin without retries or redirects."""
 
-    def __init__(self, api_key: str, *, session: requests.Session | None = None) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        session: requests.Session | None = None,
+        models: tuple[str, ...] = ROUTES,
+        callback_url: str | None = None,
+    ) -> None:
         """Use an explicit API key and optionally a trusted HTTP session.
 
         :param api_key: OpenRouter credential used as a bearer token.
         :param session: Optional trusted HTTP session, without configured retries.
+        :param models: Models enabled for this scanner run.
+        :param callback_url: Optional HTTPS webhook registered on every POST.
         :raises ValueError: The credential is empty or contains whitespace.
         """
         if not api_key or any(char.isspace() for char in api_key):
             raise ValueError("Invalid OpenRouter credential")
         self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
         self._session = requests.Session() if session is None else session
+        if callback_url is not None:
+            callback_host(callback_url)
+        self._models, self._callback_url = models, callback_url
 
     def submit(self, model: str, items: Iterable[dict[str, Any]]) -> str:
         """Submit one batch and return its ID.
@@ -223,12 +282,12 @@ class OpenRouter:
         :raises ValueError: The model or batch items are invalid.
         :raises RouterError: OpenRouter did not return a usable batch ID.
         """
-        prefix = _batch_prefix(model)
+        prefix = _batch_prefix(model, models=self._models, callback_url=self._callback_url)
         encoded: list[bytes] = []
         seen: set[str] = set()
         size = len(prefix) + len(BATCH_SUFFIX)
         for item in items:
-            payload = _batch_item(model, item, seen)
+            payload = _batch_item(model, item, seen, models=self._models)
             size += bool(encoded) + len(payload)
             if size > BATCH_MAX_BYTES:
                 raise ValueError("Scanner batch exceeds encoded size limit")
@@ -260,17 +319,27 @@ class OpenRouter:
             raise RouterError("OpenRouter did not return the requested batch")
         return response
 
-    def _request(self, *, batch_id: str | None = None, body: bytes | None = None) -> dict[str, Any]:
+    def key_info(self) -> dict[str, Any]:
+        """Fetch metadata for the current inference key without transmitting any log data.
+
+        :returns: Provider metadata, not intended for logging.
+        """
+        return self._request(key_info=True)
+
+    def _request(
+        self, *, batch_id: str | None = None, body: bytes | None = None, key_info: bool = False
+    ) -> dict[str, Any]:
         """Perform one bounded request and sanitize transport and decode errors.
 
         :param batch_id: Validated batch receipt for a poll GET, or None for submission.
         :param body: Pre-encoded batch bytes for POST, or None for a poll GET.
+        :param key_info: Whether to GET the fixed inference-key metadata endpoint.
         :returns: The decoded JSON response object.
         :raises RouterError: OpenRouter did not return a successful JSON object.
         """
         submitting = body is not None
         method = "POST" if submitting else "GET"
-        path = "/batches" if submitting else f"/batches/{batch_id}"
+        path = "/key" if key_info else "/batches" if submitting else f"/batches/{batch_id}"
         headers = self._headers
         if submitting:
             headers = {**headers, "Content-Type": "application/json"}
