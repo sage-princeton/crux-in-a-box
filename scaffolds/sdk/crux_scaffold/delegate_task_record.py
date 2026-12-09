@@ -28,6 +28,7 @@ class DelegateTaskRecord(BaseModel):
     id: str = Field(default_factory=lambda: uuid7().hex)
     name: str
     brief: str
+    caller: str | None = Field(default=None, min_length=1)
     status: TaskStatus = "running"
     started_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

@@ -74,7 +74,8 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
             assert set(started) == public_task_fields
             task_id = started["id"]
             await wait_finished(runtime, task_id)
-            mailboxes(runtime).update(task_id, conversation_id="private-native-id", usage={"input_tokens": 123})
+            mailboxes(runtime).save_native_thread(task_id, "private-native-id")
+            mailboxes(runtime).save_native_usage(task_id, {"input_tokens": 123})
             assert not any(
                 t.name in {"send_message", "interrupt_delegate", "request_progress"}
                 for t in runtime.inventory.agents["reviewer"].tools

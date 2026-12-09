@@ -747,6 +747,10 @@ unchanged. Missing mailbox tools fail the task before worker inference.
 
 ### Mailbox database upgrades
 
+Schema version 2 adds the assignment caller. The scaffold fills missing callers
+with the configured orchestrator on opening a run. Native mailbox clients can
+open the database without supplying or changing this identity.
+
 The scaffold automatically migrates `state/delegates.sqlite` from JSON task/message
 rows to SQL columns on first open. Stop the runtime and its delegate MCP processes
 before upgrading; old and new binaries cannot share the migrated database. Back up

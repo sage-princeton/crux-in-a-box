@@ -26,7 +26,9 @@ class Delegates:
         self._inventory = inventory
         self._limiter = limiter
         context = inventory.connections.context
-        self._mailboxes = DelegateMailboxes(context.state_dir / "delegates.sqlite")
+        self._mailboxes = DelegateMailboxes(
+            context.state_dir / "delegates.sqlite", orchestrator=inventory.connections.drop_in.config.orchestrator
+        )
         self.pi_inbox = ConversationInbox(self._mailboxes, "pi")
         self._tasks = DelegateTasks(self._mailboxes, self._execute, context.telemetry)
         self._tools = CommunicationTools(

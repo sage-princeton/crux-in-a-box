@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 from uuid import UUID
 
 import pytest
@@ -112,7 +112,7 @@ def test_invalid_task_update_preserves_the_stored_record_and_events(tmp_path: Pa
     task = store.start("worker", "Inspect the results")
     events = store.events()
     with pytest.raises(ValidationError):
-        store.update(task.id, **cast(DelegateTaskChanges, {"status": "invalid"}))
+        store.finish(task.id, cast(Literal["failed"], "invalid"), "failure")
     assert store.get(task.id) == task
     assert store.events() == events
 
@@ -140,8 +140,8 @@ def test_task_reads_preserve_legacy_metadata_on_update(tmp_path: Path) -> None:
         db.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, name TEXT, data TEXT)")
         db.execute("INSERT INTO tasks VALUES (?, ?, ?)", (payload["id"], payload["name"], json.dumps(payload)))
     store = DelegateMailboxes(path)
-    assert store.get("old-task").model_dump(mode="json") == payload
-    updated = store.update("old-task", status="running", result=None)
+    assert store.get("old-task").model_dump(mode="json") == payload | {"caller": None}
+    updated = store.resume("old-task")
     saved = updated.model_dump(mode="json")
     assert saved["checkpoint"] == payload["checkpoint"]
     assert updated.conversation_id == "native-thread"

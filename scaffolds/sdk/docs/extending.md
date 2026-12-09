@@ -564,10 +564,10 @@ use `DelegateTaskRecord`; sending and reading mail use `DelegateMessage`; `summa
 adds current questions and progress through `DelegateTaskSummary`; `events` returns
 `DelegateEvent` audit snapshots. Read fields as attributes (`task.id`,
 `message.reply_to`) and use `task.with_changes(...)` to produce a validated updated
-snapshot. Persist updates through `DelegateMailboxes.update`, which owns the
-transaction. Record fields are frozen, and existing extra metadata survives
-serialization. SDK/MCP tool responses and telemetry explicitly serialize records
-to their existing JSON shapes.
+snapshot. Persist lifecycle changes through `resume`, `finish`, and `collect`. Native adapters
+checkpoint their thread and accounted usage independently. Each new task records the
+configured orchestrator as its caller. The owning scaffold supplies that identity
+for earlier assignments when it opens their mailbox database.
 
 `DelegateTasks.send`, active progress-request receipts and inbox messages keep
 `DelegateMessage` objects until the SDK tool adapter serializes the callback's
@@ -588,7 +588,7 @@ and replies to another task. Runtime connections enable those constraints.
 Indexes support delegate lookup and pending mail.
 
 On first open, `delegate_database.py` upgrades the original JSON tables to
-schema version 1 under `BEGIN IMMEDIATE`. Concurrent openers wait for that
+schema version 2 under `BEGIN IMMEDIATE`. Concurrent openers wait for that
 transaction. The upgrade preserves row order, stable IDs, native conversation
 references, metadata, delivery receipts and trace acknowledgements; invalid
 records roll back the entire upgrade. Newer schema versions are rejected.
