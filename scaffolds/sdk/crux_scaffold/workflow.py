@@ -20,20 +20,29 @@ class Workflow:
     finish_background: Callable[[AgentOutcome], Awaitable[AgentOutcome]]
     outstanding: Callable[[], list[dict]]
     reviewer: GateReviewer
+    stop_work: Callable[[], Awaitable[None]]
 
     async def invoke(self, prompt: str, *, workflow: str) -> AgentOutcome:
         """Invoke the orchestrator on the admitted conversation and drain legacy coding outputs.
 
+        A failed or cancelled turn stops delegated work before the failure propagates, so a loop that abandons
+        a turn, such as a reserve switching to finalization, does not leave that turn's delegates running.
+
         :param prompt: Iteration prompt selected from the saved state.
         :param workflow: Phase name for admission and tracing.
         :returns: Participant outcome including any background coding reports.
+        :raises BaseException: The turn's failure, after delegated work has stopped.
         """
-        async with self.conversation(prompt, workflow) as conversation:
-            outcome = await self.orchestrator().run(conversation)
-            return await self.finish_background(outcome)
+        try:
+            async with self.conversation(prompt, workflow) as conversation:
+                outcome = await self.orchestrator().run(conversation)
+                return await self.finish_background(outcome)
+        except BaseException:
+            await self.stop_work()
+            raise
 
     async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
-        """Return a gate-ready outcome to custom loops using the existing run entry point.
+        """Invoke one turn and withhold gates until every delegate result has been collected.
 
         :param prompt: Iteration prompt.
         :param workflow: Phase name.
@@ -41,14 +50,6 @@ class Workflow:
         """
         outcome = await self.invoke(prompt, workflow=workflow)
         return gate_outcome(outcome, self.outstanding())
-
-    @property
-    def judge(self) -> Callable[..., Awaitable[object]]:
-        """Expose the isolated reviewer to existing loop extensions.
-
-        :returns: The bound gate-review operation.
-        """
-        return self.reviewer.judge
 
 
 def gate_outcome(turn: AgentOutcome, outstanding: list[dict]) -> AgentOutcome:

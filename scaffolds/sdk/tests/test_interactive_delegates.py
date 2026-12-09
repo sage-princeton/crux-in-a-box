@@ -68,26 +68,26 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            started = await invoke(runtime, "reviewer", brief="Compare methods")
+        async with scaffold.resources():
+            started = await invoke(scaffold.runtime, "reviewer", brief="Compare methods")
             public_task_fields = {"id", "name", "status", "started_at", "updated_at", "collected", "result"}
             assert set(started) == public_task_fields
             task_id = started["id"]
-            await wait_finished(runtime, task_id)
-            mailboxes(runtime).save_native_thread(task_id, "private-native-id")
-            mailboxes(runtime).save_native_usage(task_id, {"input_tokens": 123})
+            await wait_finished(scaffold.runtime, task_id)
+            mailboxes(scaffold.runtime).save_native_thread(task_id, "private-native-id")
+            mailboxes(scaffold.runtime).save_native_usage(task_id, {"input_tokens": 123})
             assert not any(
                 t.name in {"send_message", "interrupt_delegate", "request_progress"}
-                for t in runtime.inventory.agents["reviewer"].tools
+                for t in scaffold.runtime.inventory.agents["reviewer"].tools
             )
-            inbox = await invoke(runtime, "delegate_inbox", wait_seconds=0)
+            inbox = await invoke(scaffold.runtime, "delegate_inbox", wait_seconds=0)
             assert set(inbox["results"][0]) == public_task_fields
             assert set(inbox["tasks"][0]) == public_task_fields - {"result"} | {"questions", "progress"}
             question = inbox["tasks"][0]["questions"][0]
             assert question["text"] == "Which dataset?"
             assert inbox["messages"][0] == question
             receipt = await invoke(
-                runtime,
+                scaffold.runtime,
                 "send_message",
                 task_id=task_id,
                 message="Use dataset B",
@@ -96,8 +96,8 @@ def test_assistant_questions_progress_steering_and_same_session_resume(drop_in_d
             )
             assert set(receipt) == set(DelegateMessage.model_fields)
             assert receipt["text"] == "Use dataset B" and receipt["reply_to"] == question["id"]
-            await wait_finished(runtime, task_id)
-            result = (await invoke(runtime, "delegate_inbox", wait_seconds=1))["results"][0]
+            await wait_finished(scaffold.runtime, task_id)
+            result = (await invoke(scaffold.runtime, "delegate_inbox", wait_seconds=1))["results"][0]
             assert result["result"] == "revised result"
             assert result["id"] == task_id
             context = json.dumps(researcher.inputs[-1])
@@ -124,25 +124,25 @@ def test_interrupt_progress_and_restart_preserve_identity(drop_in_dir, assemble)
             await asyncio.Future()
 
         researcher.get_response = blocked  # type: ignore[method-assign]  # TODO(AE-399)
-        async with scaffold.runtime as runtime:
-            task = await invoke(runtime, "reviewer", brief="Keep this brief")
+        async with scaffold.resources():
+            task = await invoke(scaffold.runtime, "reviewer", brief="Keep this brief")
             await active.wait()
-            requested = await invoke(runtime, "request_progress", task_id=task["id"])
+            requested = await invoke(scaffold.runtime, "request_progress", task_id=task["id"])
             assert requested["kind"] == "request_progress"
-            stopped = await invoke(runtime, "interrupt_delegate", task_id=task["id"])
+            stopped = await invoke(scaffold.runtime, "interrupt_delegate", task_id=task["id"])
             assert stopped["status"] == "interrupted"
         researcher.get_response = original  # type: ignore[method-assign]  # TODO(AE-399)
         restarted = assemble(drop_in_dir, {"reviewer": researcher})
-        async with restarted.runtime as runtime:
+        async with restarted.resources():
             await invoke(
-                runtime,
+                restarted.runtime,
                 "send_message",
                 task_id=task["id"],
                 message="Continue with tests",
                 reply_to=None,
                 interrupt=False,
             )
-            result = (await invoke(runtime, "delegate_inbox", wait_seconds=1))["results"][0]
+            result = (await invoke(restarted.runtime, "delegate_inbox", wait_seconds=1))["results"][0]
             assert result["id"] == task["id"] and result["result"] == "resumed"
             assert "Keep this brief" in json.dumps(researcher.inputs[-1])
             assert "report_progress" in json.dumps(researcher.inputs[-1])
@@ -159,7 +159,7 @@ def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_di
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             entered, release = asyncio.Event(), asyncio.Event()
             original = pm.get_response
 
@@ -176,13 +176,13 @@ def test_upward_mail_cannot_preempt_pi_and_inbox_returns_for_question(drop_in_di
                 await asyncio.Future()
 
             reviewer.get_response = delegate  # type: ignore[method-assign]  # TODO(AE-399)
-            task = await invoke(runtime, "reviewer", brief="Investigate")
-            pi_turn = asyncio.create_task(runtime.run("Do work", workflow="test"))
+            task = await invoke(scaffold.runtime, "reviewer", brief="Investigate")
+            pi_turn = asyncio.create_task(scaffold.workflow.run("Do work", workflow="test"))
             await entered.wait()
-            mailboxes(runtime).delegate(task["id"]).ask_pi("Which control?")
+            mailboxes(scaffold.runtime).delegate(task["id"]).ask_pi("Which control?")
             await asyncio.sleep(0.02)
             assert not pi_turn.done() and pm.inputs == []
-            result = await asyncio.wait_for(invoke(runtime, "delegate_inbox", wait_seconds=10), 0.5)
+            result = await asyncio.wait_for(invoke(scaffold.runtime, "delegate_inbox", wait_seconds=10), 0.5)
             assert result["messages"][0]["text"] == "Which control?"
             assert result["results"] == []
             assert not result["tasks"][0]["collected"]
@@ -202,23 +202,23 @@ def test_pending_pi_message_is_in_every_active_delegate_call(drop_in_dir, assemb
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            task = await invoke(runtime, "reviewer", brief="Inspect")
+        async with scaffold.resources():
+            task = await invoke(scaffold.runtime, "reviewer", brief="Inspect")
             await invoke(
-                runtime,
+                scaffold.runtime,
                 "send_message",
                 task_id=task["id"],
                 message="Prioritize evidence",
                 reply_to=None,
                 interrupt=False,
             )
-            await wait_finished(runtime, task["id"])
+            await wait_finished(scaffold.runtime, task["id"])
             assert len(researcher.inputs) == 2
             assert all(json.dumps(items).count("Prioritize evidence") == 1 for items in researcher.inputs)
             assert json.dumps(researcher.inputs[-1]).index("Prioritize evidence") < json.dumps(
                 researcher.inputs[-1]
             ).index("PM standing context")
-            assert not mailboxes(runtime).pending("delegate", task["id"])
+            assert not mailboxes(scaffold.runtime).pending("delegate", task["id"])
 
     asyncio.run(run())
 
@@ -231,17 +231,17 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             original = researcher.get_response
 
             # docstr-coverage:excused `TODO(AE-397): document respond.`
             async def respond(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 result = await original(*args, **kwargs)
                 if len(researcher.inputs) == 1:
-                    task = mailboxes(runtime).latest("reviewer")
+                    task = mailboxes(scaffold.runtime).latest("reviewer")
                     assert task is not None
                     await invoke(
-                        runtime,
+                        scaffold.runtime,
                         "send_message",
                         task_id=task.id,
                         message="Review the new evidence",
@@ -251,9 +251,9 @@ def test_mail_arriving_during_final_response_gets_a_followup_turn(drop_in_dir, a
                 return result
 
             researcher.get_response = respond  # type: ignore[method-assign]  # TODO(AE-399)
-            task = await invoke(runtime, "reviewer", brief="Analyze")
-            await wait_finished(runtime, task["id"])
-            result = (await invoke(runtime, "delegate_inbox", wait_seconds=0))["results"][0]
+            task = await invoke(scaffold.runtime, "reviewer", brief="Analyze")
+            await wait_finished(scaffold.runtime, task["id"])
+            result = (await invoke(scaffold.runtime, "delegate_inbox", wait_seconds=0))["results"][0]
             assert result["result"] == "updated result"
             assert "Review the new evidence" in json.dumps(researcher.inputs[-1])
 
@@ -268,14 +268,19 @@ def test_coding_interrupt_before_start_retains_the_original_brief(drop_in_dir, a
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            task = await invoke(runtime, "engineer", brief="ORIGINAL assignment")
-            await invoke(runtime, "interrupt_delegate", task_id=task["id"])
+        async with scaffold.resources():
+            task = await invoke(scaffold.runtime, "engineer", brief="ORIGINAL assignment")
+            await invoke(scaffold.runtime, "interrupt_delegate", task_id=task["id"])
             assert not scaffold.coding_agents["engineer"].briefs
             await invoke(
-                runtime, "send_message", task_id=task["id"], message="Proceed now", reply_to=None, interrupt=False
+                scaffold.runtime,
+                "send_message",
+                task_id=task["id"],
+                message="Proceed now",
+                reply_to=None,
+                interrupt=False,
             )
-            await asyncio.wait_for(wait_finished(runtime, task["id"]), 1)
+            await asyncio.wait_for(wait_finished(scaffold.runtime, task["id"]), 1)
             assert "ORIGINAL assignment" in scaffold.coding_agents["engineer"].briefs[0]
 
     asyncio.run(run())
@@ -298,7 +303,7 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             release = asyncio.Event()
             original_pi, original_review = pm.get_response, reviewer.get_response
 
@@ -312,9 +317,9 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                 if event == "failed":
                     raise RuntimeError("analysis failed")
                 if event == "progress":
-                    task = mailboxes(runtime).latest("reviewer")
+                    task = mailboxes(scaffold.runtime).latest("reviewer")
                     assert task is not None
-                    mailboxes(runtime).delegate(task.id).report_progress("Important update")
+                    mailboxes(scaffold.runtime).delegate(task.id).report_progress("Important update")
                     await asyncio.Future()
                 return await original_review(*args, **kwargs)
 
@@ -329,12 +334,12 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
                         if event == "progress"
                         else "analysis " + ("finished" if event == "completed" else "failed")
                     ) in json.dumps(inputs)
-                    slow_task = mailboxes(runtime).latest("engineer")
+                    slow_task = mailboxes(scaffold.runtime).latest("engineer")
                     assert slow_task is not None
                     assert slow_task.status == "running"
                     stops = [call("interrupt_delegate", {"task_id": slow_task.id}, "stop-slow")]
                     if event == "progress":
-                        fast = mailboxes(runtime).latest("reviewer")
+                        fast = mailboxes(scaffold.runtime).latest("reviewer")
                         assert fast is not None
                         stops.append(call("interrupt_delegate", {"task_id": fast.id}, "stop-fast"))
                     pm.turns.extend([stops, call("delegate_inbox", {"wait_seconds": 0}, "collect"), say("handled")])
@@ -342,14 +347,14 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 
             scaffold.coding_agents["engineer"].execute = slow
             reviewer.get_response, pm.get_response = review, pi  # type: ignore[method-assign]  # TODO(AE-399)
-            names = {t.name for t in runtime.inventory.agents["pm"].tools}
+            names = {t.name for t in scaffold.runtime.inventory.agents["pm"].tools}
             assert "delegate_inbox" in names
             assert not {"engineer_result", "reviewer_result"} & names
-            outcome = await asyncio.wait_for(runtime.run("Coordinate", workflow="test"), 3)
+            outcome = await asyncio.wait_for(scaffold.workflow.run("Coordinate", workflow="test"), 3)
             assert outcome.completed and outcome.final_output == "handled"
-            assert all(t["collected"] for t in runtime.delegates.status())
-            assert not mailboxes(runtime).pending("pi")
-            history = json.dumps(await runtime.session.get_items())
+            assert all(t["collected"] for t in scaffold.runtime.delegates.status())
+            assert not mailboxes(scaffold.runtime).pending("pi")
+            history = json.dumps(await scaffold.runtime.session.get_items())
             assert "Important update" in history if event == "progress" else "analysis " in history
             instructions = pm.instructions[0]
             assert "delegate_inbox(wait_seconds=0)" in instructions and "_result(wait=" not in instructions
@@ -371,14 +376,14 @@ def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expe
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             # docstr-coverage:excused `TODO(AE-397): document inbox.`
             async def inbox(_self, seconds):  # type: ignore[no-untyped-def]  # TODO(AE-398)
                 assert seconds == expected
                 return {"tasks": [], "messages": [], "results": []}
 
             monkeypatch.setattr(DelegateTasks, "inbox", inbox)
-            assert (await invoke(runtime, "delegate_inbox", wait_seconds=3600))["results"] == []
+            assert (await invoke(scaffold.runtime, "delegate_inbox", wait_seconds=3600))["results"] == []
 
     asyncio.run(run())
 
@@ -417,11 +422,11 @@ def test_concurrent_questions_reach_only_their_own_assignment(
 
     async def run() -> None:
         """Dispatch both tasks before yielding to either model."""
-        async with scaffold.runtime as runtime:
-            assert not runtime.inventory.agents["observer"].tools
-            first, second = await asyncio.gather(*(invoke(runtime, name, brief=name) for name in names))
-            await asyncio.gather(*(wait_finished(runtime, task["id"]) for task in (first, second)))
-            result = await invoke(runtime, "delegate_inbox", wait_seconds=0)
+        async with scaffold.resources():
+            assert not scaffold.runtime.inventory.agents["observer"].tools
+            first, second = await asyncio.gather(*(invoke(scaffold.runtime, name, brief=name) for name in names))
+            await asyncio.gather(*(wait_finished(scaffold.runtime, task["id"]) for task in (first, second)))
+            result = await invoke(scaffold.runtime, "delegate_inbox", wait_seconds=0)
             assert {m["task_id"]: m["text"] for m in result["messages"]} == {
                 first["id"]: "reviewer",
                 second["id"]: "editor",
@@ -469,3 +474,44 @@ def test_shutdown_attempts_every_cleanup_after_delegate_close_fails(
 
     assert stopped == ["delegates", "coding", "connections"]
     assert scaffold.store.load().usage.started_at is not None
+
+
+def test_abandoned_pi_turn_stops_delegates_before_the_run_scope_closes(
+    drop_in_dir: Path, assemble: Callable[..., Scaffold]
+) -> None:
+    """A loop that cancels a PI turn, as the TabPFN reserve does, can finalize without that turn's delegates.
+
+    :param drop_in_dir: Temporary configuration.
+    :param assemble: Scaffold constructor with scripted models.
+    """
+    interactive(drop_in_dir)
+    pm, reviewer = ScriptedModel(), ScriptedModel()
+    scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
+
+    async def run() -> str:
+        """Cancel a PI turn while its delegate is active and read the delegate's state inside the scope.
+
+        :returns: Persisted delegate status after the turn is abandoned.
+        """
+        async with scaffold.resources():
+            entered = asyncio.Event()
+
+            async def blocked(*args: object, **kwargs: object) -> None:
+                """Hold a model call open until cancelled.
+
+                :param *args: Ignored model request.
+                :param **kwargs: Ignored model request options.
+                """
+                entered.set()
+                await asyncio.Future()
+
+            reviewer.get_response = pm.get_response = blocked  # type: ignore[method-assign]
+            task = await invoke(scaffold.runtime, "reviewer", brief="Long experiment")
+            pi_turn = asyncio.create_task(scaffold.workflow.run("Research", workflow="research"))
+            await entered.wait()
+            pi_turn.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pi_turn
+            return mailboxes(scaffold.runtime).get(task["id"]).status
+
+    assert asyncio.run(run()) == "interrupted"

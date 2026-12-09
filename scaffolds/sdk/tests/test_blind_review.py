@@ -186,7 +186,7 @@ def test_direct_runtime_calls_also_enforce_blind_tool_access(drop_in_dir, assemb
     scaffold = assemble(drop_in_dir, {"judge": judge})
     with pytest.raises(InvalidDropInError, match="blind.*tools"):
         asyncio.run(
-            scaffold.runtime.judge(
+            scaffold.reviewer.judge(
                 "review",
                 "rubric",
                 "evidence",
@@ -221,7 +221,7 @@ def test_missing_files_and_symlink_escapes_fail_closed(drop_in_dir, assemble, so
     judge = ScriptedModel()
     scaffold = assemble(drop_in_dir, {"judge": judge})
     gate = scaffold.loop.gates["revision_7"]
-    ctx = GateContext(scaffold.context, scaffold.drop_in, scaffold.runtime, "SECRET_PHASE", 99, "SECRET_OUTPUT")
+    ctx = GateContext(scaffold.context, scaffold.drop_in, scaffold.reviewer, "SECRET_PHASE", 99, "SECRET_OUTPUT")
     result = asyncio.run(gate.check(ctx))
     assert not result.passed
     assert result.feedback == "Submission artifact unavailable: submission.pdf"
@@ -270,7 +270,7 @@ def test_bad_pdf_and_page_errors_are_returned_to_the_reviewer(drop_in_dir, assem
     )
     scaffold = assemble(drop_in_dir, {"judge": judge})
     gate = scaffold.loop.gates["revision_7"]
-    ctx = GateContext(scaffold.context, scaffold.drop_in, scaffold.runtime, "build", 1, "secret")
+    ctx = GateContext(scaffold.context, scaffold.drop_in, scaffold.reviewer, "build", 1, "secret")
     result = asyncio.run(gate.check(ctx))
     assert not result.passed
     assert "error: cannot read PDF page" in str(judge.inputs[1])
@@ -292,8 +292,8 @@ def test_a_named_judge_model_reviews_through_the_runtime_with_its_own_model(drop
 
     # docstr-coverage:excused `TODO(AE-397): document review.`
     async def review(model):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime:
-            return await scaffold.runtime.judge(
+        async with scaffold.resources():
+            return await scaffold.reviewer.judge(
                 "panel",
                 "Review.",
                 "Available submission artifacts:\n- submission.pdf",

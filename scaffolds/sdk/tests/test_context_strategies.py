@@ -443,10 +443,10 @@ def test_pending_turn_crash_before_input_write_can_still_admit_prompt(drop_in_di
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
         first = assemble(drop_in_dir, {"pm": ScriptedModel()})
-        async with first.runtime as runtime:
-            runtime.session.add_items = AsyncMock(side_effect=RuntimeError("storage interrupted"))
+        async with first.resources():
+            first.runtime.session.add_items = AsyncMock(side_effect=RuntimeError("storage interrupted"))
             with pytest.raises(RuntimeError, match="storage interrupted"):
-                await runtime.run("Continue", workflow="main")
+                await first.workflow.run("Continue", workflow="main")
         recovered = assemble(drop_in_dir, {"pm": ScriptedModel(say("Recovered"))})
         await turns(recovered, "Continue")
         stored = await recovered.runtime.session.get_items()
@@ -457,9 +457,9 @@ def test_pending_turn_crash_before_input_write_can_still_admit_prompt(drop_in_di
 
 # docstr-coverage:excused `TODO(AE-397): document turns.`
 async def turns(scaffold, *prompts):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    async with scaffold.runtime as runtime:
+    async with scaffold.resources():
         for prompt in prompts:
-            await runtime.run(prompt, workflow="main")
+            await scaffold.workflow.run(prompt, workflow="main")
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_persistent_sends_the_whole_history.`
@@ -845,11 +845,13 @@ def test_compaction_during_tool_continuations_refreshes_context_and_keeps_histor
 
         :returns: None; assertions verify the scenario.
         """
-        async with scaffold.runtime as runtime:
-            await runtime.session.add_items([{"role": "developer", "content": STANDING_CONTEXT_HEADER + "OLD"}])
+        async with scaffold.resources():
+            await scaffold.runtime.session.add_items(
+                [{"role": "developer", "content": STANDING_CONTEXT_HEADER + "OLD"}]
+            )
             (drop_in_dir / "workspace/REQUEST.md").write_text("Current request.")
-            await runtime.run("task", workflow="main")
-            history = await runtime.session.get_items()
+            await scaffold.workflow.run("task", workflow="main")
+            history = await scaffold.runtime.session.get_items()
             assert len(history) == 9 and "handoff" not in str(history)
             assert "<resource_status>" not in str(history)
 
@@ -876,10 +878,10 @@ def test_trim_recent_keeps_standing_context_during_tool_calls(drop_in_dir, assem
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            await runtime.run("hello", workflow="main")
+        async with scaffold.resources():
+            await scaffold.workflow.run("hello", workflow="main")
             (drop_in_dir / "workspace/AGENTS.md").write_text("Updated context.")
-            await runtime.run("again", workflow="main")
+            await scaffold.workflow.run("again", workflow="main")
 
     asyncio.run(run())
     assert all("Standing context: workspace/AGENTS.md" in text for text in pm.instructions)

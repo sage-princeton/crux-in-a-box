@@ -20,7 +20,7 @@ class FakeRuntime:
     # docstr-coverage:excused `TODO(AE-397): document __init__.`
     def __init__(self, outputs: list[AgentOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
         self.workflow = Workflow(
-            lambda: self, self.conversation, self.finish_background, lambda: self.outstanding(), self
+            lambda: self, self.conversation, self.finish_background, lambda: self.outstanding(), self, self.stop_work
         )
         self.outputs, self.verdicts = list(outputs), list(verdicts or [])
         self.prompts: list[str] = []
@@ -51,6 +51,9 @@ class FakeRuntime:
         :returns: The unchanged outcome.
         """
         return outcome
+
+    async def stop_work(self) -> None:
+        """Accept a stop request when a scripted turn is abandoned."""
 
     def outstanding(self) -> list[dict]:
         """Supply an empty task set unless a test exercises outstanding work.

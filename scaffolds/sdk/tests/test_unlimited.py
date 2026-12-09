@@ -64,7 +64,7 @@ def test_unlimited_judge_uses_sdk_no_limit(drop_in_dir, assemble):  # type: igno
         say(Verdict(passed=True, feedback="Checked", next_prompt=None).model_dump_json()),
     )
     scaffold = assemble(drop_in_dir, {"judge": model})
-    verdict = asyncio.run(scaffold.runtime.judge("review", "Check", "Evidence", tools=["list_files"], max_turns=None))
+    verdict = asyncio.run(scaffold.reviewer.judge("review", "Check", "Evidence", tools=["list_files"], max_turns=None))
     assert verdict.passed
     assert scaffold.context.usage.by_source["judge:review"].requests == 26
 

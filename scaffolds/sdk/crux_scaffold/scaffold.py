@@ -117,7 +117,7 @@ class Scaffold:
         )
         self.reviewer = IsolatedReviewer(self.context, connection, self.tools)
         runtime = OpenAIAgentsRuntime(
-            inventory, self.strategy, self.coding_tasks, self.delegates, config, self._research_context, self.reviewer
+            inventory, self.strategy, self.coding_tasks, self.delegates, config, self._research_context
         )
         self.workflow = Workflow(
             lambda: inventory[self.drop_in.config.orchestrator],
@@ -125,10 +125,8 @@ class Scaffold:
             runtime.finish_background,
             self.delegates.outstanding if self.delegates else list,
             self.reviewer,
+            self.stop_work,
         )
-        runtime.workflow = self.workflow
-        runtime.resources = self.resources
-        runtime.stop_work = self.stop_work
         return runtime
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`

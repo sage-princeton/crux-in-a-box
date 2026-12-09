@@ -161,8 +161,8 @@ def test_the_orchestrator_history_survives_a_restart(router, drop_in_dir, assemb
 
     # docstr-coverage:excused `TODO(AE-397): document turn.`
     async def turn(scaffold, prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            return await runtime.run(prompt, workflow="test")
+        async with scaffold.resources():
+            return await scaffold.workflow.run(prompt, workflow="test")
 
     pending.extend(
         [
@@ -202,8 +202,8 @@ def test_the_judge_uses_the_provider_and_accounts_for_usage_details(router, drop
 
     # docstr-coverage:excused `TODO(AE-397): document judge.`
     async def judge():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            return await runtime.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
+        async with scaffold.resources():
+            return await scaffold.reviewer.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
 
     assert asyncio.run(judge()).passed
     assert len(configs) == 1
@@ -236,9 +236,11 @@ def test_preset_reaches_agents_judges_and_probe_without_request_overrides(router
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
     async def run():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            await runtime.run("Start.", workflow="test")
-            verdict = await runtime.judge("quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1)
+        async with scaffold.resources():
+            await scaffold.workflow.run("Start.", workflow="test")
+            verdict = await scaffold.reviewer.judge(
+                "quality", "Check the evidence.", "Evidence.", tools=[], max_turns=1
+            )
         assert (
             await probe_model(
                 env, "Say SCAFFOLD-PROBE", NullTelemetry(), model_provider=scaffold.runtime.config.model_provider
@@ -292,8 +294,8 @@ def test_judge_cache_boundaries_follow_its_model_override(router, drop_in_dir, a
 
     # docstr-coverage:excused `TODO(AE-397): document judge.`
     async def judge():  # type: ignore[no-untyped-def]  # TODO(AE-398)
-        async with scaffold.runtime as runtime:
-            return await runtime.judge(
+        async with scaffold.resources():
+            return await scaffold.reviewer.judge(
                 "quality", "Check the evidence.", "Evidence.", tools=["read_file"], max_turns=2, model=judge_model
             )
 
@@ -616,11 +618,11 @@ def test_claude_cache_boundaries_follow_retained_history_without_entering_the_se
     # docstr-coverage:excused `TODO(AE-397): document turn.`
     async def turn(prompt):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         scaffold = assemble(drop_in_dir, env=env, telemetry=telemetry)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             with telemetry.trace("wire-context"):
-                await runtime.run(prompt, workflow="test")
+                await scaffold.workflow.run(prompt, workflow="test")
             telemetry.flush()
-            return await runtime.session.get_items()
+            return await scaffold.runtime.session.get_items()
 
     stored = asyncio.run(turn("Make the changes."))
     stored = asyncio.run(turn("Recall the changes."))
@@ -779,10 +781,10 @@ def test_compaction_uses_ordinary_inference_and_preserves_cache_boundaries(  # t
         :param prompt: User task for the test turn.
         """
         scaffold = assemble(drop_in_dir, env=env, telemetry=telemetry)
-        async with scaffold.runtime as runtime:
+        async with scaffold.resources():
             with telemetry.trace("compaction-wire"):
-                await runtime.run(prompt, workflow="main")
-            return scaffold, await runtime.session.get_items()
+                await scaffold.workflow.run(prompt, workflow="main")
+            return scaffold, await scaffold.runtime.session.get_items()
 
     scaffold, stored = asyncio.run(run("Read twice"))
     assert len(stored) == 6
@@ -848,10 +850,10 @@ def test_compaction_fits_the_rendered_request_after_a_large_tool_result(router, 
 
         :returns: None; assertions check both inference and storage.
         """
-        async with scaffold.runtime as runtime:
-            await runtime.run("Read large.txt, then finish.", workflow="main")
-            await runtime.run("Recall the findings.", workflow="main")
-            stored = await runtime.session.get_items()
+        async with scaffold.resources():
+            await scaffold.workflow.run("Read large.txt, then finish.", workflow="main")
+            await scaffold.workflow.run("Recall the findings.", workflow="main")
+            stored = await scaffold.runtime.session.get_items()
             assert any(item.get("type") == "function_call_output" and len(item["output"]) >= 20000 for item in stored)
 
     asyncio.run(run())

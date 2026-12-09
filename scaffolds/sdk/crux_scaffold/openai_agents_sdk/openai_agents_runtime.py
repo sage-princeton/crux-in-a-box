@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
-from types import TracebackType
-from typing import Any, Self
+from typing import Any
 
 from agents import (
     Agent,
@@ -37,12 +36,10 @@ from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
 from crux_scaffold.openai_agents_sdk.custom_agent import active_context, sdk_workflow
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
-from crux_scaffold.openai_agents_sdk.isolated_reviewer import IsolatedReviewer
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
 from crux_scaffold.telemetry import Telemetry
-from crux_scaffold.workflow import Workflow
 
 
 class OpenAIAgentsRuntime:
@@ -57,7 +54,6 @@ class OpenAIAgentsRuntime:
         delegates: Delegates | None,
         config: RuntimeConfig,
         research_context: Callable[[str], str],
-        reviewer: IsolatedReviewer,
     ) -> None:
         """Bind the collaborators assembled for this run.
 
@@ -67,13 +63,8 @@ class OpenAIAgentsRuntime:
         :param delegates: Interactive delegation for this run.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
-        :param reviewer: Isolated gate execution service.
         """
         self.session: Session
-        self.resources: Callable[[], AbstractAsyncContextManager[None]]
-        self.stop_work: Callable[[], Awaitable[None]]
-        self.workflow: Workflow
-        self.judge = reviewer.judge
         self.inventory = inventory
         self.context = inventory.connections.context
         self.drop_in = inventory.connections.drop_in
@@ -107,27 +98,6 @@ class OpenAIAgentsRuntime:
             communication_tools=self.delegates.tools_for if self.delegates else None,
         )
 
-    # docstr-coverage:excused `TODO(AE-392): document __aenter__.`
-    async def __aenter__(self) -> Self:
-        self._scope = self.resources()
-        await self._scope.__aenter__()
-        return self
-
-    async def __aexit__(
-        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
-    ) -> None:
-        """Release the scaffold scope opened for a direct SDK invocation.
-
-        :param exc_type: Type of failure from the caller.
-        :param exc: Failure received by the scope.
-        :param traceback: Original failure traceback.
-        """
-        await self._scope.__aexit__(exc_type, exc, traceback)
-
-    # docstr-coverage:excused `TODO(AE-392): document run.`
-    async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
-        return await self.workflow.run(prompt, workflow=workflow)
-
     @asynccontextmanager
     async def conversation(self, prompt: str, workflow: str) -> AsyncIterator[Conversation]:
         """Admit the pending PI input and scope SDK tracing for this invocation.
@@ -136,7 +106,6 @@ class OpenAIAgentsRuntime:
         :param workflow: Phase name for tracing and restart admission.
         :yields: The conversation for the configured orchestrator.
         :raises ModelRequestError: The provider rejects the request.
-        :raises BaseException: Other errors propagate after pending work is cancelled.
         """
         self._steering_items = []
         name = self.drop_in.config.orchestrator
@@ -144,13 +113,10 @@ class OpenAIAgentsRuntime:
             prompt_input = await self._turn_input(prompt, workflow)
             with sdk_workflow(workflow):
                 yield Conversation(name, prompt_input)
-            self._pending_turn_path().unlink(missing_ok=True)
-        except BaseException as exc:
-            await self.stop_work()
+        except BadRequestError:
             # Compaction has already had its chance to shrink an oversized request.
-            if isinstance(exc, BadRequestError):
-                raise ModelRequestError from None
-            raise
+            raise ModelRequestError from None
+        self._pending_turn_path().unlink(missing_ok=True)
 
     async def finish_background(self, outcome: AgentOutcome) -> AgentOutcome:
         """Admit any legacy background coding reports before the next orchestrator turn.

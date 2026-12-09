@@ -184,7 +184,7 @@ def test_the_judge_is_an_isolated_agent_that_checks_the_work_with_its_tools(drop
     scaffold = assemble(drop_in_dir, {"judge": judge, "pm": pm})
     scaffold.runtime.build()
     result = asyncio.run(
-        scaffold.runtime.judge("request_met", "Pass if tested.", "The evidence.", tools=["read_file"], max_turns=4)
+        scaffold.reviewer.judge("request_met", "Pass if tested.", "The evidence.", tools=["read_file"], max_turns=4)
     )
     assert result == verdict
     assert judge.instructions == ["Pass if tested.", "Pass if tested."]
@@ -199,7 +199,7 @@ def test_a_judge_that_runs_out_of_turns_fails_with_the_reason(drop_in_dir, assem
     judge = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"j{i}") for i in range(3)])
     scaffold = assemble(drop_in_dir, {"judge": judge})
     scaffold.runtime.build()
-    result = asyncio.run(scaffold.runtime.judge("request_met", "rubric", "evidence", tools=["read_file"], max_turns=2))
+    result = asyncio.run(scaffold.reviewer.judge("request_met", "rubric", "evidence", tools=["read_file"], max_turns=2))
     assert (result.passed, result.next_prompt) == (False, None)
     assert "judge ran out of turns (2)" in result.feedback
 

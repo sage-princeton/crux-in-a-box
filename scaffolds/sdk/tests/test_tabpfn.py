@@ -60,7 +60,7 @@ def submit(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
 
 # docstr-coverage:excused `TODO(AE-397): document gate_context.`
 def gate_context(scaffold, phase="research"):  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    return GateContext(scaffold.context, scaffold.drop_in, scaffold.runtime, phase, 1, "PRIVATE author output")
+    return GateContext(scaffold.context, scaffold.drop_in, scaffold.reviewer, phase, 1, "PRIVATE author output")
 
 
 # docstr-coverage:excused `TODO(AE-397): document test_only_requested_resource_caps.`
@@ -121,7 +121,7 @@ def test_unrequested_or_invalid_paper_never_calls_reviewer(scaffold):  # type: i
     async def judge(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         pytest.fail("Reviewer must not run")
 
-    scaffold.runtime.judge = judge
+    scaffold.reviewer = SimpleNamespace(judge=judge)
     gate = scaffold.loop.gates["research_review"]
     assert not asyncio.run(gate.check(gate_context(scaffold))).passed
     submit(scaffold)
@@ -204,7 +204,7 @@ def test_review_is_a_blind_archived_cached_panel_bound_to_pdf(scaffold):  # type
 def test_a_panel_with_a_failed_reviewer_decides_but_is_reviewed_again(scaffold):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     submit(scaffold)
     judges = script_panel(scaffold, True, True, False, rounds=2)
-    judge = scaffold.runtime.judge
+    judge = scaffold.reviewer.judge
 
     # docstr-coverage:excused `TODO(AE-397): document failing.`
     async def failing(*args, model=None, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
@@ -212,7 +212,7 @@ def test_a_panel_with_a_failed_reviewer_decides_but_is_reviewed_again(scaffold):
             raise RuntimeError("provider unavailable")
         return await judge(*args, model=model, **kwargs)
 
-    scaffold.runtime.judge = failing
+    scaffold.reviewer = SimpleNamespace(judge=failing)
     gate = scaffold.loop.gates["research_review"]
     for _ in range(2):
         result = asyncio.run(gate.check(gate_context(scaffold)))
@@ -267,7 +267,7 @@ def test_latest_review_survives_compaction(tmp_path, harness, formatting):  # ty
     async def judge(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return verdict
 
-    scaffold.runtime.judge = judge  # type: ignore[method-assign]  # TODO(AE-399)
+    scaffold.reviewer = SimpleNamespace(judge=judge)  # type: ignore[assignment]  # TODO(AE-399)
     gate = scaffold.loop.gates["research_review"]
     assert not asyncio.run(gate.check(gate_context(scaffold))).passed
     workspace = scaffold.context.workspace
@@ -351,7 +351,7 @@ def test_reserve_interrupts_research_and_persists_final_phase(scaffold, monkeypa
     scaffold.loop.gates["final_review"] = SimpleNamespace(check=check)
     outcome = asyncio.run(
         scaffold.loop.run(
-            SimpleNamespace(invoke=run, outstanding=list, reviewer=None),
+            SimpleNamespace(run=run, reviewer=None),
             scaffold.drop_in,
             ctx,
             scaffold.state,
@@ -396,8 +396,8 @@ def test_deadline_cancels_an_unlimited_inflight_turn_and_saves_state(scaffold, m
     ctx.budget = ctx.budget.model_copy(update={"max_wall_seconds": 0.05})
     ctx.usage.started_at = ctx.now()
     scaffold.state.phase_index = 1
-    runtime = SimpleNamespace(invoke=run, outstanding=list, reviewer=None)
-    outcome = asyncio.run(scaffold.loop.run(runtime, scaffold.drop_in, ctx, scaffold.state, scaffold.store))
+    workflow = SimpleNamespace(run=run, reviewer=None)
+    outcome = asyncio.run(scaffold.loop.run(workflow, scaffold.drop_in, ctx, scaffold.state, scaffold.store))
     assert outcome.status == "budget_exhausted"
     assert cancelled == [True]
     assert scaffold.store.load().iteration == 0
@@ -448,7 +448,7 @@ def test_final_gate_preserves_reject_and_requires_current_evidence(scaffold):  #
     async def judge(*args, **kwargs):  # type: ignore[no-untyped-def]  # TODO(AE-398)
         return verdict
 
-    scaffold.runtime.judge = judge
+    scaffold.reviewer = SimpleNamespace(judge=judge)
     gate = scaffold.loop.gates["final_review"]
     ctx = gate_context(scaffold, "finalize")
     assert not asyncio.run(gate.check(ctx)).passed

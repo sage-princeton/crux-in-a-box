@@ -69,7 +69,7 @@ class GateContext:
 
     run: RunContext
     drop_in: DropInDirectory
-    runtime: GateReviewer
+    reviewer: GateReviewer
     phase: str
     iteration: int
     last_output: str
@@ -203,8 +203,8 @@ class LlmJudgeGate(Gate):
         if review_workspace is not None:
             options["review_workspace"] = review_workspace  # type: ignore[assignment]  # TODO(AE-394)
         if not self.options.models:  # type: ignore[attr-defined]  # TODO(AE-394)
-            return (await ctx.runtime.judge(self.name, rubric, evidence, **options)).model_dump(), []  # type: ignore[arg-type]  # TODO(AE-394)
-        return await judge_panel(ctx.runtime, self.name, rubric, evidence, self.options.models, **options)  # type: ignore[attr-defined]  # TODO(AE-394)
+            return (await ctx.reviewer.judge(self.name, rubric, evidence, **options)).model_dump(), []  # type: ignore[arg-type]  # TODO(AE-394)
+        return await judge_panel(ctx.reviewer, self.name, rubric, evidence, self.options.models, **options)  # type: ignore[attr-defined]  # TODO(AE-394)
 
     # docstr-coverage:excused `TODO(AE-392): document evidence.`
     def evidence(self, ctx: GateContext) -> str:
@@ -224,7 +224,7 @@ class LlmJudgeGate(Gate):
 
 
 async def judge_panel(  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, DOC201, DOC501, DOC503  # TODO(AE-392, AE-393)
-    runtime: GateReviewer, name: str, rubric: str, evidence: str, models: list[str], **options
+    reviewer: GateReviewer, name: str, rubric: str, evidence: str, models: list[str], **options
 ) -> tuple[dict, list[dict]]:
     """Ask each model for an independent verdict on the same evidence; the panel passes when a majority passes.
 
@@ -232,7 +232,7 @@ async def judge_panel(  # type: ignore[no-untyped-def]  # noqa: DOC101, DOC103, 
     call fails counts against acceptance; if every reviewer fails, the first error is raised, as for one judge.
     Each record names its reviewer's model and whether it completed."""
     results = await asyncio.gather(
-        *(runtime.judge(name, rubric, evidence, model=model, **options) for model in models), return_exceptions=True
+        *(reviewer.judge(name, rubric, evidence, model=model, **options) for model in models), return_exceptions=True
     )
     errors = [result for result in results if isinstance(result, BaseException)]
     if any(not isinstance(error, Exception) for error in errors):
