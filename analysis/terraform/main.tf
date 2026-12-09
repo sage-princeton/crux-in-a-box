@@ -144,8 +144,9 @@ resource "aws_iam_role_policy" "enrichment" {
       "${aws_s3_bucket.storage["artifacts"].arn}/runs/*/silver/manifest.json",
       "${aws_s3_bucket.storage["artifacts"].arn}/runs/*/silver/v3/analysis.duckdb"
     ] },
-    { Effect = "Allow", Action = ["s3:PutObject"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/runs/*/silver/manifest.json" },
-    { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/runs/*/silver/v2/*" }
+    { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/*.duckdb" },
+    # IAM's * also matches slashes; exclude nested keys from this role's write access.
+    { Effect = "Deny", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.storage["silver_v2"].arn}/*/*" }
   ] })
 }
 resource "aws_ecs_task_definition" "pipeline" {

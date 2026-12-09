@@ -11,17 +11,20 @@ from unittest.mock import Mock
 
 import duckdb
 import pytest
+from analysis import launch_pipeline
 from analysis.pipeline import __main__ as pipeline
 from analysis.pipeline import silver_enrichment
 from analysis.pipeline.dbt_runner import TABLES
+from analysis.pipeline.records import fingerprint
 from analysis.pipeline.s3_store import S3Store
 from analysis.pipeline.silver_enrichment import MANIFEST, SilverEnrichment, artifact
 from analysis.pipeline.threads import THREAD_TABLES
 from analysis.pipeline.turns import TURN_TABLES, parse_snapshot
-from pyarrow import parquet
 
-PREFIX = "runs/run/snapshot"
+RUN = "mllm-misuse-full-v3"
+PREFIX = f"runs/{RUN}/snapshot"
 DATABASE = f"{PREFIX}/silver/v3/analysis.duckdb"
+PUBLISHED = f"{RUN}.duckdb"
 
 
 class MemoryS3:
@@ -31,6 +34,7 @@ class MemoryS3:
         """Initialize an empty object store and write log."""
         self.objects: dict[tuple[str, str], bytes] = {}
         self.writes: list[tuple[str, str]] = []
+        self.metadata: dict[tuple[str, str], dict[str, str]] = {}
         self.fail_on = ""
 
     def get_object(self, Bucket: str, Key: str) -> dict[str, io.BytesIO]:
@@ -57,6 +61,7 @@ class MemoryS3:
             raise RuntimeError("simulated upload failure")
         self.objects[Bucket, Key] = Body
         self.writes.append((Bucket, Key))
+        self.metadata[Bucket, Key] = kwargs.get("Metadata", {})
 
     def download_file(self, bucket: str, key: str, target: str) -> None:
         """Stage source bytes at the local download path.
@@ -68,7 +73,7 @@ class MemoryS3:
         assert bucket == "current"
         Path(target).write_bytes(self.objects[bucket, key])
 
-    def upload_file(self, source: str, bucket: str, key: str, ExtraArgs: dict[str, str]) -> None:
+    def upload_file(self, source: str, bucket: str, key: str, ExtraArgs: dict[str, Any]) -> None:
         """Publish a binary artifact with the requested encryption options.
 
         :param source: Local artifact path.
@@ -156,7 +161,7 @@ def s3(tmp_path: Path) -> MemoryS3:
     client.objects["current", DATABASE] = path.read_bytes()
     manifest = {
         "status": "complete",
-        "run_slug": "run",
+        "run_slug": RUN,
         "schema_version": 3,
         "database": {"key": DATABASE, **artifact(path)},
     }
@@ -171,35 +176,29 @@ def enrichment(s3: MemoryS3, scratch: Path) -> SilverEnrichment:
     :param scratch: Work directory for staged artifacts.
     :returns: The job configured to read and write through the fixture store.
     """
-    return SilverEnrichment(S3Store(s3, "current", PREFIX), S3Store(s3, "v2", PREFIX), scratch)
+    return SilverEnrichment(S3Store(s3, "current", PREFIX), "v2", scratch)
 
 
 def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
-    """Publish Silver v2 relations, with the manifest written last.
+    """Publish all enriched relations in one standalone file and preserve source lineage.
 
     :param s3: Synthetic source snapshot.
     :param tmp_path: Local scratch directory.
     """
-    report = enrichment(s3, tmp_path / "stage").run()
-    assert report == json.loads(s3.objects[s3.writes[-1]])
-    assert s3.writes[-1] == ("v2", f"{PREFIX}/{MANIFEST}")
-    assert report["status"] == "complete"
-    assert report["schema_version"] == 2
-    assert report["source_silver"]["bucket"] == "current"
-    assert report["source_silver"]["manifest_key"] == f"{PREFIX}/{MANIFEST}"
-    assert report["source_silver"]["database"]["key"] == DATABASE
-    assert set(report["tables"]) == set(TABLES + THREAD_TABLES + TURN_TABLES)
-    assert set(report["dbt"]["artifacts"]) == {"manifest", "run_results"}
-    for entry in [report["database"], *report["tables"].values(), *report["dbt"]["artifacts"].values()]:
-        assert entry["key"].startswith(f"{PREFIX}/silver/v2/{report['source_silver']['database']['sha256']}/")
-        file = tmp_path / Path(entry["key"]).name
-        file.write_bytes(s3.objects["v2", entry["key"]])
-        assert artifact(file) == {"bytes": entry["bytes"], "sha256": entry["sha256"]}
-        if file.suffix == ".parquet":
-            assert parquet.ParquetFile(file).metadata.num_rows == entry["records"]
+    stage = tmp_path / "stage"
+    assert enrichment(s3, stage).run() == PUBLISHED
+    assert s3.writes == [("v2", PUBLISHED)]
+    manifest = json.loads(s3.objects["current", f"{PREFIX}/{MANIFEST}"])
+    assert s3.metadata["v2", PUBLISHED] == {
+        "source-bucket": "current",
+        "source-manifest-key": f"{PREFIX}/{MANIFEST}",
+        "source-manifest-sha256": fingerprint(manifest),
+        "source-database-key": DATABASE,
+        "source-database-sha256": manifest["database"]["sha256"],
+    }
     original = tmp_path / "original.duckdb"
     assert original.read_bytes() == s3.objects["current", DATABASE]
-    results = json.loads((tmp_path / "dbt_run_results.json").read_text())["results"]
+    results = json.loads((stage / "dbt" / "target" / "run_results.json").read_text())["results"]
     assert {r["unique_id"]: r["status"] for r in results if r["unique_id"].startswith("test.")} == {
         "test.crux_silver_v2.thread_membership": "pass",
         "test.crux_silver_v2.turn_references": "pass",
@@ -209,24 +208,19 @@ def test_publish_v2_snapshot(s3: MemoryS3, tmp_path: Path) -> None:
         "int_sessions": ["project_id", "session_id", "coverage_scope"],
         "int_threads": ["project_id", "thread_kind", "source_id", "thread_id"],
     }
-    published = tmp_path / "analysis.duckdb"
-    relocated = published.rename(tmp_path / "renamed.duckdb")
+    relocated = tmp_path / "renamed.duckdb"
+    relocated.write_bytes(s3.objects["v2", PUBLISHED])
     with duckdb.connect(str(relocated), read_only=True) as db:
+        assert {row[0] for row in db.sql("show tables").fetchall()} == {
+            "stg_langfuse",
+            *TABLES,
+            *THREAD_TABLES,
+            *TURN_TABLES,
+            "int_turn_messages",
+        }
         db.execute(f"attach '{str(original).replace("'", "''")}' as original_snapshot (read_only)")
-        assert (
-            db.sql(
-                "select table_name from information_schema.tables where table_name like 'phase_3_input_%'"
-            ).fetchall()
-            == []
-        )
         for name, columns in dimension_columns.items():
             assert db.table(name).columns == columns
-            parquet_file = tmp_path / f"{name}.parquet"
-            assert parquet.read_schema(parquet_file).names == columns
-            assert (
-                db.table(name).order(", ".join(columns)).fetchall()
-                == db.read_parquet(str(parquet_file)).order(", ".join(columns)).fetchall()
-            )
         for name in ("stg_langfuse", *TABLES):
             columns_sql = ", ".join(dimension_columns[name]) if name in dimension_columns else "*"
             source = f"select {columns_sql} from original_snapshot.{name}"
@@ -316,22 +310,28 @@ def test_dbt_failure_blocks_publication(s3: MemoryS3, tmp_path: Path, monkeypatc
     assert not s3.writes
 
 
-def test_failed_upload_keeps_previous_manifest(s3: MemoryS3, tmp_path: Path) -> None:
-    """Retain the last completion pointer until a retry uploads every artifact.
+def test_failed_upload_keeps_previous_database(s3: MemoryS3, tmp_path: Path) -> None:
+    """Retain the previous object until a retry publishes the replacement database.
 
     :param s3: Synthetic source snapshot.
     :param tmp_path: Local scratch directory.
     """
-    key = ("v2", f"{PREFIX}/{MANIFEST}")
-    s3.objects[key] = b"previous manifest"
-    s3.fail_on = "int_turn_tools.parquet"
+    key = ("v2", PUBLISHED)
+    previous = s3.objects["current", DATABASE]
+    previous_metadata = {"source-manifest-key": f"runs/{RUN}/previous-snapshot/{MANIFEST}"}
+    s3.objects[key] = previous
+    s3.metadata[key] = previous_metadata
+    s3.fail_on = f"{RUN}.duckdb"
     with pytest.raises(RuntimeError, match="simulated upload failure"):
         enrichment(s3, tmp_path / "failed").run()
-    assert s3.writes and key not in s3.writes
-    assert s3.objects[key] == b"previous manifest"
+    assert s3.writes == []
+    assert s3.objects[key] == previous
+    assert s3.metadata[key] == previous_metadata
     s3.fail_on = ""
     enrichment(s3, tmp_path / "retry").run()
-    assert s3.writes[-1] == key
+    assert s3.writes == [key]
+    assert s3.objects[key] != previous
+    assert s3.metadata[key]["source-manifest-key"] == f"{PREFIX}/{MANIFEST}"
 
 
 def test_enrich_empty_turn_tables(s3: MemoryS3, tmp_path: Path) -> None:
@@ -349,8 +349,11 @@ def test_enrich_empty_turn_tables(s3: MemoryS3, tmp_path: Path) -> None:
     manifest = json.loads(s3.objects[key])
     manifest["database"].update(artifact(path))
     s3.objects[key] = json.dumps(manifest).encode()
-    report = enrichment(s3, tmp_path / "stage").run()
-    assert [report["tables"][name]["records"] for name in TURN_TABLES] == [0, 0, 0]
+    published_key = enrichment(s3, tmp_path / "stage").run()
+    path = tmp_path / "published.duckdb"
+    path.write_bytes(s3.objects["v2", published_key])
+    with duckdb.connect(str(path), read_only=True) as db:
+        assert [db.execute(f"select count(*) from {name}").fetchone() for name in TURN_TABLES] == [(0,), (0,), (0,)]
 
 
 def test_reject_same_bucket(tmp_path: Path) -> None:
@@ -360,7 +363,7 @@ def test_reject_same_bucket(tmp_path: Path) -> None:
     """
     store = S3Store(MemoryS3(), "current", PREFIX)
     with pytest.raises(ValueError, match="distinct buckets"):
-        SilverEnrichment(store, store, tmp_path)
+        SilverEnrichment(store, store.bucket, tmp_path)
 
 
 @pytest.mark.parametrize("stage", ["3", "enrich"])
@@ -374,15 +377,40 @@ def test_enrich_command(
     :param capsys: Captured command output.
     :param stage: Numbered phase or legacy alias.
     """
-    monkeypatch.setattr(sys, "argv", ["pipeline", stage, "--run-slug", "run", "--snapshot", "snapshot"])
+    monkeypatch.setattr(sys, "argv", ["pipeline", stage, "--run-slug", RUN, "--snapshot", "snapshot"])
     monkeypatch.setenv("ARTIFACT_BUCKET", "current")
     monkeypatch.setenv("SILVER_V2_BUCKET", "v2")
     client = Mock(return_value=s3)
     monkeypatch.setattr(pipeline.boto3, "client", client)
     pipeline.main()
     client.assert_called_once_with("s3")
-    assert json.loads(capsys.readouterr().out)["artifacts"] == f"s3://v2/{PREFIX}/"
-    assert s3.writes[-1] == ("v2", f"{PREFIX}/{MANIFEST}")
+    assert json.loads(capsys.readouterr().out)["artifacts"] == f"s3://v2/{PUBLISHED}"
+    assert s3.writes == [("v2", PUBLISHED)]
+
+
+def test_launcher_reports_phase_3_database(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Report the expected file URI when ECS accepts a phase 3 task.
+
+    :param monkeypatch: Temporary replacement for arguments, Terraform, and ECS.
+    :param capsys: Captured launcher output.
+    """
+    config = {
+        "enrichment_task_definition": "enrichment-task-def",
+        "silver_v2_bucket": "v2",
+        "region": "test-region",
+        "cluster": "cluster",
+        "log_group": "log-group",
+        "subnet": "subnet",
+        "security_group": "security-group",
+    }
+    monkeypatch.setattr(sys, "argv", ["launcher", "3", "--run-slug", RUN, "--snapshot", "snapshot"])
+    run = Mock(return_value=Mock(stdout=json.dumps({"configuration": {"value": config}})))
+    monkeypatch.setattr(launch_pipeline.subprocess, "run", run)
+    client = Mock()
+    client.run_task.return_value = {"tasks": [{"taskArn": "task"}]}
+    monkeypatch.setattr(launch_pipeline.boto3, "client", Mock(return_value=client))
+    launch_pipeline.main()
+    assert json.loads(capsys.readouterr().out)["artifacts"] == f"s3://v2/{PUBLISHED}"
 
 
 @pytest.mark.parametrize(

@@ -189,8 +189,15 @@ class StoreTests(unittest.TestCase):
     """Exercise the operator storage interface without cloud credentials."""
 
     def setUp(self) -> None:
-        """Create isolated fixture state for each regression case."""
+        """Create isolated fixture state, including an empty private reader list, for each regression case."""
         self.config = {"AWS_PROFILE": "main", "AWS_REGION": "us-east-1", "RUN_SLUG": "test"}
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        readers = Path(temp.name) / "archive_readers.json"
+        readers.write_text('{"reader_role_arns": []}')
+        patcher = patch.object(storage, "READERS", readers)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_explicit_profile_and_main_account_boundary(self) -> None:
         """Verify explicit profile and main account boundary."""
@@ -333,9 +340,30 @@ class StoreTests(unittest.TestCase):
                     store.ensure_bucket()
                 run.assert_not_called()
 
-    def test_committed_reader_list_is_valid(self) -> None:
-        """The repository's reader list parses and contains only exact role ARNs."""
-        self.assertIsInstance(storage.reader_role_arns(), list)
+    def test_missing_reader_list_fails_before_changing_the_bucket(self) -> None:
+        """A checkout without the private reader list stops instead of removing existing readers."""
+        with patch.object(storage.Store, "aws", return_value={"Account": "111111111111"}):
+            store = storage.Store(self.config)
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(storage, "READERS", Path(temp) / "archive_readers.json"),
+            patch.object(store, "aws") as run,
+            self.assertRaisesRegex(archive.ArchiveError, r"archive_readers\.json\.example"),
+        ):
+            store.ensure_bucket()
+        run.assert_not_called()
+
+    def test_example_reader_list_is_valid_and_empty(self) -> None:
+        """The tracked example parses as a reader list that grants no one access."""
+        example = Path(controller.__file__).with_name("archive_readers.json.example")
+        with patch.object(storage, "READERS", example):
+            self.assertEqual(storage.reader_role_arns(), [])
+
+    def test_private_reader_list_is_ignored_by_git(self) -> None:
+        """Git ignores the real reader list so role ARNs never reach the public repository."""
+        readers = Path(controller.__file__).with_name("archive_readers.json")
+        ignored = subprocess.run(["git", "check-ignore", "-q", str(readers)], cwd=readers.parent, check=False)
+        self.assertEqual(ignored.returncode, 0)
 
     def test_ensure_bucket_action_applies_policy_without_an_upload(self) -> None:
         """The ensure_bucket action configures the bucket and its readers without a stage."""

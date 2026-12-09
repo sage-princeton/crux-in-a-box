@@ -30,7 +30,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     client = boto3.client("s3")
     store = S3Store(client, os.environ["ARTIFACT_BUCKET"], f"runs/{args.run_slug}/{args.snapshot}")
-    output = store
+    artifacts = f"s3://{store.bucket}/{store.prefix}/"
     with tempfile.TemporaryDirectory(prefix="crux-analysis-") as directory:
         scratch = Path(directory)
         if args.stage in {"export", "all"}:
@@ -44,11 +44,10 @@ def main() -> None:
         if args.stage in {"dedupe", "all"}:
             SilverDataset(store, scratch / "dedupe").run()
         if args.stage == "enrich":
-            output = S3Store(client, os.environ["SILVER_V2_BUCKET"], store.prefix)
-            SilverEnrichment(store, output, scratch / "enrich").run()
-    print(
-        json.dumps({"status": "complete", "stage": args.stage, "artifacts": f"s3://{output.bucket}/{output.prefix}/"})
-    )
+            output_bucket = os.environ["SILVER_V2_BUCKET"]
+            key = SilverEnrichment(store, output_bucket, scratch / "enrich").run()
+            artifacts = f"s3://{output_bucket}/{key}"
+    print(json.dumps({"status": "complete", "stage": args.stage, "artifacts": artifacts}))
 
 
 if __name__ == "__main__":
