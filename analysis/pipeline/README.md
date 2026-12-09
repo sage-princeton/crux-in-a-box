@@ -33,6 +33,14 @@ analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests/test_dbt_sm
 The fixture enables `CRUX_DBT_SMOKE_TESTS` temporarily. These fixture-specific
 checks are disabled for ordinary jobs, where optional tables can be empty.
 
+The Terraform tests check the bucket access policies against a simulated AWS
+provider, so they also need no credentials:
+
+```sh
+terraform -chdir=analysis/terraform init -backend=false
+terraform -chdir=analysis/terraform test
+```
+
 ## Run a job on AWS
 
 Authenticate to account `881004720495` in `us-east-1`. The launcher reads the
@@ -200,6 +208,10 @@ separate `enrich` task role can only read the source Silver manifest and databas
 and upload v2 DuckDB files; it has no SSM access. Secret values stay out of Terraform
 state.
 
+Every Terraform plan needs the local silver reader file described in
+[Sharing silver datasets](#sharing-silver-datasets-with-another-aws-account).
+To share with no one, give it an empty list.
+
 For the first deployment, create storage and migrate state to encrypted,
 versioned S3 with locking:
 
@@ -236,6 +248,39 @@ terraform -chdir=analysis/terraform apply release.tfplan
 
 Keep supplying that digest in later plans, or save it in the ignored
 `analysis/terraform/release.tfvars.json` and use `-var-file=release.tfvars.json`.
+Leaving the digest out removes the job definitions.
+
+### Sharing silver datasets with another AWS account
+
+People in other AWS accounts can read Silver v3 and Silver v2 datasets through
+an IAM role in their own account. Role ARNs stay out of the repository: list them
+in a local file that git ignores, then run the release `plan` and `apply` above.
+
+```sh
+cp analysis/terraform/silver_readers.auto.tfvars.json.example \
+  analysis/terraform/silver_readers.auto.tfvars.json
+```
+
+Replace the example ARN with the real ones, or use `[]` to share with no one.
+Terraform loads this file automatically. Plans stop with an error when it is
+missing, so a release run elsewhere can't silently remove access. Keep the file
+wherever you run releases. Plan output hides the two silver bucket policies so
+the ARNs aren't printed; review them with `terraform show -json PLANFILE`.
+
+Each listed role can:
+
+- in the Silver v3 bucket (`crux-analysis-ACCOUNT-REGION`), list file names
+  under `runs/`, including bronze file names, and download files under
+  `runs/RUN/SNAPSHOT/silver/`, but not bronze files; and
+- in the Silver v2 bucket (`crux-analysis-silver-v2-ACCOUNT-REGION`), list and
+  download everything. That bucket holds only Silver v2 output, including the
+  phase 3 `RUN.duckdb` files.
+
+The role must already exist when you apply, or AWS rejects the policy. Its own
+account must also allow it `s3:ListBucket` on each bucket and `s3:GetObject` on
+the files above, since cross-account access needs permission on both sides.
+Silver files use standard S3 encryption, so readers need no key permissions.
+Downloads leaving `us-east-1` add transfer charges to this account.
 
 ## Memory and recovery
 

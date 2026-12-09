@@ -6,6 +6,30 @@ locals {
     silver_v2 = "${local.name}-silver-v2-${var.account_id}-${var.region}"
     state     = "${local.name}-state-${var.account_id}-${var.region}"
   }
+  silver_reader_scopes = {
+    artifacts = { list = { Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } } }, objects = "runs/*/silver/*" }
+    silver_v2 = { list = {}, objects = "*" }
+  }
+  bucket_reader_statements = merge({ for bucket in keys(local.buckets) : bucket => [] }, {
+    for bucket, scope in local.silver_reader_scopes : bucket => [
+      for statement in [
+        merge({
+          Sid       = "SilverReadersList"
+          Effect    = "Allow"
+          Principal = { AWS = var.silver_reader_role_arns }
+          Action    = "s3:ListBucket"
+          Resource  = "arn:aws:s3:::${local.buckets[bucket]}"
+        }, scope.list),
+        {
+          Sid       = "SilverReadersGet"
+          Effect    = "Allow"
+          Principal = { AWS = var.silver_reader_role_arns }
+          Action    = "s3:GetObject"
+          Resource  = "arn:aws:s3:::${local.buckets[bucket]}/${scope.objects}"
+        },
+      ] : statement if nonsensitive(length(var.silver_reader_role_arns)) > 0
+    ]
+  })
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }
   }] })
@@ -57,11 +81,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "storage" {
 resource "aws_s3_bucket_policy" "storage" {
   for_each = aws_s3_bucket.storage
   bucket   = each.value.id
-  policy = jsonencode({ Version = "2012-10-17", Statement = [{
+  policy = jsonencode({ Version = "2012-10-17", Statement = concat([{
     Effect    = "Deny", Principal = "*", Action = "s3:*",
     Resource  = [each.value.arn, "${each.value.arn}/*"],
     Condition = { Bool = { "aws:SecureTransport" = "false" } }
-  }] })
+  }], local.bucket_reader_statements[each.key]) })
 }
 resource "aws_ecr_repository" "pipeline" {
   name                 = local.name
