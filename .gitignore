@@ -68,10 +68,6 @@ devops/ec2-workspaces/archival/archive_readers.json
 !/experimental/tabpfn-antigravity/.envrc.example
 .direnv/
 
-# Generated analysis backend configuration and immutable release image selection.
-/analysis/terraform/backend.tf
-/analysis/terraform/release.tfvars.json
-/analysis/terraform/silver_readers.auto.tfvars.json
 docs/superpowers/
 
 # Generated research reports and plans stay local.
@@ -83,8 +79,3 @@ docs/superpowers/
 .codex/
 .claude/
 .context/
-
-# Local Langfuse execution reports.
-/analysis/six-run-pipeline-durations.md
-/analysis/six-run-pipeline-progress.md
-/analysis/vftts-v2-pipeline-report.md

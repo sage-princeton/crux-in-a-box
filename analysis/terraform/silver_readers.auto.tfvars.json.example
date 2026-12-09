@@ -1,5 +1,0 @@
-{
-  "silver_reader_role_arns": [
-    "arn:aws:iam::111122223333:role/silver-reader"
-  ]
-}

@@ -26,7 +26,7 @@ The repository Tests job installs these dependencies and runs the archive tests 
 
 **Preparation**
 
-Use the harness's `archive.json` if available. To create or revise one, follow the [archive-plan skill](../../../analysis/skills/generate-run-archive-plan/SKILL.md) and preview the selection from your laptop. The [example plan](ARCHIVE.json.example) shows the format.
+Use the harness's `archive.json` if available. To create or revise one, follow the [archive-plan skill in crux-analysis](https://github.com/sage-princeton/crux-analysis/blob/main/skills/generate-run-archive-plan/SKILL.md) and preview the selection from your laptop. The [example plan](ARCHIVE.json.example) shows the format.
 
 Stop the Run service and live trace services before the actual copy. Keep writers stopped through verification.
 
