@@ -5,7 +5,7 @@ Install Python 3.12 and create a virtual environment. From the repository root:
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt -r devops/ec2-workspaces/requirements-network-proxy.txt -r analysis/pipeline/requirements-dev.txt
+python -m pip install -r requirements-dev.txt -r scaffolds/sdk/requirements.txt -r devops/ec2-workspaces/requirements-network-proxy.txt
 ```
 
 On Linux ARM64, install the [actionlint 1.7.12 Linux ARM64 release](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) and [ShellCheck 0.11.0 Linux aarch64 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0) on your `PATH`. Compare their downloaded archives with the upstream release checksums. The Python wrappers supply these binaries on the hosted x86 runner.
@@ -37,5 +37,7 @@ Give each Python module, class and function a docstring. Use reStructuredText fi
 
 Open draft PRs with an issue link and test evidence. Stack dependent revisions so reviewers can test each change separately.
 
-For changes to the Langfuse analysis pipeline, use its separate pinned environment
-and focused tests described in [the pipeline guide](analysis/pipeline/README.md).
+The Langfuse analysis pipeline, analysis skills, and verifier calibration are
+maintained in [crux-analysis](https://github.com/sage-princeton/crux-analysis).
+Use [its contributor guide](https://github.com/sage-princeton/crux-analysis/blob/main/CONTRIBUTING.md)
+for analysis development and tests.

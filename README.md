@@ -23,6 +23,9 @@ component's dependencies.
 2. Use the selected [Scaffold](scaffolds/README.md) to begin and observe it.
 3. Preserve the results before following the teardown instructions.
 
+For trace exports, analysis datasets, run-review skills, and verifier calibration,
+use [crux-analysis](https://github.com/sage-princeton/crux-analysis).
+
 ## Development
 
 See [Contributing](CONTRIBUTING.md) for development setup, the repository quality checks, tests, and pull requests. See [Monitoring](monitoring/README.md#development) for monitoring service checks.
