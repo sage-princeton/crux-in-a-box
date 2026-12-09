@@ -154,7 +154,7 @@ Allowance is mutable state on the shared tool instance, not persisted run state.
   - an optional `next_prompt`, which replaces the continue prompt.
 
   Cap long feedback, as `command` does with `MAX_FEEDBACK_CHARS`.
-- **A judgment gate asks the runtime.** `llm_judge` calls `ctx.runtime.judge(...)`, an isolated agent with no session. It sees the rubric and the evidence the gate assembles, and checks the work with the scaffold tools the gate names. A new judgment gate also calls `judge`, rather than an SDK, so gates stay SDK-neutral.
+- **A judgment gate uses an isolated reviewer.** `llm_judge` calls `ctx.runtime.judge(...)`, which delegates to the run’s `IsolatedReviewer`. Each review runs a fresh `CustomAgent` with no session. It sees the rubric and the evidence the gate assembles, and checks the work with the scaffold tools the gate names. A new judgment gate also calls `judge`, rather than an SDK, so gates stay SDK-neutral.
 - **`tools`** lists the scaffold tools a gate's checks call, by declared name. The scaffold builds them along with the agents' tools. The default is none; `llm_judge` returns its `tools` option (`read_file` and `list_files` unless declared).
 - **`validate_tools(tools)`** runs in the composition root after tools are built and before the runtime is
   constructed. The default does nothing; `llm_judge` rejects unsafe tools in blind mode at assembly time.

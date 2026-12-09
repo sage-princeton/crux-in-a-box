@@ -22,18 +22,12 @@ from tabpfn_extensions import history_table, paper_problem, reviewer_scores
 from telemetry import Observation
 
 from crux_scaffold.config import load_config
-from crux_scaffold.context_strategies import CONTEXT_STRATEGIES
 from crux_scaffold.drop_in import DropInDirectory
 from crux_scaffold.errors import ToolError
 from crux_scaffold.gates import judge_panel
-from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
-from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
-from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
+from crux_scaffold.openai_agents_sdk.isolated_reviewer import IsolatedReviewer
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
-from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.scaffold_connection_manager import ScaffoldConnectionManager
-from crux_scaffold.openai_agents_sdk.sdk_tool_adapter import SdkToolAdapter
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import NullTelemetry
 from crux_scaffold.tools import TOOLS
@@ -110,14 +104,14 @@ class CachedJudges:
     :ivar cache: Per-submission directory for completed votes.
     """
 
-    def __init__(self, runtime: OpenAIAgentsRuntime, models: list[str], cache: Path):
+    def __init__(self, reviewer: IsolatedReviewer, models: list[str], cache: Path):
         """Bind the immutable submission cache to the ordered historical model list.
 
-        :param runtime: Historical SDK reviewer runtime.
+        :param reviewer: Isolated SDK reviewer for cache misses.
         :param models: Ordered external panel model IDs.
         :param cache: Private per-submission cache directory.
         """
-        self.runtime, self.models, self.cache = runtime, models, cache
+        self.reviewer, self.models, self.cache = reviewer, models, cache
 
     async def judge(self, *args, model: str, **kwargs) -> Verdict:  # type: ignore[no-untyped-def]  # noqa: DOC103  # TODO(AE-383, AE-384)
         """Invoke one independent reviewer once per complete result for this PDF and rubric.
@@ -130,7 +124,7 @@ class CachedJudges:
         path = self.cache / f"judge-{self.models.index(model)}.json"
         if path.is_file():
             return Verdict.model_validate_json(path.read_bytes())
-        verdict = await self.runtime.judge(*args, model=model, **kwargs)
+        verdict = await self.reviewer.judge(*args, model=model, **kwargs)
         publish(path, verdict.model_dump(), 0o600)
         return verdict
 
@@ -294,10 +288,6 @@ class BlindPanel:
         ctx = RunContext(paper, self.state, env, UsageLedger(), self.drop.config.budget, NullTelemetry())
         tools = {name: TOOLS.create(name, {}) for name in self.gate["tools"]}
         config = RuntimeConfig.from_config({"model_provider": provider})
-        capacity = DelegationLimiter(self.drop.config.delegation.max_concurrent)
-        tasks = CodingTasks(ctx, capacity, starts_in_background=False, wait_seconds=None)
-        tool_adapter = SdkToolAdapter(tools, {}, tasks, capacity)
-        strategy = CONTEXT_STRATEGIES.create("context", {"type": "persistent"})
         meter = Meter(budget, self.run, key)
         set_tracing_disabled(True)
         async with (
@@ -313,11 +303,7 @@ class BlindPanel:
             connection = ModelConnection(
                 config.model_provider, env, {name: upstream.get_model(name) for name in self.models}
             )
-            inventory = AgentInventory(
-                ScaffoldConnectionManager(self.drop, ctx, connection), tool_adapter, lambda _: self.rubric
-            )
-            runtime = OpenAIAgentsRuntime(inventory, strategy, tasks, None, config, lambda _: "")
-            judges = CachedJudges(runtime, self.models, cache)
+            judges = CachedJudges(IsolatedReviewer(ctx, connection, tools), self.models, cache)
             return await judge_panel(
                 judges,  # type: ignore[arg-type]  # TODO(AE-385)
                 "paper",

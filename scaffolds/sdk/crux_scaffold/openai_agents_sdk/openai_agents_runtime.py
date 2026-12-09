@@ -10,8 +10,6 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
-from dataclasses import replace
-from functools import partial
 from pathlib import Path
 from typing import Any, Self
 
@@ -21,7 +19,6 @@ from agents import (
     Runner,
     set_tracing_disabled,
 )
-from agents.exceptions import MaxTurnsExceeded
 from agents.run_config import CallModelData, ModelInputData
 from openai import BadRequestError
 from openinference.instrumentation import TraceConfig
@@ -38,16 +35,11 @@ from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.conversation_history import ConversationHistory
 from crux_scaffold.openai_agents_sdk.custom_agent import active_context, sdk_workflow
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
+from crux_scaffold.openai_agents_sdk.isolated_reviewer import IsolatedReviewer
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.model_provider import ModelProvider
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
-from crux_scaffold.openai_agents_sdk.usage_hooks import UsageHooks
-from crux_scaffold.openai_agents_sdk.verdict import Verdict
 from crux_scaffold.telemetry import Telemetry
-from crux_scaffold.tools import validate_review_tools
-from crux_scaffold.workspace import ReviewWorkspace
-
-JUDGE = "judge"
 
 
 class OpenAIAgentsRuntime:
@@ -62,6 +54,7 @@ class OpenAIAgentsRuntime:
         delegates: Delegates | None,
         config: RuntimeConfig,
         research_context: Callable[[str], str],
+        reviewer: IsolatedReviewer,
     ) -> None:
         """Bind the collaborators assembled for this run.
 
@@ -71,7 +64,9 @@ class OpenAIAgentsRuntime:
         :param delegates: Interactive delegation for this run.
         :param config: Validated runtime settings.
         :param research_context: Callback for refreshed per-agent instructions.
+        :param reviewer: Isolated gate execution service.
         """
+        self.judge = reviewer.judge
         self.inventory = inventory
         self.context = inventory.connections.context
         self.drop_in = inventory.connections.drop_in
@@ -203,52 +198,6 @@ class OpenAIAgentsRuntime:
         """
         return self._coding_tasks.status()
 
-    # docstr-coverage:excused `TODO(AE-392): document judge.`
-    async def judge(
-        self,
-        name: str,
-        rubric: str,
-        evidence: str,
-        *,
-        tools: list[str],
-        max_turns: int | None,
-        review_workspace: ReviewWorkspace | None = None,
-        model: str | None = None,
-    ) -> Verdict:
-        ctx = self.context
-        if review_workspace is not None:
-            validate_review_tools([self.inventory.tools[tool] for tool in tools])
-            ctx = replace(ctx, workspace=review_workspace)
-        agent = Agent(
-            name=JUDGE if review_workspace is not None else f"{JUDGE}:{name}",
-            instructions=rubric,
-            output_type=Verdict,
-            model=self.inventory.connections.connection.model(JUDGE, model),
-            model_settings=self.inventory.connections.connection.settings(),
-            tools=[self.inventory.function_tool(tool, ctx) for tool in tools],
-        )
-        try:
-            result = await Runner.run(
-                agent,
-                evidence,
-                context=ctx,
-                max_turns=max_turns,
-                hooks=UsageHooks(ctx.usage, f"{JUDGE}:{name}"),
-                run_config=RunConfig(
-                    workflow_name=f"{JUDGE}:{name}",
-                    call_model_input_filter=partial(self._select_cache_input, model=model or ctx.model),
-                ),
-            )
-        except BadRequestError:
-            raise ModelRequestError from None
-        except MaxTurnsExceeded:
-            return Verdict(
-                passed=False,
-                next_prompt=None,
-                feedback=f"The judge ran out of turns ({max_turns}) before reaching a verdict.",
-            )
-        return result.final_output
-
     def describe(self) -> list[str]:
         """Describe the effective SDK configuration.
 
@@ -281,7 +230,7 @@ class OpenAIAgentsRuntime:
             run_context=self.context,
             read_research=self.research_context,
             model_provider=self.run_config.model_provider,
-            cache_input=self._cache_input,
+            cache_input=self.inventory.connections.connection.cache_input,
             restart_tools=self._restart_tools if is_orchestrator else set(),
             pinned=self._steering_items if is_orchestrator else [],
         )
@@ -331,58 +280,6 @@ class OpenAIAgentsRuntime:
             if steering.state["status"] != "ok":
                 annotations.append(f"Steering transport status: {steering.state['status']}")
         return await agent_context.prepare(data, annotations)
-
-    # docstr-coverage:excused `TODO(AE-392): document _select_cache_input.`
-    async def _select_cache_input(self, data: CallModelData[Any], *, model: str) -> ModelInputData:
-        return self._cache_input(data.model_data, model=model)
-
-    def _cache_input(self, data: ModelInputData, *, model: str | None = None) -> ModelInputData:  # noqa: DOC101, DOC103, DOC201  # TODO(AE-392)
-        """OpenRouter translates these text boundaries to Claude's cache_control blocks.
-
-        Mark stable instructions and retained conversation, never the replaced status tail.
-        Normalize text consistently on every request and copy it so markers cannot enter sessions.
-        """
-        provider = self.config.model_provider
-        if (
-            provider.type != "openai-compatible"
-            or provider.base_url is None
-            or provider.base_url.host != "openrouter.ai"
-            or not (model or self.context.model).removeprefix("~").startswith("anthropic/")
-        ):
-            return data
-        selected = list(data.input)
-        if data.instructions:
-            selected.insert(0, {"role": "developer", "content": data.instructions})
-        candidates = []
-        explicit = False
-        for index, item in enumerate(selected):
-            if not isinstance(item, dict):
-                continue
-            field = "output" if item.get("type") == "function_call_output" else "content"
-            if field == "content" and item.get("role") not in {"user", "developer", "system"}:
-                continue
-            content = item.get(field)
-            if isinstance(content, str):
-                content = [{"type": "input_text", "text": content}]
-            elif isinstance(content, list):
-                content = [dict(part) if isinstance(part, dict) else part for part in content]
-            else:
-                continue
-            explicit |= any(isinstance(part, dict) and "prompt_cache_breakpoint" in part for part in content)
-            texts = [
-                position
-                for position, part in enumerate(content)
-                if isinstance(part, dict) and part.get("type") == "input_text" and part.get("text")
-            ]
-            if not texts:
-                continue
-            selected[index] = {**item, field: content}  # type: ignore[call-overload]  # TODO(AE-394)
-            candidate = (index, field, texts[-1])
-            candidates.append(candidate)
-        if candidates and not explicit:
-            for index, field, position in {candidates[0], candidates[-1]}:
-                selected[index][field][position]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # type: ignore[literal-required]  # TODO(AE-394)
-        return ModelInputData(input=selected, instructions=None)
 
 
 # docstr-coverage:excused `TODO(AE-392): document trace_agents_sdk.`

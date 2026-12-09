@@ -24,6 +24,7 @@ from crux_scaffold.openai_agents_sdk.agent_inventory import AgentInventory
 from crux_scaffold.openai_agents_sdk.coding_tasks import CodingTasks
 from crux_scaffold.openai_agents_sdk.delegates import Delegates
 from crux_scaffold.openai_agents_sdk.delegation_limiter import DelegationLimiter
+from crux_scaffold.openai_agents_sdk.isolated_reviewer import IsolatedReviewer
 from crux_scaffold.openai_agents_sdk.model_connection import ModelConnection
 from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.openai_agents_sdk.runtime_config import RuntimeConfig
@@ -110,7 +111,10 @@ class Scaffold:
         connections = ScaffoldConnectionManager(self.drop_in, self.context, connection)
         inventory = AgentInventory(connections, tool_adapter, self._instructions)
         delegates = Delegates(inventory, delegation, tasks.wait_seconds) if config.interactive_delegates else None
-        return OpenAIAgentsRuntime(inventory, self.strategy, tasks, delegates, config, self._research_context)
+        self.reviewer = IsolatedReviewer(self.context, connection, self.tools)
+        return OpenAIAgentsRuntime(
+            inventory, self.strategy, tasks, delegates, config, self._research_context, self.reviewer
+        )
 
     # docstr-coverage:excused `TODO(AE-392): document _tools.`
     def _tools(self) -> dict[str, Tool]:

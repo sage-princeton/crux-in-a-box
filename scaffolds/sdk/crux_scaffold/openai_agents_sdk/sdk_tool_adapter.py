@@ -61,7 +61,8 @@ class SdkToolAdapter:
         """
         return self._coding_tasks.start_in_background
 
-    def function(self, tool: Tool, context: RunContext) -> FunctionTool:
+    @staticmethod
+    def function(tool: Tool, context: RunContext) -> FunctionTool:
         """Adapt a scaffold tool and its argument schema to the SDK.
 
         :param tool: Tool being adapted or invoked.
@@ -71,7 +72,7 @@ class SdkToolAdapter:
         return FunctionTool(
             name=tool.name,
             description=tool.description,
-            on_invoke_tool=partial(self._invoke_function, tool, context),
+            on_invoke_tool=partial(SdkToolAdapter._invoke_function, tool, context),
             params_json_schema=_schema(tool.Arguments),
         )
 
@@ -112,8 +113,9 @@ class SdkToolAdapter:
         tool.on_invoke_tool = partial(self._invoke_delegate, tool.on_invoke_tool)
         return tool
 
+    @staticmethod
     async def _invoke_function(
-        self, tool: Tool, context: RunContext, _: ToolContext[Any], raw: str
+        tool: Tool, context: RunContext, _: ToolContext[Any], raw: str
     ) -> str | list[ToolOutputImage | ToolOutputText]:
         """Validate the SDK arguments and translate the scaffold tool result.
 

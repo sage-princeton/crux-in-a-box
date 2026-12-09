@@ -570,7 +570,7 @@ def test_compaction_cache_and_reasoning_usage_reach_langfuse_and_the_persisted_l
                 agent=scaffold.runtime.inventory.agents["pm"],
                 model_provider=scaffold.runtime.run_config.model_provider,
                 instructions="fixed",
-                prepare_input=scaffold.runtime._cache_input,
+                prepare_input=scaffold.runtime.inventory.connections.connection.cache_input,
             )
         )
     telemetry.flush()
