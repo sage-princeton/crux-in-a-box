@@ -41,8 +41,6 @@ async def wait_finished(runtime: OpenAIAgentsRuntime, task_id: str) -> None:
 # docstr-coverage:excused `TODO(AE-397): document interactive.`
 def interactive(root):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(root, "scaffold.toml", 'delegates = ["engineer", "reviewer"]', 'delegates = ["reviewer"]')
-    with (root / "scaffold.toml").open("a") as config:
-        config.write("\n[runtime]\ninteractive_delegates = true\n")
 
 
 # docstr-coverage:excused `TODO(AE-397): document tool.`
@@ -366,12 +364,8 @@ def test_pi_handles_another_delegate_event_before_slow_worker_finishes(drop_in_d
 # docstr-coverage:excused `TODO(AE-397): document test_inbox_wait_uses_the_configured_bound.`
 def test_inbox_wait_uses_the_configured_bound(drop_in_dir, assemble, limit, expected, monkeypatch):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     interactive(drop_in_dir)
-    edit(
-        drop_in_dir,
-        "scaffold.toml",
-        "interactive_delegates = true",
-        f"interactive_delegates = true\ncoding_result_wait_seconds = {limit}",
-    )
+    with (drop_in_dir / "scaffold.toml").open("a") as config:
+        config.write(f"\n[runtime]\ncoding_result_wait_seconds = {limit}\n")
     scaffold = assemble(drop_in_dir)
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
@@ -438,7 +432,7 @@ def test_concurrent_questions_reach_only_their_own_assignment(
 def test_shutdown_attempts_every_cleanup_after_delegate_close_fails(
     drop_in_dir: Path, assemble: Callable[..., Scaffold], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Verify that a failed delegate shutdown still releases coding tasks and connections.
+    """Verify that a failed delegate shutdown still closes connections and saves state.
 
     :param drop_in_dir: Configured run input.
     :param assemble: Scaffold factory.
@@ -456,23 +450,17 @@ def test_shutdown_attempts_every_cleanup_after_delegate_close_fails(
         stopped.append("delegates")
         raise RuntimeError("delegate shutdown")
 
-    async def cancel_coding() -> None:
-        """Record cancellation of pending coding work."""
-        stopped.append("coding")
-
     async def close_connections() -> None:
         """Record transport cleanup after all task owners have stopped."""
         stopped.append("connections")
 
-    assert scaffold.runtime.delegates is not None
     monkeypatch.setattr(scaffold.runtime.delegates, "close", fail_close)
-    monkeypatch.setattr(scaffold.runtime._coding_tasks, "cancel", cancel_coding)
     monkeypatch.setattr(scaffold.runtime.inventory.connections, "close", close_connections)
 
     with pytest.raises(RuntimeError, match="delegate shutdown"):
         asyncio.run(scaffold.run())
 
-    assert stopped == ["delegates", "coding", "connections"]
+    assert stopped == ["delegates", "connections"]
     assert scaffold.store.load().usage.started_at is not None
 
 

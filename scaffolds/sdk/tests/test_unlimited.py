@@ -1,4 +1,5 @@
 import asyncio  # noqa: D100  # TODO(AE-397)
+import json
 
 import pytest
 
@@ -73,8 +74,10 @@ def test_unlimited_judge_uses_sdk_no_limit(drop_in_dir, assemble):  # type: igno
 def test_unlimited_delegate_runs_past_the_sdk_tool_default(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     edit(drop_in_dir, "scaffold.toml", "max_turns = 4", 'max_turns = "unlimited"')
     reviewer = ScriptedModel(*[call("read_file", {"path": "AGENTS.md"}, f"r{i}") for i in range(15)], say("reviewed"))
-    pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"), say("done"))
+    pm = ScriptedModel(
+        call("reviewer", {"brief": "review"}, "p1"), call("delegate_inbox", {"wait_seconds": 5}, "p2"), say("done")
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
     assert asyncio.run(scaffold.run()).final_output == "done"
-    assert tool_outputs(pm.inputs[-1]) == ["reviewed"]
+    assert json.loads(tool_outputs(pm.inputs[-1])[-1])["results"][0]["result"] == "reviewed"
     assert scaffold.context.usage.by_source["reviewer"].requests == 16

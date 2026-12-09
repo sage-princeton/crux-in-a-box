@@ -167,15 +167,12 @@ Only the orchestrator may list it, and it applies with the `openai-agents` runti
 
 ## Rest while coding delegates work
 
-Coding delegates normally return only when their work finishes. This already waits without repeated orchestrator model calls, but the orchestrator cannot check progress or revise its wait during the call. Enable `background_coding` to let the orchestrator start a coding delegate, choose a rest duration, and check the result afterward.
+Every delegate starts in the background and returns a task ID, so the orchestrator can keep working, rest, or wait for mail while a coding delegate runs. See [Interactive delegates](#interactive-delegates) for the full tool contract.
 
 Merge this fragment into a drop-in that already declares its loop, prompts and workspace, and supply `personas/pi.md`:
 
 ```toml
 orchestrator = "pi"
-
-[runtime]
-background_coding = true
 
 [agents.pi]
 persona = "personas/pi.md"
@@ -196,16 +193,16 @@ total_seconds = 3600
 The PI's persona can instruct it to estimate task duration from the brief and progress, then choose each wait. For example:
 
 1. Start a short task with `engineer(brief="...")`, then request `rest(seconds=30, reason="Allow time for the small change and its tests")`.
-2. Call `engineer_result(wait=false)`. If it is still running, revise the estimate and request `rest(seconds=90, reason="Allow more time for verification")`, then check again.
-3. After collecting that result, start a larger task and choose `rest(seconds=600, reason="Allow time for the broader implementation and test suite")` before checking its result.
+2. Call `delegate_inbox(wait_seconds=0)`. If the task is still running, revise the estimate and request `rest(seconds=90, reason="Allow more time for verification")`, then check again.
+3. After collecting that result, start a larger task and choose `rest(seconds=600, reason="Allow time for the broader implementation and test suite")` before checking the inbox.
 
-The worker continues during each rest. The PI chooses the estimates; the scaffold does not calculate them. A rest requires no repeated PI model calls, and does not wake early when the worker finishes. Configured automatic operator steering can wake rest early. The generated result tool returns immediately with status or a completed result when `wait=false`; `wait=true` waits for completion without polling or further PI model calls, for at most `[runtime] coding_result_wait_seconds` (default 1800; `"unlimited"` removes the bound). When the bound elapses, the tool returns a running status with the brief's start time, age and seconds since its last activity, and the brief keeps running. Use that native wait when the explicit rest allowance is exhausted. It does not consume rest allowance or impose a coding-task wall-time limit, and ending or cancelling a wait never cancels the brief.
+The worker continues during each rest. The PI chooses the estimates; the scaffold does not calculate them. A rest requires no repeated PI model calls, and does not wake early when the worker finishes. Configured automatic operator steering can wake rest early. `delegate_inbox` with a positive `wait_seconds` instead returns as soon as a delegate sends mail or finishes, without polling or further PI model calls, for at most `[runtime] coding_result_wait_seconds` (default 1800; `"unlimited"` removes the bound). Use that wait when the explicit rest allowance is exhausted. It does not consume rest allowance or impose a coding-task wall-time limit, and ending or cancelling a wait never cancels the task.
 
 With the settings above, a request for 1 second grants 10 seconds, and a request for 1200 grants 900. Each grant is also capped by the remaining allowance, even when fewer than 10 seconds remain. At zero allowance, `rest` returns an exhaustion message without sleeping. Tool inputs show the request; the response reports the granted duration and remaining allowance. The defaults are 10 seconds minimum, 300 maximum and 3600 cumulative; increasing `max_seconds` enables longer waits.
 
 Rest allowance belongs to the declared tool instance, shared by every agent using that name, and resets when the scaffold is assembled again. Use sequential rest calls as in this example: concurrent calls to the same instance can overcommit its remaining allowance because usage is recorded after each sleep completes.
 
-Each declared coding delegate has one outstanding task shared by its callers. Collect its result before starting another brief. Tasks live within the current runtime call: before returning to the loop's gates and state save, the runtime awaits outstanding work, appends any uncollected results to the turn output, and records them in the PI's existing session with the prefix `Scaffold coding completion report`, preserving completed results for the next iteration or restart. Errors or cancellation cancel and await running tasks; finished results stay collectable. A cancelled Codex brief asks the app-server to interrupt its turn and then closes it, and both the bounded interrupt request and the close complete even if cancellation repeats. The runtime remembers each cancelled brief: its result tool then reports when the brief started, when it was cancelled, and that partial changes may be in the workspace. Worker usage is booked incrementally in the ledger and priced child generations as token reports arrive; cancellation or failure retains those increments, and the brief's final summary adds no duplicate usage. While briefs are running, finished but uncollected, or cancelled and unreported, one line in the PI's research context lists them on every model call. Pending tasks are not restored after restart; ordinary SDK delegates retain their blocking behavior. The [delegation limits](#delegation-limits) also cover background workers. Configure [operator steering](#reliable-operator-steering-and-escalations) separately.
+The [delegation limits](#delegation-limits) also cover background workers. Configure [operator steering](#reliable-operator-steering-and-escalations) separately.
 
 ## Delegation limits
 
@@ -214,12 +211,12 @@ Declare optional limits in `scaffold.toml`:
 ```toml
 [delegation]
 max_concurrent = 4
-max_depth = 2
+max_depth = 1
 ```
 
-`max_concurrent` is a positive integer shared across all callers in the run. Each delegated SDK-agent call or coding-worker brief uses one slot. The root orchestrator uses none. Requests wait in memory when capacity is full; queued work does not count as active. A delegated parent releases its slot while nested delegates run and reacquires capacity before continuing, so nesting works even with one slot. Success, failure, cancellation and timeout release capacity. Background coding workers hold a slot from the start of their work until completion, rather than only during the start request. Their callers keep their own slots while continuing work and release them while awaiting a result; checking a result without waiting uses no additional slot.
+`max_concurrent` is a positive integer shared across all delegates in the run. Each running SDK-delegate or coding-worker task uses one slot from the start of its work until it ends. The orchestrator uses none, and dispatching, checking the inbox or waiting on it takes no slot. Tasks wait in memory when capacity is full; queued work does not count as active. Success, failure, interruption and cancellation release capacity.
 
-The orchestrator has depth 0; each delegate edge adds 1. For example, `orchestrator -> researcher -> coder` has depth 2. `max_depth` is a nonnegative integer; 0 forbids delegation. Before any model call, configuration validation checks the longest path in the entire declared delegate graph, including unused agents and coding-worker leaves. It reports an offending path when the limit is exceeded. Cycles remain invalid.
+The orchestrator has depth 0; each delegate edge adds 1. Only the orchestrator may delegate, so a valid drop-in has depth at most 1. `max_depth` is a nonnegative integer; 0 forbids delegation. Before any model call, configuration validation checks the longest path in the entire declared delegate graph, including unused agents and coding-worker leaves. It reports an offending path when the limit is exceeded. Cycles remain invalid.
 
 Each coding worker counts once at the scaffold boundary. Its native subagent fan-out consumes no additional scaffold slots or depth. Omit either option to leave that dimension unlimited; existing drop-ins retain their behavior. Queues are local to the running scaffold process and are not durable jobs.
 
@@ -704,20 +701,24 @@ Contribution guidelines are in [AGENTS.md](AGENTS.md). Tests never call a model 
 
 ### Interactive delegates
 
-Set `runtime.interactive_delegates = true` to run research assistants and Codex workers asynchronously with persistent
-conversations. This mode supports direct PI delegates (no nested SDK delegation). This is opt-in; existing blocking SDK delegates and `background_coding` behavior remain the
-default. Each dispatch returns a task ID. The PI gets `send_message`, `interrupt_delegate`, `request_progress`,
-`delegate_inbox`; delegates get only `ask_pi` and `report_progress`. Interactive mode uses one inbox tool
-for status, waiting and result collection; it does not generate `<delegate>_result` tools.
-Each declared delegate name has one outstanding conversation. Collect its result before assigning a new
-brief; declare separate delegates for concurrent conversations. Existing global concurrency limits still apply.
+Research assistants and Codex workers always run asynchronously with persistent conversations. Only the
+orchestrator may delegate; a drop-in that gives a delegate its own delegates fails before any model call.
+Each dispatch takes a `brief` and returns a task ID. The PI gets `send_message`, `interrupt_delegate`,
+`request_progress` and `delegate_inbox`; delegates get only `ask_pi` and `report_progress`. One inbox tool
+covers status, waiting and result collection. Each declared delegate name has one outstanding conversation.
+Collect its result before assigning a new brief; declare separate delegates for concurrent conversations.
+Existing global concurrency limits still apply.
+
+`runtime.interactive_delegates` and `runtime.background_coding` were removed when this became the only mode.
+A drop-in that still sets either key, to any value, fails with `InvalidDropInError` naming the key; delete it.
+The `<delegate>_result` tools were removed with them: read `delegate_inbox`'s `results` list instead.
 
 `send_message` queues steering or a reply (`reply_to` is the question's message ID). An ended task resumes the
 same conversation; `interrupt=true` stops active work before resuming it. `interrupt_delegate` stops without
 resuming. `request_progress` solicits a report from active work and immediately returns a receipt; it does not
 claim the delegate has answered. `delegate_inbox(wait_seconds=0)` checks immediately; a positive, finite
 `wait_seconds` waits for any new delegate message or uncollected completed, failed or interrupted task.
-It returns immediately if no tasks are running. The existing `coding_result_wait_seconds` option caps each
+It returns immediately if no tasks are running. The `coding_result_wait_seconds` option caps each
 requested wait (default 1800 seconds; `"unlimited"` removes the cap). Timeout or cancellation leaves delegate
 work running, and waiting consumes no rest allowance. Ordinary PI model/tool calls are not interrupted
 and mail does not schedule a PI turn.
@@ -726,16 +727,14 @@ The response contains `tasks` (all current status, latest progress and unresolve
 (pending upward mail), and `results` (all newly collected terminal results, including errors/partial results,
 with task IDs). Returned results are marked collected, retained in durable state, and not returned again;
 resuming the same task makes its next terminal result collectable again. Messages keep the normal
-model-boundary delivery contract. The PI must collect outstanding results before gates run. This is a tool
-migration for interactive-mode callers: replace `<delegate>_result(wait=...)` with `delegate_inbox` and read
-its `results` list. Noninteractive `background_coding` keeps its existing per-worker result tools.
+model-boundary delivery contract. The PI must collect outstanding results before gates run.
 
 State and mail live in `state/delegates.sqlite`, SDK conversations in `state/sessions.sqlite`. After restart,
 unfinished tasks are interrupted and require explicit PI resumption. Latest progress and unanswered questions
 are included independently of conversation history selection. Message/lifecycle events are exported as
 `delegate:*` telemetry spans with stable event and task IDs. Delivery means input handoff, not model compliance.
 
-Interactive mode takes precedence over `background_coding`. Codex upward mail uses a local stdio MCP server
+Codex upward mail uses a local stdio MCP server
 with a task-bound identity and only two tools; downward mail uses native `turn/steer`. Interruption uses native
 `turn/interrupt`, drains the turn and closes the app-server. Background jobs/pods launched by a worker are not
 implicitly terminated. Follow-up work resumes the stored native thread. Its cumulative token checkpoint

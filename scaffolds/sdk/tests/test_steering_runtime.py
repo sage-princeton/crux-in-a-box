@@ -378,7 +378,11 @@ def test_session_failure_leaves_delivery_pending_and_reports_recovery(drop_in_di
 def test_steering_does_not_enter_an_isolated_delegates_input(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = configured(drop_in_dir, tmp_path)
     inbox(tmp_path / "inbox.csv", ("2.000000", "Operator context for PM"))
-    pm = ScriptedModel(call("reviewer", {"input": "Review only this brief"}, "review"), say("reviewed"))
+    pm = ScriptedModel(
+        call("reviewer", {"brief": "Review only this brief"}, "review"),
+        call("delegate_inbox", {"wait_seconds": 5}, "collect"),
+        say("reviewed"),
+    )
     reviewer = ScriptedModel(say("looks fine"))
     asyncio.run(assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer}, env=env).run())
     assert not messages(reviewer.inputs[0])
@@ -392,18 +396,11 @@ def test_escalate_without_steering_is_a_configuration_error(drop_in_dir, assembl
         assemble(drop_in_dir)
 
 
-@pytest.mark.parametrize("background", [False, True])
 # docstr-coverage:excused `TODO(AE-397): document test_missing_transport_tool_fails_before_model_and_records_actionable_status.`
 def test_missing_transport_tool_fails_before_model_and_records_actionable_status(  # type: ignore[no-untyped-def]  # TODO(AE-398)
-    drop_in_dir, assemble, tmp_path, background
+    drop_in_dir, assemble, tmp_path
 ):
     env = configured(drop_in_dir, tmp_path)
-    edit(
-        drop_in_dir,
-        "scaffold.toml",
-        "[runtime]",
-        f"[runtime]\nbackground_coding = {str(background).lower()}",
-    )
     pm = ScriptedModel(say("must not be called"))
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
     scaffold.runtime.build()
@@ -475,11 +472,10 @@ def test_fixed_thread_steering_uses_replies_without_exposing_slack_tools(drop_in
 # docstr-coverage:excused `TODO(AE-397): document test_steering_arrives_while_a_background_coding_task_keeps_working.`
 def test_steering_arrives_while_a_background_coding_task_keeps_working(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     env = configured(drop_in_dir, tmp_path)
-    edit(drop_in_dir, "scaffold.toml", "[runtime]", "[runtime]\nbackground_coding = true")
     pm = ScriptedModel(
         call("engineer", {"brief": "independent task"}, "code"),
         call("write_file", {"path": "ack.txt", "content": "Operator reply received"}, "ack"),
-        call("engineer_result", {"wait": True}, "result"),
+        call("delegate_inbox", {"wait_seconds": 5}, "result"),
         say("done"),
     )
     scaffold = assemble(drop_in_dir, {"pm": pm}, env=env)
@@ -507,7 +503,7 @@ def test_steering_arrives_while_a_background_coding_task_keeps_working(drop_in_d
     asyncio.run(scaffold.run())
     assert [m["text"] for m in messages(pm.inputs[1])] == ["Continue the independent task"]
     assert finished == [True]
-    assert not scaffold.runtime._coding_tasks._tasks
+    assert not scaffold.delegates.outstanding()
 
 
 def test_compaction_checkpoint_survives_steering_inserted_during_turn(drop_in_dir, assemble, tmp_path):  # type: ignore[no-untyped-def]  # noqa: DOC106, DOC107  # TODO(AE-397, AE-398)

@@ -19,9 +19,7 @@ class FakeRuntime:
 
     # docstr-coverage:excused `TODO(AE-397): document __init__.`
     def __init__(self, outputs: list[AgentOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
-        self.workflow = Workflow(
-            lambda: self, self.conversation, self.finish_background, lambda: self.outstanding(), self, self.stop_work
-        )
+        self.workflow = Workflow(lambda: self, self.conversation, lambda: self.outstanding(), self, self.stop_work)
         self.outputs, self.verdicts = list(outputs), list(verdicts or [])
         self.prompts: list[str] = []
         self.judged: list[tuple[str, str, list[str], int, str | None]] = []
@@ -43,14 +41,6 @@ class FakeRuntime:
         :yields: Conversation passed to the scripted participant.
         """
         yield Conversation(workflow, prompt)
-
-    async def finish_background(self, outcome: AgentOutcome) -> AgentOutcome:
-        """Return the scripted turn when the fake has no background work.
-
-        :param outcome: Scripted turn.
-        :returns: The unchanged outcome.
-        """
-        return outcome
 
     async def stop_work(self) -> None:
         """Accept a stop request when a scripted turn is abandoned."""

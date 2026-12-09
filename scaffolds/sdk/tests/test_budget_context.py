@@ -64,7 +64,9 @@ def test_every_call_gets_current_budget_and_coding_usage_without_history_accumul
 # docstr-coverage:excused `TODO(AE-397): document test_context_trimming_cannot_remove_status_and_delegates_receive_it.`
 def test_context_trimming_cannot_remove_status_and_delegates_receive_it(drop_in_dir, assemble):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     reviewer = ScriptedModel(say("fine"))
-    pm = ScriptedModel(call("reviewer", {"input": "review"}, "p1"), say("done"))
+    pm = ScriptedModel(
+        [call("reviewer", {"brief": "review"}, "p1"), call("delegate_inbox", {"wait_seconds": 5}, "p2")], say("done")
+    )
     scaffold = assemble(drop_in_dir, {"pm": pm, "reviewer": reviewer})
     scaffold.strategy.select = lambda items: items[-1:]
     asyncio.run(scaffold.run())

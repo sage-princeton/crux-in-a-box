@@ -14,7 +14,7 @@ These terms follow the [repository terminology](../../README.md#concepts).
 | **Model provider** | The endpoint and API adapter the runtime uses to query models. Declared in `scaffold.toml`; the model and effort still come from the run environment. |
 | **Agent**, **orchestrator** | An LLM agent declared with a persona, standing context and tools. The orchestrator is the agent that receives the loop's prompts. |
 | **Coding agent** | A non-interactive coding-agent SDK session (Codex now, Claude Code later) that agents delegate implementation to. It runs the full coding harness as a subprocess, with its own tools, sandbox and context management, so it is far more capable at changing code than an agent. Declare an agent for planning, coordination and talking to people, and a coding agent for code changes. |
-| **Delegate** | An agent or coding agent that another agent calls as a tool. It starts from a fresh context holding only the caller's brief. |
+| **Delegate** | An agent or coding agent that the orchestrator starts in the background with a brief. Each task starts from a fresh context holding only that brief and keeps a durable conversation the orchestrator can steer and resume. |
 | **Persona**, **standing context** | Who an agent is (`personas/*.md`); durable operating files loaded once at assembly (`context`), separate from refreshed research state (`workspace_context`). |
 | **Toolkit**, **tool** | The functions agents can call: built-ins plus a drop-in's extensions. |
 | **Loop**, **phase**, **iteration** | The outer loop runs phases in order. Each phase repeats iterations, one prompt to the orchestrator each, until its gates pass. |
@@ -61,7 +61,7 @@ Within that integration, `AgentInventory` retains the assembled agents and expos
 a static `create_agent` factory. `SdkToolAdapter` translates scaffold tools into
 SDK definitions and invocation results. `Scaffold` recovers delegate assignments, opens the model and MCP
 connections through `ScaffoldConnectionManager`, and selects the orchestrator's saved session. On exit it stops
-interactive and background tasks before closing the transports, saving usage and flushing telemetry. Judgment gates use
+delegate tasks before closing the transports, saving usage and flushing telemetry. Judgment gates use
 `IsolatedReviewer` to run fresh SDK participants. Each receives only its review tools and evidence.
 
 The orchestrator receives a generated setup before its persona and static context. It describes the scaffold, phases and gates, available delegates/tools, steering, configured limits, context policy and restart behavior. These instructions are assembled once. Delegates get their own scoped setup and static files. Current phase, iteration, gate outcomes, research state and remaining resources belong in the dynamic user context. MCP launch arguments and environment values are excluded.
@@ -120,7 +120,7 @@ flowchart LR
 Langfuse v4 never updates an observation once it has stored it, so each observation is sent exactly once, when it ends. The scaffold keeps what it sends short-lived so that a long run stays visible while it progresses. These rules follow the AE-240 findings for the Codex boxes:
 
 - **One trace per loop iteration.** Traces are named like `clarify #1` and grouped by the run's session (`RUN_SLUG`). A trace's root arrives when its iteration ends; its children arrive as they finish.
-- **All SDK roles report usage incrementally.** PI, delegate and judge model calls export their own SDK generations; compaction exports one generation per handoff call. Coding workers export a `<worker>:usage` generation whenever their cumulative token usage advances, and book the same increment in the local ledger immediately. This is always enabled when tracing is configured, for every drop-in and both blocking and background workers. Langfuse ingestion and the resource provider's refresh interval still add latency; a model request in flight has no final usage yet.
+- **All SDK roles report usage incrementally.** PI, delegate and judge model calls export their own SDK generations; compaction exports one generation per handoff call. Coding workers export a `<worker>:usage` generation whenever their cumulative token usage advances, and book the same increment in the local ledger immediately. This is always enabled when tracing is configured, for every drop-in and worker. Langfuse ingestion and the resource provider's refresh interval still add latency; a model request in flight has no final usage yet.
 - **Coding-agent turns stream.** A Codex brief retains one summary `generation` observation with its instructions, brief and final output, including any further turns it takes on the same thread after a transient provider failure. The summary explicitly carries zero input/output usage: only its incremental child generations are priced. Each retry is a `codex:turn_retry` span with the error kind and backoff; each finished item is sent as a child immediately. `codex:usage` spans preserve the native SDK's last-request and cumulative counters for inspection, including cache reads/writes and reasoning. Repeated or stale snapshots create no priced increment, and finalization, failure or cancellation never adds the cumulative total again. Usage increments are split into Langfuse's exclusive buckets (uncached input, cache reads, cache writes, output, reasoning), so each token is priced once, at its own rate. Cache and reasoning details survive in the persisted ledger; request counts track accepted increments rather than whole briefs.
 - **Returned reasoning fields are preserved separately.** Responses calls request reasoning summaries with `summary = "auto"`; their SDK response spans retain returned summary and content fields, including providers that return content with an empty summary. Delegated Codex calls use `model_reasoning_summary = "auto"` and send each returned item as a `codex:reasoning` span with its ID, `summary` and `content` arrays. Content is not relabeled as a summary. Empty arrays remain empty; text availability and length do not determine billable reasoning-token usage. Opaque continuation state is not decoded into text.
 - **Generations stay small.** Langfuse reads an Agents SDK generation's input and output from `input.value` and `output.value`, so the SDK's per-message attributes (`llm.input_messages.*`) are not recorded. They grow with the conversation, and past OpenTelemetry's 128-attribute limit they would evict the span's session, tags, model and usage.
@@ -153,11 +153,11 @@ attributes; tool responses and telemetry serialize these records to JSON.
 audit snapshots retain JSON storage. Opening a legacy database upgrades it in
 one transaction while preserving identities, insertion order and receipts.
 
-With `runtime.interactive_delegates`, SDK delegates run asynchronously using a durable session per task ID.
+SDK delegates run asynchronously using a durable session per task ID.
 The PI owns interruption, steering, resumption and progress requests. Delegate questions/progress are queued
 for the PI's next normal model boundary or an explicitly requested inbox wait. The single `delegate_inbox`
 tool waits across all delegates and collects all ready terminal results; a message, completion, failure or
-interruption releases it while other delegates continue. Interactive mode has no per-worker result tools.
+interruption releases it while other delegates continue.
 Upward mail cannot interrupt active PI inference/tools or initiate a PI turn. Uncollected work keeps the orchestrator iteration incomplete and postpones gates;
 normal loop budgets still apply between iterations. Each named delegate has one outstanding conversation;
 existing global delegation concurrency limits still apply.

@@ -216,8 +216,6 @@ A drop-in always declares its `[loop]`; there is no default. Every phase names i
 `AgentConfig.max_turns` (default 30), `RuntimeConfig.max_turns` (default 50),
 and `JudgeOptions.max_turns` (default 20) accept the same `CountLimit` type.
 `count_limit` maps `"unlimited"` to `None` for the SDK's native unbounded runner.
-`Agent.as_tool` treats `None` as its default 10 turns, so unlimited delegates receive
-`sys.maxsize` instead.
 Existing numeric defaults are preserved. These settings do not disable budget
 checks or delegation policies. A resource-driven drop-in must additionally monitor
 in-flight work if it disables turn limits; `phased` only checks between iterations.
@@ -284,15 +282,14 @@ Register a subclass of `crux_scaffold.coding_agent_adapter.CodingAgentAdapter` t
 | `RuntimeConfig`, `ModelProvider` | Strict runtime and provider configuration. `[runtime].type` is removed; `[context].type` still selects persistent history, trimming or compaction. |
 | `ModelConnection` | Provider clients, per-model overrides, request-size limits, reasoning settings and transient retries. |
 | `ScaffoldConnectionManager` | Model client and MCP connection lifecycle, filtered Slack reads, steering startup and cleanup. |
-| `SdkToolAdapter` | Convert scaffold tools and coding delegates into SDK tool definitions, validate calls and translate results. |
+| `SdkToolAdapter` | Convert scaffold tools into SDK tool definitions, validate calls and translate results. |
 | `CodingAgent` | Implements `Agent.run` through the registered `CodingAgentAdapter`. The task mailbox identifies the native thread, usage checkpoint, and reply channel. |
 | `CustomAgent` | Implements `Agent.run(conversation) -> AgentOutcome` for the configured orchestrator and research participants. Look up an executable participant with `runtime.inventory[name]`. The existing `inventory.agents` mapping exposes SDK bindings for inspection. |
 | `AgentContext` | Select conversation history for inference and render the current task, tool permissions, pinned mail and fresh run state. Compaction sizes the same rendered request. |
 | `ConversationHistory` | Read original typed SDK session items. Admit mailbox envelopes to that session before acknowledging delivery, including recovery after a failed receipt. |
 | `Delegates` | Own interactive delegate mailboxes, scheduling, restart recovery and shutdown for the run. Bind the caller’s dispatch and reporting tools with `tools_for(name)`. |
 | `AgentInventory` | Retain assembled SDK agents and bind their tools and delegates in dependency order. Its read-only `agent_configs` index distinguishes `CustomAgentConfig` and `CodingAgentConfig`. `permitted_tools(name)` returns that participant's ordered grants using the run's shared tool instances. Its static `create_agent` factory constructs an agent without registering it. |
-| `DelegationLimiter` | Share capacity, suspend nested callers and reacquire slots before continuing. |
-| `CodingTasks` | Run, inspect, collect, drain and cancel background coding work. |
+| `DelegationLimiter` | Share delegate execution capacity across the run. |
 | `IsolatedReviewer` | Run each gate review as a fresh `CustomAgent` with no session, charged to the run's usage. |
 | `Workflow` | Bind the orchestrator, conversation admission, outstanding-result check, reviewer and shutdown for the loop. `Scaffold.workflow` is the instance passed to `Loop.run`. |
 | `OpenAIAgentsRuntime` | Admit orchestrator conversations, refresh model input and bind participant sessions and mailboxes. |
@@ -314,7 +311,6 @@ To drive turns directly, as tests and verification scripts do, open `async with 
 |---|---|
 | `conversation(prompt, workflow)` | Async context manager admitting one orchestrator turn: deduplicate the pending input after a restart, scope SDK tracing, and map a rejected provider request to `ModelRequestError`. |
 | `describe()` | Build and describe the configured provider, agents and tools without model calls. |
-| `coding_status()` | Report running, uncollected or unreported cancelled coding work for the orchestrator's dynamic context. |
 
 **The behavior the rest of the scaffold relies on:**
 
@@ -326,9 +322,9 @@ To drive turns directly, as tests and verification scripts do, open `async with 
   - Validate the model's arguments and call `invoke`.
   - Return a `ToolError` or validation error to the model as text.
 - **Delegates.**
-  - A delegated agent or coding agent is a tool whose call starts from a fresh context holding only the caller's brief.
-  - A coding agent is called through `CodingAgentAdapter.run`.
-  - Wrap the entire delegated invocation in `async with delegation.slot()`, including SDK execution, coding-worker execution and error handling. `DelegationLimiter` owns the run's shared capacity and propagates nested call identity through task-local context. Blocking callers must await their children inside the scope. Independently scheduled background workers acquire `delegation.slot(background=True)` inside their task, covering the complete worker execution without suspending their continuing caller. Result waits use the same internal suspension context so a one-slot parent can await its worker. Own, drain and cancel background tasks through `CodingTasks` and the scaffold's run scope; do not suppress cancellation.
+  - Only the orchestrator delegates. Dispatching a delegated agent or coding agent starts a background task from a fresh context holding only the brief and returns its task ID.
+  - A coding agent runs through `CodingAgentAdapter.run` with the task's mailbox.
+  - `DelegateTasks` holds `delegation.slot(background=True)` around each execution, including SDK execution, coding-worker execution and error handling, so `DelegationLimiter` bounds the run's shared capacity. `Delegates` owns, recovers and cancels the tasks within the scaffold's run scope; do not suppress cancellation.
 - **MCP servers.** Start each server an agent lists, with the environment from `McpServerConfig.resolved_env`.
 - **Context.** The existing `_select_input` filter removes known legacy standing snapshots, cuts the orchestrator's history at its latest successful `restart_context` call (`context_strategies.since_restart`: the last exchange boundary at or before the call, keeping that response's tool pairs and every earlier operator steering envelope; a refused call cuts nothing), awaits `context_strategy.select_for_call`, then assembles a fresh user tail from the `research_context` callback, `ctx.budget_status()` and any transport warning. The first call moves the trailing user task into that tail once; tool continuations retain the raw task and complete exchanges, refreshing only the state. SDK sessions persist the original raw input and output, not filter additions. The SDK input sequence identifies the current task: a new run ends with a user message, while tool continuations end with tool results. Retried operator steering envelopes remain historical instructions, not a new task. A separate `pending-turn-<agent-hash>.json` input-admission record stores the phase, task hash and original history offset before the SDK writes a new task. On retry, an exact task at that offset is reused by passing empty new input; any stored tool progress remains available. The record survives exceptions/cancellation and clears on a normal runtime return, including a turn-limit outcome. This prevents duplicate input across interrupted runtime calls; it does not provide exactly-once tool execution or cover failures after the runtime returns to gates. Never infer duplicates merely from repeated text. Never reorder or drop tool pairs or real historical user messages to deduplicate text. Judges use a separate cache-only filter without shared run state.
 - **Usage.** Add every model call's tokens to `ctx.usage` under the agent's name, so the budget holds.
@@ -366,28 +362,14 @@ The [Google Argon smoke test drop-in](../run-harness/google-argon-smoke-test/sca
 
 `openai-agents` sets the SDK's runner-managed retry (`ModelSettings.retry`) on every agent, judge and probe, because an exception from a model call ends the iteration and cancels its running coding agents. `TRANSIENT_FAILURES` retries 408, 409, 429 and 5xx responses, network errors and timeouts, provider retry advice, and responses the provider ends early, such as a content-filter cutoff. It does not retry other request errors or a response that ran out of output tokens. `MODEL_RETRIES` (8) sets the retries per call, backing off from 2 to 60 seconds; it is a constant rather than an option because it is rarely worth tuning. Retries resend the same request to the same provider route, which is safe because these requests are stateless (`store = false`, no `previous_response_id`).
 
-### Optional background coding
-
-`[runtime] background_coding = true` enables background coding delegates in `openai-agents`; the default is `false`, retaining the synchronous delegation contract. It does not change ordinary SDK-agent delegates.
-
-- Calling a coding delegate, such as `engineer(brief)`, starts `CodingAgentAdapter.run` in an asynchronous task and returns its running status. The worker continues while the caller uses other tools, including `rest`.
-- Every agent that can delegate to `engineer` also receives the generated `engineer_result` tool. Concurrent collectors claim a completed result once. Its required boolean `wait` selects an immediate status/result check (`false`) or an await of the result (`true`). A native wait needs no repeated model calls and does not use `rest` allowance. `[runtime] coding_result_wait_seconds` (default 1800, or `"unlimited"`) bounds each `wait=true`; when it elapses the tool returns a running status (start time, age, seconds since `last_activity`) and the brief keeps running. A wait never awaits the task itself, so cancelling the waiting call never cancels the brief.
-- There is one outstanding task per declared coding-agent name across all callers. A second start is rejected until the first result is collected, including when the worker has already finished. The refusal says whether the worker is still running, and since when. The result is shared across callers and collection releases the slot for another brief.
-- Generated result-tool names must not conflict with other tools or delegates. Declared-name conflicts are rejected while assembling; MCP tool-name conflicts are checked when connecting the servers. Both checks happen before any model call.
-- Before `Workflow.invoke` returns normally or because `max_turns` was reached, it awaits every outstanding coding task, appends uncollected outputs to `AgentOutcome.final_output`, and records them in the existing PI session with the prefix `Scaffold coding completion report`, preserving completed results for the next iteration or restart. Thus phase gates and the loop's state/usage save run after the work finishes. Finishing the PI's response does not detach a worker; persisting completed results does not resume pending tasks.
-- On exceptions or cancellation, the runtime cancels and awaits running tasks; finished results stay collectable. It remembers each cancelled brief's start and cancellation times: the next `<name>_result` reports that the brief was cancelled and its worker stopped, and that partial changes may be in the workspace; a new brief for that name reports it in its start status instead. `coding_status()` lists running, uncollected and unreported cancelled briefs for the orchestrator's research context, so a compacted conversation does not lose track of them. Background tasks are ephemeral: there is no durable job registry, restart attachment, or recovery contract.
-- Coding usage and progress keep the existing `CodingAgentAdapter.run` telemetry/ledger path. Waiting imposes no cumulative coding wall-time limit; the loop still checks its token budget between iterations.
-
-The one-task-per-name rule applies alongside the [delegation policy](#delegation-policy-delegation). Background workers share its run-wide capacity for their full execution, including when a caller leaves results uncollected. Completed, uncollected results occupy no execution capacity. Native subagents inside a coding harness are excluded. With `[runtime.steering]`, `rest` can wake for pending messages; native result waits still await the coding task without interrupting it. See the [runtime delivery contract](#runtime-delivery-contract).
-
 ### Delegation policy (`[delegation]`)
 
 `DelegationConfig` in `config.py` extends the existing configuration and runtime contracts; it is not another registered component. Both options default to `None` (unlimited) and reject unknown keys, booleans, strings and floats:
 
 | Option | Contract |
 |---|---|
-| `max_concurrent` | Positive integer limiting active delegated invocations across every caller in one scaffold runtime. The orchestrator is excluded. Calls queue in memory when full; queued calls occupy no slots. A delegated SDK parent is suspended while nested delegates run, then reacquires capacity before returning to its own work. Parallel children share this suspension; no child can resume the parent while another child is still pending. Slots are released on success, error, cancellation and timeout. |
-| `max_depth` | Nonnegative integer bounding delegate edges: root depth 0, a direct delegate depth 1, its delegate depth 2. Coding workers are leaves; their native subagents are excluded. Zero forbids all declared delegation. |
+| `max_concurrent` | Positive integer limiting running delegate tasks in one scaffold runtime. The orchestrator is excluded. Tasks queue in memory when full; queued tasks occupy no slots. Slots are released on success, error, interruption and cancellation. |
+| `max_depth` | Nonnegative integer bounding delegate edges: root depth 0, a direct delegate depth 1. Only the orchestrator may delegate, so the runtime rejects deeper graphs regardless. Coding workers are leaves; their native subagents are excluded. Zero forbids all declared delegation. |
 
 Validation reuses `delegation_order` after reference and cycle checks. It computes the longest path through every declared agent, including disconnected agents and coding-worker leaves, and raises `InvalidDropInError` with an offending path before runtime construction or any model call. For the declared acyclic graph, this covers every permitted runtime path; the runtime must expose only declared delegates. An extension introducing paths outside that graph must enforce the numeric depth limit for those paths itself.
 
@@ -605,13 +587,13 @@ remain available after history compaction. Restart recovery marks in-flight task
 resumption, preserving their conversation references and mail. Keep this database with the rest of run state.
 This capability boundary governs scaffold tools; it is not an OS sandbox against a full-access coding agent.
 
-`openai-agents` also accepts `interactive_delegates` (default false). In this mode, SDK and coding-delegate tools
-return persistent task IDs immediately. Internal `DelegateTasks` acquires the shared execution slot and owns recovery, outstanding work, cancellation,
+SDK and coding-delegate tools take a `brief` and return persistent task IDs immediately. The retired
+`interactive_delegates` and `background_coding` runtime keys are rejected with `InvalidDropInError`. Internal `DelegateTasks` acquires the shared execution slot and owns recovery, outstanding work, cancellation,
 result collection and telemetry export; `DelegateMailboxes` owns persistence. The runtime supplies the SDK
 execution callback and a context-strategy session keyed by task ID. Only the orchestrator receives lifecycle
 and steering tools. Its `request_progress` asks active work for a new report; delegates receive only
 `ask_pi`/`report_progress`. SDK mail is injected at model boundaries and persisted in the session.
-Interactive mode exposes one `delegate_inbox(wait_seconds)` tool, not per-delegate result tools. Internally,
+The orchestrator collects results with one `delegate_inbox(wait_seconds)` tool. Internally,
 `DelegateTasks.inbox` polls durable mail and task state across all delegates: any pending upward message or
 uncollected terminal task releases the wait, even while other tasks remain running. Zero seconds checks
 immediately; no running tasks returns immediately; the runtime caps positive requests with
@@ -625,7 +607,6 @@ explicit resumption resets collection for the task's next terminal result. Mail 
 model-input handoff. Only new pending mail releases waits; already delivered unresolved questions stay in
 status without causing repeated wakeups. Timeout/cancellation of an inbox wait does not cancel delegates.
 A runtime turn with outstanding uncollected work is incomplete; the phased loop skips gates until it finishes.
-The older noninteractive `background_coding` path retains its named result tools and behavior.
 SDK assistants share `sessions.sqlite` within one runtime process. The pinned SDK's `SQLiteSession`
 serializes initialization and database operations with a per-file process lock; task IDs isolate histories.
 Compaction checkpoints are also keyed by task ID. They do not use native Codex state or its process lifecycle.
@@ -638,5 +619,5 @@ through native steering. Each interactive task has a persistent `state/codex/<ta
 SQLite initialization across concurrent workers; resumption keeps the same home. `codex_client` configures
 the task-bound stdio `crux_delegate` MCP server (no new
 service or dependency). The MCP module contains no agent SDK logic. Receipts are persisted only after native
-acceptance; a racing ended turn leaves mail queued for a follow-up. Existing noninteractive coding runs retain
-fresh-thread, per-brief usage behavior.
+acceptance; a racing ended turn leaves mail queued for a follow-up. A run without a mailbox, such as a direct
+adapter call in tests, uses a fresh thread and per-brief usage.

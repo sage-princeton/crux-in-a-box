@@ -1,13 +1,12 @@
 """Execute configured research participants through the OpenAI Agents SDK."""
 
-import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
 from agents import Agent as SdkAgent
-from agents import FunctionTool, RunConfig, Runner
+from agents import RunConfig, Runner
 from agents.exceptions import MaxTurnsExceeded
 from pydantic import BaseModel
 
@@ -97,18 +96,4 @@ class CustomAgent:
         output = result.final_output
         return AgentOutcome(
             final_output=output.model_dump_json() if isinstance(output, BaseModel) else str(output), completed=True
-        )
-
-    def as_tool(self, description: str) -> FunctionTool:
-        """Preserve SDK nested invocation semantics for a foreground delegate.
-
-        :param description: Configured description for the calling model.
-        :returns: SDK tool preserving its schema, nested context and error reporting.
-        """
-        return self.sdk_agent.as_tool(
-            tool_name=self.sdk_agent.name,
-            tool_description=description,
-            max_turns=self.max_turns if self.max_turns is not None else sys.maxsize,
-            hooks=self.hooks,
-            run_config=self.run_config,
         )

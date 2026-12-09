@@ -17,26 +17,24 @@ class Workflow:
 
     orchestrator: Callable[[], Agent]
     conversation: Callable[[str, str], AbstractAsyncContextManager[Conversation]]
-    finish_background: Callable[[AgentOutcome], Awaitable[AgentOutcome]]
     outstanding: Callable[[], list[dict]]
     reviewer: GateReviewer
     stop_work: Callable[[], Awaitable[None]]
 
     async def invoke(self, prompt: str, *, workflow: str) -> AgentOutcome:
-        """Invoke the orchestrator on the admitted conversation and drain legacy coding outputs.
+        """Invoke the orchestrator on the admitted conversation.
 
         A failed or cancelled turn stops delegated work before the failure propagates, so a loop that abandons
         a turn, such as a reserve switching to finalization, does not leave that turn's delegates running.
 
         :param prompt: Iteration prompt selected from the saved state.
         :param workflow: Phase name for admission and tracing.
-        :returns: Participant outcome including any background coding reports.
+        :returns: Orchestrator outcome.
         :raises BaseException: The turn's failure, after delegated work has stopped.
         """
         try:
             async with self.conversation(prompt, workflow) as conversation:
-                outcome = await self.orchestrator().run(conversation)
-                return await self.finish_background(outcome)
+                return await self.orchestrator().run(conversation)
         except BaseException:
             await self.stop_work()
             raise

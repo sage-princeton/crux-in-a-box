@@ -201,13 +201,11 @@ def test_the_demo_preamble_matches_the_snapshot(tmp_path, assemble):  # type: ig
 
 
 @pytest.mark.parametrize("configured", [False, True])
-# docstr-coverage:excused `TODO(AE-397): document test_optional_limits_and_background_work_match_configuration.`
-def test_optional_limits_and_background_work_match_configuration(drop_in_dir, assemble, configured):  # type: ignore[no-untyped-def]  # TODO(AE-398)
+# docstr-coverage:excused `TODO(AE-397): document test_optional_limits_match_configuration.`
+def test_optional_limits_match_configuration(drop_in_dir, assemble, configured):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     if configured:
         with (drop_in_dir / "scaffold.toml").open("a") as stream:
             stream.write("""
-[runtime]
-background_coding = true
 [delegation]
 max_concurrent = 2
 max_depth = 3
@@ -240,8 +238,6 @@ type = "runpod"
             "Wall-clock limit: 123s",
             "concurrency limit: 2",
             "depth limit: 3",
-            "`engineer_result(wait=false)`",
-            "`engineer_result(wait=true)`",
             "`models` (`langfuse`): cost_usd limit 6",
             "`gpu` (`runpod`): unlimited",
             "CRUX_RUN_SLUG",
@@ -258,7 +254,7 @@ type = "runpod"
             "Wall-clock limit: unlimited.",
             "concurrency limit: unlimited",
             "depth limit: unlimited",
-            "Coding delegate calls block",
+            "All delegates start in the background",
             "No external resource providers",
         ):
             assert expected in text

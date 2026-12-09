@@ -20,7 +20,7 @@ selected Run's operator guide. [design.md](design.md) explains composition;
 [docs/extending.md](docs/extending.md) defines extension contracts.
 
 All SDK roles report completed model usage incrementally, including coding
-workers in both blocking and background mode. Worker usage reaches Langfuse and
+workers. Worker usage reaches Langfuse and
 the local ledger while a brief runs; its final summary adds no duplicate usage.
 Tracing requires the Langfuse settings in the configuration reference.
 
@@ -61,8 +61,8 @@ After the setup above, run from this directory:
 Validate changed task inputs with `crux_scaffold check`, then exercise a bounded
 Run in ciab-devenv and inspect its outputs and traces.
 
-Research runs can opt into `runtime.interactive_delegates` for background research assistants and Codex workers with durable
-mailboxes. The PI can steer, interrupt, resume, and request progress; assistants can ask questions and report
-progress without interrupting active PI work. A single `delegate_inbox` tool waits for mail or any task finishing
-and collects every ready result; interactive mode has no per-worker result tools. See
+Research assistants and Codex workers run in the background with durable mailboxes. The PI can steer,
+interrupt, resume, and request progress; assistants can ask questions and report progress without interrupting
+active PI work. A single `delegate_inbox` tool waits for mail or any task finishing and collects every ready
+result. See
 [configuration.md](configuration.md#interactive-delegates).
