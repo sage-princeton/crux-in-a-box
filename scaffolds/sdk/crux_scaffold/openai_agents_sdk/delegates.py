@@ -1,5 +1,7 @@
 """Own interactive delegate execution, task recovery and participant mail for one run."""
 
+from functools import partial
+
 from agents import FunctionTool
 
 from crux_scaffold.conversation import Conversation
@@ -24,20 +26,21 @@ class Delegates:
         :param wait_limit: Maximum duration of a PI inbox wait.
         """
         self._inventory = inventory
-        self._limiter = limiter
         context = inventory.connections.context
         self._mailboxes = DelegateMailboxes(
             context.state_dir / "delegates.sqlite", orchestrator=inventory.connections.drop_in.config.orchestrator
         )
         self.pi_inbox = ConversationInbox(self._mailboxes, "pi")
-        self._tasks = DelegateTasks(self._mailboxes, self._execute, context.telemetry)
+        self._tasks = DelegateTasks(
+            self._mailboxes, self._execute, context.telemetry, partial(limiter.slot, background=True)
+        )
         self._tools = CommunicationTools(
             self._tasks, inventory.connections.drop_in.config.orchestrator, wait_limit, self._mailbox_for
         )
 
     def recover(self) -> None:
         """Mark work from a previous process as interrupted, retaining its identity."""
-        self._mailboxes.recover()
+        self._tasks.recover()
 
     def status(self) -> list[dict]:
         """Read the latest status of each configured delegate.
@@ -45,6 +48,13 @@ class Delegates:
         :returns: Public task summaries for the PI.
         """
         return self._tasks.status()
+
+    def outstanding(self) -> list[dict]:
+        """Return interactive work whose result still belongs to the orchestrator.
+
+        :returns: Public status for each uncollected assignment.
+        """
+        return self._tasks.outstanding()
 
     async def close(self) -> None:
         """Stop active work and flush lifecycle events before transports close."""
@@ -85,8 +95,7 @@ class Delegates:
         :returns: Output for the task coordinator to collect.
         :raises RuntimeError: When the participant exhausts its execution limit.
         """
-        async with self._limiter.slot(background=True):
-            outcome = await self._inventory[task.name].run(conversation)
-            if not outcome.completed:
-                raise RuntimeError(outcome.final_output or "Delegate reached its maximum number of turns.")
-            return outcome.final_output
+        outcome = await self._inventory[task.name].run(conversation)
+        if not outcome.completed:
+            raise RuntimeError(outcome.final_output or "Delegate reached its maximum number of turns.")
+        return outcome.final_output

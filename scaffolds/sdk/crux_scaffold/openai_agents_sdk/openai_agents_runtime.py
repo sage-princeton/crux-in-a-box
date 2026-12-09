@@ -148,7 +148,7 @@ class OpenAIAgentsRuntime:
                 await self.session.add_items([{"role": "user", "content": report}])
             outcome.final_output = "\n\n".join(part for part in [outcome.final_output, *remaining] if part)
             if self.delegates:
-                outstanding = [task for task in self.delegates.status() if not task["collected"]]
+                outstanding = self.delegates.outstanding()
                 if outstanding:
                     outcome = AgentOutcome(
                         completed=False,
