@@ -133,7 +133,10 @@ def summarize(records: Iterable[str], tokenizer: tiktoken.Encoding) -> dict[str,
     stream_tokens = window_tokens = 0
 
     def item_sizes() -> Iterator[int]:
-        """Yield escaped window lengths and accumulate token totals."""
+        """Accumulate token totals while measuring the JSON-escaped windows.
+
+        :yield: The length of each escaped window in UTF-8 bytes.
+        """
         nonlocal stream_tokens, window_tokens
         for start, end, text in windows(records, tokenizer):
             stream_tokens = end

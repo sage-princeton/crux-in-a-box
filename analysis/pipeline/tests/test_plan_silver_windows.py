@@ -10,7 +10,10 @@ from analysis.pipeline.plan_silver_windows import batch_sizes, load_tokenizer, r
 
 @pytest.fixture
 def byte_tokenizer() -> tiktoken.Encoding:
-    """Return a byte tokenizer with one token per byte for predictable offsets."""
+    """Provide predictable offsets for tests.
+
+    :return: A tokenizer with one token per byte.
+    """
     return tiktoken.Encoding(
         "test_bytes", pat_str=r"(?s).", mergeable_ranks={bytes([i]): i for i in range(256)}, special_tokens={}
     )
@@ -28,7 +31,12 @@ def byte_tokenizer() -> tiktoken.Encoding:
 def test_window_boundaries(
     byte_tokenizer: tiktoken.Encoding, records: list[str], expected: list[tuple[int, int, str]]
 ) -> None:
-    """Emit only windows with new content, without partial UTF-8 code points."""
+    """Emit only windows with new content, without partial UTF-8 code points.
+
+    :param byte_tokenizer: Fixture using byte offsets.
+    :param records: Rendered turns to slice.
+    :param expected: Expected offsets and valid UTF-8 slices.
+    """
     assert list(windows(records, byte_tokenizer, limit=4, overlap=1)) == expected
 
 
@@ -43,7 +51,10 @@ def test_batch_byte_cap() -> None:
 
 
 def test_summarize_reports_metadata_only(byte_tokenizer: tiktoken.Encoding) -> None:
-    """Count UTF-8 bytes and JSON escaping without returning the rendered text."""
+    """Count UTF-8 bytes and JSON escaping without returning the rendered text.
+
+    :param byte_tokenizer: Fixture using byte offsets.
+    """
     assert summarize(['é"\n'], byte_tokenizer) == {
         "windows": 1,
         "stream_tokens": 4,
@@ -53,7 +64,10 @@ def test_summarize_reports_metadata_only(byte_tokenizer: tiktoken.Encoding) -> N
 
 
 def test_wrong_vocab_rejected(tmp_path: Path) -> None:
-    """Reject a nonmatching vocabulary without a download fallback."""
+    """Reject a nonmatching vocabulary without a download fallback.
+
+    :param tmp_path: Pytest-managed directory for the malformed vocabulary.
+    """
     vocab = tmp_path / "wrong.tiktoken"
     vocab.write_text("not a vocabulary")
     with pytest.raises(ValueError, match="checksum"):
