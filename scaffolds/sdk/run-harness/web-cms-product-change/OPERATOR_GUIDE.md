@@ -3,7 +3,7 @@
 This demo exercises the scaffold end to end, in two phases:
 
 - **clarify:** a product manager agent takes an underspecified change request from Slack, clarifies it in the request's thread, and writes `REQUEST.md`. The `spec_written` gate checks the file.
-- **implement:** it delegates the change to a Codex coding agent, verifies it and reports in the thread. The `site_tests_pass` and `verification_logged` gates decide when the phase is done.
+- **implement:** it delegates the change to a Codex coding agent, collects the agent's report, verifies the change and reports in the thread. The coding agent runs in the background with a durable task, so a restarted run can resume it. The `site_tests_pass` and `verification_logged` gates decide when the phase is done.
 
 ## 1. Slack
 

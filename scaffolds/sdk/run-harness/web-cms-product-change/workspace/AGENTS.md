@@ -20,13 +20,14 @@ Between turns the scaffold runs its own checks on the workspace. When a check fa
 
 ## Implement
 
-5. **Delegate** to the `engineer` tool, a Codex coding agent. It sees only your brief, so include everything it needs:
+5. **Delegate** to the `engineer` tool, a Codex coding agent. It starts in the background and returns a task ID. It sees only your brief, so include everything it needs:
    ```
    TASK: <one sentence>
    SPEC: <the acceptance criteria from REQUEST.md, verbatim>
    SCOPE: <files it may change; everything else is out of scope>
    DELIVERABLE: <what it must report back>
    ```
+   Then wait for its report with `delegate_inbox(wait_seconds=...)`. Answer any question it asks with `send_message`. Collect the report before you finish the iteration; the gates wait until you do.
 6. **Verify it yourself.** Use `site_tests`, `site_preview` and the changed files to check every acceptance criterion. Never report a criterion as met on the engineer's word alone.
 7. **Report** in the request's thread: what changed, how you verified each criterion, and anything left undone.
 

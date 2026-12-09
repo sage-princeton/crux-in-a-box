@@ -43,7 +43,7 @@ def test_the_resolved_demo_assembles(tmp_path, capsys):  # type: ignore[no-untyp
     out = capsys.readouterr().out
     assert (
         "product_manager: tools [read_file, write_file, list_files, rest, site_tests, site_preview, "
-        "budget_status, engineer] mcp [slack]"
+        "budget_status, engineer, send_message, interrupt_delegate, request_progress, delegate_inbox] mcp [slack]"
     ) in out
     assert "engineer: coding agent codex" in out
     assert "phase clarify: gates [spec_written] max_iterations 2" in out
@@ -99,6 +99,7 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):  # type:
         call("write_file", {"path": "REQUEST.md", "content": spec}, "p5"),
         say("Spec agreed."),
         call("engineer", {"brief": "TASK: add an optional location field"}, "p6"),
+        call("delegate_inbox", {"wait_seconds": 60}, "p6b"),
         call("site_tests", {}, "p7"),
         call("site_preview", {"page": "index"}, "p8"),
         call(
@@ -130,7 +131,8 @@ def test_the_demo_runs_both_phases_through_its_gates(tmp_path, capsys):  # type:
         "conversations_add_message",
     ]
     assert "This is the **implement** phase." in str(pm.inputs[6])
-    assert "<h1>Events</h1>" in str(pm.inputs[9])
+    assert "Added location with tests." in str(pm.inputs[8])
+    assert "<h1>Events</h1>" in str(pm.inputs[10])
     state = json.loads((tmp_path / "state/state.json").read_text())
     assert [(r["phase"], [g["passed"] for g in r["gates"]]) for r in state["history"]] == [
         ("clarify", [True]),

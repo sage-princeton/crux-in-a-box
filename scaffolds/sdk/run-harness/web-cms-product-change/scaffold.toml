@@ -2,6 +2,7 @@ orchestrator = "product_manager"
 extensions = ["scaffold_extensions.py"]
 
 [runtime]
+interactive_delegates = true
 max_turns = 60
 
 [runtime.model_provider]
