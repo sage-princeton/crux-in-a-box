@@ -42,6 +42,12 @@ Group checks by purpose in Quality, Tests, and Security. Monitoring service chan
 - Keep a single root `CONTRIBUTING.md` for someone starting from a fresh clone. Cover development setup, how to test changes, and pull request etiquette. Distinguish one-time setup from commands contributors repeat for each change.
 - Give every source file, class, and function a concise docblock describing its purpose, behavior, inputs, outputs, and side effects, including changes to files or other state. Use reStructuredText in Python docstrings and a consistent comment-block format across Bash scripts.
 
+### OpenWiki
+
+Follow the [wiki brief](openwiki/INSTRUCTIONS.md) for page structure, language, evidence and when to add a child page. The [navigation outline](utilities/openwiki/contents.json) defines the main routes. Put more detailed articles in the directory named for their parent page and link them from the parent.
+
+Use Node 22.22 or newer. From the repository root, run `npm ci --prefix utilities/openwiki` and `npm run preview --prefix utilities/openwiki` to read the local wiki. Reading requires no model credentials. To refresh it, use the pinned `utilities/openwiki/node_modules/.bin/openwiki code --update` with a configured provider. For a first generation, run `code --init` in a disposable checkout and bring back the generated wiki output. The upstream initializer can also create a publication workflow. Review the affected articles, their evidence and diagrams against the checked-out source before committing them with a behavior change.
+
 ### Secrets
 
 - Secrets live only in gitignored files (e.g., `placeholders-*.txt`, `run-secrets.json.*`, `gog-home.tar.gz`).
