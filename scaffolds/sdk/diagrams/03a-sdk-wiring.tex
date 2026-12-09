@@ -1,0 +1,45 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{crux-diagrams}
+\cruxmeta{What does the model see on each call?}{An illustrative principal investigator request before and after a research assistant reports the first experiment's results.}
+\begin{document}
+\begin{tikzpicture}[crux]
+\cruxcanvas{23}{13.3}
+\cruxheading{12.9}{What does the model see on each call?}{Example for the principal investigator (PI). The SDK assembles each request from the PI's history and the current experiment state.}
+
+\node[box,text width=4.12cm,minimum height=1.66cm] (history) at (2.84,9.97)
+  {\textbf{Role and conversation}\\Load PI instructions, available tools, and saved session history.};
+\node[box,text width=4.12cm,minimum height=1.66cm] (select) at (8.6,9.97)
+  {\textbf{Select history}\\Select prior messages. Compact long history when needed.};
+\node[box,text width=4.12cm,minimum height=1.66cm] (context) at (14.36,9.97)
+  {\textbf{Refresh context}\\Add current plan, delegate status, budget, and task when available.};
+\node[lead,text width=4.12cm,minimum height=1.66cm] (send) at (20.12,9.97)
+  {\textbf{Send the request}\\Send the assembled input to the model via OpenRouter.};
+\draw[flow] (history) -- (select);
+\draw[flow] (select) -- (context);
+\draw[flow] (context) -- (send);
+
+\draw[rulegray] (.55,8.62) -- (22.45,8.62);
+\node[sectiontitle] at (.55,8.26) {Two PI model requests during the first experiment};
+\node[note] at (.55,7.60) {Illustrative excerpts. The runtime refreshes Delegate status and Resource status before each PI call.};
+
+\fill[wash,rounded corners=3pt] (.55,2.10) rectangle (11.20,7.04);
+\fill[wash,rounded corners=3pt] (11.80,2.10) rectangle (22.45,7.04);
+\node[prose,font=\bfseries] at (.90,6.72) {Call A \quad Draft the paper while the assistant works};
+\node[prose,font=\bfseries] at (12.15,6.72) {Call B \quad After the PI collects the result};
+\node[prose,text width=9.95cm] at (.90,6.03) {
+  \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
+  \textbf{Conversation History}\quad PI to assistant: Run the first experiment and report its results.\\[5pt]
+  \textbf{Delegate status}\quad Assistant running. No result collected.\\[5pt]
+  \textbf{Resource status}\quad Model budget remaining: \$8,000.\\[5pt]
+  \textbf{Active task}\quad Outline the methodology section of the draft.};
+\node[prose,text width=9.95cm] at (12.15,6.03) {\hyphenpenalty=10000
+  \textbf{Role instruction}\quad You are the principal investigator of an autonomous research group.\\[5pt]
+  \textbf{Conversation History}\quad Assistant to PI: The first experiment is complete and its results are ready.\\[5pt]
+  \textbf{Delegate status}\quad Assistant finished. Result collected.\\[5pt]
+  \textbf{Resource status}\quad Model budget remaining: \$7,960.\\[5pt]
+  \textbf{Active task}\quad Add the first experiment's results to the results section.};
+
+\node[prose,text width=21.65cm] at (.55,1.57) {\textbf{Blind review follows a separate path.}
+  Each judge receives the rubric and a read-only copy of the submitted paper. The PI's conversation, delegate messages, and research workspace stay outside the review.};
+\end{tikzpicture}
+\end{document}

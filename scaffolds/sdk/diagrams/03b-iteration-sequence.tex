@@ -1,0 +1,65 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{crux-diagrams}
+\usetikzlibrary{shapes.geometric}
+\cruxmeta{How does research unfold over time?}{Two PI turns show the PI delegating the first experiment, continuing while it runs, collecting its result, submitting a paper, and receiving a verdict.}
+\definecolor{delegateblue}{HTML}{0072B2}
+\definecolor{callpurple}{HTML}{CC79A7}
+\definecolor{judgeorange}{HTML}{E69F00}
+\begin{document}
+\begin{tikzpicture}[crux,
+  lane/.style={anchor=west,align=left,font=\sffamily\bfseries\small,inner sep=0pt},
+  event/.style={labeltext,fill=white},
+  delegatemark/.style={circle,fill=delegateblue,draw=white,line width=.5pt,inner sep=0pt,minimum size=2.7mm},
+  callmark/.style={rectangle,fill=callpurple,draw=white,line width=.5pt,inner sep=0pt,minimum size=2.5mm},
+  judgemark/.style={diamond,fill=judgeorange,draw=white,line width=.5pt,inner sep=0pt,minimum size=3.4mm}]
+\cruxcanvas{24}{13.7}
+\cruxheading{13.3}{How does research unfold over time?}{One example across two PI turns. The assistant works in the background while the PI continues.}
+\draw[flow] (3.05,11.49) -- node[event,pos=.80]{event order} (23.35,11.49);
+\fill[wash] (3.06,10.53) rectangle (11.40,11.13);
+\fill[wash] (11.58,10.53) rectangle (23.35,11.13);
+\node[lane] at (3.25,10.82) {First PI turn};
+\node[lane] at (11.78,10.82) {Second PI turn and review};
+\foreach \y in {10.37,8.90,7.22,5.62,4.0,2.36}{
+  \draw[rulegray!55] (.55,\y) -- (23.35,\y);}
+\draw[rulegray,dashed] (11.49,10.37) -- (11.49,2.36);
+
+\node[lane] at (.55,9.62) {Harness\\(research loop)};
+\node[lane] at (.55,8.08) {PI};
+\node[lane] at (.55,6.42) {Research assistant};
+\node[lane] at (.55,4.83) {LLMs};
+\node[lane] at (.55,3.18) {Three judges};
+\node[lane] at (.55,1.57) {Traces logged};
+
+\draw[flow] (3.28,9.62) -- node[event,right]{prompt} (3.28,8.05);
+\draw[flow] (4.80,8.05) -- node[event,left]{delegate the first experiment} (4.80,6.43);
+\draw[flow] (4.80,6.43) -- node[event,above,pos=.64]{runs the first experiment} (13.3,6.43);
+\draw[flow,preaction={draw=white,line width=2.8pt,-}] (6.25,8.05) -- node[event,left,pos=.68]{Call A\textsuperscript{*}} (6.25,4.83);
+\node[event,anchor=west,align=left] at (6.55,8.05) {Drafts the methodology\\while the experiment runs};
+\draw[flow] (10.5,8.05) -- node[event,left,pos=.55]{ends turn} (10.5,9.62);
+\node[event,anchor=east,align=right] at (10.29,9.76) {Result not collected.\\Review deferred.};
+
+\draw[flow] (11.93,9.62) -- node[event,right]{prompt again} (11.93,8.05);
+\draw[info] (13.30,6.43) -- node[event,right]{PI collects result} (13.30,8.05);
+\draw[flow] (15.68,8.05) -- node[event,right,pos=.68]{Call B\textsuperscript{*}} (15.68,4.83);
+\node[event,anchor=west,align=left] at (15.81,8.03) {Adds experiment\\results to the paper};
+\draw[flow] (18.75,8.05) -- node[event,left]{submit paper} (18.75,9.62);
+\draw[flow] (19.60,9.62) -- node[event,right,pos=.65]{opens review} (19.60,3.18);
+\draw[flow,<->] (20.59,3.18) -- node[event,right,align=left,pos=.68]{3 calls\\in parallel} (20.59,4.83);
+\draw[flow] (22.63,3.18) -- node[event,left,pos=.92]{verdict} (22.63,9.62);
+
+\node[delegatemark] at (4.80,8.05) {};
+\node[delegatemark] at (13.30,8.19) {};
+\node[callmark] at (6.25,4.69) {};
+\node[callmark] at (15.68,4.69) {};
+\node[judgemark] at (20.59,3.62) {};
+\node[judgemark] at (22.63,3.18) {};
+
+\foreach \x/\y/\mark/\caption in {4.80/1.91/delegatemark/Dispatch,6.25/1.23/callmark/Model call A,
+    13.30/1.91/delegatemark/Inbox,15.68/1.23/callmark/Model call B,20.59/1.91/judgemark/Three judge calls}{
+  \node[\mark] at (\x,\y) {};
+  \node[labeltext,anchor=west,text=mid] at (\x+.13,\y) {\caption};}
+\node[judgemark] at (22.63,1.23) {};
+\node[labeltext,anchor=east,text=mid] at (22.50,1.23) {Review verdict};
+\node[note] at (.55,.60) {\textsuperscript{*}Calls A and B correspond to the two examples in the model-request figure. Horizontal spacing shows event order.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,37 @@
+% Shared grayscale typography, nodes, and arrows for the research figures.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{crux-diagrams}[2026/12/03 CRUX research figures]
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\RequirePackage[pdfusetitle,hidelinks]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+\colorlet{ink}{black!91}
+\colorlet{mid}{black!69}
+\colorlet{rulegray}{black!40}
+\colorlet{wash}{black!6}
+\tikzset{
+  crux/.style={font=\sffamily\small, text=ink, line join=round, line cap=round,
+    >={Stealth[length=2.1mm,width=1.55mm]}},
+  box/.style={draw=rulegray, line width=.55pt, fill=white, rounded corners=2pt,
+    align=center, inner xsep=5pt, inner ysep=5pt},
+  lead/.style={box, fill=ink, draw=ink, text=white},
+  pill/.style={box, rounded corners=9pt, inner xsep=8pt},
+  flow/.style={->, draw=ink, line width=.8pt},
+  info/.style={->, draw=mid, dashed, line width=.7pt},
+  labeltext/.style={font=\sffamily\footnotesize, align=center, inner sep=2pt},
+  prose/.style={anchor=north west, align=left, inner sep=0pt},
+  sectiontitle/.style={prose, font=\sffamily\bfseries\large},
+  note/.style={prose, font=\sffamily\footnotesize, text=mid},
+}
+\newcommand{\cruxcanvas}[2]{\path[use as bounding box] (0,0) rectangle (#1,#2);
+  \fill[white] (0,0) rectangle (#1,#2);}
+\newcommand{\cruxmeta}[2]{\hypersetup{pdftitle={#1},pdfsubject={#2},pdfauthor={CRUX},pdflang={en-US}}}
+\newcommand{\cruxheading}[3]{%
+  \node[prose,font=\sffamily\bfseries\LARGE] at (.55,#1) {#2};
+  \node[prose,font=\sffamily\small,text=mid] at (.55,{#1-.83}) {#3};}
+\endinput
