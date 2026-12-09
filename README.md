@@ -23,7 +23,7 @@ component's dependencies.
 2. Use the selected [Scaffold](scaffolds/README.md) to begin and observe it.
 3. Preserve the results before following the teardown instructions.
 
-For trace exports, analysis datasets, run-review skills, and verifier calibration,
+For trace exports, analysis datasets, and run-review skills,
 use [crux-analysis](https://github.com/sage-princeton/crux-analysis).
 
 ## Development
@@ -39,6 +39,7 @@ See [Contributing](CONTRIBUTING.md) for development setup, the repository qualit
 | [monitoring/](monitoring/README.md) | Run observation, costs, status, and incident assessment. |
 | [experimental/](experimental/) | Testbed for quickly developed prototypes and vendor assessments before adoption as common patterns elsewhere in the codebase. |
 | [utilities/](utilities/README.md) | Support tools used independently of deployment. |
+| [verifier-calibration/](verifier-calibration/README.md) | Evaluate paper-review prompts against human reviews. |
 
 ## System design
 

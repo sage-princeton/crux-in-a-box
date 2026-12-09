@@ -37,7 +37,10 @@ Give each Python module, class and function a docstring. Use reStructuredText fi
 
 Open draft PRs with an issue link and test evidence. Stack dependent revisions so reviewers can test each change separately.
 
-The Langfuse analysis pipeline, analysis skills, and verifier calibration are
+The Langfuse analysis pipeline and analysis skills are
 maintained in [crux-analysis](https://github.com/sage-princeton/crux-analysis).
 Use [its contributor guide](https://github.com/sage-princeton/crux-analysis/blob/main/CONTRIBUTING.md)
 for analysis development and tests.
+
+Verifier calibration stays in this repository; follow
+[its setup guide](verifier-calibration/README.md#test-it) to evaluate paper-review prompts.
