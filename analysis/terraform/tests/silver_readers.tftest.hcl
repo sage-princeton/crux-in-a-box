@@ -7,6 +7,7 @@ variables {
     artifacts = "crux-analysis-881004720495-us-east-1"
     silver_v2 = "crux-analysis-silver-v2-881004720495-us-east-1"
   }
+  run_prefixes = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
 }
 
 run "no_readers_keeps_transport_only_policies" {
@@ -21,32 +22,50 @@ run "no_readers_keeps_transport_only_policies" {
   }
 }
 
-run "readers_list_runs_and_read_silver_objects_in_silver_buckets" {
+run "readers_get_silver_v3_runs_and_whole_silver_v2_bucket" {
   command = apply
   variables {
     silver_reader_role_arns = [var.reader]
   }
 
   assert {
-    condition = alltrue([for bucket, name in var.silver_buckets : nonsensitive(jsondecode(aws_s3_bucket_policy.storage[bucket].policy).Statement[1] == {
-      Sid       = "SilverReadersList"
-      Effect    = "Allow"
-      Principal = { AWS = [var.reader] }
-      Action    = "s3:ListBucket"
-      Resource  = "arn:aws:s3:::${name}"
-      Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
-    })])
-    error_message = "Readers must list only run prefixes in each silver bucket."
+    condition = nonsensitive(slice(jsondecode(aws_s3_bucket_policy.storage["artifacts"].policy).Statement, 1, 3) == [
+      {
+        Sid       = "SilverReadersList"
+        Effect    = "Allow"
+        Principal = { AWS = [var.reader] }
+        Action    = "s3:ListBucket"
+        Resource  = "arn:aws:s3:::${var.silver_buckets.artifacts}"
+        Condition = var.run_prefixes
+      },
+      {
+        Sid       = "SilverReadersGet"
+        Effect    = "Allow"
+        Principal = { AWS = [var.reader] }
+        Action    = "s3:GetObject"
+        Resource  = "arn:aws:s3:::${var.silver_buckets.artifacts}/runs/*/silver/*"
+      },
+    ])
+    error_message = "In the Silver v3 bucket, readers must list only run prefixes and read only silver objects."
   }
   assert {
-    condition = alltrue([for bucket, name in var.silver_buckets : nonsensitive(jsondecode(aws_s3_bucket_policy.storage[bucket].policy).Statement[2] == {
-      Sid       = "SilverReadersGet"
-      Effect    = "Allow"
-      Principal = { AWS = [var.reader] }
-      Action    = "s3:GetObject"
-      Resource  = "arn:aws:s3:::${name}/runs/*/silver/*"
-    })])
-    error_message = "Readers must read only silver objects in each silver bucket."
+    condition = nonsensitive(slice(jsondecode(aws_s3_bucket_policy.storage["silver_v2"].policy).Statement, 1, 3) == [
+      {
+        Sid       = "SilverReadersList"
+        Effect    = "Allow"
+        Principal = { AWS = [var.reader] }
+        Action    = "s3:ListBucket"
+        Resource  = "arn:aws:s3:::${var.silver_buckets.silver_v2}"
+      },
+      {
+        Sid       = "SilverReadersGet"
+        Effect    = "Allow"
+        Principal = { AWS = [var.reader] }
+        Action    = "s3:GetObject"
+        Resource  = "arn:aws:s3:::${var.silver_buckets.silver_v2}/*"
+      },
+    ])
+    error_message = "Readers must list and read the whole Silver v2 bucket."
   }
   assert {
     condition     = alltrue([for bucket in keys(var.silver_buckets) : nonsensitive(length(jsondecode(aws_s3_bucket_policy.storage[bucket].policy).Statement)) == 3])

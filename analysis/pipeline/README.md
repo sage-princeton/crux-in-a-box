@@ -208,6 +208,10 @@ separate `enrich` task role can only read the source Silver manifest and databas
 and upload v2 DuckDB files; it has no SSM access. Secret values stay out of Terraform
 state.
 
+Every Terraform plan needs the local silver reader file described in
+[Sharing silver datasets](#sharing-silver-datasets-with-another-aws-account).
+To share with no one, give it an empty list.
+
 For the first deployment, create storage and migrate state to encrypted,
 versioned S3 with locking:
 
@@ -257,20 +261,24 @@ cp analysis/terraform/silver_readers.auto.tfvars.json.example \
   analysis/terraform/silver_readers.auto.tfvars.json
 ```
 
-Replace the example ARN with the real ones. Terraform loads this file
-automatically. Without it, no one has access, and a plan run without it shows the
-reader statements being removed. Keep the file wherever you run releases. Plan
-output hides the bucket policies so the ARNs aren't printed.
+Replace the example ARN with the real ones, or use `[]` to share with no one.
+Terraform loads this file automatically. Plans stop with an error when it is
+missing, so a release run elsewhere can't silently remove access. Keep the file
+wherever you run releases. Plan output hides the two silver bucket policies so
+the ARNs aren't printed; review them with `terraform show -json PLANFILE`.
 
-In the Silver v3 bucket (`crux-analysis-ACCOUNT-REGION`) and the Silver v2
-bucket (`crux-analysis-silver-v2-ACCOUNT-REGION`), each listed role can:
+Each listed role can:
 
-- list file names under `runs/`, including bronze file names in the v3 bucket; and
-- download files under `runs/RUN/SNAPSHOT/silver/`, but not bronze files.
+- in the Silver v3 bucket (`crux-analysis-ACCOUNT-REGION`), list file names
+  under `runs/`, including bronze file names, and download files under
+  `runs/RUN/SNAPSHOT/silver/`, but not bronze files; and
+- in the Silver v2 bucket (`crux-analysis-silver-v2-ACCOUNT-REGION`), list and
+  download everything. That bucket holds only Silver v2 output, including the
+  phase 3 `RUN.duckdb` files.
 
 The role must already exist when you apply, or AWS rejects the policy. Its own
 account must also allow it `s3:ListBucket` on each bucket and `s3:GetObject` on
-the silver files, since cross-account access needs permission on both sides.
+the files above, since cross-account access needs permission on both sides.
 Silver files use standard S3 encryption, so readers need no key permissions.
 Downloads leaving `us-east-1` add transfer charges to this account.
 

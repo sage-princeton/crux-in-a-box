@@ -6,29 +6,30 @@ locals {
     silver_v2 = "${local.name}-silver-v2-${var.account_id}-${var.region}"
     state     = "${local.name}-state-${var.account_id}-${var.region}"
   }
-  silver_buckets = ["artifacts", "silver_v2"]
-  bucket_reader_statements = {
-    for bucket, name in local.buckets : bucket => [
+  silver_reader_scopes = {
+    artifacts = { list = { Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } } }, objects = "runs/*/silver/*" }
+    silver_v2 = { list = {}, objects = "*" }
+  }
+  bucket_reader_statements = merge({ for bucket in keys(local.buckets) : bucket => [] }, {
+    for bucket, scope in local.silver_reader_scopes : bucket => [
       for statement in [
-        {
+        merge({
           Sid       = "SilverReadersList"
           Effect    = "Allow"
           Principal = { AWS = var.silver_reader_role_arns }
           Action    = "s3:ListBucket"
-          Resource  = "arn:aws:s3:::${name}"
-          Condition = { StringLike = { "s3:prefix" = ["runs/", "runs/*"] } }
-        },
+          Resource  = "arn:aws:s3:::${local.buckets[bucket]}"
+        }, scope.list),
         {
           Sid       = "SilverReadersGet"
           Effect    = "Allow"
           Principal = { AWS = var.silver_reader_role_arns }
           Action    = "s3:GetObject"
-          Resource  = "arn:aws:s3:::${name}/runs/*/silver/*"
+          Resource  = "arn:aws:s3:::${local.buckets[bucket]}/${scope.objects}"
         },
-      ] : statement
-      if contains(local.silver_buckets, bucket) && nonsensitive(length(var.silver_reader_role_arns)) > 0
+      ] : statement if nonsensitive(length(var.silver_reader_role_arns)) > 0
     ]
-  }
+  })
   task_trust = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ecs-tasks.amazonaws.com" }
   }] })
