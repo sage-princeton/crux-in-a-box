@@ -2,3 +2,4 @@
 -r ../../requirements-dev.txt
 boto3-stubs[s3,ssm,ecs]==1.43.117
 pyarrow-stubs==20.0.0.20260819
+tiktoken==0.14.0

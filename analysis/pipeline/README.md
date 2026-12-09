@@ -33,6 +33,19 @@ analysis/pipeline/.venv/bin/python -m pytest analysis/pipeline/tests/test_dbt_sm
 The fixture enables `CRUX_DBT_SMOKE_TESTS` temporarily. These fixture-specific
 checks are disabled for ordinary jobs, where optional tables can be empty.
 
+## Offline window sizing
+
+With the local development environment, a downloaded enriched Silver v2
+DuckDB file, and a local `o200k_base.tiktoken` vocabulary:
+
+```sh
+analysis/pipeline/.venv/bin/python -m analysis.pipeline.plan_silver_windows \
+  /path/to/analysis.duckdb --tokenizer-vocab /path/to/o200k_base.tiktoken
+```
+
+See [window and batch sizing](window-batch-design.md) for the input scope,
+checkpoint option, historical measurements, and limits of the estimate.
+
 ## Run a job on AWS
 
 Authenticate to account `881004720495` in `us-east-1`. The launcher reads the
