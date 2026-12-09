@@ -15,13 +15,15 @@ ROLE_ARN = re.compile(r"arn:aws:iam::\d{12}:role/(?:[\w+=,.@-]+/)*[\w+=,.@-]{1,6
 
 
 def reader_role_arns() -> list[str]:
-    """Read the committed IAM roles that may list and download run archives.
+    """Read the private, gitignored list of IAM roles that may list and download run archives.
 
-    File access errors propagate as ``OSError``.
+    Other file access errors propagate as ``OSError``.
 
     :returns: Distinct role ARNs in file order, possibly empty.
-    :raises ArchiveError: The file is not JSON or lacks a list of distinct, exact IAM role ARNs.
+    :raises ArchiveError: The file is missing, is not JSON or lacks a list of distinct, exact IAM role ARNs.
     """
+    if not READERS.exists():
+        raise ArchiveError(f"{READERS.name} is missing. Copy {READERS.name}.example and list the reader roles.")
     try:
         readers = json.loads(READERS.read_text())
     except json.JSONDecodeError as exc:
@@ -121,7 +123,7 @@ class Store:
     def ensure_bucket(self) -> None:
         """Create or harden the private, versioned, encrypted archive bucket.
 
-        Replaces the bucket policy with the TLS requirement and read access for the committed reader roles.
+        Replaces the bucket policy with the TLS requirement and read access for the private reader roles.
 
         :raises ArchiveError: The reader list is invalid, an AWS operation fails, or versioning is not enabled.
         """
