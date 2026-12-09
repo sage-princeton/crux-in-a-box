@@ -78,7 +78,7 @@ def test_phases_advance_when_their_gates_pass(loop_env):  # type: ignore[no-unty
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
     runtime = FakeRuntime([done("spec written"), done("built")])
-    outcome = asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
+    outcome = asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store))
     assert (outcome.status, outcome.phase, outcome.final_output) == ("completed", "build", "built")
     assert runtime.prompts == ["Handle the request in channel C123.", "Build it."]
 
@@ -88,7 +88,7 @@ def test_failed_gates_feed_back_through_the_continue_prompt_until_iterations_run
     drop_in, make, slept = loop_env
     loop, ctx, state, store = make()
     runtime = FakeRuntime([done("no spec"), done("still none")])
-    outcome = asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
+    outcome = asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store))
     assert (outcome.status, outcome.phase) == ("iterations_exhausted", "clarify")
     assert runtime.prompts[1].startswith("Iteration 1 of clarify failed:")
     assert "## Gate `spec` failed\n\n$ test -s REQUEST.md\nexit_code=1" in runtime.prompts[1]
@@ -106,7 +106,7 @@ def test_a_gates_next_prompt_replaces_the_continue_prompt_and_the_phase_interval
     ]
     loop, ctx, state, store = make(review)
     runtime = FakeRuntime([done(), done("v1"), done("v2"), done("v3")])
-    assert asyncio.run(loop.run(runtime, drop_in, ctx, state, store)).status == "completed"
+    assert asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store)).status == "completed"
     assert runtime.prompts[2] == "Add tests."
     assert runtime.prompts[3] == "Iteration 2 of build failed:\n## Gate `review` failed\n\nstill no tests"
     assert slept == [7, 7]
@@ -117,7 +117,7 @@ def test_gates_see_the_phase_iteration_and_final_output(loop_env):  # type: igno
     drop_in, make, _ = loop_env
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
-    asyncio.run(loop.run(FakeRuntime([done(), done("built it")]), drop_in, ctx, state, store))
+    asyncio.run(loop.run(FakeRuntime([done(), done("built it")]).workflow, drop_in, ctx, state, store))
     seen = loop.gates["review"].seen[0]
     assert (seen.phase, seen.iteration, seen.last_output) == ("build", 1, "built it")
 
@@ -128,7 +128,7 @@ def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):  # type: i
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     loop, ctx, state, store = make()
     runtime = FakeRuntime([AgentOutcome(final_output="", completed=False), done(), done()])
-    asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
+    asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store))
     assert "Gate `turn` failed\n\nYour previous turn ran out of turns" in runtime.prompts[1]
 
 
@@ -136,14 +136,14 @@ def test_a_turn_that_runs_out_of_turns_fails_the_iteration(loop_env):  # type: i
 def test_state_is_saved_after_every_iteration_and_a_restart_resumes(loop_env, tmp_path):  # type: ignore[no-untyped-def]  # TODO(AE-398)
     drop_in, make, _ = loop_env
     loop, ctx, state, store = make()
-    asyncio.run(loop.run(FakeRuntime([done("a"), done("b")]), drop_in, ctx, state, store))
+    asyncio.run(loop.run(FakeRuntime([done("a"), done("b")]).workflow, drop_in, ctx, state, store))
     saved = json.loads((tmp_path / "state/state.json").read_text())
     assert (saved["phase_index"], saved["iteration"], len(saved["history"])) == (0, 2, 2)
     (drop_in.workspace / "REQUEST.md").write_text("spec")
     StateFile(tmp_path / "state").save(RunState(phase_index=1))
     loop, ctx, state, store = make()
     runtime = FakeRuntime([done("built")])
-    assert asyncio.run(loop.run(runtime, drop_in, ctx, state, store)).status == "completed"
+    assert asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store)).status == "completed"
     assert runtime.prompts == ["Build it."]
 
 
@@ -153,7 +153,7 @@ def test_the_budget_is_a_hard_stop_between_iterations(loop_env):  # type: ignore
     loop, ctx, state, store = make(budget=Budget(max_total_tokens=100))  # type: ignore[call-arg]  # TODO(AE-399)
     ctx.usage.add("pm", 90, 20)
     runtime = FakeRuntime([])
-    outcome = asyncio.run(loop.run(runtime, drop_in, ctx, state, store))
+    outcome = asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store))
     assert (outcome.status, runtime.prompts) == ("budget_exhausted", [])
 
 
@@ -259,7 +259,26 @@ def test_an_llm_judge_writes_the_next_prompt(loop_env, tmp_path):  # type: ignor
             Verdict(passed=True, feedback="ok", next_prompt=None),
         ],
     )
-    assert asyncio.run(loop.run(runtime, drop_in, ctx, state, store)).status == "completed"
+    assert asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store)).status == "completed"
     assert runtime.prompts[2] == "Add tests."
     assert runtime.judged[0][0] == "Judge it."
     assert slept == [7]
+
+
+def test_phase_withholds_gate_for_finished_uncollected_task(loop_env: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Carry a finished assignment into the next prompt before checking any gate.
+
+    :param loop_env: Configured loop, workspace and state factory.
+    :param monkeypatch: Supply the coordinator's changing outstanding-work view.
+    """
+    drop_in, make, _ = loop_env
+    loop, ctx, state, store = make()
+    (drop_in.workspace / "REQUEST.md").write_text("ready")
+    runtime = FakeRuntime([done(), done(), done()])
+    outstanding = iter([[{"id": "assignment", "status": "completed", "collected": False}], [], []])
+    monkeypatch.setattr(runtime, "outstanding", lambda: next(outstanding), raising=False)
+    result = asyncio.run(loop.run(runtime.workflow, drop_in, ctx, state, store))
+    assert result.status == "completed"
+    assert [entry.gate for entry in state.history[0].gates] == ["turn"]
+    assert "assignment" in runtime.prompts[1]
+    assert [entry.gate for entry in state.history[1].gates] == ["spec"]

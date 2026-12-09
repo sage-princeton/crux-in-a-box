@@ -1,28 +1,63 @@
 """Fakes for testing the loop and gates without an agent SDK: a runtime that replays turns and a gate that replays
 declared results."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from pydantic import BaseModel
 
 from crux_scaffold.agent_outcome import AgentOutcome
 from crux_scaffold.components import Options
+from crux_scaffold.conversation import Conversation
 from crux_scaffold.gates import GATES, Gate, GateContext, GateResult
-from crux_scaffold.openai_agents_sdk.openai_agents_runtime import OpenAIAgentsRuntime
 from crux_scaffold.openai_agents_sdk.verdict import Verdict
+from crux_scaffold.workflow import Workflow
 
 
-class FakeRuntime(OpenAIAgentsRuntime):
+class FakeRuntime:
     """Replays scripted turn outcomes and verdicts; records the prompts and judge requests."""
 
     # docstr-coverage:excused `TODO(AE-397): document __init__.`
     def __init__(self, outputs: list[AgentOutcome], verdicts: list[Verdict] | None = None) -> None:  # noqa: DOC101, DOC103  # TODO(AE-397)
+        self.workflow = Workflow(
+            lambda: self, self.conversation, self.finish_background, lambda: self.outstanding(), self
+        )
         self.outputs, self.verdicts = list(outputs), list(verdicts or [])
         self.prompts: list[str] = []
         self.judged: list[tuple[str, str, list[str], int, str | None]] = []
 
     # docstr-coverage:excused `TODO(AE-397): document run.`
-    async def run(self, prompt: str, *, workflow: str) -> AgentOutcome:
-        self.prompts.append(prompt)
+    async def run(self, conversation: Conversation) -> AgentOutcome:
+        assert conversation.prompt is not None
+        self.prompts.append(conversation.prompt)
         return self.outputs.pop(0)
+
+    delegates: tuple[str, ...] = ()
+
+    @asynccontextmanager
+    async def conversation(self, prompt: str, workflow: str) -> AsyncIterator[Conversation]:
+        """Admit a scripted iteration to the configured workflow.
+
+        :param prompt: Iteration input.
+        :param workflow: Phase identity.
+        :yields: Conversation passed to the scripted participant.
+        """
+        yield Conversation(workflow, prompt)
+
+    async def finish_background(self, outcome: AgentOutcome) -> AgentOutcome:
+        """Return the scripted turn when the fake has no background work.
+
+        :param outcome: Scripted turn.
+        :returns: The unchanged outcome.
+        """
+        return outcome
+
+    def outstanding(self) -> list[dict]:
+        """Supply an empty task set unless a test exercises outstanding work.
+
+        :returns: Uncollected task statuses.
+        """
+        return []
 
     # docstr-coverage:excused `TODO(AE-397): document judge.`
     async def judge(  # type: ignore[no-untyped-def]  # TODO(AE-398)
